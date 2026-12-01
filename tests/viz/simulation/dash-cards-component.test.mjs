@@ -30,7 +30,7 @@ beforeEach(() => {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const D1 = new Date(2025, 0, 1);
+const D1 = new Date(Date.UTC(2025, 0, 1));
 
 function makeComponent(formatDate) {
   return new DashCardsComponent({ formatDate });
@@ -111,7 +111,7 @@ test('DashCardsComponent.update: sets _pendingDate', () => {
 // ─── _doRender ────────────────────────────────────────────────────────────────
 
 test('DashCardsComponent._doRender: renders date using formatDate', () => {
-  const fmt  = d => `DATE:${d.getFullYear()}`;
+  const fmt  = d => `DATE:${d.getUTCFullYear()}`;
   const comp = makeComponent(fmt);
   comp.update(D1);
   comp._doRender();
@@ -136,7 +136,7 @@ test('DashCardsComponent._doRender: uses latest date from queued messages', () =
   const comp = makeComponent(fmt);
   const bus  = new EventBus();
   comp.wireSimBus(bus, makeSim());
-  const D2 = new Date(2026, 5, 1);
+  const D2 = new Date(Date.UTC(2026, 5, 1));
   bus.publish(makeBeginMsg(D1));
   bus.publish(makeEndMsg(D2));
   comp._doRender();

@@ -468,7 +468,12 @@ Exported namespaces include `Core` (simulation engine + builders + actions + red
 npm run test:unit    # node --test  tests/unit/**/*.test.mjs   (~77 unit files)
 npm run test:viz     # jest + jsdom tests/viz/
 npm test             # both
+npm run test:tz      # both, at UTC+14 then UTC−11 (slow: runs every suite twice)
 ```
+
+The engine keeps dates at UTC midnight, so build test dates with `new Date(Date.UTC(y, m, d))`.
+A local `new Date(y, m, d)` is the previous UTC day anywhere east of Greenwich, and a test that
+uses one passes only in the timezone it was written in. `npm run test:tz` catches that.
 
 Tests import directly from `src/` (no build step), so all imports use explicit `.js` extensions. The `tests/helpers/assert.js` helper provides `Assert.datesEqual` for time-of-day-tolerant date checks. Mocks live in `tests/__mocks__/`.
 

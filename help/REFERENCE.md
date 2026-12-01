@@ -353,7 +353,7 @@ scenario's own schema), which is where to go to change it.
 
 - **`primaryMonthlyWage`** — Monthly Salary · `Number` · default `10000` · sweep: mc+opt · via SCENARIO (us-single-homeowner)
   Gross monthly salary, paid in USD for work performed in the US. Every payroll contribution below is a fraction of this.
-- **`primaryRetirementDate`** — Retirement Date · `Date` · default `Sat Jun 30 2046 19:00:00 GMT-0500 (Central Daylight Time)` · sweep: opt · via SCENARIO (us-single-homeowner)
+- **`primaryRetirementDate`** — Retirement Date · `Date` · default `2046-07-01` · sweep: opt · via SCENARIO (us-single-homeowner)
   Wages and every payroll contribution stop on this date.
 - **`socialSecurityMonthly`** — Social Security (monthly) · `Number` · default `2800` · sweep: opt · via SCENARIO (us-single-homeowner)
   Monthly Social Security benefit, paid from the retirement date.

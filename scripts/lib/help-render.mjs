@@ -34,7 +34,14 @@ const esc = (s) => String(s ?? '').replace(/\$/g, '\\$').replace(/\s+/g, ' ').tr
 /** Table-cell-safe: pipes would open a new column. */
 const cell = (s) => esc(s).replace(/\|/g, '\\|');
 
-const code = (v) => (v === null || v === undefined || v === '' ? '—' : `\`${String(v).replace(/`/g, "'")}\``);
+// The sim keeps dates at UTC midnight; String(date) would print them in the local
+// timezone, so REFERENCE.md would change with the machine it was built on.
+const text = (v) => {
+  if (!(v instanceof Date)) return String(v);
+  const iso = v.toISOString();
+  return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
+};
+const code = (v) => (v === null || v === undefined || v === '' ? '—' : `\`${text(v).replace(/`/g, "'")}\``);
 
 function renderParams(params) {
   const groups = new Map();

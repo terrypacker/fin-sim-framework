@@ -57,7 +57,7 @@ function buildFinancialSim({ seed = 1, assets, graph, bus } = {}) {
     { name: 'item4', value: 9200,  costBasis: 1200 },
   ];
 
-  const sim = new Simulation(new Date(2025, 0, 1), { seed, graph, bus, initialState: new SimulationState({
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { seed, graph, bus, initialState: new SimulationState({
     realizedGains: 0,
     savingsAccount: new Account(0),
     assets: assets ?? defaultAssets,
@@ -132,20 +132,20 @@ function buildFinancialSim({ seed = 1, assets, graph, bus } = {}) {
 
 test('Simulate annual event for 2 years', () => {
   const startYear = 2025;
-  const sim = new Simulation(new Date(startYear, 0, 1), { bus: new EventBus({ keepHistory: true }) });
+  const sim = new Simulation(new Date(Date.UTC(startYear, 0, 1)), { bus: new EventBus({ keepHistory: true }) });
   sim.scheduleAnnually({
-    startDate: new Date(2025, 0, 1),
+    startDate: new Date(Date.UTC(2025, 0, 1)),
     type: 'ANNUAL_EVENT',
     data: { test: 'testing' },
     meta: { metaFlag: true }
   });
 
-  sim.stepTo(new Date(startYear + 1, 0, 1));
+  sim.stepTo(new Date(Date.UTC(startYear + 1, 0, 1)));
 
   assert.ok(sim.bus.getHistory().length == 4, `Expected 4 events on bus, got ${sim.bus.getHistory().length}`);
 
   const event0 = sim.bus.getHistory()[0];
-  Assert.datesEqual(event0.date, new Date(2025, 0, 1));
+  Assert.datesEqual(event0.date, new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(event0.sim, sim);
   assert.strictEqual(event0.type, 'EXECUTION_BEGIN');
   assert.strictEqual(event0.kind, 'EVENT');
@@ -154,7 +154,7 @@ test('Simulate annual event for 2 years', () => {
   assert.strictEqual(event0.payload.data.event.meta.metaFlag, true);
 
   const event1 = sim.bus.getHistory()[1];
-  Assert.datesEqual(event1.date, new Date(2025, 0, 1));
+  Assert.datesEqual(event1.date, new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(event1.sim, sim);
   assert.strictEqual(event1.type, 'EXECUTION_END');
   assert.strictEqual(event1.kind, 'EVENT');
@@ -163,7 +163,7 @@ test('Simulate annual event for 2 years', () => {
   assert.strictEqual(event1.payload.data.event.meta.metaFlag, true);
 
   const event2 = sim.bus.getHistory()[2];
-  Assert.datesEqual(event2.date, new Date(2026, 0, 1));
+  Assert.datesEqual(event2.date, new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(event2.sim, sim);
   assert.strictEqual(event2.type, 'EXECUTION_BEGIN');
   assert.strictEqual(event2.kind, 'EVENT');
@@ -172,7 +172,7 @@ test('Simulate annual event for 2 years', () => {
   assert.strictEqual(event2.payload.data.event.meta.metaFlag, true);
 
   const event3 = sim.bus.getHistory()[3];
-  Assert.datesEqual(event3.date, new Date(2026, 0, 1));
+  Assert.datesEqual(event3.date, new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(event3.sim, sim);
   assert.strictEqual(event3.type, 'EXECUTION_END');
   assert.strictEqual(event3.kind, 'EVENT');
@@ -183,9 +183,9 @@ test('Simulate annual event for 2 years', () => {
 
 test('Simulate annual event for 2 years wildcard subscriber', () => {
   const startYear = 2025;
-  const sim = new Simulation(new Date(startYear, 0, 1), { bus: new EventBus({ keepHistory: true }) });
+  const sim = new Simulation(new Date(Date.UTC(startYear, 0, 1)), { bus: new EventBus({ keepHistory: true }) });
   sim.scheduleAnnually({
-    startDate: new Date(2025, 0, 1),
+    startDate: new Date(Date.UTC(2025, 0, 1)),
     type: 'ANNUAL_EVENT',
     data: { test: 'testing' },
     meta: { metaFlag: true }
@@ -197,12 +197,12 @@ test('Simulate annual event for 2 years wildcard subscriber', () => {
     events.push(event);
   });
 
-  sim.stepTo(new Date(startYear + 1, 0, 1));
+  sim.stepTo(new Date(Date.UTC(startYear + 1, 0, 1)));
 
   assert.ok(events.length === 4, `Expected 4 events in listener, got ${events.length}`);
 
   const event0 = sim.bus.getHistory()[0];
-  Assert.datesEqual(event0.date, new Date(2025, 0, 1));
+  Assert.datesEqual(event0.date, new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(event0.sim, sim);
   assert.strictEqual(event0.type, 'EXECUTION_BEGIN');
   assert.strictEqual(event0.kind, 'EVENT');
@@ -211,7 +211,7 @@ test('Simulate annual event for 2 years wildcard subscriber', () => {
   assert.strictEqual(event0.payload.data.event.meta.metaFlag, true);
 
   const event1 = sim.bus.getHistory()[1];
-  Assert.datesEqual(event1.date, new Date(2025, 0, 1));
+  Assert.datesEqual(event1.date, new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(event1.sim, sim);
   assert.strictEqual(event1.type, 'EXECUTION_END');
   assert.strictEqual(event1.kind, 'EVENT');
@@ -220,7 +220,7 @@ test('Simulate annual event for 2 years wildcard subscriber', () => {
   assert.strictEqual(event1.payload.data.event.meta.metaFlag, true);
 
   const event2 = sim.bus.getHistory()[2];
-  Assert.datesEqual(event2.date, new Date(2026, 0, 1));
+  Assert.datesEqual(event2.date, new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(event2.sim, sim);
   assert.strictEqual(event2.type, 'EXECUTION_BEGIN');
   assert.strictEqual(event2.kind, 'EVENT');
@@ -229,7 +229,7 @@ test('Simulate annual event for 2 years wildcard subscriber', () => {
   assert.strictEqual(event2.payload.data.event.meta.metaFlag, true);
 
   const event3 = sim.bus.getHistory()[3];
-  Assert.datesEqual(event3.date, new Date(2026, 0, 1));
+  Assert.datesEqual(event3.date, new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(event3.sim, sim);
   assert.strictEqual(event3.type, 'EXECUTION_END');
   assert.strictEqual(event3.kind, 'EVENT');
@@ -240,16 +240,16 @@ test('Simulate annual event for 2 years wildcard subscriber', () => {
 
 test('Simulate annual event for 2 years specific subscriber', () => {
   const startYear = 2025;
-  const sim = new Simulation(new Date(startYear, 0, 1));
+  const sim = new Simulation(new Date(Date.UTC(startYear, 0, 1)));
   sim.scheduleAnnually({
-    startDate: new Date(2025, 0, 1),
+    startDate: new Date(Date.UTC(2025, 0, 1)),
     type: 'ANNUAL_EVENT',
     data: { test: 'testing' },
     meta: { metaFlag: true }
   });
 
   sim.scheduleQuarterly({
-    startDate: new Date(2025, 0, 1),
+    startDate: new Date(Date.UTC(2025, 0, 1)),
     type: 'QUARTERLY_EVENT',
     data: { test: 'data' },
     meta: { metaFlag: false }
@@ -262,13 +262,13 @@ test('Simulate annual event for 2 years specific subscriber', () => {
       events.push(event);
   });
 
-  sim.stepTo(new Date(startYear + 1, 0, 1));
+  sim.stepTo(new Date(Date.UTC(startYear + 1, 0, 1)));
 
   assert.ok(events.length === 2, `Expected 2 events in listener, got ${events.length}`);
 
   const event0 = events[0];
   assert.strictEqual(event0.sim, sim);
-  Assert.datesEqual(event0.date, new Date(2025, 0, 1));
+  Assert.datesEqual(event0.date, new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(event0.type, 'EXECUTION_BEGIN');
   assert.strictEqual(event0.kind, 'EVENT');
   assert.strictEqual(event0.payload.data.event.type, 'ANNUAL_EVENT');
@@ -277,7 +277,7 @@ test('Simulate annual event for 2 years specific subscriber', () => {
 
   const event1 = events[1];
   assert.strictEqual(event1.sim, sim);
-  Assert.datesEqual(event1.date, new Date(2026, 0, 1));
+  Assert.datesEqual(event1.date, new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(event1.type, 'EXECUTION_BEGIN');
   assert.strictEqual(event1.kind, 'EVENT');
   assert.strictEqual(event1.payload.data.event.type, 'ANNUAL_EVENT');
@@ -287,9 +287,9 @@ test('Simulate annual event for 2 years specific subscriber', () => {
 
 test('Simulate annual event for two years with handler', () => {
   const startYear = 2025;
-  const sim = new Simulation(new Date(startYear, 0, 1), { bus: new EventBus({ keepHistory: true }) });
+  const sim = new Simulation(new Date(Date.UTC(startYear, 0, 1)), { bus: new EventBus({ keepHistory: true }) });
   sim.scheduleAnnually({
-    startDate: new Date(2025, 0, 1),
+    startDate: new Date(Date.UTC(2025, 0, 1)),
     type: 'ANNUAL_EVENT',
     data: { test: 'testing' },
     meta: { metaFlag: true }
@@ -302,13 +302,13 @@ test('Simulate annual event for two years with handler', () => {
     return [];
   });
 
-  sim.stepTo(new Date(startYear + 1, 0, 1));
+  sim.stepTo(new Date(Date.UTC(startYear + 1, 0, 1)));
 
   assert.ok(sim.bus.getHistory().length === 4, `Expected 4 events, got ${sim.bus.getHistory().length}`);
 
   //Ensure the bus events internally are as expected
   const event0 = sim.bus.getHistory()[0];
-  Assert.datesEqual(event0.date, new Date(2025, 0, 1));
+  Assert.datesEqual(event0.date, new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(event0.sim, sim);
   assert.strictEqual(event0.type, 'EXECUTION_BEGIN');
   assert.strictEqual(event0.kind, 'EVENT');
@@ -318,7 +318,7 @@ test('Simulate annual event for two years with handler', () => {
 
   const event1 = sim.bus.getHistory()[1];
   assert.strictEqual(event1.sim, sim);
-  Assert.datesEqual(event1.date, new Date(2025, 0, 1));
+  Assert.datesEqual(event1.date, new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(event1.type, 'EXECUTION_END');
   assert.strictEqual(event1.kind, 'EVENT');
   assert.strictEqual(event1.payload.data.event.type, 'ANNUAL_EVENT');
@@ -326,7 +326,7 @@ test('Simulate annual event for two years with handler', () => {
   assert.strictEqual(event1.payload.data.event.meta.metaFlag, true);
 
   const event2 = sim.bus.getHistory()[2];
-  Assert.datesEqual(event2.date, new Date(2026, 0, 1));
+  Assert.datesEqual(event2.date, new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(event2.sim, sim);
   assert.strictEqual(event2.type, 'EXECUTION_BEGIN');
   assert.strictEqual(event2.kind, 'EVENT');
@@ -336,7 +336,7 @@ test('Simulate annual event for two years with handler', () => {
 
   const event3 = sim.bus.getHistory()[3];
   assert.strictEqual(event3.sim, sim);
-  Assert.datesEqual(event3.date, new Date(2026, 0, 1));
+  Assert.datesEqual(event3.date, new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(event3.type, 'EXECUTION_END');
   assert.strictEqual(event3.kind, 'EVENT');
   assert.strictEqual(event3.payload.data.event.type, 'ANNUAL_EVENT');
@@ -345,14 +345,14 @@ test('Simulate annual event for two years with handler', () => {
 
   //Ensure the contexts are correct
   const context0 = handlerEventContexts[0];
-  Assert.datesEqual(context0.date, new Date(2025, 0, 1));
+  Assert.datesEqual(context0.date, new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(context0.sim, sim);
   assert.strictEqual(context0.data.test, 'testing');
   assert.strictEqual(context0.meta.metaFlag, true);
 
   const context1 = handlerEventContexts[1];
   assert.strictEqual(context1.sim, sim);
-  Assert.datesEqual(context1.date, new Date(2026, 0, 1));
+  Assert.datesEqual(context1.date, new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(context1.data.test, 'testing');
   assert.strictEqual(context1.meta.metaFlag, true);
 });
@@ -361,8 +361,8 @@ test('Simulate annual event for two years with handler', () => {
 
 test('SELL_ASSET: last asset is removed from state', () => {
   const { sim } = buildFinancialSim();
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   // assets = [item1, item2, item3, item4]; pop() removes item4
   assert.strictEqual(sim.state.assets.length, 3);
@@ -370,8 +370,8 @@ test('SELL_ASSET: last asset is removed from state', () => {
 
 test('SELL_ASSET: realized gain accumulated in state.realizedGains', () => {
   const { sim } = buildFinancialSim();
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   // item4: value=9200, costBasis=1200, gain=8000
   assert.strictEqual(sim.state.realizedGains, 8000);
@@ -379,8 +379,8 @@ test('SELL_ASSET: realized gain accumulated in state.realizedGains', () => {
 
 test('SELL_ASSET: capital gains tax chain stores 15% of gain in state', () => {
   const { sim } = buildFinancialSim();
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   // 8000 * 0.15 = 1200
   assert.ok(Array.isArray(sim.state.capitalGainsTax), 'capitalGainsTax should be an array');
@@ -390,16 +390,16 @@ test('SELL_ASSET: capital gains tax chain stores 15% of gain in state', () => {
 
 test('SELL_ASSET: asset name recorded in assets_sold metric', () => {
   const { sim } = buildFinancialSim();
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   assert.deepStrictEqual(sim.state.metrics.assets_sold, ['item4']);
 });
 
 test('SELL_ASSET: capital gains tax amount recorded in capital_gains_tax metric', () => {
   const { sim } = buildFinancialSim();
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   assert.ok(Array.isArray(sim.state.metrics.capital_gains_tax));
   assert.strictEqual(sim.state.metrics.capital_gains_tax.length, 1);
@@ -408,8 +408,8 @@ test('SELL_ASSET: capital gains tax amount recorded in capital_gains_tax metric'
 
 test('SELL_ASSET: no-op when asset list is empty', () => {
   const { sim } = buildFinancialSim({ assets: [] });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   assert.strictEqual(sim.state.realizedGains, 0);
   assert.strictEqual(sim.state.savingsAccount.balance, 0);
@@ -418,10 +418,10 @@ test('SELL_ASSET: no-op when asset list is empty', () => {
 
 test('SELL_ASSET: all 4 assets sold over 4 quarterly events with correct total gain', () => {
   const { sim } = buildFinancialSim();
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
 
   // Jan, Apr, Jul, Oct 2025 = 4 events
-  sim.stepTo(new Date(2025, 9, 1));
+  sim.stepTo(new Date(Date.UTC(2025, 9, 1)));
 
   assert.strictEqual(sim.state.assets.length, 0);
 
@@ -443,8 +443,8 @@ test('SELL_ASSET: all 4 assets sold over 4 quarterly events with correct total g
 
 test('QUARTERLY_PL: credits savings account with a positive profit', () => {
   const { sim } = buildFinancialSim({ seed: 1 });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'QUARTERLY_PL' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'QUARTERLY_PL' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   assert.ok(
     sim.state.savingsAccount.balance > 0,
@@ -454,8 +454,8 @@ test('QUARTERLY_PL: credits savings account with a positive profit', () => {
 
 test('QUARTERLY_PL: records one profit metric entry per event', () => {
   const { sim } = buildFinancialSim({ seed: 1 });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'QUARTERLY_PL' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'QUARTERLY_PL' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   assert.ok(Array.isArray(sim.state.metrics.quarterly_profit));
   assert.strictEqual(sim.state.metrics.quarterly_profit.length, 1);
@@ -464,10 +464,10 @@ test('QUARTERLY_PL: records one profit metric entry per event', () => {
 
 test('QUARTERLY_PL: 4 profit entries recorded after 4 quarterly events', () => {
   const { sim } = buildFinancialSim({ seed: 1 });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'QUARTERLY_PL' });
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'QUARTERLY_PL' });
 
   // Jan, Apr, Jul, Oct
-  sim.stepTo(new Date(2025, 9, 1));
+  sim.stepTo(new Date(Date.UTC(2025, 9, 1)));
 
   assert.strictEqual(sim.state.metrics.quarterly_profit.length, 4);
 });
@@ -478,9 +478,9 @@ test('ANNUAL_TAX: records a negative annual_tax metric entry', () => {
   const { sim } = buildFinancialSim({ seed: 1 });
 
   // Seed the account with profit before tax fires
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'QUARTERLY_PL' });
-  sim.scheduleAnnually({ startDate: new Date(2026, 0, 1),  type: 'ANNUAL_TAX'  });
-  sim.stepTo(new Date(2026, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'QUARTERLY_PL' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2026, 0, 1)),  type: 'ANNUAL_TAX'  });
+  sim.stepTo(new Date(Date.UTC(2026, 0, 1)));
 
   assert.ok(Array.isArray(sim.state.metrics.annual_tax));
   assert.strictEqual(sim.state.metrics.annual_tax.length, 1);
@@ -494,22 +494,22 @@ test('ANNUAL_TAX: records a negative annual_tax metric entry', () => {
 // ─── Simulation class: handlers ───────────────────────────────────────────────
 
 test('Multiple handlers registered for same event type all execute', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'EVENT' });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'EVENT' });
 
   let callCount = 0;
   sim.register('EVENT', () => { callCount++; return []; });
   sim.register('EVENT', () => { callCount++; return []; });
 
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(callCount, 2);
 });
 
 test('Handler context contains sim, date, data, meta and current state', () => {
   const initialState = { value: 42 };
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState });
   sim.scheduleAnnually({
-    startDate: new Date(2025, 0, 1),
+    startDate: new Date(Date.UTC(2025, 0, 1)),
     type: 'EVENT',
     data: { foo: 'bar' },
     meta: { priority: 1 }
@@ -521,10 +521,10 @@ test('Handler context contains sim, date, data, meta and current state', () => {
     return [];
   });
 
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   assert.ok(capturedCtx.sim === sim, 'ctx.sim should be the simulation instance');
-  Assert.datesEqual(capturedCtx.date, new Date(2025, 0, 1));
+  Assert.datesEqual(capturedCtx.date, new Date(Date.UTC(2025, 0, 1)));
   assert.deepStrictEqual(capturedCtx.data, { foo: 'bar' });
   assert.deepStrictEqual(capturedCtx.meta, { priority: 1 });
   assert.strictEqual(capturedCtx.state.value, 42);
@@ -533,21 +533,21 @@ test('Handler context contains sim, date, data, meta and current state', () => {
 // ─── Simulation class: reducers ───────────────────────────────────────────────
 
 test('Reducer returning plain state object (no next) updates state', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { counter: 0 } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { counter: 0 } });
 
   sim.reducers.register('INCREMENT', (state, action) => ({
     ...state,
     counter: state.counter + action.by
   }));
   sim.register('TICK', () => [{ type: 'INCREMENT', by: 5 }]);
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'TICK' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
 
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(sim.state.counter, 5);
 });
 
 test('Reducer next chain: child action is processed and further mutates state', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { counter: 0, log: [] } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { counter: 0, log: [] } });
 
   sim.reducers.register('INCREMENT', (state) => ({
     state: { ...state, counter: state.counter + 1 },
@@ -558,15 +558,15 @@ test('Reducer next chain: child action is processed and further mutates state', 
     log: [...state.log, action.message]
   }));
   sim.register('TICK', () => [{ type: 'INCREMENT' }]);
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'TICK' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
 
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
   assert.strictEqual(sim.state.counter, 1);
   assert.deepStrictEqual(sim.state.log, ['incremented']);
 });
 
 test('applyActions throws when action chain exceeds MAX_ACTIONS limit', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
 
   // Reducer that always emits itself — infinite chain
   sim.reducers.register('LOOP', (state) => ({
@@ -574,10 +574,10 @@ test('applyActions throws when action chain exceeds MAX_ACTIONS limit', () => {
     next: [{ type: 'LOOP' }]
   }));
   sim.register('TICK', () => [{ type: 'LOOP' }]);
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'TICK' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
 
   assert.throws(
-    () => sim.stepTo(new Date(2025, 0, 1)),
+    () => sim.stepTo(new Date(Date.UTC(2025, 0, 1))),
     /Infinite action loop detected/
   );
 });
@@ -674,12 +674,12 @@ test('branch() inherits the horizon', () => {
 // ─── Simulation class: snapshots & rewind ─────────────────────────────────────
 
 test('Snapshot is captured after each handled event', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { opts: { snapshotInterval: 1 } });
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'TICK' });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { opts: { snapshotInterval: 1 } });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
   sim.register('TICK', () => []);
 
   // 3 TICK events: 2025, 2026, 2027 — each fires 2 handlers (scheduleRecurring + registered)
-  sim.stepTo(new Date(2027, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2027, 0, 1)));
 
   assert.ok(
     sim.history.snapshots.length >= 3,
@@ -688,39 +688,39 @@ test('Snapshot is captured after each handled event', () => {
 });
 
 test('Snapshot captures state after the event is processed', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { counter: 0 }, opts: { snapshotInterval: 1 } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { counter: 0 }, opts: { snapshotInterval: 1 } });
   sim.reducers.register('INCREMENT', (state) => ({ ...state, counter: state.counter + 1 }));
   sim.register('TICK', () => [{ type: 'INCREMENT' }]);
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'TICK' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
 
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   // The last snapshot taken should reflect the incremented state
   const lastSnap = sim.history.snapshots[sim.history.snapshots.length - 1];
   assert.strictEqual(lastSnap.state.counter, 1);
-  Assert.datesEqual(lastSnap.date, new Date(2025, 0, 1));
+  Assert.datesEqual(lastSnap.date, new Date(Date.UTC(2025, 0, 1)));
 });
 
 test('rewindToDate restores state to an earlier snapshot', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { counter: 0 }, opts: { snapshotInterval: 1 } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { counter: 0 }, opts: { snapshotInterval: 1 } });
   sim.reducers.register('INCREMENT', (state) => ({ ...state, counter: state.counter + 1 }));
   sim.register('TICK', () => [{ type: 'INCREMENT' }]);
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'TICK' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
 
-  sim.stepTo(new Date(2027, 0, 1));  // 3 TICKs → counter = 3
+  sim.stepTo(new Date(Date.UTC(2027, 0, 1)));  // 3 TICKs → counter = 3
   assert.strictEqual(sim.state.counter, 3);
 
-  sim.rewindToDate(new Date(2025, 0, 1));  // restore to after first TICK
+  sim.rewindToDate(new Date(Date.UTC(2025, 0, 1)));  // restore to after first TICK
   assert.strictEqual(sim.state.counter, 1);
 });
 
 test('branch creates an independent deep clone of current snapshot state', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { counter: 0 }, opts: { snapshotInterval: 1 } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { counter: 0 }, opts: { snapshotInterval: 1 } });
   sim.reducers.register('INCREMENT', (state) => ({ ...state, counter: state.counter + 1 }));
   sim.register('TICK', () => [{ type: 'INCREMENT' }]);
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'TICK' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
 
-  sim.stepTo(new Date(2026, 0, 1));  // 2 TICKs → counter = 2
+  sim.stepTo(new Date(Date.UTC(2026, 0, 1)));  // 2 TICKs → counter = 2
 
   const branched = sim.branch();
 
@@ -740,7 +740,7 @@ test('branch creates an independent deep clone of current snapshot state', () =>
 
 test('Seeded RNG produces identical outputs across two simulations', () => {
   function runWithSeed(seed) {
-    const sim = new Simulation(new Date(2025, 0, 1), {
+    const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), {
       seed,
       initialState: { values: [] }
     });
@@ -748,8 +748,8 @@ test('Seeded RNG produces identical outputs across two simulations', () => {
       ...state, values: [...state.values, action.value]
     }));
     sim.register('TICK', ({ sim }) => [{ type: 'RECORD', value: sim.rng() }]);
-    sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'TICK' });
-    sim.stepTo(new Date(2026, 0, 1));
+    sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
+    sim.stepTo(new Date(Date.UTC(2026, 0, 1)));
     return sim.state.values;
   }
 
@@ -760,7 +760,7 @@ test('Seeded RNG produces identical outputs across two simulations', () => {
 
 test('Different seeds produce different RNG output sequences', () => {
   function runWithSeed(seed) {
-    const sim = new Simulation(new Date(2025, 0, 1), {
+    const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), {
       seed,
       initialState: { values: [] }
     });
@@ -768,8 +768,8 @@ test('Different seeds produce different RNG output sequences', () => {
       ...state, values: [...state.values, action.value]
     }));
     sim.register('TICK', ({ sim }) => [{ type: 'RECORD', value: sim.rng() }]);
-    sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'TICK' });
-    sim.stepTo(new Date(2026, 0, 1));
+    sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
+    sim.stepTo(new Date(Date.UTC(2026, 0, 1)));
     return sim.state.values;
   }
 
@@ -782,8 +782,8 @@ test('Different seeds produce different RNG output sequences', () => {
 
 test('Journal contains an entry for every reducer that runs', () => {
   const { sim } = buildFinancialSim({ seed: 1 });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   // One SELL_ASSET fires the chain:
   //   REALIZE_GAIN → CALCULATE_CAPITAL_GAINS_TAX → RECORD_METRIC (cgt)
@@ -797,8 +797,8 @@ test('Journal contains an entry for every reducer that runs', () => {
 
 test('Journal.getActions returns only entries for the requested action type', () => {
   const { sim } = buildFinancialSim({ seed: 1 });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const entries = sim.journal.getActions('REALIZE_GAIN');
   assert.strictEqual(entries.length, 1);
@@ -808,8 +808,8 @@ test('Journal.getActions returns only entries for the requested action type', ()
 
 test('Journal entry records the source event type that triggered the action', () => {
   const { sim } = buildFinancialSim({ seed: 1 });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const entry = sim.journal.getActions('REALIZE_GAIN')[0];
   assert.strictEqual(entry.event.type, 'SELL_ASSET');
@@ -817,8 +817,8 @@ test('Journal entry records the source event type that triggered the action', ()
 
 test('Journal.getStateTimeline tracks a field value across reducer executions', () => {
   const { sim } = buildFinancialSim({ seed: 1 });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const timeline = sim.journal.getStateTimeline('realizedGains');
   assert.ok(timeline.length > 0, 'timeline should have entries');
@@ -837,8 +837,8 @@ test('Journal.getStateTimeline tracks a field value across reducer executions', 
 test('ExecutionGraph: contains execution nodes after stepTo', () => {
   const graph = new Graph();
   const { sim } = buildFinancialSim({ seed: 1, graph });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const execNodes = sim.executionGraph?.getExecutionNodes() ?? [];
   assert.ok(execNodes.length > 0, 'execution graph should have nodes after processing actions');
@@ -847,8 +847,8 @@ test('ExecutionGraph: contains execution nodes after stepTo', () => {
 test('ExecutionGraph: action nodes exist for REALIZE_GAIN and CALCULATE_CAPITAL_GAINS_TAX', () => {
   const graph = new Graph();
   const { sim } = buildFinancialSim({ seed: 1, graph });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const execNodes = sim.executionGraph?.getExecutionNodes() ?? [];
   const actionNodes = execNodes.filter(n => n.kind === 'action');
@@ -861,8 +861,8 @@ test('ExecutionGraph: action nodes exist for REALIZE_GAIN and CALCULATE_CAPITAL_
 test('ExecutionGraph: EXECUTES edges link event→action in the call chain', () => {
   const graph = new Graph();
   const { sim } = buildFinancialSim({ seed: 1, graph });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const execNodes = sim.executionGraph?.getExecutionNodes() ?? [];
   const eventNode  = execNodes.find(n => n.kind === 'event');
@@ -886,8 +886,8 @@ test('ExecutionGraph: EXECUTES edges link event→action in the call chain', () 
 test('ExecutionGraph: reducer end nodes carry stateDiff metadata', () => {
   const graph = new Graph();
   const { sim } = buildFinancialSim({ seed: 1, graph });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const execNodes  = sim.executionGraph?.getExecutionNodes() ?? [];
   const reducerNodes = execNodes.filter(n => n.kind === 'reducer');
@@ -900,11 +900,11 @@ test('ExecutionGraph: reducer end nodes carry stateDiff metadata', () => {
 
 test('EventBus history contains every event published during stepTo', () => {
   const bus = new EventBus({ keepHistory: true });
-  const sim = new Simulation(new Date(2025, 0, 1), { bus });
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'ANNUAL_EVENT' });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { bus });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'ANNUAL_EVENT' });
   sim.register('ANNUAL_EVENT', () => []);
 
-  sim.stepTo(new Date(2026, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2026, 0, 1)));
 
   const annualEvents = sim.bus.getHistory().filter(e => e?.payload?.data?.event?.type === 'ANNUAL_EVENT');
   assert.strictEqual(annualEvents.length, 4, 'should have two bus entries per event occurrence, start and end entries');
@@ -913,8 +913,8 @@ test('EventBus history contains every event published during stepTo', () => {
 test('EventBus history includes DEBUG_ACTION entries when reducers run', () => {
   const bus = new EventBus({ keepHistory: true });
   const { sim } = buildFinancialSim({ seed: 1, bus });
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'SELL_ASSET' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'SELL_ASSET' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const debugEvents = sim.bus.getHistory().filter(e => e.type === 'EXECUTION_BEGIN' && e.kind === 'ACTION');
   assert.ok(
@@ -929,7 +929,7 @@ test('EventBus history includes DEBUG_ACTION entries when reducers run', () => {
 
 test('EXECUTION_END(ACTION) for an action WITH a reducer carries the action _actionId as nodeId', () => {
   const bus = new EventBus({ keepHistory: true });
-  const sim = new Simulation(new Date(2025, 0, 1), { bus, initialState: { metrics: {} } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { bus, initialState: { metrics: {} } });
 
   // A reducer is registered for the type → the action takes the "with reducers"
   // END branch (the one that used `action.actionId` and published nodeId:null).
@@ -940,8 +940,8 @@ test('EXECUTION_END(ACTION) for an action WITH a reducer carries the action _act
 
   // Handler emits an action tagged with its config-graph node id.
   sim.register('TICK', () => [{ type: 'SET_VALUE', _actionId: 'a1', value: 100 }]);
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'TICK' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'TICK' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const actionEnds = sim.bus.getHistory().filter(e => e.type === 'EXECUTION_END' && e.kind === 'ACTION');
   assert.ok(actionEnds.length > 0, 'should publish EXECUTION_END(ACTION)');
@@ -959,7 +959,7 @@ test('EXECUTION_END(ACTION) for an action WITH a reducer carries the action _act
 // both handlers run before stepTo returns.
 
 test('Handler chaining: handler schedules a same-date event that runs a second handler', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { log: [] } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { log: [] } });
 
   sim.reducers.register('RECORD', (state, action) => ({
     ...state,
@@ -977,8 +977,8 @@ test('Handler chaining: handler schedules a same-date event that runs a second h
     return [{ type: 'RECORD', message: data.message }];
   });
 
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'EVENT_A' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'EVENT_A' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   assert.ok(sim.state.log.includes('from A'), 'Handler A result should be in log');
   assert.ok(sim.state.log.includes('from B'), 'Handler B result should be in log');
@@ -986,7 +986,7 @@ test('Handler chaining: handler schedules a same-date event that runs a second h
 });
 
 test('Handler chaining: handler delegates entirely without doing its own work', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { processed: false } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { processed: false } });
 
   sim.reducers.register('MARK_DONE', (state) => ({ ...state, processed: true }));
 
@@ -998,15 +998,15 @@ test('Handler chaining: handler delegates entirely without doing its own work', 
 
   sim.register('WORKER', () => [{ type: 'MARK_DONE' }]);
 
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'DELEGATOR' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'DELEGATOR' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   assert.strictEqual(sim.state.processed, true, 'WORKER handler should have set processed=true');
 });
 
 test('Handler chaining: chain order is preserved across same-date events', () => {
   // A schedules B, B schedules C; log should read [A, B, C]
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { log: [] } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { log: [] } });
 
   sim.reducers.register('RECORD', (state, action) => ({
     ...state,
@@ -1023,8 +1023,8 @@ test('Handler chaining: chain order is preserved across same-date events', () =>
   });
   sim.register('C', () => [{ type: 'RECORD', step: 'C' }]);
 
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'A' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'A' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   assert.deepStrictEqual(sim.state.log, ['A', 'B', 'C']);
 });
@@ -1032,57 +1032,57 @@ test('Handler chaining: chain order is preserved across same-date events', () =>
 // ─── schedule: event fields preserved on queued entry ────────────────────────
 
 test('schedule: type string is preserved on the queued event', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'MY_EVENT' });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'MY_EVENT' });
   const entry = sim.queue.peek();
   assert.strictEqual(typeof entry.type, 'string', 'type must be a string on the queued entry');
   assert.strictEqual(entry.type, 'MY_EVENT');
 });
 
 test('schedule: color and name from event config are preserved on the queued entry', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'STYLED', color: '#ff0000', name: 'My Event' });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'STYLED', color: '#ff0000', name: 'My Event' });
   const entry = sim.queue.peek();
   assert.strictEqual(entry.color, '#ff0000');
   assert.strictEqual(entry.name, 'My Event');
 });
 
 test('schedule: data and meta fields are set on the queued entry', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'EV', data: { amount: 42 }, meta: { flag: true } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'EV', data: { amount: 42 }, meta: { flag: true } });
   const entry = sim.queue.peek();
   assert.deepStrictEqual(entry.data, { amount: 42 });
   assert.deepStrictEqual(entry.meta, { flag: true });
 });
 
 test('schedule: data defaults to {} when omitted', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'EV' });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'EV' });
   const entry = sim.queue.peek();
   assert.deepStrictEqual(entry.data, {});
 });
 
 test('schedule: meta defaults to {} when omitted', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'EV' });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'EV' });
   const entry = sim.queue.peek();
   assert.deepStrictEqual(entry.meta, {});
 });
 
 test('scheduleRecurring: type is a string on the initial queued entry', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'ANNUAL', data: { v: 1 } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'ANNUAL', data: { v: 1 } });
   const entry = sim.queue.peek();
   assert.strictEqual(typeof entry.type, 'string');
   assert.strictEqual(entry.type, 'ANNUAL');
 });
 
 test('scheduleRecurring: type propagates correctly to each re-scheduled occurrence', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
   sim.reducers.register('INC', (state) => ({ ...state, count: (state.count ?? 0) + 1 }));
   sim.register('ANNUAL', () => [{ type: 'INC' }]);
-  sim.scheduleAnnually({ startDate: new Date(2025, 0, 1), type: 'ANNUAL' });
-  sim.stepTo(new Date(2027, 0, 1));  // fires 2025, 2026, 2027
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'ANNUAL' });
+  sim.stepTo(new Date(Date.UTC(2027, 0, 1)));  // fires 2025, 2026, 2027
 
   // Each occurrence produces one INC action; sourceEvent.type must be 'ANNUAL' for all
   const entries = sim.journal.getActions('INC');
@@ -1092,38 +1092,38 @@ test('scheduleRecurring: type propagates correctly to each re-scheduled occurren
 });
 
 test('scheduleRecurring: data and meta propagate to every re-scheduled occurrence', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
   const seenData = [];
   sim.register('EV', ({ data }) => { seenData.push(data); return []; });
   sim.scheduleAnnually({
-    startDate: new Date(2025, 0, 1),
+    startDate: new Date(Date.UTC(2025, 0, 1)),
     type: 'EV',
     data: { amount: 100 },
     meta: { tag: 'x' }
   });
-  sim.stepTo(new Date(2027, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2027, 0, 1)));
 
   assert.ok(seenData.every(d => d.amount === 100),
     'data.amount must be 100 on every occurrence');
 });
 
 test('journal sourceEvent.type matches the scheduled event type', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
   sim.reducers.register('INC', (state) => ({ ...state, v: (state.v ?? 0) + 1 }));
   sim.register('EV', () => [{ type: 'INC' }]);
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'EV', color: '#abc' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'EV', color: '#abc' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const entry = sim.journal.getActions('INC')[0];
   assert.strictEqual(entry.event.type, 'EV');
 });
 
 test('journal sourceEvent.color matches the color passed to schedule', () => {
-  const sim = new Simulation(new Date(2025, 0, 1));
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)));
   sim.reducers.register('INC', (state) => ({ ...state, v: (state.v ?? 0) + 1 }));
   sim.register('EV', () => [{ type: 'INC' }]);
-  sim.schedule({ date: new Date(2025, 0, 1), type: 'EV', color: '#ff0000' });
-  sim.stepTo(new Date(2025, 0, 1));
+  sim.schedule({ date: new Date(Date.UTC(2025, 0, 1)), type: 'EV', color: '#ff0000' });
+  sim.stepTo(new Date(Date.UTC(2025, 0, 1)));
 
   const entry = sim.journal.getActions('INC')[0];
   assert.strictEqual(entry.event.color, '#ff0000',
@@ -1133,92 +1133,92 @@ test('journal sourceEvent.color matches the color passed to schedule', () => {
 // ─── Events with future start dates ──────────────────────────────────────────
 
 test('One-off event scheduled for a future date does not fire before that date', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { fired: false } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { fired: false } });
 
   sim.reducers.register('MARK', (state) => ({ ...state, fired: true }));
   sim.register('FUTURE_EVENT', () => [{ type: 'MARK' }]);
 
-  sim.schedule({ date: new Date(2026, 5, 15), type: 'FUTURE_EVENT' });
+  sim.schedule({ date: new Date(Date.UTC(2026, 5, 15)), type: 'FUTURE_EVENT' });
 
   // Mid-sim advance — event should not have fired
-  sim.stepTo(new Date(2026, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(sim.state.fired, false, 'event should not fire before its scheduled date');
 });
 
 test('One-off event scheduled for a future date fires exactly on that date', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { fired: false } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { fired: false } });
 
   sim.reducers.register('MARK', (state) => ({ ...state, fired: true }));
   sim.register('FUTURE_EVENT', () => [{ type: 'MARK' }]);
 
-  sim.schedule({ date: new Date(2026, 5, 15), type: 'FUTURE_EVENT' });
+  sim.schedule({ date: new Date(Date.UTC(2026, 5, 15)), type: 'FUTURE_EVENT' });
 
-  sim.stepTo(new Date(2026, 5, 15));
+  sim.stepTo(new Date(Date.UTC(2026, 5, 15)));
   assert.strictEqual(sim.state.fired, true, 'event should fire when stepTo reaches its date');
 });
 
 test('Recurring event with future startDate does not fire before startDate', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { count: 0 } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { count: 0 } });
 
   sim.reducers.register('INCREMENT', (state) => ({ ...state, count: state.count + 1 }));
   sim.register('LATE_START', () => [{ type: 'INCREMENT' }]);
 
   // Start one year after simulation creation
-  sim.scheduleAnnually({ startDate: new Date(2026, 0, 1), type: 'LATE_START' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2026, 0, 1)), type: 'LATE_START' });
 
-  sim.stepTo(new Date(2025, 11, 31));
+  sim.stepTo(new Date(Date.UTC(2025, 11, 31)));
   assert.strictEqual(sim.state.count, 0, 'recurring event should not fire before its startDate');
 });
 
 test('Recurring event with future startDate fires on its startDate', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { count: 0 } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { count: 0 } });
 
   sim.reducers.register('INCREMENT', (state) => ({ ...state, count: state.count + 1 }));
   sim.register('LATE_START', () => [{ type: 'INCREMENT' }]);
 
-  sim.scheduleAnnually({ startDate: new Date(2026, 0, 1), type: 'LATE_START' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2026, 0, 1)), type: 'LATE_START' });
 
-  sim.stepTo(new Date(2026, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2026, 0, 1)));
   assert.strictEqual(sim.state.count, 1, 'recurring event should fire once on startDate');
 });
 
 test('Recurring event with future startDate continues recurring correctly after first fire', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { count: 0 } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { count: 0 } });
 
   sim.reducers.register('INCREMENT', (state) => ({ ...state, count: state.count + 1 }));
   sim.register('LATE_START', () => [{ type: 'INCREMENT' }]);
 
-  sim.scheduleAnnually({ startDate: new Date(2026, 0, 1), type: 'LATE_START' });
+  sim.scheduleAnnually({ startDate: new Date(Date.UTC(2026, 0, 1)), type: 'LATE_START' });
 
   // 2026, 2027, 2028 = 3 fires
-  sim.stepTo(new Date(2028, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2028, 0, 1)));
   assert.strictEqual(sim.state.count, 3);
 });
 
 test('Quarterly event with mid-year startDate fires at correct quarterly intervals', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { count: 0 } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { count: 0 } });
 
   sim.reducers.register('INCREMENT', (state) => ({ ...state, count: state.count + 1 }));
   sim.register('QUARTERLY', () => [{ type: 'INCREMENT' }]);
 
   // Start on Jul 1 2025 — fires Jul, Oct, Jan(2026), Apr(2026)
-  sim.scheduleQuarterly({ startDate: new Date(2025, 6, 1), type: 'QUARTERLY' });
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 6, 1)), type: 'QUARTERLY' });
 
-  sim.stepTo(new Date(2025, 5, 30));
+  sim.stepTo(new Date(Date.UTC(2025, 5, 30)));
   assert.strictEqual(sim.state.count, 0, 'no fires before Jul 1 2025');
 
-  sim.stepTo(new Date(2026, 3, 1));
+  sim.stepTo(new Date(Date.UTC(2026, 3, 1)));
   assert.strictEqual(sim.state.count, 4, 'should have fired 4 times by Apr 1 2026');
 });
 
 test('An action with no reducer is counted in unreducedActionTypes, not silently dropped', () => {
-  const sim = new Simulation(new Date(2025, 0, 1), { initialState: { count: 0 }, opts: { silent: true } });
+  const sim = new Simulation(new Date(Date.UTC(2025, 0, 1)), { initialState: { count: 0 }, opts: { silent: true } });
 
   sim.reducers.register('INCREMENT', (state) => ({ ...state, count: state.count + 1 }));
   sim.register('MONTHLY', () => [{ type: 'INCREMENT' }, { type: 'NOBODY_HOME' }]);
-  sim.scheduleQuarterly({ startDate: new Date(2025, 0, 1), type: 'MONTHLY' });
+  sim.scheduleQuarterly({ startDate: new Date(Date.UTC(2025, 0, 1)), type: 'MONTHLY' });
 
-  sim.stepTo(new Date(2025, 6, 1));
+  sim.stepTo(new Date(Date.UTC(2025, 6, 1)));
   assert.strictEqual(sim.state.count, 3);
   assert.deepEqual(Object.fromEntries(sim.unreducedActionTypes), { NOBODY_HOME: 3 },
     'a reduced type must not be counted; the unreduced one is counted per dispatch');

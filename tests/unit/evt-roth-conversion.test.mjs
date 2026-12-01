@@ -140,8 +140,8 @@ function makeConversionConfig({
 
 test('EVT-52: Roth Conversion — IRA balance debited', () => {
   const { sim } = loadToolsetScenario(makeConversionConfig({ iraBalance: 100_000, iraContribBasis: 100_000 }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   assert.strictEqual(sim.state.iraAccount.balance, 80_000);
   assert.strictEqual(sim.state.iraAccount.contributionBasis, 80_000);
@@ -149,8 +149,8 @@ test('EVT-52: Roth Conversion — IRA balance debited', () => {
 
 test('EVT-52: Roth Conversion — Roth rolloverContribBasis credited', () => {
   const { sim } = loadToolsetScenario(makeConversionConfig({ iraBalance: 100_000, iraContribBasis: 100_000 }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   assert.strictEqual(sim.state.rothAccount.balance, 20_000);
   assert.strictEqual(sim.state.rothAccount.rolloverContribBasis, 20_000);
@@ -159,16 +159,16 @@ test('EVT-52: Roth Conversion — Roth rolloverContribBasis credited', () => {
 
 test('EVT-52: Roth Conversion — amount does NOT flow through cash pool', () => {
   const { sim } = loadToolsetScenario(makeConversionConfig({ initialChecking: 10_000, iraBalance: 100_000, iraContribBasis: 100_000 }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   assert.strictEqual(sim.state.checkingAccount.balance, 10_000); // unchanged
 });
 
 test('EVT-52: Roth Conversion — US ordinary income recorded', () => {
   const { sim } = loadToolsetScenario(makeConversionConfig({ iraBalance: 100_000, iraContribBasis: 100_000 }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   assert.strictEqual(sim.state.usOrdinaryIncomeYTD, 20_000);
 });
@@ -178,8 +178,8 @@ test('EVT-52: Roth Conversion — NOT an AU taxable event for an AU resident (s9
   // amount is paid to or applied for the benefit of the resident, so s99B ITAA
   // 1936 does not assess it. AU tax arises only on later Roth distribution.
   const { sim } = loadToolsetScenario(makeConversionConfig({ iraBalance: 100_000, iraContribBasis: 100_000, startingResidency: 'AU' }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   assert.strictEqual(sim.state.usOrdinaryIncomeYTD, 20_000); // US still taxes the conversion
   assert.strictEqual(sim.state.auOrdinaryIncomeYTD, 0);
@@ -188,8 +188,8 @@ test('EVT-52: Roth Conversion — NOT an AU taxable event for an AU resident (s9
 
 test('EVT-52: Roth Conversion — no AU income when not resident', () => {
   const { sim } = loadToolsetScenario(makeConversionConfig({ iraBalance: 100_000, iraContribBasis: 100_000, startingResidency: 'US' }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   assert.strictEqual(sim.state.auOrdinaryIncomeYTD, 0);
   assert.strictEqual(sim.state.usSourceOrdinaryUsdYTD, 0);
@@ -197,8 +197,8 @@ test('EVT-52: Roth Conversion — no AU income when not resident', () => {
 
 test('EVT-52: Roth Conversion — no penalty', () => {
   const { sim } = loadToolsetScenario(makeConversionConfig({ iraBalance: 100_000, iraContribBasis: 100_000 }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   assert.strictEqual(sim.state.usPenaltyYTD, 0);
 });
@@ -208,8 +208,8 @@ test('EVT-52/EVT-43: Roth Conversion stamps a dated lot for the §408A(d)(3)(F) 
   // year, which EVT-43 reads to apply the 5-year recapture. (Penalty math itself
   // is covered by the seeded-lot cases in evt-roth.test.mjs.)
   const { sim } = loadToolsetScenario(makeConversionConfig({ iraBalance: 100_000, iraContribBasis: 100_000 }));
-  sim.schedule({ date: new Date(2026, 5, 1), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
-  sim.stepTo(new Date(2026, 5, 30));
+  sim.schedule({ date: new Date(Date.UTC(2026, 5, 1)), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 5, 30)));
 
   const lots = sim.state.rothAccount.rolloverConversions;
   assert.strictEqual(lots.length, 1);
@@ -230,8 +230,8 @@ test('EVT-52→EVT-43: converted IRA earnings stay AU-assessable, deferred to Ro
     iraBalance: 100_000, iraContribBasis: 60_000, iraEarningsBasis: 40_000,
     startingResidency: 'AU',
   }));
-  sim.schedule({ date: new Date(2026, 2, 1), type: 'ROTH_CONVERSION', data: { amount: 70_000 } });
-  sim.stepTo(new Date(2026, 2, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 2, 1)), type: 'ROTH_CONVERSION', data: { amount: 70_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 2, 31)));
 
   // The split lands in the ledger, where every withdrawal path can see it — rather
   // than on a per-lot stamp only the conversion-aware paths knew to read.
@@ -242,13 +242,13 @@ test('EVT-52→EVT-43: converted IRA earnings stay AU-assessable, deferred to Ro
   assert.strictEqual(auOrdinaryFor(sim.state), 0);
 
   // Draw the corpus leg: s99B(2)(a) exempts it, so Australia charges nothing.
-  sim.schedule({ date: new Date(2026, 4, 1), type: 'ROTH_ROLLOVER_WITHDRAWAL_CONTRIBUTIONS', data: { amount: 42_000 } });
-  sim.stepTo(new Date(2026, 4, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 4, 1)), type: 'ROTH_ROLLOVER_WITHDRAWAL_CONTRIBUTIONS', data: { amount: 42_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 4, 31)));
   assert.strictEqual(auOrdinaryFor(sim.state), 0, 'converted contributions are corpus');
 
   // Draw the earnings leg: assessable in full, with no US tax for FITO to relieve.
-  sim.schedule({ date: new Date(2026, 6, 1), type: 'ROTH_ROLLOVER_WITHDRAWAL_EARNINGS', data: { amount: 28_000 } });
-  sim.stepTo(new Date(2026, 6, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 6, 1)), type: 'ROTH_ROLLOVER_WITHDRAWAL_EARNINGS', data: { amount: 28_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 6, 31)));
   assert.strictEqual(auOrdinaryFor(sim.state), 28_000 * sim.state.effectiveExchangeRates.USD_AUD); // design 51: USD-source → AUD bucket
   assert.strictEqual(sim.state.usSourceOrdinaryUsdYTD, 0);
   assert.strictEqual(sim.state.usPenaltyYTD, 0); // primary is age 60
@@ -260,8 +260,8 @@ test('EVT-52: Roth Conversion — debit is PRO-RATA across contributions and ear
   // to draw contributions-first, which for a cross-border household silently
   // maximised the corpus (and therefore AU-free) share of every conversion.
   const { sim } = loadToolsetScenario(makeConversionConfig({ iraBalance: 100_000, iraContribBasis: 60_000, iraEarningsBasis: 40_000 }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_CONVERSION', data: { amount: 70_000 } });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'ROTH_CONVERSION', data: { amount: 70_000 } });
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   // 70k drawn from a 60/40 IRA takes 42k of contributions and 28k of earnings.
   assert.strictEqual(sim.state.iraAccount.contributionBasis, 18_000);  // 60k − 42k
@@ -282,11 +282,11 @@ test('EVT-52: Roth Conversion — spouse IRA debited, spouse Roth credited', () 
     spouseIraContribBasis: 50_000,
   }));
   sim.schedule({
-    date: new Date(2026, 0, 15),
+    date: new Date(Date.UTC(2026, 0, 15)),
     type: 'ROTH_CONVERSION',
     data: { amount: 15_000, owner: 'spouse' },
   });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   assert.strictEqual(sim.state.spouseIraAccount.balance, 35_000);
   assert.strictEqual(sim.state.spouseRothAccount.balance, 15_000);
@@ -301,11 +301,11 @@ test('EVT-52: Roth Conversion — spouse conversion records US ordinary income',
     spouseIraContribBasis: 50_000,
   }));
   sim.schedule({
-    date: new Date(2026, 0, 15),
+    date: new Date(Date.UTC(2026, 0, 15)),
     type: 'ROTH_CONVERSION',
     data: { amount: 15_000, owner: 'spouse' },
   });
-  sim.stepTo(new Date(2026, 0, 31));
+  sim.stepTo(new Date(Date.UTC(2026, 0, 31)));
 
   assert.strictEqual(sim.state.usOrdinaryIncomeYTD, 15_000);
 });
@@ -316,10 +316,10 @@ test('EVT-52: Roth Conversion — spouse conversion records US ordinary income',
 
 test('EVT-52: Roth Conversion — throws when amount exceeds IRA balance', () => {
   const { sim } = loadToolsetScenario(makeConversionConfig({ iraBalance: 10_000, iraContribBasis: 10_000 }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'ROTH_CONVERSION', data: { amount: 20_000 } });
 
   assert.throws(
-    () => sim.stepTo(new Date(2026, 0, 31)),
+    () => sim.stepTo(new Date(Date.UTC(2026, 0, 31))),
     /RothConversion: requested 20000 exceeds iraAccount balance 10000/
   );
 });
@@ -334,13 +334,13 @@ test('Bracket-fill policy — converts nothing when usOrdinaryIncomeYTD >= targe
     iraContribBasis: 100_000,
   }));
   // Pre-load ordinary income to 60k so it exceeds the 50k target
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'WAGES_INCOME', data: { amount: 60_000 } });
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'WAGES_INCOME', data: { amount: 60_000 } });
   sim.schedule({
-    date: new Date(2026, 6, 1),
+    date: new Date(Date.UTC(2026, 6, 1)),
     type: 'ROTH_CONVERSION_POLICY_EVALUATE',
     data: { targetIncome: 50_000, iraKey: 'iraAccount', rothKey: 'rothAccount' },
   });
-  sim.stepTo(new Date(2026, 6, 30));
+  sim.stepTo(new Date(Date.UTC(2026, 6, 30)));
 
   assert.strictEqual(sim.state.iraAccount.balance, 100_000);   // unchanged
   assert.strictEqual(sim.state.rothAccount.balance, 0);
@@ -353,13 +353,13 @@ test('Bracket-fill policy — converts exactly the bracket room when IRA has eno
     iraContribBasis: 100_000,
   }));
   // Pre-load 30k income; policy will fill up to 50k → converts 20k
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'WAGES_INCOME', data: { amount: 30_000 } });
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'WAGES_INCOME', data: { amount: 30_000 } });
   sim.schedule({
-    date: new Date(2026, 6, 1),
+    date: new Date(Date.UTC(2026, 6, 1)),
     type: 'ROTH_CONVERSION_POLICY_EVALUATE',
     data: { targetIncome: 50_000, iraKey: 'iraAccount', rothKey: 'rothAccount' },
   });
-  sim.stepTo(new Date(2026, 6, 30));
+  sim.stepTo(new Date(Date.UTC(2026, 6, 30)));
 
   assert.strictEqual(sim.state.iraAccount.balance, 80_000);    // 100k - 20k
   assert.strictEqual(sim.state.rothAccount.balance, 20_000);
@@ -372,13 +372,13 @@ test('Bracket-fill policy — converts IRA balance when less than bracket room',
     iraContribBasis: 8_000,
   }));
   // Pre-load 30k income; room = 20k but IRA only has 8k → converts 8k
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'WAGES_INCOME', data: { amount: 30_000 } });
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'WAGES_INCOME', data: { amount: 30_000 } });
   sim.schedule({
-    date: new Date(2026, 6, 1),
+    date: new Date(Date.UTC(2026, 6, 1)),
     type: 'ROTH_CONVERSION_POLICY_EVALUATE',
     data: { targetIncome: 50_000, iraKey: 'iraAccount', rothKey: 'rothAccount' },
   });
-  sim.stepTo(new Date(2026, 6, 30));
+  sim.stepTo(new Date(Date.UTC(2026, 6, 30)));
 
   assert.strictEqual(sim.state.iraAccount.balance, 0);          // fully converted
   assert.strictEqual(sim.state.rothAccount.balance, 8_000);
@@ -391,13 +391,13 @@ test('Bracket-fill policy — spouse conversion uses spouseIraAccount', () => {
     spouseIraContribBasis: 40_000,
   }));
   // Pre-load 30k income; room = 20k, spouse IRA has 40k → converts 20k
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'WAGES_INCOME', data: { amount: 30_000 } });
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'WAGES_INCOME', data: { amount: 30_000 } });
   sim.schedule({
-    date: new Date(2026, 6, 1),
+    date: new Date(Date.UTC(2026, 6, 1)),
     type: 'ROTH_CONVERSION_POLICY_EVALUATE',
     data: { targetIncome: 50_000, iraKey: 'spouseIraAccount', rothKey: 'spouseRothAccount' },
   });
-  sim.stepTo(new Date(2026, 6, 30));
+  sim.stepTo(new Date(Date.UTC(2026, 6, 30)));
 
   assert.strictEqual(sim.state.spouseIraAccount.balance, 20_000);   // 40k - 20k
   assert.strictEqual(sim.state.spouseRothAccount.balance, 20_000);
@@ -411,13 +411,13 @@ test('Bracket-fill policy — no actions when IRA balance is zero', () => {
     iraContribBasis: 0,
   }));
   // Pre-load 30k income; IRA is empty so nothing converts
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'WAGES_INCOME', data: { amount: 30_000 } });
+  sim.schedule({ date: new Date(Date.UTC(2026, 0, 15)), type: 'WAGES_INCOME', data: { amount: 30_000 } });
   sim.schedule({
-    date: new Date(2026, 6, 1),
+    date: new Date(Date.UTC(2026, 6, 1)),
     type: 'ROTH_CONVERSION_POLICY_EVALUATE',
     data: { targetIncome: 50_000, iraKey: 'iraAccount', rothKey: 'rothAccount' },
   });
-  sim.stepTo(new Date(2026, 6, 30));
+  sim.stepTo(new Date(Date.UTC(2026, 6, 30)));
 
   assert.strictEqual(sim.state.rothAccount.balance, 0);
   assert.strictEqual(sim.state.usOrdinaryIncomeYTD, 30_000);        // unchanged
@@ -439,13 +439,13 @@ test('EVT-52: Roth conversion updates Roth holdings so subsequent earnings are n
 
   // Convert 238k from IRA → Roth on 2026-12-01
   sim.schedule({
-    date: new Date(2026, 11, 1),
+    date: new Date(Date.UTC(2026, 11, 1)),
     type: 'ROTH_CONVERSION',
     data: { amount: 238_000, owner: 'primary' },
   });
 
   // Step through a full year-end earnings cycle
-  sim.stepTo(new Date(2027, 0, 1));
+  sim.stepTo(new Date(Date.UTC(2027, 0, 1)));
 
   // Roth balance must include the 238k rollover (not be reset to pre-conversion value).
   assert.ok(sim.state.rothAccount.balance > 107_000 + 238_000 - 1,
