@@ -6,7 +6,7 @@ panels: [pools]
 params: [liquidityGraph, liquidityGraphEnabled, poolFlowsEnabled, poolCashYears, poolBondYears, poolYearsMaxFraction, cashBucketDrawdownMinSeverity]
 design: [97-liquidity-pools-and-drawdown-sequence.md]
 stamps:
-  param:liquidityGraph: 346c4e
+  param:liquidityGraph: af2f09
   param:liquidityGraphEnabled: 2df3a6
   param:poolFlowsEnabled: 8b8123
   param:poolCashYears: 92629a

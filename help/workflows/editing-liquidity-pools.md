@@ -9,7 +9,7 @@ tools: []
 design: [114-pool-shape-inheritance-and-editor.md, 110-liquidity-pool-control-surface.md, 109-time-varying-pool-shapes.md, 123-pool-rows-after-a-session.md]
 sources: []
 stamps:
-  param:liquidityGraph: 346c4e
+  param:liquidityGraph: af2f09
   param:liquidityShapes: eddce3
   param:liquidityTargetSchedule: 6c32a4
   panel:parameters: 671185

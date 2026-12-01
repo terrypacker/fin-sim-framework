@@ -10,6 +10,7 @@
 
 import { projectHoldingsToState } from '../../finance/holdings/holding-utils.js';
 import { loanRateTerms }          from '../../finance/account-rules/loan-classes.js';
+import { normalizeForwardLadder } from '../../finance/behavioral/forward-ladder.js';
 
 /**
  * The runtime STATE entry for one authored account — the config→run boundary every
@@ -69,6 +70,12 @@ export function accountToStatePlain(account) {
   // Hold only (never rebalanced): the rebalancer reads it from the STATE entry, for the same
   // reason. Projected only when set.
   if (account.rebalanceExcluded === true) plain.rebalanceExcluded = true;
+  // Design 135 §3.3 — the forward-fill ladder, NORMALIZED here so a bad spec fails at compile
+  // time. Read from the STATE entry by the purchase path, for the same reason. Projected only
+  // when set.
+  if (account.forwardLadder != null) {
+    plain.forwardLadder = normalizeForwardLadder(account.forwardLadder, { country: account.country });
+  }
   // Super draw date (design 119 §6.1): the release gate and the earnings tax read it from
   // the STATE entry, for the same reason. Projected only when set.
   if (account.drawStartDate != null) plain.drawStartDate = account.drawStartDate;

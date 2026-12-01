@@ -464,6 +464,12 @@ export class RebalanceToTargetReducer extends Reducer {
     for (const pool of pools) {
       const cls = (pool.claims.flatMap(c => c.sleeves ?? []))[0];
       if (!cls) continue;                                   // a whole-account pool holds no class
+      // Design 135 §3.3 — a pool made ONLY of hold-only accounts is realised by its TRANSFER
+      // edges, never by the rebalancer, which cannot trade any of its claims. Counting its target
+      // here would have the rebalancer buy the pool's class ELSEWHERE in the book whenever the
+      // pool is short — so a forward ladder whose real-yield gate is shut would quietly be
+      // replaced by bonds in the traded accounts, the opposite of what the gate decided.
+      if (pool.claims.length > 0 && pool.claims.every(c => state[c.key]?.rebalanceExcluded === true)) continue;
       const targetBase = cube[pool.id]?.target;
       // Finite, not positive: zero is an authored policy (see the note above), while null,
       // undefined and NaN mean the pool resolved no target at all and must fall through.

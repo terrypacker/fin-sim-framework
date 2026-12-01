@@ -19,6 +19,7 @@ import { computeConversionRecapture } from '../account-rules/us/roth-conversion-
 import { getBirthDate, getResidency } from '../residency-utils.js';
 import { Holding } from '../holdings/holding.js';
 import { ALLOCATION } from '../holdings/allocation.js';
+import { buyForward } from '../behavioral/forward-ladder.js';
 import { resolveDefaultAllocation, resolveRateKey, resolveEquityMarketMix } from '../holdings/default-allocations.js';
 import { rescaleHoldingsToBalance, instrumentOf, distributeHoldingsCredit, openingMixOf, openingMixShares } from '../holdings/holding-utils.js';
 import { deriveEarningsBasis } from '../assets/investment-account.js';
@@ -423,8 +424,26 @@ export class AccountService extends AssetService {
    * @param {string|null} allocation - ALLOCATION class to buy, or null for the plain credit
    * @param {number} [auCpiLevel=1] - AU CPI level to stamp on the new lot (design 57 §6.3)
    */
-  _creditTarget(targetAccount, amount, date, allocation = null, auCpiLevel = 1) {
+  _creditTarget(targetAccount, amount, date, deposit = null, auCpiLevel = 1, state = null) {
+    // Design 135 §3.3 — `deposit` is the sleeve name, or `{ allocation, inflationExpectation }`
+    // when the pool-flow executor buys into a forward-ladder account (the expectation prices
+    // a TIPS rung exactly as the real-yield gate read it).
+    const allocation = (deposit && typeof deposit === 'object') ? deposit.allocation : deposit;
     if (!allocation) { this.transaction(targetAccount, amount, date); return; }
+
+    if (allocation === ALLOCATION.BOND && targetAccount.forwardLadder) {
+      const ms = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : new Date(date).getTime());
+      const { holdings, leftover } = buyForward(targetAccount.holdings ?? [], amount, targetAccount.forwardLadder, {
+        state, stateKey: targetAccount.stateKey ?? 'acct', purchaseMs: ms,
+        acquisitionPriceLevel: auCpiLevel,
+        inflationExpectation: (deposit && typeof deposit === 'object') ? (deposit.inflationExpectation ?? null) : null,
+      });
+      targetAccount.holdings = holdings;
+      targetAccount.balance  = (targetAccount.balance ?? 0) + (amount - leftover);
+      // What no gap could take is cash in the ladder account, which the paycheck spends.
+      if (leftover > 0) this._creditTarget(targetAccount, leftover, date, ALLOCATION.CASH, auCpiLevel);
+      return;
+    }
 
     const holdings = Array.isArray(targetAccount.holdings) ? targetAccount.holdings : [];
     const ms       = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : null);
@@ -1830,7 +1849,7 @@ export class AccountService extends AssetService {
         ? consumeHoldings(account.holdings ?? [], withdraw, { indexation: auCtx, selection: acctSelection, terms: termCtx, securities: state?.securities ?? null })
         : null;
 
-      this._creditTarget(targetAccount, +credited, date, depositAllocation, auCpiLevel);
+      this._creditTarget(targetAccount, +credited, date, depositAllocation, auCpiLevel, state);
       this.transaction(account,       -withdraw, date);
       pushTransfer(account, key, withdraw, credited, fee); // journal the cross-currency leg (no-op same-ccy)
 
@@ -2018,7 +2037,7 @@ export class AccountService extends AssetService {
       const withdraw = Math.min(wantSrc, available); // source currency
       const credited = withdraw * fx - fee;          // target currency, net of fee
       if (credited <= 0) return 0;
-      this._creditTarget(targetAccount, +credited, date, depositAllocation, auCpiLevel);
+      this._creditTarget(targetAccount, +credited, date, depositAllocation, auCpiLevel, state);
       this.transaction(account,       -withdraw, date);
       pushTransfer(account, key, withdraw, credited, fee);
       account.contributionBasis -= withdraw;

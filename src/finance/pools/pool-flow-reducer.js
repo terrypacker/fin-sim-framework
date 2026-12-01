@@ -12,7 +12,9 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { ageAsOf }           from '../behavioral/rebalance-to-target-reducer.js';
 import { toBaseCurrency, currencyOf } from '../fx/to-base-currency.js';
 import { FLOW_EXECUTOR, FLOW_CADENCE, POOL_TARGET_MODE, POOL_SPEND_BASIS, POOL_DRAWDOWN_BASIS, POOL_GATE_SCOPE, activeGraphAt } from './liquidity-graph.js';
-import { poolContext, allPoolMetrics, householdReserve } from './pool-metrics.js';
+import { poolContext, allPoolMetrics, householdReserve, priceLevelFor } from './pool-metrics.js';
+import { tipsRealYield }     from '../economic-regimes/yield-curve.js';
+import { RATE_KEYS }         from '../economic-regimes/rate-keys.js';
 
 /**
  * DESIGN 97 §12.3/§12.6 — the REFILL RULE, which `FINDINGS.md` §6.4 called "probably 80 % of
@@ -70,7 +72,7 @@ export class PoolFlowReducer extends Reducer {
    * @param {string}  [opts.expensesCurrency='RESIDENCE']
    */
   constructor({ graph, schedule = null, flowsEnabled = true, baseCurrency = 'USD',
-                expensesCurrency = 'RESIDENCE' } = {}) {
+                expensesCurrency = 'RESIDENCE', inflationExpectation = null } = {}) {
     super('Pool Flows', PRIORITY.PRE_PROCESS + 3);   // before RebalanceToTarget (+4)
     this.graph              = graph;
     // Design 109 §6.1 — the shape SCHEDULE, when the plan has one. `graph` stays the fallback
@@ -80,6 +82,10 @@ export class PoolFlowReducer extends Reducer {
     this.flowsEnabled       = flowsEnabled !== false;
     this.baseCurrency       = baseCurrency;
     this.expensesCurrency   = expensesCurrency;
+    // Design 135 §3.2 — the expected-inflation spec a `realYieldOver` clause subtracts, the
+    // same one a TIPS ladder's rungs are priced with (design 125), so the gate and the purchase
+    // read one real yield. Null = trailing (design 121), as for the ladder.
+    this.inflationExpectation = inflationExpectation;
     // `SPENDING_REFILL` is design 107 §5.1's paycheck. It runs THIS evaluator rather than a
     // second one: the demand, the gates, the shortfall sharing and the scoped draw are all
     // decisions, and two derivations of one decision is how they come to disagree. What it
@@ -184,10 +190,13 @@ export class PoolFlowReducer extends Reducer {
    * demand rather than the market's behaviour.
    */
   _evalNode(node, flow, ctx, path) {
-    const raw = this._rawNode(node, flow, ctx, path);
+    const prev = ctx.streaksIn?.[flow.id]?.[path];
+    // Design 135 §3.2 — the real-yield latch is decided HERE, beside the dwell, because both
+    // are this node's memory of earlier years and both persist in the same streak record.
+    const yieldGate = node.realYieldOver != null ? this._realYieldGate(node, ctx, prev) : null;
+    const raw = this._rawNode(node, flow, yieldGate ? { ...ctx, yieldGate } : ctx, path);
 
     const want = node.sustainedYears ?? 1;
-    const prev = ctx.streaksIn?.[flow.id]?.[path];
     const yearOf = ctx.yearOf;
     let n;
     if (!raw.open)                        n = 0;
@@ -195,12 +204,33 @@ export class PoolFlowReducer extends Reducer {
     else if (prev?.lastYear === yearOf - 1) n = (prev.n ?? 0) + 1;
     else                                  n = 1;                         // first, or a gap
     if (ctx.streaksOut) {
-      (ctx.streaksOut[flow.id] ??= {})[path] = { n, lastYear: yearOf };
+      (ctx.streaksOut[flow.id] ??= {})[path] = { n, lastYear: yearOf,
+        ...(yieldGate ? { yieldShut: yieldGate.shut } : {}) };
     }
 
     if (!raw.open) return raw;
     if (n >= want) return { open: true, reason: null };
     return { open: false, reason: `${path === 'gate' ? 'the gate' : path} has held ${n} of ${want} years` };
+  }
+
+  /**
+   * Design 135 §3.2 — is a `realYieldOver` clause shut this period?
+   *
+   * Shut when the reading is under the threshold; with `reopenBand`, a clause that was shut
+   * last time stays shut until the reading reaches threshold + band. No reading (no curve for
+   * the rate key) is OPEN, `sourceReturnOver`'s absent-reading default: a plan with no yield
+   * model must not quietly stop buying. `prev.yieldShut` is read from the streak record of the
+   * PRIOR evaluation, so evaluating the same gate twice in one period cannot move the latch.
+   */
+  _realYieldGate(node, ctx, prev) {
+    const rateKey = node.realYieldRateKey ?? RATE_KEYS.FIXED_INCOME_US;
+    const reading = tipsRealYield(ctx.state, {
+      rateKey, tenorYears: node.realYieldTenorYears ?? null, expectation: this.inflationExpectation,
+    });
+    if (reading == null || !Number.isFinite(reading)) return { shut: false, reading: null };
+    const wasShut = prev?.yieldShut === true;
+    const bar = node.realYieldOver + (wasShut ? (node.reopenBand ?? 0) : 0);
+    return { shut: reading < bar - 1e-12, reading, bar };
   }
 
   /** This node's own clauses and its children — everything but the dwell. */
@@ -238,7 +268,12 @@ export class PoolFlowReducer extends Reducer {
    * Returns `{ open, reason }` — the reason is carried into the cube so a closed gate is a
    * recorded event rather than an absence.
    */
-  _leafClauses(g, flow, { metrics, highs, indices, indexHighs, decayHighs, state, asOfMs, priorYearReturns, ignoreCover = false }) {
+  _leafClauses(g, flow, { metrics, highs, indices, indexHighs, decayHighs, state, asOfMs, priorYearReturns, ignoreCover = false, yieldGate = null }) {
+
+    // Design 135 §3.2 — decided in `_evalNode` (it carries a latch); applied here.
+    if (g.realYieldOver != null && yieldGate?.shut) {
+      return { open: false, reason: `real yield ${(yieldGate.reading * 100).toFixed(2)}% is under ${(yieldGate.bar * 100).toFixed(2)}%` };
+    }
 
     // Drawdown from the trailing high, on whichever series the gate names (§20.14). Both are
     // persisted pool state, not a journal window: a peak set before the run's start date is
@@ -426,6 +461,7 @@ export class PoolFlowReducer extends Reducer {
       const level = t.below.mode === POOL_TARGET_MODE.YEARS_OF_SPEND
         ? t.below.value * (t.below.spendBasis === POOL_SPEND_BASIS.TRAILING ? (ctx.trailingSpend ?? ctx.annualSpend) : ctx.annualSpend)
         : t.below.mode === POOL_TARGET_MODE.PERCENT ? t.below.value * ctx.bookBase
+        : t.below.mode === POOL_TARGET_MODE.REAL_AMOUNT ? t.below.value * priceLevelFor(t.below, ctx)
         : t.below.value;
       if (m.balance >= level) return 0;                     // still inside the band — do nothing
     } else if (t?.belowTargetFraction != null) {
@@ -817,7 +853,8 @@ export class PoolFlowReducer extends Reducer {
 
   toJSON() {
     return { ...super.toJSON(), graph: this.graph, flowsEnabled: this.flowsEnabled,
-             baseCurrency: this.baseCurrency, expensesCurrency: this.expensesCurrency };
+             baseCurrency: this.baseCurrency, expensesCurrency: this.expensesCurrency,
+             ...(this.inflationExpectation != null ? { inflationExpectation: this.inflationExpectation } : {}) };
   }
 
   static fromJSON(d) {

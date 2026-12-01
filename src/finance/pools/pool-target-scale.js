@@ -320,13 +320,13 @@ export function withLiquidityAxisCenters(bag, cfg) {
 }
 
 /** Mode → the unit an authored target reads in, for a label. */
-const TARGET_UNIT = { YEARS_OF_SPEND: 'y', YEARS_OF_SPEND_REMAINDER: 'y', PERCENT: '%', AMOUNT: '$' };
+const TARGET_UNIT = { YEARS_OF_SPEND: 'y', YEARS_OF_SPEND_REMAINDER: 'y', PERCENT: '%', AMOUNT: '$', REAL_AMOUNT: '$' };
 
 /** One authored target as the reader wrote it: `4y`, `60%`, `$50,000`. */
 function describeAuthored({ mode, value }) {
   const unit = TARGET_UNIT[mode] ?? 'y';                 // absent mode ⇒ YEARS_OF_SPEND (the sugar default)
   if (unit === '%') return `${trim(value * 100)}%`;
-  if (unit === '$') return `$${Math.round(value).toLocaleString('en-US')}`;
+  if (unit === '$') return `$${Math.round(value).toLocaleString('en-US')}${mode === 'REAL_AMOUNT' ? ' real' : ''}`;
   return `${trim(value)}y`;
 }
 

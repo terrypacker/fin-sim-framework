@@ -299,6 +299,7 @@ export class InvestmentAccount extends Account {
    * @param {number}      [opts.loanBalance=0]           - Outstanding loan (AR-5, AR-8 if applicable)
    * @param {boolean}     [opts.rebalanceExcluded]       - hold only: the target-allocation rebalancer
    *                                                       never trades this account
+   * @param {object}      [opts.forwardLadder]           - design 135 forward-fill ladder spec
    */
   constructor(balance = 0, opts = {}) {
     super(balance, opts);
@@ -314,6 +315,9 @@ export class InvestmentAccount extends Account {
     // asked for it: an I bond cannot be cashed in its first 12 months. Set only when true, so
     // every existing account serializes and snapshots exactly as before.
     if (opts.rebalanceExcluded === true) this.rebalanceExcluded = true;
+    // Design 135 §3.3 — a forward-fill ladder: BOND purchases into this account become dated
+    // rungs at the far end of a rolling window. Set only when authored.
+    if (opts.forwardLadder != null) this.forwardLadder = opts.forwardLadder;
   }
 }
 

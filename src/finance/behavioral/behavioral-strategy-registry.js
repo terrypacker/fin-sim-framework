@@ -27,7 +27,7 @@ import { ACCOUNT_ROLES }                       from '../state/account-roles.js';
 import { PoolFlowReducer }                     from '../pools/pool-flow-reducer.js';
 import { SpendingRefillHandler }               from '../handlers/spending-refill-handler.js';
 import { PoolFlowApplyReducer }                from '../pools/pool-flow-apply-reducer.js';
-import { resolveLiquidityGraph, resolveLiquidityGraphSchedule } from '../pools/liquidity-graph.js';
+import { resolveLiquidityGraph, resolveLiquidityGraphSchedule, graphUsesRealYield } from '../pools/liquidity-graph.js';
 import {
   ALLOCATION_OPTIMIZED_MODE, synthesizeTargetAllocation, presentAllocations,
   buildAllocWeightSchema, DEFAULT_ALLOC_WEIGHTS,
@@ -748,8 +748,14 @@ export const BEHAVIORAL_STRATEGY_REGISTRY = {
           graph, schedule,
           flowsEnabled:     p.poolFlowsEnabled !== false,
           expensesCurrency: p.monthlyExpensesCurrency ?? 'RESIDENCE',
+          // Design 135 §3.2 — only when a `realYieldOver` clause reads it, so a graph
+          // without one serializes exactly as before.
+          inflationExpectation: graphUsesRealYield(graph, schedule) ? tipsExpectationSpec(p) : null,
         }),
-        new PoolFlowApplyReducer({ accountService: context.accountService, graph, schedule, accounts }),
+        new PoolFlowApplyReducer({ accountService: context.accountService, graph, schedule, accounts,
+          // Design 135 §3.3 — only when some account is a forward ladder, so every other
+          // plan serializes exactly as before.
+          inflationExpectation: (context.accounts ?? []).some(a => a.forwardLadder != null) ? tipsExpectationSpec(p) : null }),
       ];
     },
     paramSchema: () => [
@@ -763,7 +769,9 @@ export const BEHAVIORAL_STRATEGY_REGISTRY = {
         defaultValue: null,
         description: 'The pool GRAPH: { pools: [...], flows: [...] } (design 97 Part II). A pool is '
           + 'a named node with `claims` of (account, sleeves), an optional `spendOrder` (its position '
-          + 'on the draw walk), a `target` ({mode: YEARS_OF_SPEND|PERCENT|AMOUNT, value}), an optional '
+          + 'on the draw walk), a `target` ({mode: YEARS_OF_SPEND|PERCENT|AMOUNT|REAL_AMOUNT, value}; '
+          + 'REAL_AMOUNT is value in start-of-run money grown with the CPI of `priceIndex`, and with '
+          + '`after: [pools]` it holds whatever those pools do not, design 135), an optional '
           + '`floor`, and a `capacity` rule (BALANCE, or OFFSET_CAP for an offset, whose ceiling is '
           + 'min(cash parked, loan owed) and falls on a schedule nobody authored). A flow is a directed '
           + 'edge {from, to} with a `trigger` (when the destination wants money), an `amount` (how far '
@@ -784,6 +792,9 @@ export const BEHAVIORAL_STRATEGY_REGISTRY = {
           + 'the full target, and the source stays otherwise unsold. Measure it before relying on it: '
           + 'opening while the source is still deep below its high sells growth into the recovery the '
           + 'drawdown clause was waiting for, which can cost more than the empty reserve. '
+          + '`realYieldOver: r` opens while the market real yield (the nominal curve at '
+          + '`realYieldTenorYears` on `realYieldRateKey`, less expected inflation) is at least r; with '
+          + '`reopenBand: b`, once shut it reopens only at r + b (design 135). '
           + 'Clauses can be composed — `anyOf` / `allOf` / `not`, an array is an AND — and any of them '
           + 'can carry `sustainedYears: n`, which holds the gate shut until its condition has held n '
           + 'consecutive years; §20.13 measured that DURATION, not the threshold, as the lever. '

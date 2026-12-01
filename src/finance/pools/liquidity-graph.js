@@ -9,6 +9,7 @@
  */
 
 import { ACCOUNT_TYPE }            from '../assets/account.js';
+import { RATE_KEY_META }           from '../economic-regimes/rate-keys.js';
 import { DRAWDOWN_SLEEVE_CLASSES } from '../holdings/holdings-selection.js';
 // The rebalancer's own account set, imported rather than restated: two authorities on
 // "which accounts can this reducer trade" is how a warning comes to disagree with the
@@ -100,7 +101,40 @@ export const POOL_TARGET_MODE = Object.freeze({
    * pool with no target makes no such claim, and only what it actually holds is cover.
    */
   YEARS_OF_SPEND_REMAINDER: 'YEARS_OF_SPEND_REMAINDER',
+  /**
+   * Design 135 §3.1 — a fixed REAL figure: `value` in sim-start money × the cumulative CPI level
+   * of `priceIndex` (default: the valuation base currency's country) since the run began.
+   *
+   * The case it exists for: a ladder that holds N years of a fixed real amount. `AMOUNT` is
+   * nominal, so inflation shrinks it; `YEARS_OF_SPEND` follows the live spend line, so under a
+   * spend-the-gains rule it grows and shrinks with the markets. Neither is "4 years of \$A real".
+   *
+   * An optional `after: [poolId, …]` makes it a RESIDUAL like §12.2b, `max(0, value × level −
+   * Σ contribution(after))`: two pools that together hold one real amount, whichever of them
+   * was bought (design 135 §5).
+   */
+  REAL_AMOUNT: 'REAL_AMOUNT',
 });
+
+/**
+ * Design 135 §3.2 — does any flow, in the graph or any scheduled shape, gate on a real yield?
+ * Read on NORMALIZED graphs (a schedule entry is `{ graph, ... }`).
+ */
+export function graphUsesRealYield(graph, schedule = null) {
+  const hit = (node) => {
+    if (!node || typeof node !== 'object') return false;
+    if (Array.isArray(node)) return node.some(hit);
+    return node.realYieldOver != null || hit(node.allOf) || hit(node.anyOf) || hit(node.not);
+  };
+  const graphs = [graph, ...(Array.isArray(schedule) ? schedule.map(e => e?.graph) : [])];
+  return graphs.some(g => (g?.flows ?? []).some(f => hit(f.gate)));
+}
+
+/** A target that is resolved against OTHER pools (§12.2b, and REAL_AMOUNT with `after`). */
+export function isRemainderTarget(spec) {
+  return spec?.mode === POOL_TARGET_MODE.YEARS_OF_SPEND_REMAINDER
+    || (spec?.mode === POOL_TARGET_MODE.REAL_AMOUNT && Array.isArray(spec.after));
+}
 
 /** Which spend line a YEARS_OF_SPEND target reads (design 97 §12.2). */
 export const POOL_SPEND_BASIS = Object.freeze({
@@ -267,7 +301,8 @@ function sizeSpec(raw, what, allowed, defaultMode, { allowMaxFraction = false } 
   // itself, and min(balance, linked loan) respectively).
   const derived = mode === POOL_CAPACITY_MODE.BALANCE || mode === POOL_CAPACITY_MODE.OFFSET_CAP;
   if (!derived) out.value = num(spec.value, `${what}.value`, { min: 0 });
-  if (mode === POOL_TARGET_MODE.YEARS_OF_SPEND_REMAINDER) {
+  if (mode === POOL_TARGET_MODE.YEARS_OF_SPEND_REMAINDER
+      || (mode === POOL_TARGET_MODE.REAL_AMOUNT && spec.after != null)) {
     const after = spec.after;
     if (!Array.isArray(after) || after.length === 0) {
       err(`${what} needs a non-empty \`after\` naming the pools whose cover it is the remainder of. `
@@ -287,6 +322,15 @@ function sizeSpec(raw, what, allowed, defaultMode, { allowMaxFraction = false } 
     if (basis === POOL_SPEND_BASIS.TRAILING) {
       out.trailingYears = num(spec.trailingYears ?? 3, `${what}.trailingYears`, { min: 1, max: 20 });
     }
+  }
+  if (mode === POOL_TARGET_MODE.REAL_AMOUNT && spec.priceIndex != null) {
+    const cc = String(spec.priceIndex).toUpperCase();
+    if (!['US', 'AU'].includes(cc)) {
+      err(`${what}.priceIndex must be a country code (US or AU), got ${JSON.stringify(spec.priceIndex)}`);
+    }
+    out.priceIndex = cc;
+  } else if (spec.priceIndex != null) {
+    err(`${what}.priceIndex applies only to a REAL_AMOUNT size`);
   }
   if (mode === POOL_TARGET_MODE.PERCENT && out.value > 1) {
     err(`${what}.value is a FRACTION of the book, not a percentage — got ${out.value}`);
@@ -472,6 +516,33 @@ function normalizeGate(raw, flowId, depth = 0, where = 'gate') {
   // the escape a market gate needs, because after a deep bust a drawdown test can stay shut
   // for over a decade while the reserve is spent to zero.
   if (raw.targetCoverUnder != null) out.targetCoverUnder = num(raw.targetCoverUnder, `flow '${flowId}' ${where}.targetCoverUnder`, { min: 0, max: 50 });
+  // ── design 135 §3.2 — the real-yield clause ─────────────────────────────────────────
+  //
+  // Open while the market REAL yield at a tenor is at least the threshold: the nominal curve
+  // yield there less the inflation expected over it (`tipsRealYield`), the same number a TIPS
+  // rung bought now locks in, so the gate and the purchase read one figure. `reopenBand` makes
+  // it a latch: once shut, it reopens only at threshold + band, so a reading hovering at the
+  // threshold does not flip the decision every year. The band is RELATIVE to the threshold,
+  // so the `gate.<id>.threshold` lever moves both ends together.
+  if (raw.realYieldOver != null) {
+    out.realYieldOver = num(raw.realYieldOver, `flow '${flowId}' ${where}.realYieldOver`, { min: -0.05, max: 0.1 });
+    if (raw.realYieldRateKey != null) {
+      if (!RATE_KEY_META[raw.realYieldRateKey]) {
+        err(`flow '${flowId}' ${where}.realYieldRateKey '${raw.realYieldRateKey}' is not a rate key`);
+      }
+      out.realYieldRateKey = raw.realYieldRateKey;
+    }
+    if (raw.realYieldTenorYears != null) {
+      out.realYieldTenorYears = num(raw.realYieldTenorYears, `flow '${flowId}' ${where}.realYieldTenorYears`, { min: 0.25, max: 30 });
+    }
+    if (raw.reopenBand != null) {
+      out.reopenBand = num(raw.reopenBand, `flow '${flowId}' ${where}.reopenBand`, { min: 0, max: 0.05 });
+    }
+  } else {
+    for (const k of ['realYieldRateKey', 'realYieldTenorYears', 'reopenBand']) {
+      if (raw[k] != null) err(`flow '${flowId}' ${where}.${k} is set but the clause has no realYieldOver for it to govern`);
+    }
+  }
   if (raw.notInRegime != null) {
     const tags = Array.isArray(raw.notInRegime) ? raw.notInRegime : [raw.notInRegime];
     if (!tags.length) err(`flow '${flowId}' ${where}.notInRegime is empty; omit it`);
@@ -817,6 +888,7 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
   const claimedAll = new Map();
   const targetedPools = [];
   const targetModeById = new Map();
+  const remainderIds   = new Set();
 
   for (const raw of rawPools) {
     if (!raw || typeof raw !== 'object') err('every pool must be an object');
@@ -860,6 +932,7 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
     if (target) {
       targetedPools.push(id);
       targetModeById.set(id, target.mode);
+      if (isRemainderTarget(target)) remainderIds.add(id);
       // A size target on a pool is realised by the rebalancer as a fraction of the book
       // allocated to that pool's ALLOCATION classes (design 97 §12.2, executor 1). Across
       // two classes there is no unique split, and inventing one (equal? by authored weight?)
@@ -904,7 +977,7 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
   // whole-graph pass rather than inside `sizeSpec` for the same reason the claim-overlap check
   // is: the pool being referenced may not have been read yet when this one is normalized.
   for (const pool of pools) {
-    if (pool.target?.mode !== POOL_TARGET_MODE.YEARS_OF_SPEND_REMAINDER) continue;
+    if (!isRemainderTarget(pool.target)) continue;
     for (const ref of pool.target.after) {
       if (ref === pool.id) {
         err(`pool '${pool.id}' names itself in its remainder target's \`after\`: its own size `
@@ -914,7 +987,7 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
         err(`pool '${pool.id}' remainder target names '${ref}', which is not a pool in this graph. `
           + `Known pools: ${[...ids].map(x => `'${x}'`).join(', ')}`);
       }
-      if (targetModeById.get(ref) === POOL_TARGET_MODE.YEARS_OF_SPEND_REMAINDER) {
+      if (remainderIds.has(ref)) {
         err(`pool '${pool.id}' remainder target names '${ref}', which is itself a remainder. `
           + 'Chaining them makes the resolution order decide the answer, and a graph is not an '
           + 'ordered list — give the referenced pool a target of its own, or reference what it '

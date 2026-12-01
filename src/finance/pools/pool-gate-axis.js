@@ -97,6 +97,8 @@ export const GATE_THRESHOLD_RANGES = Object.freeze({
   targetReturnUnder:   { min: -0.15, max: 0.15, step: 0.05 },
   // YEARS of current spending, not a fraction.
   targetCoverUnder:    { min: 0.5, max: 5, step: 0.5 },
+  // Design 135 — a REAL YIELD, legitimately negative (2012 and 2021 had negative real yields).
+  realYieldOver:       { min: -0.01, max: 0.04, step: 0.005 },
 });
 
 /** The dwell's range. Years, and a short span: a gate held shut for a decade never opens. */
@@ -327,6 +329,7 @@ const KIND_PHRASE = Object.freeze({
   sourceReturnOver:    'source return over',
   targetReturnUnder:   'destination return under',
   targetCoverUnder:    'destination cover under',
+  realYieldOver:       'real yield over',
 });
 
 /**
