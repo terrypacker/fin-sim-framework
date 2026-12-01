@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { fillScenarioSchemaBag } from './params/scenario-schema-bag.js';
 import { BaseScenario }       from './base-scenario.js';
 import { ScenarioSerializer }  from './scenario-serializer.js';
 import { ToolsetRegistry }     from './toolsets/toolset-registry.js';
@@ -990,6 +991,8 @@ export class IntlRetirementScenario extends BaseScenario {
     // Only explicit overrides are forwarded — a toolset param the caller didn't
     // pass keeps its own schema default, so the reference scenario is unchanged.
     forwardToolsetOverrides(params, parameters, IntlRetirementScenario._toolsetParamKeys());
+    // Issue #802 — the scenario-class params too, so a headless first load runs the app default.
+    fillScenarioSchemaBag(parameters, IntlRetirementScenario.getParamSchema(), p);
 
     return withEquityMarketMix({
       toolsets: IntlRetirementScenario.getToolsets(),
@@ -1201,8 +1204,10 @@ export class IntlRetirementScenario extends BaseScenario {
           __type: 'Bequest', name: "Parent's Estate", stateKey: 'estateBequest',
           decedentName: 'Parent', relationship: 'immediate', decedentState: null,
           heirId: 'primary', paidViaEstate: false,
-          ...((p.inheritanceDate ?? p.inheritanceYear) != null
-            ? { inheritanceDate: p.inheritanceDate ?? yearToIsoDate(p.inheritanceYear) } : {}),
+          // `null`, not absent, when unset: that is what the serializer writes, so a save does
+          // not change the record (issue #802).
+          inheritanceDate: (p.inheritanceDate ?? p.inheritanceYear) != null
+            ? (p.inheritanceDate ?? yearToIsoDate(p.inheritanceYear)) : null,
           assets: [
             { __type: 'BrokerageAccount',      name: 'Inherited Brokerage', country: 'US',
               stateKey: 'inheritedBrokerageAccount', inheritedValue: 400_000, deceasedCostBase: 150_000 },
