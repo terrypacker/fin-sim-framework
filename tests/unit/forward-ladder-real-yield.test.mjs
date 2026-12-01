@@ -24,6 +24,9 @@
  * POOL-RY-5 `gate.<id>.threshold` moves the threshold, and the relative band moves with it
  * POOL-RY-6 `not { realYieldOver }` is the "while stopped" branch, sharing the latch's reading
  * FWD-1     the window is calendar years y+1 … y+N; the current year is never bought
+ * FWD-1b    startDate drops the dates before it (a ladder that takes over from another)
+ * FWD-3c    coveredBy: another ladder's rung dates are not gaps
+ * FWD-3d    capacity: a refill is capped at what the window's gaps hold
  * FWD-2     steady state: a refill buys exactly the far year's dates
  * FWD-3     after a pause the refill fills the NEAREST gaps first, and stops in date order
  * FWD-3b    a held date is topped up only past the minTopUp floor; an empty date always
@@ -45,7 +48,7 @@ import { CheckingAccount, USD, ACCOUNT_TYPE } from '../../src/finance/assets/acc
 import { BrokerageAccount }  from '../../src/finance/assets/investment-account.js';
 import { Holding }           from '../../src/finance/holdings/holding.js';
 import { ALLOCATION }        from '../../src/finance/holdings/allocation.js';
-import { normalizeForwardLadder, forwardLadderDates, forwardLadderGaps, buyForward }
+import { normalizeForwardLadder, forwardLadderDates, forwardLadderGaps, buyForward, forwardLadderCapacity }
   from '../../src/finance/behavioral/forward-ladder.js';
 import { AccountService }    from '../../src/finance/services/account-service.js';
 import { RebalanceToTargetReducer } from '../../src/finance/behavioral/rebalance-to-target-reducer.js';
@@ -247,6 +250,14 @@ const stateFor = (level = 1.1, extra = {}) => ({
   effectiveInflationRates: { US: 0.02 }, ...extra,
 });
 
+test('FWD-1b: startDate drops the window dates before it', () => {
+  const spec = normalizeForwardLadder({ years: 5, annualReal: 100_000, startDate: '2031-01-01' });
+  assert.equal(spec.startDate, '2031-01-01');
+  const dates = forwardLadderDates(spec, JAN_2027).map(ms => new Date(ms).toISOString().slice(0, 10));
+  assert.deepEqual(dates, ['2031-01-15', '2031-07-15', '2032-01-15', '2032-07-15']);
+  assert.throws(() => normalizeForwardLadder({ years: 5, annualReal: 1, startDate: 'soon' }), /startDate/);
+});
+
 test('FWD-2: steady state buys exactly the far year', () => {
   const { holdings, leftover } = buyForward(heldLadder(), 110_000, SPEC,
     { state: stateFor(), purchaseMs: JAN_2027, inflationExpectation: CURRENT });
@@ -264,6 +275,32 @@ test('FWD-3: after a pause, nearest gaps first, stopping in date order', () => {
   assert.deepEqual(rungDates(holdings), ['2028-01-15', '2028-07-15', '2029-01-15']);
   assert.equal(bought[0].marketValue, 55_000);
   assert.equal(bought[2].marketValue, 50_000);
+});
+
+test('FWD-3c: coveredBy — a date another ladder holds a rung on is not a gap', () => {
+  // The other ladder (another account, maybe another currency) holds 2028 Jan and 2029 Jul.
+  const other = [bond('o1', 9, new Date(Date.UTC(2028, 0, 15))), bond('o2', 9, new Date(Date.UTC(2029, 6, 15)))];
+  const spec = normalizeForwardLadder({ years: 5, annualReal: 100_000, coveredBy: ['otherLadder'] });
+  assert.deepEqual(spec.coveredBy, ['otherLadder']);
+  const { holdings } = buyForward([], 165_000, spec,
+    { state: stateFor(1.1, { otherLadder: { holdings: other } }), purchaseMs: JAN_2027, inflationExpectation: CURRENT });
+  assert.deepEqual(rungDates(holdings), ['2028-07-15', '2029-01-15', '2030-01-15']);
+  // An emptied rung no longer covers its date.
+  const spent = [{ ...other[0], marketValue: 0 }];
+  const again = buyForward([], 55_000, spec,
+    { state: stateFor(1.1, { otherLadder: { holdings: spent } }), purchaseMs: JAN_2027, inflationExpectation: CURRENT });
+  assert.deepEqual(rungDates(again.holdings), ['2028-01-15']);
+  assert.throws(() => normalizeForwardLadder({ years: 5, annualReal: 1, coveredBy: 'x' }), /coveredBy/);
+});
+
+test('FWD-3d: capacity — what the gaps can hold, net of another ladder\'s dates', () => {
+  // Held 2028–2031 (8 dates × 55k at level 1.1): only 2032 is open, 2 × 55k.
+  const spec = normalizeForwardLadder({ years: 5, annualReal: 100_000, coveredBy: ['otherLadder'] });
+  const st = stateFor(1.1, { lad: { forwardLadder: spec, holdings: heldLadder(1.1) }, otherLadder: { holdings: [] } });
+  assert.equal(forwardLadderCapacity(st, 'lad', JAN_2027), 110_000);
+  st.otherLadder.holdings = [bond('o', 9, new Date(Date.UTC(2032, 6, 15)))];
+  assert.equal(forwardLadderCapacity(st, 'lad', JAN_2027), 55_000, 'the other ladder holds 2032 Jul');
+  assert.equal(forwardLadderCapacity(st, 'plain', JAN_2027), Infinity, 'not a forward ladder: uncapped');
 });
 
 test('FWD-4: rungs are par lots at their own tenor real yield, no roll', () => {

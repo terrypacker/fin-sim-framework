@@ -230,6 +230,23 @@ Phases 1–3 are enough for a study that builds its graph in a script. Phase 4 i
   `buyForward`); `forwardLadder` on `InvestmentAccount`, the serializer and the state projection
   (normalized there, so a bad spec fails at compile); the hook in `AccountService._creditTarget`; the
   rebalancer skip (§3.4).
+- **Added while building the study (1 Dec):**
+  - `coveredBy: [stateKey]`: a date on which another ladder holds a live rung is not a gap. It tests
+    existence, not value, so it works across currencies and price indexes. Two ladders that take
+    turns (TIPS and a nominal ladder while the gate is shut; US TIPS then AU linkers after a move) each
+    extend the other's window instead of doubling its near years.
+  - `startDate`: no rung matures before it. Tested, but the study uses `coveredBy` instead, because a
+    fixed date leaves holes when the old ladder stopped early.
+  - **Purchase cap:** a BOND purchase into a forward-ladder account draws at most
+    `forwardLadderCapacity` (the window's gaps). The pool's target counts only this ladder's rungs, so
+    without the cap a resume after a nominal stretch sold about \$520k of equity to sit as ladder cash.
+    The leftover-to-cash path in `buyForward` still exists for a credit that arrives by another route.
+  - **Coupon payout on the AU bond-sleeve path:** `BondSleeveCouponHandler` always reinvested, ignoring
+    the account's `reinvestDividends` election (design 106). An explicit `false` now pays the coupon
+    into the account's CASH sleeve (`addValue`, or a new sleeve when the old one was spent and pruned).
+    The US path already honoured the election. Unset still reinvests, so the goldens are unchanged.
+  - **Gate scope:** the study's yield gates use `scope: 'EDGE'`. At the default SOURCE scope a shut
+    yield gate vetoes every sale out of the growth pool, the rebalancer's included.
 - **Not built:** the rebalancer's BOND buy into a forward-ladder account (§3.3). A forward-ladder
   account is Hold only, so the rebalancer never trades it.
 - **Tests:** `tests/unit/forward-ladder-real-yield.test.mjs`. It has 20 tests, including two full-sim

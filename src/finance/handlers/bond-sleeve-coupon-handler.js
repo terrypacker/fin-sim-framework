@@ -113,6 +113,10 @@ export class BondSleeveCouponHandler extends HandlerEntry {
         type: 'BOND_SLEEVE_COUPON_APPLY', amount, federalTaxableAmount, stateTaxableAmount, stateKey, taxMode: this.taxMode, residency,
         _reinvestBuckets: reinvestBuckets, _prevailingRate: prevailingRate,
         _reinvestYear: (date ?? new Date()).getUTCFullYear(), _reinvestPurchaseMs: (date ?? new Date()).getTime(),
+        // Design 135 — an account that ELECTS payout (reinvestDividends: false, design 106)
+        // takes the coupon into its own CASH sleeve. Unset keeps the reinvestment this path
+        // has always done, so no plan without the election changes.
+        ...(account?.reinvestDividends === false ? { _payToCash: true } : {}),
       },
       new RecordBalanceAction(`${stateKey}.balance`, stateKey),
     ];
