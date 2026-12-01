@@ -247,7 +247,7 @@
    "code": "AUD",
    "symbol": "A$"
   },
-  "drawdownPriority": 1,
+  "drawdownPriority": 2,
   "holdings": [
    {
     "acquisitionDateByCountry": {
@@ -672,7 +672,12 @@
  "drawdownMode": "ORDERED",
  "drawdownRebalanceWeight": 0,
  "drawdownSleeveOrder": "FIFO",
- "drawdownSleeveWeights": null,
+ "drawdownSleeveWeights": {
+  "BOND": 0.4,
+  "CASH": 0.2,
+  "EQUITY": 0.6,
+  "GOLD": 0.8
+ },
  "earlyWithdrawalBeforeBrokerage": false,
  "effectiveAppreciationRates": {},
  "effectiveDividendAdjustments": {},
@@ -2051,7 +2056,7 @@
    "symbol": "$"
   },
   "derivedIncomeBasis": 43791.25,
-  "drawdownPriority": 6,
+  "drawdownPriority": 103,
   "earningsBasis": 0,
   "holdings": [
    {
@@ -2406,7 +2411,7 @@
    "symbol": "$"
   },
   "derivedIncomeBasis": 123918.34,
-  "drawdownPriority": 7,
+  "drawdownPriority": 104,
   "earningsBasis": 123918.34,
   "holdings": [
    {
@@ -2834,7 +2839,7 @@
    "symbol": "$"
   },
   "derivedIncomeBasis": 20589.69,
-  "drawdownPriority": 8,
+  "drawdownPriority": 105,
   "earningsBasis": 75647.26,
   "holdings": [
    {
@@ -2934,7 +2939,7 @@
    "symbol": "A$"
   },
   "derivedIncomeBasis": 35000,
-  "drawdownPriority": 3,
+  "drawdownPriority": 103,
   "earningsBasis": 130419.7,
   "holdings": [
    {
@@ -3039,7 +3044,7 @@
    "symbol": "A$"
   },
   "derivedIncomeBasis": 157491.78,
-  "drawdownPriority": 2,
+  "drawdownPriority": 3,
   "earningsBasis": 206424.49,
   "holdings": [
    {

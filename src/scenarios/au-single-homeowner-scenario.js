@@ -335,7 +335,8 @@ export class AuSingleHomeownerScenario extends BaseScenario {
         },
         {
           id: 'job-next', personId: 'primary', startDate: p.jobChangeDate,
-          endDate: isoDate(p.primaryRetirementDate),
+          // A job date is a calendar day, which is what the job-date cascade writes (#802).
+          endDate: isoDate(p.primaryRetirementDate).slice(0, 10),
           monthlyWage: p.primaryMonthlyWage, wageCurrency: 'AUD', workCountry: 'AU',
           superAccountKey: 'secondSuperAccount',
         },

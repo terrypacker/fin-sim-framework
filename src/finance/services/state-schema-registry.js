@@ -761,6 +761,9 @@ export class StateSchemaRegistry {
     this.register('deficitMonths',                      ParameterValueType.integer());
     this.register('discretionarySharePct',              ParameterValueType.percentage());
     this.register('drawdownRebalanceWeight',            ParameterValueType.decimal(2));
+    // Design 65 Lever A: one [0,1] sell-order weight per asset class. Always stamped once a load
+    // runs the scenario schema (issue #802), so the leaves need a type like every other weight.
+    this.registerPattern('drawdownSleeveWeights.*',     ParameterValueType.decimal(4));
     this.register('cumulativeConsumptionMarginalUtility', ParameterValueType.decimal(6));
     this.register('cumulativeConsumptionUtilityCount',  ParameterValueType.integer());
   }

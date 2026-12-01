@@ -79,14 +79,16 @@ const gateOf   = (g) => g.flows.find(f => f.id === 'g2r').gate;
 const paramOf  = (cfg, k) => cfg.params.find(p => p.name === k)?.value;
 
 /**
- * The plan as a SETTLED saved file. A harness-built cfg is not a fixed point of save → load on
- * its first trip (the scenario-class params and drawdown priorities are filled in by the first
- * load), so every comparison here starts from a file that has already been through one.
+ * A state as key-sorted JSON. The root `securities` key lands first on a load whose boot state is
+ * empty and in its saved position on a reload; every value is still compared.
  */
-let _settled = null;
-function settledPlan() {
-  _settled ??= save(open(save(loadScenarioSim({ params: RUN, ...SPAN }).cfg)).cfg);
-  return structuredClone(_settled);
+const canon = (state) => JSON.stringify(JSON.parse(JSON.stringify(state)), (_k, x) =>
+  (x && typeof x === 'object' && !Array.isArray(x))
+    ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+
+/** The plan as a saved file. One save is enough since #802: a fresh cfg is a fixed point. */
+function savedPlan() {
+  return save(loadScenarioSim({ params: RUN, ...SPAN }).cfg);
 }
 
 /** What the Save button writes, through JSON — no `parameters` bag, no live classes. */
@@ -122,14 +124,14 @@ function warnings(fn) {
 
 /** The plan saved with `axes` written into cfg.params — the shape of an old study file. */
 function savedWithPersistedAxes(axes) {
-  const saved = settledPlan();
+  const saved = savedPlan();
   for (const [name, value] of Object.entries(axes)) saved.params.push({ name, value });
   return saved;
 }
 
 /** The same plan with the arm written into the graph by hand — what the bake must equal. */
 function savedHandBaked() {
-  const saved = settledPlan();
+  const saved = savedPlan();
   const g = paramOf(saved, 'liquidityGraph');
   g.pools.find(p => p.id === 'reserve').target.value = 2;
   Object.assign(gateOf(g), { sourceDrawdownUnder: 0.01, sustainedYears: 2 });
@@ -201,21 +203,21 @@ test('BAKE-2 a persisted axis value is baked on load, warned, and survives save 
   assert.ok(seen.some(m => m.includes(SCALE) && m.includes('#798')), 'and it says so');
 
   const hand = open(savedHandBaked());
-  assert.equal(JSON.stringify(first.sim.state), JSON.stringify(hand.sim.state),
+  assert.equal(canon(first.sim.state), canon(hand.sim.state),
     'the baked run IS the arm');
 
   // The issue's failure was on the SECOND open: the app re-opening, or a Rebuild.
   const { result: again, seen: quiet } = warnings(() => open(save(first.cfg)));
-  assert.equal(JSON.stringify(again.sim.state), JSON.stringify(hand.sim.state));
+  assert.equal(canon(again.sim.state), canon(hand.sim.state));
   assert.equal(quiet.some(m => m.includes('#798')), false, 'a baked file has nothing to say');
 });
 
 test('BAKE-2b a persisted identity value is dropped quietly and changes nothing', () => {
-  const plan = open(settledPlan());
+  const plan = open(savedPlan());
   const { result, seen } = warnings(() => open(savedWithPersistedAxes({ [SCALE]: 1, [SHIFT]: 0 })));
   assert.equal(result.cfg.params.some(p => isLiquidityAxisKey(p.name)), false);
   assert.equal(seen.some(m => m.includes('#798')), false);
-  assert.equal(JSON.stringify(result.sim.state), JSON.stringify(plan.sim.state));
+  assert.equal(canon(result.sim.state), canon(plan.sim.state));
 });
 
 // ── BAKE-3 ─────────────────────────────────────────────────────────────────────────────
@@ -236,7 +238,7 @@ test('BAKE-3 a runner-injected value differing from the persisted one is the run
 // ── BAKE-4 ─────────────────────────────────────────────────────────────────────────────
 
 test('BAKE-4 buildVariant bakes the axis into the graph, byte-identical to the lever', () => {
-  const base = settledPlan();
+  const base = savedPlan();
   const variant = buildVariant(base, { params: ARM });
   assert.equal(variant.params.some(p => isLiquidityAxisKey(p.name)), false, 'no hidden key written');
   assert.equal(targetOf(paramOf(variant, 'liquidityGraph'), 'reserve'), 2);
@@ -246,14 +248,14 @@ test('BAKE-4 buildVariant bakes the axis into the graph, byte-identical to the l
   const lever = loadScenarioSim({ params: { ...RUN, ...ARM }, ...SPAN });
   const { graphs } = bakeLiquidityAxes(RUN, ARM);
   const bakedBag = loadScenarioSim({ params: { ...RUN, ...graphs }, ...SPAN });
-  assert.equal(JSON.stringify(bakedBag.sim.state), JSON.stringify(lever.sim.state),
+  assert.equal(canon(bakedBag.sim.state), canon(lever.sim.state),
     'the baked graph and the lever are the same run');
 
   // The variant, on the saved-file path, is the hand-baked plan — and stays it after a reload.
-  const hand = JSON.stringify(open(savedHandBaked()).sim.state);
+  const hand = canon(open(savedHandBaked()).sim.state);
   const baked = open(variant);
-  assert.equal(JSON.stringify(baked.sim.state), hand);
-  assert.equal(JSON.stringify(open(save(baked.cfg)).sim.state), hand,
+  assert.equal(canon(baked.sim.state), hand);
+  assert.equal(canon(open(save(baked.cfg)).sim.state), hand,
     'and it is still that run after a save and a reload');
 });
 
@@ -280,12 +282,12 @@ test('BAKE-5 every node-less generated param is baked by the loader and survives
   for (const s of nodeLess) {
     const value = armValue(s.key);
     assert.notEqual(value, undefined, `${s.key}: give the class guard a non-identity value`);
-    const plan = open(settledPlan());
+    const plan = open(savedPlan());
     const { result: first } = warnings(() => open(savedWithPersistedAxes({ [s.key]: value })));
     const reloaded = open(save(first.cfg));
-    assert.notEqual(JSON.stringify(reloaded.sim.state), JSON.stringify(plan.sim.state),
+    assert.notEqual(canon(reloaded.sim.state), canon(plan.sim.state),
       `${s.key} = ${value} survives load → save → load as a different run`);
-    assert.equal(JSON.stringify(reloaded.sim.state), JSON.stringify(first.sim.state),
+    assert.equal(canon(reloaded.sim.state), canon(first.sim.state),
       `${s.key}: the reload runs what the first load ran`);
   }
 });
