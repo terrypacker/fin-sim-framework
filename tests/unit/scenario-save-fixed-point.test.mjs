@@ -107,3 +107,22 @@ test('FIX-2 the headless default runs the app default: owner-banded TAXABLE_FIRS
     `spouse accounts are banded after the primary's (${JSON.stringify(pri)})`);
   assert.equal(cfg.parameters.drawdownStrategy, 'TAXABLE_FIRST', 'the bag names the strategy it ran');
 }));
+
+test('FIX-3 the expense denomination owns monthlyExpensesCurrency; the Money currency never writes it', () => quiet(() => {
+  // AU-only: no denomination param, so it is RESIDENCE on every load — the Money currency (USD)
+  // used to take the key on the reopen and convert the AUD budget at spot.
+  const au = AuSingleHomeownerScenario.buildDefaultConfig({}, '2026-01-01T00:00:00.000Z', '2036-01-01T00:00:00.000Z');
+  const auSaved = save(open({ ...au, scenarioId: 'au-single-homeowner' }).cfg, AuSingleHomeownerScenario);
+  const reopened = open(auSaved).cfg;
+  assert.equal(reopened.parameters.monthlyExpensesCurrency, undefined, 'RESIDENCE by default, on a reopen too');
+  assert.equal(reopened.params.find(p => p.name === 'monthlyExpenses').currency, 'USD',
+    'the figure\'s own currency is kept on the entry, for display');
+
+  // Intl: an AUTHORED denomination survives a reload whatever order the entries sync in.
+  const intl = IntlRetirementScenario.buildDefaultConfig({}, '2026-01-01T00:00:00.000Z', '2036-01-01T00:00:00.000Z');
+  const saved = save(open({ ...intl, scenarioId: 'intl-retirement' }).cfg, IntlRetirementScenario);
+  saved.params.find(p => p.name === 'monthlyExpensesCurrency').value = 'AUD';
+  const i = saved.params.findIndex(p => p.name === 'monthlyExpenses');
+  saved.params.push(...saved.params.splice(i, 1));        // the Money entry now syncs LAST
+  assert.equal(open(saved).cfg.parameters.monthlyExpensesCurrency, 'AUD');
+}));

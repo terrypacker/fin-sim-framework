@@ -108,6 +108,23 @@ export { synthesizeWeightedPriorities } from './params/lever-weights.js';
  */
 const TOOLSET_DERIVED_STATE_KEYS = Object.freeze(['liquidityGraph', 'drawdownSequence']);
 
+/**
+ * Money siblings (`<key>Currency`) that are NOT the Money param's currency (issue #802).
+ *
+ * `monthlyExpensesCurrency` is the expense DENOMINATION (`RESIDENCE` / `USD` / `AUD`, default
+ * RESIDENCE), and every reader — the retirement toolsets, the spending and behavioral strategies —
+ * reads it as that. It is also the name the generic Money sync gives `monthlyExpenses`' currency
+ * (default USD). With both writing one key, the last entry in `cfg.params` won: on an intl plan
+ * the denomination did; on an AU-only plan (no denomination param) a fresh load ran RESIDENCE and
+ * every reopen ran USD converted at spot. The denomination owns the key; the Money currency of the
+ * figure stays on the param entry, for display.
+ */
+const DENOMINATION_SIBLINGS = new Set(['monthlyExpensesCurrency']);
+const moneySiblingOf = (key) => {
+  const k = `${key}Currency`;
+  return DENOMINATION_SIBLINGS.has(k) ? null : k;
+};
+
 /** Loader warnings already printed this process (design 129 §3.3: one per message, not per MC path). */
 const _warnedOnce = new Set();
 
@@ -663,7 +680,8 @@ export class ScenarioLoader {
           // sibling `<key>Currency` key, since cfg.parameters is a flat number
           // map that otherwise drops it. Handlers that debit a Money figure
           // (expenses, healthcare) convert it into the target account currency.
-          cfg.parameters[`${p.name}Currency`] = p.currency ?? p.defaultCurrency ?? null;
+          const sib = moneySiblingOf(p.name);
+          if (sib) cfg.parameters[sib] = p.currency ?? p.defaultCurrency ?? null;
         }
       }
     }
@@ -782,9 +800,8 @@ export class ScenarioLoader {
       if (s.node || s.defaultValue === undefined || cfg.parameters[s.key] !== undefined) continue;
       const v = s.defaultValue;
       cfg.parameters[s.key] = (s.type === 'Date' && v) ? new Date(v) : v;
-      if (s.type === 'Money' && cfg.parameters[`${s.key}Currency`] === undefined) {
-        cfg.parameters[`${s.key}Currency`] = s.defaultCurrency ?? 'USD';
-      }
+      const sib = s.type === 'Money' ? moneySiblingOf(s.key) : null;
+      if (sib && cfg.parameters[sib] === undefined) cfg.parameters[sib] = s.defaultCurrency ?? 'USD';
     }
   }
 
@@ -962,6 +979,10 @@ export class ScenarioLoader {
       if (rec) {
         rec[node.field] = DATE_RECORD_FIELDS.has(node.field) ? roundRecordField(node.field, val)
           : (val instanceof Date ? val.toISOString() : val);
+        // The dropdown's blank is the record's `null` — what the serializer, the people editor and
+        // `residency-utils` all mean by "no state". Writing the '' through made a reopened plan's
+        // person differ from the one it was saved from (issue #802).
+        if (node.field === 'residencyState' && rec.residencyState === '') rec.residencyState = null;
       }
     } else if (node.type === 'account') {
       const rec = (cfg.accounts ?? []).find(r => r.stateKey === node.stateKey);
@@ -1254,7 +1275,8 @@ export class ScenarioLoader {
       // cfg.parameters' sibling override or the schema default; carry the state
       // paths this param stamps and its default for re-seeding.
       if (s.type === 'Money') {
-        entry.currency        = cfg.parameters?.[`${s.key}Currency`] ?? s.defaultCurrency ?? 'USD';
+        const sib = moneySiblingOf(s.key);
+        entry.currency        = (sib && cfg.parameters?.[sib]) ?? s.defaultCurrency ?? 'USD';
         if (s.defaultCurrency)    entry.defaultCurrency    = s.defaultCurrency;
         if (s.currencyStateKeys)  entry.currencyStateKeys  = s.currencyStateKeys;
       }
