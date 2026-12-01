@@ -13,6 +13,7 @@ import { RecordBalanceAction }    from '../../simulation-framework/actions.js';
 import { InsufficientFundsError } from '../assets/account.js';
 import { currencyOf }             from '../fx/to-base-currency.js';
 import { depositKeyFor, purchaseTargetFor } from './liquidity-graph.js';
+import { forwardLadderCapacity }  from '../behavioral/forward-ladder.js';
 
 /**
  * DESIGN 97 §12.4 — EXECUTOR 2, the cross-account pool flow.
@@ -102,7 +103,14 @@ export class PoolFlowApplyReducer extends Reducer {
     // graph currency-agnostic and the draw currency-exact.
     const ccy  = currencyOf(target, this.baseCurrency);
     const rate = ccy === this.baseCurrency ? 1 : (state.effectiveExchangeRates?.[`${this.baseCurrency}_${ccy}`] ?? 1);
-    const want = amountBase * rate;
+    let want = amountBase * rate;
+    // Design 135 — a BOND purchase into a forward ladder buys only what the window's gaps can
+    // hold. More would be sold out of the source only to sit in the ladder account as cash: the
+    // pool's target counts this ladder's rungs, but the gaps also see another ladder's.
+    if (purchase?.allocation === 'BOND' && target.forwardLadder) {
+      want = Math.min(want, forwardLadderCapacity(state, targetKey, date.getTime()));
+      if (!(want > 0.005)) return this.newState(state);
+    }
 
     // The scope: this pool's claims, minus the deposit account itself. Drawing the target of
     // the transfer to fund the transfer is a no-op that still books a disposal.

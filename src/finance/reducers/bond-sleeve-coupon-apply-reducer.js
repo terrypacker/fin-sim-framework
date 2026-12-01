@@ -10,7 +10,11 @@
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { mergeCouponReinvestLots } from '../holdings/holdings-earnings.js';
+import { addValue } from '../holdings/holding-utils.js';
 import { creditDerivedIncome } from '../assets/investment-account.js';
+import { Holding } from '../holdings/holding.js';
+import { ALLOCATION } from '../holdings/allocation.js';
+import { resolveRateKey } from '../holdings/default-allocations.js';
 import { superFundTaxRateOn } from '../account-rules/au/au-super-classes.js';
 
 /**
@@ -77,7 +81,26 @@ export class BondSleeveCouponApplyReducer extends Reducer {
     // tests / pre-G10b callers) ⇒ credit the scalar balance only (holdings synced
     // elsewhere by the handler's HoldingTransactActions).
     let nextAcct;
-    if (Array.isArray(buckets) && buckets.length) {
+    if (action._payToCash) {
+      // Design 135 — the account elected payout: the coupon lands in its CASH sleeve (a ladder's
+      // coupons are spending money, not a bond fund). Basis moves with it: cash is at par. A
+      // sleeve spent to zero has been pruned, so the coupon opens a new one, built as the
+      // pool-flow purchase opens a sleeve (a rateKey that matches its allocation).
+      const holdings = (acct.holdings ?? []).slice();
+      const cashIdx = holdings.findIndex(h => h?.allocation === ALLOCATION.CASH);
+      if (cashIdx >= 0) {
+        holdings[cashIdx] = addValue(holdings[cashIdx], credited);
+      } else {
+        holdings.push(new Holding({
+          id: `coupon-cash-${key}-${action._reinvestYear ?? date?.getUTCFullYear?.() ?? 0}`,
+          allocation: ALLOCATION.CASH, marketValue: credited, costBasis: credited,
+          rateKey: resolveRateKey(acct.country, ALLOCATION.CASH, acct.role),
+          purchaseDate: date ?? null, label: 'Coupons paid out',
+        }));
+      }
+      const balance = +holdings.reduce((s, h) => s + (h?.marketValue ?? 0), 0).toFixed(2);
+      nextAcct = { ...acct, ...creditDerivedIncome(acct, credited), holdings, balance };
+    } else if (Array.isArray(buckets) && buckets.length) {
       const holdings = mergeCouponReinvestLots(acct.holdings ?? [], {
         stateKey: key, buckets, prevailingRate: action._prevailingRate,
         year: action._reinvestYear, purchaseMs: action._reinvestPurchaseMs,

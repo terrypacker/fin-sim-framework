@@ -72,6 +72,33 @@ test('EVT-BOND-SLV-2: taxMode=deferred credits balance with no immediate tax', (
   assert.deepEqual(next.next, [], 'no chained tax action on the deferred path');
 });
 
+test('EVT-BOND-SLV-3b: an account that elects payout takes the coupon into its CASH sleeve (design 135)', () => {
+  const r = new BondSleeveCouponApplyReducer({});
+  const state = baseState();
+  state.acct = { balance: 10000, reinvestDividends: false, holdings: [
+    { id: 'b1', allocation: 'BOND', marketValue: 9000, maturityDate: '2040-01-15' },
+    { id: 'c1', allocation: 'CASH', marketValue: 1000, costBasis: 1000 }] };
+  const buckets = [{ amount: 300, taxExemption: 'none', rateKey: 'FIXED_INCOME_AU' }];
+  const next = r.reduce(state, { type: 'BOND_SLEEVE_COUPON_APPLY', amount: 300, stateKey: 'acct', taxMode: 'au',
+    residency: 'AU', _reinvestBuckets: buckets, _reinvestYear: 2033, _payToCash: true });
+  assert.strictEqual(next.acct.balance, 10300);
+  assert.deepEqual(next.acct.holdings.map(h => [h.id, h.marketValue]), [['b1', 9000], ['c1', 1300]], 'no reinvest lot');
+  assert.strictEqual(next.acct.holdings[1].costBasis, 1300, 'cash is at par');
+  assert.strictEqual(next.next[0].type, 'AU_SAVINGS_EARNINGS_TAX', 'taxed exactly as before');
+  // Without the flag the same action reinvests, as it always has.
+  const re = r.reduce(state, { type: 'BOND_SLEEVE_COUPON_APPLY', amount: 300, stateKey: 'acct', taxMode: 'au',
+    residency: 'AU', _reinvestBuckets: buckets, _reinvestYear: 2033 });
+  assert.ok(re.acct.holdings.some(h => h.id.startsWith('reinvest-')));
+  // A cash sleeve spent to zero was pruned: the coupon opens one rather than reinvesting.
+  const bare = { ...state, acct: { ...state.acct, country: 'AU', holdings: [state.acct.holdings[0]] } };
+  const opened = r.reduce(bare, { type: 'BOND_SLEEVE_COUPON_APPLY', amount: 300, stateKey: 'acct', taxMode: 'au',
+    residency: 'AU', _reinvestBuckets: buckets, _reinvestYear: 2033, _payToCash: true }, new Date('2033-06-30'));
+  const cash = opened.acct.holdings.find(h => h.allocation === 'CASH');
+  assert.equal(cash.marketValue, 300);
+  assert.equal(cash.rateKey, 'SAVINGS_AU');
+  assert.ok(!opened.acct.holdings.some(h => h.id.startsWith('reinvest-')));
+});
+
 test('EVT-BOND-SLV-3: taxMode=au credits balance and chains AU_SAVINGS_EARNINGS_TAX', () => {
   const r = new BondSleeveCouponApplyReducer({});
   const next = r.reduce(baseState(), { type: 'BOND_SLEEVE_COUPON_APPLY', amount: 300, stateKey: 'acct', taxMode: 'au', residency: 'AU' });

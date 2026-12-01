@@ -5,7 +5,8 @@
  * Authored on the account as `forwardLadder`:
  *
  *   { years: N, annualReal: A, paymentDates: ['01-15', '07-15'], inflationLinked: true,
- *     priceIndex: 'US', rateKey: 'FIXED_INCOME_US', taxExemption: 'state' }
+ *     priceIndex: 'US', rateKey: 'FIXED_INCOME_US', taxExemption: 'state', startDate?: 'YYYY-MM-DD',
+ *     coveredBy?: [stateKey] }   // dates another ladder already holds a rung on are not gaps
  *
  * The window is the N calendar years AFTER the purchase year. Each payment date in it wants
  * A / (dates a year) in sim-start money × the CPI level of `priceIndex` now. A purchase lists
@@ -66,8 +67,23 @@ export function normalizeForwardLadder(raw, { country = 'US' } = {}) {
   if (!RATE_KEY_META[rateKey]) err(`rateKey '${rateKey}' is not a rate key`);
   const minTopUp = raw.minTopUp == null ? DEFAULT_MIN_TOP_UP : Number(raw.minTopUp);
   if (!Number.isFinite(minTopUp) || minTopUp < 0 || minTopUp >= 1) err(`minTopUp must be a fraction in [0, 1), got ${JSON.stringify(raw.minTopUp)}`);
+  let startDate = null;
+  if (raw.startDate != null) {
+    const t = Date.parse(raw.startDate);
+    if (!Number.isFinite(t)) err(`startDate is not a date: ${JSON.stringify(raw.startDate)}`);
+    startDate = new Date(t).toISOString().slice(0, 10);
+  }
+  let coveredBy = null;
+  if (raw.coveredBy != null) {
+    if (!Array.isArray(raw.coveredBy) || raw.coveredBy.some(k => typeof k !== 'string' || !k)) {
+      err('coveredBy must list account state keys');
+    }
+    if (raw.coveredBy.length) coveredBy = [...new Set(raw.coveredBy)];
+  }
   const out = {
     years, annualReal, paymentDates: [...dates].sort(), priceIndex: cc, minTopUp,
+    ...(startDate ? { startDate } : {}),
+    ...(coveredBy ? { coveredBy } : {}),
     inflationLinked: raw.inflationLinked !== false,
     rateKey,
     taxExemption: raw.taxExemption ?? (country === 'AU' ? 'none' : 'state'),
@@ -86,11 +102,16 @@ export function normalizeForwardLadder(raw, { country = 'US' } = {}) {
  */
 export function forwardLadderDates(spec, purchaseMs) {
   const y = new Date(purchaseMs).getUTCFullYear();
+  // `startDate`: no rung matures before it. The case it exists for is a ladder that takes over
+  // from another one (a domestic linker ladder after a move): the years the old ladder already
+  // covers must not be bought a second time, nearest-first.
+  const from = spec.startDate ? Date.parse(spec.startDate) : -Infinity;
   const out = [];
   for (let yr = y + 1; yr <= y + spec.years; yr++) {
     for (const md of spec.paymentDates) {
       const [mm, dd] = md.split('-').map(Number);
-      out.push(Date.UTC(yr, mm - 1, dd));
+      const ms = Date.UTC(yr, mm - 1, dd);
+      if (ms >= from) out.push(ms);
     }
   }
   return out;
@@ -104,7 +125,7 @@ const msOf = (d) => (d == null ? null : (d instanceof Date ? d.getTime() : new D
  * level now, less the BOND lots already maturing that day (an inflation-linked lot's market
  * value is already indexed, so the comparison is like for like).
  */
-export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, securities = null }) {
+export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, securities = null, coveredMs = null }) {
   const share = (spec.annualReal / spec.paymentDates.length) * priceLevel;
   // A lot's maturity is an INSTRUMENT field (design 94 §5.2): read through `instrumentOf`, so a
   // lot that references a security takes the security's date.
@@ -113,6 +134,10 @@ export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, secu
     .map(h => ({ h, maturityMs: msOf(instrumentOf(h, securities)?.maturityDate) }))
     .filter(x => x.maturityMs != null);
   return forwardLadderDates(spec, purchaseMs).map((ms) => {
+    // `coveredBy`: another ladder already holds a rung maturing that day, so the date is not
+    // this ladder's to fill. Existence, not value, because the other ladder may hold another
+    // currency or another price index; topping it up is its own ladder's job.
+    if (coveredMs?.some(c => sameDay(c, ms))) return { maturityMs: ms, want: share, held: 0, gap: 0, coveredBy: true };
     const held = bonds.filter(x => sameDay(x.maturityMs, ms)).map(x => x.h)
       .reduce((s, h) => s + (h.marketValue ?? 0), 0);
     const short = Math.max(0, share - held);
@@ -120,6 +145,30 @@ export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, secu
     const gap = (held > 0 && short <= (spec.minTopUp ?? DEFAULT_MIN_TOP_UP) * share) ? 0 : short;
     return { maturityMs: ms, want: share, held, gap };
   });
+}
+
+/** Dates another ladder (`spec.coveredBy`) holds a live rung on, as ms. */
+function coveredDates(spec, state) {
+  return (spec.coveredBy ?? []).flatMap(k => (state?.[k]?.holdings ?? [])
+    .filter(h => h?.allocation === ALLOCATION.BOND && (h.marketValue ?? 0) > 0.005)
+    .map(h => msOf(instrumentOf(h, state?.securities ?? null)?.maturityDate))
+    .filter(ms => ms != null));
+}
+
+const levelFor = (spec, state) => state?.cpiAccumulator?.[spec.priceIndex] ?? state?.inflationAccumulator?.[spec.priceIndex] ?? 1;
+
+/**
+ * What a purchase at `purchaseMs` could place in `stateKey`'s forward ladder: the sum of its
+ * window's gaps, in the account's currency. A refill is capped at this, so it never sells more
+ * than the ladder can hold.
+ */
+export function forwardLadderCapacity(state, stateKey, purchaseMs) {
+  const acct = state?.[stateKey];
+  const spec = acct?.forwardLadder;
+  if (!spec) return Infinity;
+  return +forwardLadderGaps(acct.holdings ?? [], spec, { purchaseMs, priceLevel: levelFor(spec, state),
+    securities: state?.securities ?? null, coveredMs: coveredDates(spec, state) })
+    .reduce((s, g) => s + g.gap, 0).toFixed(2);
 }
 
 /**
@@ -137,15 +186,16 @@ export function buyForward(holdings, amount, spec, { state = null, stateKey = 'l
   acquisitionPriceLevel = null, inflationExpectation = null } = {}) {
   let left = +(+amount).toFixed(2);
   if (!(left > 0.005) || purchaseMs == null) return { holdings, leftover: Math.max(0, left) };
-  const level = state?.cpiAccumulator?.[spec.priceIndex] ?? state?.inflationAccumulator?.[spec.priceIndex] ?? 1;
+  const level = levelFor(spec, state);
   const intent = {
     rungs: 1, spacingYears: 1, roll: false,
     taxExemption: spec.taxExemption, inflationLinked: spec.inflationLinked,
     tipsCouponMode: spec.inflationLinked ? 'MARKET' : null,
     couponRate: null, rateKey: spec.rateKey, inflationExpectation,
   };
+  const coveredMs = coveredDates(spec, state);
   let out = [...holdings];
-  for (const g of forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel: level, securities: state?.securities ?? null })) {
+  for (const g of forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel: level, securities: state?.securities ?? null, coveredMs })) {
     if (!(left > 0.005)) break;
     const face = +Math.min(left, g.gap).toFixed(2);
     if (!(face > 0.005)) continue;
