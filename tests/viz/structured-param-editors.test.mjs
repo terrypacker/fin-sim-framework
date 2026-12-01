@@ -2375,3 +2375,127 @@ test('LiquidityTargetSchedule D114 S6: it opens on the runs, with the rows behin
   cell(host, 'target-hide-rows').click();
   assert.strictEqual(cells(host, 'year').length, 0);
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Design 135 phase 4 — REAL_AMOUNT targets and triggers, the realYieldOver clause
+// ═════════════════════════════════════════════════════════════════════════════
+
+const LADDER_ACCOUNTS = [
+  ...ACCOUNTS,
+  { stateKey: 'tipsLadderAccount', name: 'TIPS ladder', type: 'brokerage' },
+  { stateKey: 'nomLadderAccount',  name: 'Nominal ladder', type: 'brokerage' },
+];
+
+/** The study's §3.4/§5 shape: a TIPS ladder, and a nominal one that fills while it is shut. */
+const LADDER_GRAPH = () => ({
+  pools: [
+    { id: 'ladderCash', spendOrder: 5, claims: [{ key: 'tipsLadderAccount', sleeves: ['CASH'] }] },
+    { id: 'ladder', target: { mode: 'REAL_AMOUNT', value: 400000, priceIndex: 'US' },
+      claims: [{ key: 'tipsLadderAccount', sleeves: ['BOND'] }] },
+    { id: 'ladderNom', target: { mode: 'REAL_AMOUNT', value: 320000, after: ['ladder'] },
+      claims: [{ key: 'nomLadderAccount', sleeves: ['BOND'] }] },
+    { id: 'growth', spendOrder: 40, claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+  ],
+  flows: [
+    { id: 'g2l', from: 'growth', to: 'ladder', cadence: 'ANNUAL',
+      trigger: { below: { mode: 'REAL_AMOUNT', value: 350000, priceIndex: 'US' } },
+      gate: { id: 'tips', realYieldOver: 0.02, realYieldRateKey: 'FIXED_INCOME_US',
+              realYieldTenorYears: 5, reopenBand: 0.005, scope: 'EDGE' } },
+    { id: 'g2n', from: 'growth', to: 'ladderNom', cadence: 'ANNUAL',
+      gate: { not: { realYieldOver: 0.02, reopenBand: 0.005 }, id: 'tipsOff', scope: 'EDGE' } },
+  ],
+});
+
+test('D135: a ladder graph round-trips unchanged, and survives an unrelated edit', () => {
+  // The phase-4 check the design left open: before these were drawn, an edit ANYWHERE in the
+  // graph dropped the nominal ladder's `after` and rewrote the REAL_AMOUNT trigger as AMOUNT.
+  const graph = LADDER_GRAPH();
+  const param = { name: 'liquidityGraph', value: LADDER_GRAPH() };
+  const host  = mount(buildLiquidityGraphEditor(param, LADDER_ACCOUNTS));
+  assert.deepStrictEqual(param.value, graph);
+  type(cells(host, 'spendOrder')[3], '41', 'change');
+  graph.pools[3].spendOrder = 41;
+  assert.deepStrictEqual(param.value, graph);
+});
+
+test('D135: the yield clauses are drawn as rows, not carried as an opaque gate', () => {
+  const param = { name: 'liquidityGraph', value: LADDER_GRAPH() };
+  const host  = mount(buildLiquidityGraphEditor(param, LADDER_ACCOUNTS));
+  assert.deepStrictEqual(cells(host, 'gateKind').map(s => s.value), ['realYieldOver', 'realYieldOver']);
+  assert.deepStrictEqual(cells(host, 'gateNegate').map(s => s.value), ['', 'NOT']);
+  assert.deepStrictEqual(cells(host, 'gateRateKey').map(s => s.value), ['FIXED_INCOME_US', '']);
+  assert.deepStrictEqual(cells(host, 'gateBand').map(s => s.value), ['0.005', '0.005']);
+  assert.match(cell(host, 'gate-prose-g2l').textContent,
+    /filling the destination pool unless real yield at least 0\.02 \(FIXED_INCOME_US at 5 years; once shut, reopens only at 0\.025\)/);
+});
+
+test('D135: the REAL_AMOUNT target, its price index and its optional `after` are authorable', async () => {
+  const { normalizeLiquidityGraph } = await import('../../src/finance/pools/liquidity-graph.js');
+  const param = { name: 'liquidityGraph', value: LADDER_GRAPH() };
+  const host  = openRemainders(mount(buildLiquidityGraphEditor(param, LADDER_ACCOUNTS)));
+  assert.deepStrictEqual(cells(host, 'targetMode').map(s => s.value), ['', 'REAL_AMOUNT', 'REAL_AMOUNT', '']);
+  assert.strictEqual(cells(host, 'targetPriceIndex')[1].value, 'US');
+
+  // A plain REAL_AMOUNT writes no `after` (present-but-empty is a remainder of nothing, which
+  // the compiler refuses) — and the nominal ladder, a REAL remainder, is not offered to it.
+  const offered = [...host.querySelectorAll('[data-id^="targetAfter:"]')].map(b => b.value);
+  assert.ok(!offered.includes('ladderNom'), 'a remainder is never offered as something to sit behind');
+  assert.ok(!('after' in param.value.pools[1].target));
+
+  // Untick the nominal ladder's only reference: it becomes a plain real amount, not an error.
+  const box = [...host.querySelectorAll('[data-id^="targetAfter:"]')].find(b => b.checked);
+  box.checked = false; box.dispatchEvent(new Event('change'));
+  assert.deepStrictEqual(param.value.pools[2].target, { mode: 'REAL_AMOUNT', value: 320000 });
+  assert.doesNotThrow(() => normalizeLiquidityGraph(param.value, LADDER_ACCOUNTS, { advisories: [] }));
+
+  // Leaving REAL_AMOUNT clears the price index rather than writing one the compiler refuses.
+  pick(cells(host, 'targetMode')[1], 'AMOUNT');
+  assert.deepStrictEqual(param.value.pools[1].target, { mode: 'AMOUNT', value: 400000 });
+  assert.doesNotThrow(() => normalizeLiquidityGraph(param.value, LADDER_ACCOUNTS, { advisories: [] }));
+});
+
+test('D135: a trigger switched off "below real amount" drops its price index', async () => {
+  const { normalizeLiquidityGraph } = await import('../../src/finance/pools/liquidity-graph.js');
+  const param = { name: 'liquidityGraph', value: LADDER_GRAPH() };
+  const host  = mount(buildLiquidityGraphEditor(param, LADDER_ACCOUNTS));
+  assert.strictEqual(cells(host, 'triggerKind')[0].value, 'belowRealAmount');
+  pick(cells(host, 'triggerKind')[0], 'belowAmount');
+  assert.deepStrictEqual(param.value.flows[0].trigger, { below: { mode: 'AMOUNT', value: 350000 } });
+  assert.doesNotThrow(() => normalizeLiquidityGraph(param.value, LADDER_ACCOUNTS, { advisories: [] }));
+});
+
+test('D135 F15: a clause changed to a real-yield clause puts its gate on EDGE scope', () => {
+  const graph = LADDER_GRAPH();
+  graph.flows = [{ id: 'g2l', from: 'growth', to: 'ladder', gate: { sourceDrawdownUnder: 0.1 } }];
+  const param = { name: 'liquidityGraph', value: graph };
+  const host  = mount(buildLiquidityGraphEditor(param, LADDER_ACCOUNTS));
+  assert.strictEqual(cell(host, 'gateScope').value, 'SOURCE');
+  pick(cell(host, 'gateKind'), 'realYieldOver');
+  type(cell(host, 'gateValue'), '0.015', 'change');
+  assert.deepStrictEqual(param.value.flows[0].gate, { realYieldOver: 0.015, scope: 'EDGE' });
+  assert.strictEqual(cell(host, 'gateScope').value, 'EDGE');
+
+  // The author may still choose SOURCE; the editor does not fight a deliberate choice.
+  pick(cell(host, 'gateScope'), 'SOURCE');
+  assert.deepStrictEqual(param.value.flows[0].gate, { realYieldOver: 0.015 });
+  // Leaving the yield kind clears the yield-only settings rather than saving them.
+  pick(cell(host, 'gateRateKey'), 'FIXED_INCOME_AU');
+  assert.strictEqual(param.value.flows[0].gate.realYieldRateKey, 'FIXED_INCOME_AU');
+  pick(cell(host, 'gateKind'), 'sourceReturnOver');
+  assert.strictEqual(cell(host, 'gateRateKey').value, '');
+  assert.ok(!('realYieldRateKey' in param.value.flows[0].gate));
+});
+
+test('D135 F15: a SOURCE-scoped yield gate raises a compile advisory; EDGE does not', async () => {
+  const { normalizeLiquidityGraph } = await import('../../src/finance/pools/liquidity-graph.js');
+  const graph = LADDER_GRAPH();
+  const edge = [];
+  normalizeLiquidityGraph(graph, LADDER_ACCOUNTS, { advisories: edge });
+  assert.ok(!edge.some(a => /real yield at SOURCE/.test(a.message)));
+  delete graph.flows[0].gate.scope;
+  const src = [];
+  normalizeLiquidityGraph(graph, LADDER_ACCOUNTS, { advisories: src });
+  const hit = src.filter(a => /real yield at SOURCE/.test(a.message));
+  assert.strictEqual(hit.length, 1);
+  assert.strictEqual(hit[0].flow, 'g2l');
+});

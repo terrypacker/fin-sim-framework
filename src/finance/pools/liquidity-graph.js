@@ -1062,6 +1062,7 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
     ...collectMarketClausesWithoutAMarket(pools, flows, byKey),
     ...collectUntradeableRebalanceFlows(pools, flows, byKey),
     ...collectDivergentGatesFromOneSource(flows),
+    ...collectSourceScopedYieldGates(flows),
   ];
   if (Array.isArray(opts.advisories)) opts.advisories.push(...advisories);
   else for (const a of advisories) console.warn(a.message);
@@ -1211,6 +1212,30 @@ function collectDivergentGatesFromOneSource(flows) {
       + `or move them onto separate source pools with disjoint claims.` });
   }
   return out;
+}
+
+/**
+ * Design 135 §3.2 (study flag F15) — a real-yield clause on a SOURCE-scoped gate.
+ *
+ * A yield clause reads the market, not either pool, and the strategy it exists for is "stop
+ * BUYING the ladder while real yields are low". At SOURCE scope a shut gate vetoes every sale
+ * out of the source pool, the rebalancer's included, so the growth pool is frozen for as long
+ * as yields stay low — a different strategy, run silently. EDGE says what was meant. Not a
+ * refusal: freezing the source on a yield signal is a policy someone could choose.
+ */
+function collectSourceScopedYieldGates(flows) {
+  const hasYield = (node) => {
+    if (!node || typeof node !== 'object') return false;
+    if (Array.isArray(node)) return node.some(hasYield);
+    return node.realYieldOver != null || hasYield(node.allOf) || hasYield(node.anyOf) || hasYield(node.not);
+  };
+  return flows
+    .filter(f => f.gate && (f.gate.scope ?? POOL_GATE_SCOPE.SOURCE) === POOL_GATE_SCOPE.SOURCE && hasYield(f.gate))
+    .map(f => ({ flow: f.id, pool: f.from, message:
+      `liquidityGraph: flow '${f.id}' gates on a real yield at SOURCE scope, so while the yield `
+      + `is low it vetoes EVERY sale out of pool '${f.from}', the rebalancer's included — not just `
+      + `this purchase. To stop only the purchase, set \`gate.scope: 'EDGE'\` ("Vetoes: filling `
+      + `the destination pool" in the gate table) (design 135 §3.2).` }));
 }
 
 /**

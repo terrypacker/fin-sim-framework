@@ -821,6 +821,9 @@ const TARGET_MODE_OPTIONS = Object.freeze([
   ['PERCENT',                  '% of book'],
   ['AMOUNT',                   'amount'],
   ['YEARS_OF_SPEND_REMAINDER', 'remainder of N years across pools'],
+  // Design 135 §3.1. "today's money" is the whole meaning: AMOUNT is nominal and shrinks with
+  // inflation, this one grows with the CPI of its price index.
+  ['REAL_AMOUNT',              "real amount (today's money)"],
 ]);
 
 /**
@@ -833,8 +836,39 @@ const ACCESS_MODE_OPTIONS = Object.freeze([
   ['ALLOW_PENALTY', 'may be raided early (10% penalty)'],
 ]);
 
-/** The target modes whose `after` cell is meaningful. One entry today; a list so it reads. */
+/** The target modes whose `after` cell is REQUIRED — a remainder with nothing to sit behind throws. */
 const TARGET_NEEDS_AFTER = Object.freeze(['YEARS_OF_SPEND_REMAINDER']);
+
+/**
+ * The target modes whose `after` cell is drawn at all. Design 135 §5 — a REAL_AMOUNT may sit
+ * behind other pools (`max(0, V × level − what they hold)`), but need not: with nothing ticked
+ * it is a plain real amount, and `after` is not written, because the compiler reads an
+ * `after` that is present as "this is a remainder" and refuses an empty one.
+ */
+const TARGET_TAKES_AFTER = Object.freeze([...TARGET_NEEDS_AFTER, 'REAL_AMOUNT']);
+
+/**
+ * Is this pool a remainder — one the compiler resolves against OTHER pools? The same rule as
+ * `isRemainderTarget`, on a row (`targetMode`/`targetAfter`) or a saved pool (`target`). A
+ * remainder may not name another remainder, so this decides what the checkset offers.
+ */
+const isRemainderPool = (q) => {
+  const mode  = q?.targetMode ?? q?.target?.mode;
+  const after = q?.targetAfter ?? q?.target?.after;
+  return TARGET_NEEDS_AFTER.includes(mode)
+    || (mode === 'REAL_AMOUNT' && Array.isArray(after) && after.length > 0);
+};
+
+/**
+ * Design 135 §3.1 — which country's CPI a REAL_AMOUNT grows with. Blank is the valuation base
+ * currency's country, which is what every REAL_AMOUNT authored without one means.
+ */
+const PRICE_INDEX_OPTIONS = Object.freeze([
+  ['',   'base-currency CPI'],
+  ['US', 'US CPI'],
+  ['AU', 'AU CPI'],
+]);
+const PRICE_INDEX_NA_OPTIONS = Object.freeze([['', 'n/a — not a real amount']]);
 
 const CAPACITY_MODE_OPTIONS = Object.freeze([
   ['BALANCE',        'balance (no ceiling)'],
@@ -847,6 +881,9 @@ const TRIGGER_OPTIONS = Object.freeze([
   ['',                    'under target'],
   ['belowYears',          'below N years'],
   ['belowAmount',         'below amount'],
+  // Design 135 §3.1 — the same CPI scaling as a REAL_AMOUNT target; its price index rides the
+  // trigger as carried data (`triggerExtra`).
+  ['belowRealAmount',     "below real amount (today's money)"],
   ['belowTargetFraction', 'below fraction of target'],
 ]);
 
@@ -869,7 +906,21 @@ const GATE_OPTIONS = Object.freeze([
   // In YEARS of spending, unlike the four above. Pair it with a market clause on another OR
   // branch: "refill when the market allows, or regardless once the reserve is under X years".
   ['targetCoverUnder',    'destination under X years of spending'],
+  // Design 135 §3.2 — the market REAL yield (the nominal curve at a tenor, less expected
+  // inflation), the figure a TIPS rung bought now locks in. Unlike the five above it is not
+  // about either pool, so it vetoes a purchase rather than a sale: see `isYieldClause`.
+  ['realYieldOver',       'real yield at least X'],
 ]);
+
+/** Design 135 §3.2. One predicate, for the reason `isDrawdownClause` gives. */
+const isYieldClause = (kind) => kind === 'realYieldOver';
+
+/** The rate keys whose curve a `realYieldOver` clause may read. Blank is FIXED_INCOME_US. */
+const YIELD_RATE_KEY_OPTIONS = Object.freeze([
+  ['',                'US curve (FIXED_INCOME_US)'],
+  ['FIXED_INCOME_AU', 'AU curve (FIXED_INCOME_AU)'],
+]);
+const YIELD_RATE_KEY_NA_OPTIONS = Object.freeze([['', 'n/a — not a yield clause']]);
 
 // The SENSE of a clause — design 97 §12.3's `not`, on the row rather than as a nested node.
 // It is the only way to say a condition the four clause kinds state in one direction: "fire
@@ -1049,6 +1100,8 @@ const SIZE_BOUNDS = Object.freeze({
     title: 'The AGGREGATE, in years of spending, held across this pool and the ones ticked '
          + 'beside it. This pool holds whatever of it they do not.' },
   AMOUNT:         { min: '0', max: null, step: '1000', title: 'A figure in the valuation base currency.' },
+  REAL_AMOUNT:    { min: '0', max: null, step: '1000',
+    title: "A figure in today's money (sim-start prices), grown each year by the CPI of its price index." },
   BALANCE:        null,
   OFFSET_CAP:     null,
   '':             null,
@@ -1929,7 +1982,14 @@ function describeClause(r) {
   // dwell spread by $460k. It is named whenever it binds.
   const dwell = (r.gateYears ?? 1) > 1 ? ` for ${r.gateYears} consecutive years` : '';
   const sense = r.gateNegate === 'NOT' ? 'NOT ' : '';
-  return `${sense}${label}${basis}${dwell}`;
+  // Design 135 §3.2 — which yield, and the latch. A band is a different POLICY from no band
+  // (it holds the gate shut through a reading the threshold alone would open on), so it is
+  // named whenever it is set.
+  const yieldOn = isYieldClause(r.gateKind)
+    ? ` (${r.gateRateKey || 'FIXED_INCOME_US'}${r.gateTenor ? ` at ${r.gateTenor} years` : ''}`
+      + `${r.gateBand ? `; once shut, reopens only at ${+(Number(r.gateValue) + Number(r.gateBand)).toFixed(6)}` : ''})`
+    : '';
+  return `${sense}${label}${basis}${yieldOn}${dwell}`;
 }
 
 /**
@@ -2161,6 +2221,8 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     // shows its ceiling beside its size; out of `targetExtra` below for the same reason.
     targetMaxFraction: Number.isFinite(Number(p?.target?.maxFraction)) && p?.target?.maxFraction != null
       ? Number(p.target.maxFraction) : null,
+    // Design 135 §3.1 — drawn, so out of `targetExtra` below for the reason `targetAfter` is.
+    targetPriceIndex: p?.target?.priceIndex ?? '',
     // §24.5. Absent is PENALTY_FREE — the default, and what every graph authored before it
     // means — so the cell always shows the policy in force rather than an empty box.
     access:      p?.access?.mode ?? 'PENALTY_FREE',
@@ -2171,7 +2233,7 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     capacityValue: Number.isFinite(Number(p?.capacity?.value)) ? Number(p.capacity.value) : null,
     // Carried, not drawn — see `extraKeys`.
     floor:         p?.floor ?? null,
-    targetExtra:   extraKeys(p?.target,   ['mode', 'value', 'after', 'whenResident', 'maxFraction']),
+    targetExtra:   extraKeys(p?.target,   ['mode', 'value', 'after', 'whenResident', 'maxFraction', 'priceIndex']),
     capacityExtra: extraKeys(p?.capacity, ['mode', 'value']),
     // Round-tripped untouched: `ui` is opaque to the engine and belongs to the editor that
     // effort 2 will build (design 97 §14). Dropping it here would silently discard a layout.
@@ -2189,6 +2251,9 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     const t = f?.trigger ?? {};
     const triggerKind = t.belowTargetFraction != null ? 'belowTargetFraction'
       : t.below?.mode === 'YEARS_OF_SPEND' ? 'belowYears'
+      // Design 135 §3.1. Before it was drawn, a REAL_AMOUNT trigger read as `belowAmount` and
+      // was saved back as a NOMINAL amount on the first edit anywhere in the graph.
+      : t.below?.mode === 'REAL_AMOUNT' ? 'belowRealAmount'
       : t.below != null ? 'belowAmount' : '';
     const triggerValue = triggerKind === 'belowTargetFraction' ? t.belowTargetFraction
       : t.below?.value ?? null;
@@ -2261,6 +2326,23 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     },
   });
 
+  /**
+   * A pool's `after`, pruned to pools that still exist: renaming one otherwise leaves a
+   * reference that is INVISIBLE in the checkset (only live ids are drawn) and throws at
+   * Rebuild — the exact "invisible until it throws" shape this editor exists to remove.
+   * Dropping it unticks a box the user can see instead.
+   *
+   * A remainder always writes it (an empty one is the compiler's to refuse, visibly). A
+   * REAL_AMOUNT writes it only when something is ticked: present-but-empty would make it a
+   * remainder of nothing, which the compiler refuses — and a plain real amount is what an
+   * unticked row means.
+   */
+  const afterFor = (p, liveIds) => {
+    if (!TARGET_TAKES_AFTER.includes(p.targetMode)) return {};
+    const after = (p.targetAfter ?? []).filter(id => id !== p.id && liveIds.has(id));
+    return TARGET_NEEDS_AFTER.includes(p.targetMode) || after.length ? { after } : {};
+  };
+
   const sync = () => {
     const kept = pools.filter(p => p.id);
     // A delta may own no pools at all (it overrides only a flow, or only removes), so only the
@@ -2276,15 +2358,9 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
         ...(p.spendOrder != null ? { spendOrder: p.spendOrder } : {}),
         ...(p.targetMode
           ? { target: { mode: p.targetMode, value: p.targetValue ?? 0,
-                        // Pruned to pools that still exist: renaming one otherwise leaves a
-                        // reference that is INVISIBLE in the checkset (only live ids are drawn)
-                        // and throws at Rebuild — the exact "invisible until it throws" shape
-                        // this editor exists to remove. Dropping it unticks a box the user can
-                        // see instead.
-                        ...(TARGET_NEEDS_AFTER.includes(p.targetMode)
-                          ? { after: (p.targetAfter ?? []).filter(
-                                id => id !== p.id && liveIds.has(id)) }
-                          : {}),
+                        ...afterFor(p, liveIds),
+                        ...(p.targetMode === 'REAL_AMOUNT' && p.targetPriceIndex
+                          ? { priceIndex: p.targetPriceIndex } : {}),
                         ...(p.targetWhenResident ? { whenResident: p.targetWhenResident } : {}),
                         ...(p.targetMaxFraction != null && p.targetMode !== 'PERCENT'
                           ? { maxFraction: p.targetMaxFraction } : {}),
@@ -2460,6 +2536,36 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     }
     return moved;
   };
+  /**
+   * Design 135 §3.2, study flag F15 — a row that BECOMES a real-yield clause puts its whole
+   * gate on EDGE scope. A yield clause is about the market, not about either pool, and at the
+   * default SOURCE scope a shut one vetoes every sale out of the source pool — the
+   * rebalancer's included — for years at a time. That is never what "stop buying TIPS while
+   * yields are low" means. Only on the change, so a saved gate the author deliberately put on
+   * SOURCE is left alone (the compile-time advisory still names it).
+   *
+   * The yield-only cells are cleared on any other kind, for the reason `normalizeGateBases`
+   * gives: a select holding a value its n/a list cannot show reads "(not found)".
+   */
+  const lastKind = new WeakMap(gateClauses.map(c => [c, c.gateKind]));
+  const normalizeYieldRows = () => {
+    let moved = false;
+    for (const c of gateClauses) {
+      const prev = lastKind.has(c) ? lastKind.get(c) : c.gateKind;
+      lastKind.set(c, c.gateKind);
+      if (isYieldClause(c.gateKind)) {
+        if (!isYieldClause(prev)) {
+          for (const r of gateClauses) {
+            if (r.flow === c.flow && r.gateScope !== 'EDGE') { r.gateScope = 'EDGE'; moved = true; }
+          }
+          lastScope.set(c.flow, 'EDGE');
+        }
+      } else if (c.gateRateKey || c.gateTenor != null || c.gateBand != null) {
+        c.gateRateKey = ''; c.gateTenor = null; c.gateBand = null; moved = true;
+      }
+    }
+    return moved;
+  };
   const gateEditor = buildRowListEditor({
     rows: gateClauses,
     columns: [
@@ -2491,6 +2597,17 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
       { field: 'gateHalfLife', label: 'High half-life (yrs)', type: 'number', step: '0.5', min: '0.5', max: '50',
         width: '0.8fr', optional: true, placeholder: '—',
         badge: (row) => (row.gateHalfLife ? `high half-life ${row.gateHalfLife}y` : null) },
+      // Design 135 §3.2 — where a real-yield clause reads its yield, and how far above the
+      // threshold it must climb to reopen once shut. Saved only on a yield row (`rowsToGate`).
+      { field: 'gateRateKey', label: 'Yield curve', type: 'select', width: '1.3fr', optional: true,
+        options: (row) => (isYieldClause(row?.gateKind) ? YIELD_RATE_KEY_OPTIONS : YIELD_RATE_KEY_NA_OPTIONS),
+        badge: (row) => (isYieldClause(row.gateKind) && row.gateRateKey ? row.gateRateKey : null) },
+      { field: 'gateTenor', label: 'Tenor (yrs)', type: 'number', step: '1', min: '0.25', max: '30',
+        width: '0.6fr', optional: true, placeholder: 'fund',
+        badge: (row) => (isYieldClause(row.gateKind) && row.gateTenor ? `${row.gateTenor}y tenor` : null) },
+      { field: 'gateBand', label: 'Reopen band', type: 'number', step: '0.0025', min: '0', max: '0.05',
+        width: '0.7fr', optional: true, placeholder: 'none',
+        badge: (row) => (isYieldClause(row.gateKind) && row.gateBand ? `reopens at +${row.gateBand}` : null) },
       // §12.4c. One per GATE, not per clause — `syncGateScopes` propagates an edit to every
       // row of the same flow, so the table can never show one gate with two scopes. SOURCE is
       // the stricter reading and stays the default; see the design section before assuming
@@ -2509,18 +2626,21 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     newRow:    () => ({ flow: (focusOn() ? gateableFlowIds().find(id => touches(flows.find(f => f.id === id)))
                                : null) ?? gateableFlowIds()[0] ?? null, branch: 1, gateNegate: '',
                         gateKind: 'sourceDrawdownUnder', gateValue: 0.05,
-                        gateBasis: 'INDEX', gateYears: 1, gateHalfLife: null, gateScope: 'SOURCE', gateId: null }),
+                        gateBasis: 'INDEX', gateYears: 1, gateHalfLife: null, gateRateKey: '',
+                        gateTenor: null, gateBand: null, gateScope: 'SOURCE', gateId: null }),
     addLabel:  '+ Add Gate Clause',
     showOptional,
     rowFilter: gateFilter,
     filteredText: 'No gate on a flow that touches this pool.',
     emptyText: 'No gate clauses — every flow fires whenever its trigger and amount allow.',
     onChange:  () => {
-      // All three, never short-circuited: each is a repair the table owes the author.
+      // All four, never short-circuited: each is a repair the table owes the author. The
+      // yield pass runs first, so the scope it sets is the one `syncGateScopes` then agrees on.
+      const yielded    = normalizeYieldRows();
       const scoped     = syncGateScopes();
       const renumbered = renumberBranches();
       const rebased    = normalizeGateBases();
-      const moved      = scoped || renumbered || rebased;
+      const moved      = yielded || scoped || renumbered || rebased;
       sync();
       readouts.refresh();
       if (moved) gateEditor.refresh();
@@ -2567,18 +2687,26 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
         emptyText: '—', collapsed: true,
         summary: (row, options) => {
           const picked = options.filter(([v]) => (row.targetAfter ?? []).includes(v)).map(([v]) => v);
-          return picked.length ? `after ${picked.join(', ')}` : 'behind nothing yet';
+          if (picked.length) return `after ${picked.join(', ')}`;
+          // Design 135 §5 — optional on a real amount, so an empty one is a choice, not a gap.
+          return row?.targetMode === 'REAL_AMOUNT' ? 'behind nothing (optional)' : 'behind nothing yet';
         },
-        options: (row) => (TARGET_NEEDS_AFTER.includes(row?.targetMode)
+        options: (row) => (TARGET_TAKES_AFTER.includes(row?.targetMode)
           ? [...pools.filter(q => q.id && q.id !== row?.id
               // A remainder naming another remainder throws (the resolution ORDER would decide
               // the answer), so it is not offered — the same rule the compiler enforces, kept
               // off the screen rather than explained after the fact.
-              && !TARGET_NEEDS_AFTER.includes(q.targetMode)).map(q => [q.id, q.label || q.id]),
+              && !isRemainderPool(q)).map(q => [q.id, q.label || q.id]),
              // Design 114 — a remainder may sit behind a pool the shape inherits.
              ...inheritedPools().filter(q => q.id !== row?.id
-               && !TARGET_NEEDS_AFTER.includes(q.target?.mode)).map(q => [q.id, `${q.label || q.id} (inherited)`])]
+               && !isRemainderPool(q)).map(q => [q.id, `${q.label || q.id} (inherited)`])]
           : []) },
+      // Design 135 §3.1 — which country's CPI a real amount grows with. Blank on every other
+      // mode, for the reason the basis cell is blank on a return clause.
+      { field: 'targetPriceIndex', label: 'Price index', type: 'select', width: '1fr',
+        options: (row) => (row?.targetMode === 'REAL_AMOUNT' ? PRICE_INDEX_OPTIONS : PRICE_INDEX_NA_OPTIONS),
+        optional: true, badge: (row) => (row.targetMode === 'REAL_AMOUNT' && row.targetPriceIndex
+          ? `${row.targetPriceIndex} CPI` : null) },
       // §24.5 — beside Spend # rather than at the end: both answer "when may this pool be
       // spent", and an early-access policy read in isolation from the spend order is the
       // §18.6 mistake (a pool nothing reaches cannot be raided either way).
@@ -2604,7 +2732,7 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     newRow:    () => ({ id: null, label: null, spendOrder: null, access: 'PENALTY_FREE',
                         targetMode: '', targetValue: null, targetAfter: [], capacity: 'BALANCE',
                         capacityValue: null, floor: null, targetExtra: null, targetWhenResident: '',
-                        targetMaxFraction: null,
+                        targetMaxFraction: null, targetPriceIndex: '',
                         capacityExtra: null, ui: null }),
     addLabel:  '+ Add Pool',
     showOptional,
@@ -2612,8 +2740,13 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     // Renaming or adding a pool changes the option list the OTHER two tables select from,
     // so both are re-rendered. Without this a renamed pool leaves its claims pointing at a
     // dead id and the user finds out at Rebuild.
-    onChange:  () => { sync(); fillFocus(); claimsEditor.refresh(); flowsEditor.refresh(); gateEditor.refresh();
-                       readouts.refresh(); },
+    onChange:  () => {
+      // A price index means something only on a real amount. Cleared rather than left behind,
+      // or the cell would hold a value its n/a list cannot show.
+      for (const p of pools) if (p.targetMode !== 'REAL_AMOUNT' && p.targetPriceIndex) p.targetPriceIndex = '';
+      sync(); fillFocus(); claimsEditor.refresh(); flowsEditor.refresh(); gateEditor.refresh();
+      readouts.refresh();
+    },
   });
 
   const toggle = addButton(moreColumns ? 'Fewer columns' : 'More columns', () => {
@@ -2711,7 +2844,11 @@ function writeMoreColumnsPref(on) {
  * the flow keeps its authored gate verbatim in `rawGate`, round-tripped the way `ui` is.
  */
 const GATE_CLAUSE_KINDS = ['sourceReturnOver', 'targetReturnUnder',
-                           'sourceDrawdownUnder', 'targetDrawdownOver', 'targetCoverUnder'];
+                           'sourceDrawdownUnder', 'targetDrawdownOver', 'targetCoverUnder',
+                           'realYieldOver'];
+
+/** Design 135 §3.2 — the keys a `realYieldOver` clause carries beside its threshold. */
+const YIELD_CLAUSE_KEYS = Object.freeze(['realYieldRateKey', 'realYieldTenorYears', 'reopenBand']);
 
 /** One node → one row, or null when the node says more than a row can. */
 function gateNodeToRow(node) {
@@ -2739,8 +2876,11 @@ function gateNodeToRow(node) {
   // clause to `rawGate`: it is drawable (one text cell) and, unlike a nested scope, it round-trips
   // faithfully — which is the guard's actual test.
   const known = new Set([...GATE_CLAUSE_KINDS, 'sustainedYears', 'drawdownBasis', 'highHalfLifeYears', 'id']);
-  if (Object.keys(node).some(k => !known.has(k))) return null;    // a clause the table lacks
   const kind = kinds[0];
+  // The yield clause's three settings are drawable only ON a yield clause. Anywhere else the
+  // compiler refuses them, so they are left to `rawGate` like any other key the table lacks.
+  if (isYieldClause(kind)) for (const k of YIELD_CLAUSE_KEYS) known.add(k);
+  if (Object.keys(node).some(k => !known.has(k))) return null;    // a clause the table lacks
   return {
     gateNegate: '',
     gateKind:  kind,
@@ -2748,6 +2888,9 @@ function gateNodeToRow(node) {
     gateBasis: isDrawdownClause(kind) ? (node.drawdownBasis ?? 'BALANCE') : '',
     gateYears: node.sustainedYears ?? 1,
     gateHalfLife: node.highHalfLifeYears ?? null,
+    gateRateKey:  node.realYieldRateKey ?? '',
+    gateTenor:    node.realYieldTenorYears ?? null,
+    gateBand:     node.reopenBand ?? null,
     gateId:    typeof node.id === 'string' ? node.id : null,
   };
 }
@@ -2800,6 +2943,13 @@ function rowsToGate(rows) {
       clause.drawdownBasis = 'INDEX';
       if (Number(r.gateHalfLife) > 0) clause.highHalfLifeYears = Number(r.gateHalfLife);
     }
+    // Design 135 §3.2 — only on a yield clause (the compiler refuses them elsewhere), and only
+    // when set: blank is the US curve, the rate key's own tenor, and no band.
+    if (isYieldClause(r.gateKind)) {
+      if (r.gateRateKey) clause.realYieldRateKey = r.gateRateKey;
+      if (Number(r.gateTenor) > 0) clause.realYieldTenorYears = Number(r.gateTenor);
+      if (Number(r.gateBand) > 0) clause.reopenBand = Number(r.gateBand);
+    }
     // The dwell rides on the node the row IS — which, for a negated row, is the `not` holding
     // the clause: "the source has NOT been within 5% of its high for two years".
     const node = r.gateNegate === 'NOT' ? { not: clause } : clause;
@@ -2823,6 +2973,23 @@ function rowsToGate(rows) {
   return scope ? { ...root, scope } : root;
 }
 
+/** The `below.mode` each trigger kind writes. */
+const TRIGGER_BELOW_MODE = Object.freeze({
+  belowYears: 'YEARS_OF_SPEND', belowAmount: 'AMOUNT', belowRealAmount: 'REAL_AMOUNT',
+});
+
+/**
+ * The carried `trigger.below` keys that still apply to the kind the row now is. A `priceIndex`
+ * means something only on a real amount, and the compiler REFUSES it on any other mode — so a
+ * trigger switched from "below real amount" to "below amount" must not carry it across, or the
+ * edit writes a graph that will not load.
+ */
+function triggerExtraFor(f) {
+  const extra = { ...(f.triggerExtra ?? {}) };
+  if (f.triggerKind !== 'belowRealAmount') delete extra.priceIndex;
+  return extra;
+}
+
 /** One flow row → the authored edge shape `normalizeLiquidityGraph` reads. */
 function buildFlow(f, clauses = []) {
   const out = { id: f.id, from: f.from, to: f.to };
@@ -2830,8 +2997,8 @@ function buildFlow(f, clauses = []) {
   if (f.triggerKind && f.triggerValue != null) {
     out.trigger = f.triggerKind === 'belowTargetFraction'
       ? { belowTargetFraction: f.triggerValue }
-      : { below: { mode: f.triggerKind === 'belowYears' ? 'YEARS_OF_SPEND' : 'AMOUNT',
-                   value: f.triggerValue, ...(f.triggerExtra ?? {}) } };
+      : { below: { mode: TRIGGER_BELOW_MODE[f.triggerKind] ?? 'AMOUNT',
+                   value: f.triggerValue, ...triggerExtraFor(f) } };
   }
   // A gate the table could not draw is returned exactly as authored; otherwise the clause
   // rows ARE the gate, so deleting the last row deletes the gate (an edge with no gate is a

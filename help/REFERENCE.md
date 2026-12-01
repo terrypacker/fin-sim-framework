@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-253 parameters · 44 farm record parameters · 37 panels · 13 node types (209 fields) · 188 action types · 104 tools · 370 state field types · 84 topics · 143 design docs
+253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 104 tools · 370 state field types · 85 topics · 143 design docs
 
 ---
 
@@ -797,7 +797,7 @@ menu files it under.
 
 ---
 
-## Node types (13 kinds · 209 fields)
+## Node types (13 kinds · 218 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -904,7 +904,7 @@ Explained in [`help/nodes`](nodes/bonus.md). 0 field(s) described by a record pa
 - **`amount`** — Amount · `number` · topic
   The bonus in today's money, the same basis as a job's wage. It is scaled by US inflation from the run's start to the date, so a 20,000 bonus five years out pays what 20,000 buys now.
 
-### Accounts — `account` (45 fields)
+### Accounts — `account` (54 fields)
 
 Explained in [`help/nodes`](nodes/account.md). 7 field(s) described by a record parameter.
 
@@ -932,6 +932,24 @@ Explained in [`help/nodes`](nodes/account.md). 7 field(s) described by a record 
   Keeps the rebalancer away from this account: it is left out of the book being balanced, and nothing in it is bought or sold to fix the mix. Its holdings still count toward any pool that claims them, and spending can still draw on it. The bond ladder leaves it alone too: bonds entered here are held as entered. Use it for money that cannot be traded at will, such as TreasuryDirect I bonds.
 - **`reinvestDividends`** — Reinvest Dividends · `select` · param
   When on, this account's dividends buy more of its holdings; when off, they are paid out as cash to the country's transaction account. Leave unset to follow the plan-wide Reinvest Dividends default.
+- **`forwardLadderOn`** — Forward Ladder · `checkbox` · topic
+  Makes this brokerage a forward ladder: money a pool flow buys into its BOND sleeve becomes dated bonds maturing on the payment dates of the years ahead, each sized to a fixed amount in today's money. Matured bonds become cash here and are spent; nothing rolls. Tick Hold Only too, so the rebalancer leaves the rungs alone. See [Forward Ladders](../concepts/forward-ladders.md) for the pools and flow that drive it.
+- **`forwardLadderYears`** — · Years Covered · `number` · topic
+  How many calendar years ahead the ladder keeps funded, counted from the year after each purchase. The current year is never bought, since its rungs were bought a year earlier.
+- **`forwardLadderAnnualReal`** — · Real Amount / Year · `number` · topic
+  The spending each year of the ladder should cover, in start-of-run money. Each payment date gets an equal share, grown by the price index's CPI to the day of purchase.
+- **`forwardLadderPaymentDates`** — · Payment Dates · `text` · topic
+  The month-day dates each year a rung matures on, as MM-DD separated by commas, for example 01-15, 07-15. Blank is those two dates. More dates make smaller rungs that line up with spending more closely.
+- **`forwardLadderInflationLinked`** — · Inflation-Linked · `checkbox` · topic
+  On buys TIPS-like rungs at the market real yield, whose principal grows with CPI. Off buys nominal rungs at the nominal yield, which is how a second ladder that fills while real yields are too low is built.
+- **`forwardLadderPriceIndex`** — · Price Index · `select` · topic
+  Which country's CPI grows the real amount, and the rungs' principal when they are inflation-linked. Blank follows the account's country.
+- **`forwardLadderMinTopUp`** — · Min Top-Up · `number` · topic
+  How far short a date that already holds a rung must be, as a fraction of what it wants, before a purchase tops it up. Blank is 0.05. Indexation is credited monthly while the want moves at once, so without a floor every refill would buy a sliver of every date.
+- **`forwardLadderStartDate`** — · No Rung Before · `date` · topic
+  No rung is bought maturing before this date. Use it for a ladder that takes over from another on a known day. When the old ladder may stop early, Covered By is usually the better tool, because a fixed date leaves holes.
+- **`forwardLadderCoveredBy`** — · Covered By · `select` · topic
+  Other ladder accounts whose rungs count for this one: a date on which any of them already holds a rung is not bought here. It checks whether a rung exists, not its size, so it works across currencies. Set it on both ladders when two take turns, such as TIPS and a nominal ladder, or a US ladder followed by an Australian one after a move.
 - **`fxBasisRate`** — §988 FX Basis · `number` · topic
   Foreign units per USD at which this pool's currency was acquired. Spending foreign cash is a disposition of non-functional currency and realises ordinary gain or loss against this rate. For a balance built up over years it is the balance-weighted average of the rates it came in at, so a long-accumulated pool is not at today's rate. Blank stamps the rate at the first disposition, which understates the exposure rather than inventing one.
 - **`cashDeductibleFraction`** — Income-Producing · `number` · topic
@@ -2593,7 +2611,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (84)
+## Topics (85)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2603,7 +2621,7 @@ what the in-app panel keys on.
 
 | topic | kind | words | cites |
 |---|---|---|---|
-| [Account](nodes/account.md) | node | 241 | 4 panels · design 54, 56, 86, 87, 113, 119 |
+| [Account](nodes/account.md) | node | 241 | 4 panels · design 54, 56, 86, 87, 113, 119, 135 |
 | [Action](nodes/action.md) | node | 200 | 3 panels · design 2, 91 |
 | [Action Detail](panels/action-detail.md) | panel | 172 | 1 panel · design 91 |
 | [Allocation](panels/allocation.md) | panel | 185 | 1 panel · design 82 |
@@ -2611,7 +2629,7 @@ what the in-app panel keys on.
 | [AU Tax and PAYG Instalments](concepts/au-tax.md) | concept | 236 | 2 panels · 6 params · design 107 |
 | [Behavioral Strategies](concepts/behavioral-strategies.md) | concept | 232 | 2 panels · 5 params · design 29 |
 | [Inheritance](nodes/bequest.md) | node | 233 | 2 panels · design 63 |
-| [Bond Ladders](concepts/bond-ladders.md) | concept | 399 | 1 panel · 10 params · design 66, 121, 125, 128 |
+| [Bond Ladders](concepts/bond-ladders.md) | concept | 392 | 1 panel · 10 params · design 66, 121, 125, 128 |
 | [Bonds](panels/bonds.md) | panel | 246 | 1 panel · design 130, 66 |
 | [Bonus](nodes/bonus.md) | node | 169 | design 116 |
 | [Chart](panels/chart.md) | panel | 220 | 1 panel |
@@ -2638,6 +2656,7 @@ what the in-app panel keys on.
 | [Farm MC Results](panels/farm-mc-results.md) | panel | 227 | 1 panel · design 134 |
 | [Farm Results into a Household Plan](workflows/farm-to-household.md) | workflow | 593 | 4 params · 2 tools · design 134 |
 | [Field P&L](panels/field-pnl.md) | panel | 229 | 1 panel · 1 param · design 134 |
+| [Forward Ladders](concepts/forward-ladders.md) | concept | 348 | 1 panel · 1 param · design 135, 97, 128 |
 | [Funding and Instalments](concepts/funding-and-instalments.md) | concept | 248 | 2 panels · 3 params · design 107 |
 | [FX](concepts/fx.md) | concept | 390 | 2 panels · 6 params · design 47, 87, 122 |
 | [Handler](nodes/handler.md) | node | 208 | 2 panels · design 2 |

@@ -25,9 +25,8 @@ you need it — a couple of years of spending in cash so a downturn is not met b
 selling equities at the bottom.
 
 A pool sized in **years of spending** rather than as a percentage is the point. Years
-resolve against the live, inflated spend line every period, so the buffer keeps its
-meaning as the plan ages; a percentage of a portfolio that has halved buys half as
-much time exactly when time matters most.
+follow the live spend line, so the buffer keeps its meaning as the plan ages; a
+percentage of a halved portfolio buys half as much time exactly when it matters most.
 
 The same property cuts the other way late in a plan. The spend line keeps rising while the
 portfolio is drawn down, so a reserve of many years can come to ask for more than the whole
@@ -48,10 +47,12 @@ Three switches, which are not the same switch:
 
 The interesting event is usually a refill that did **not** happen, and nothing else in
 the run records a non-event. [Liquidity Pools](../panels/pools.md) exists for that:
-it marks gated, vetoed and capped flows rather than leaving a blocked refill looking
-identical to one never configured.
+it marks gated, vetoed and capped flows, so a blocked refill does not look like one
+never configured.
 
 
-How much to hold, and how patient a refill rule should be, are the two questions this
-feature raises and cannot answer by itself. Both can be searched rather than guessed —
+A pool can also hold bonds maturing as the money is needed: [Forward Ladders](forward-ladders.md).
+
+How much to hold, and how patient a refill rule should be, are questions this feature
+cannot answer by itself. Both can be searched —
 see [Searching Pool Levers](searching-pool-levers.md).

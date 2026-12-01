@@ -28,25 +28,24 @@ rungs and years-of-cover appear together in
 [Liquidity Pools](liquidity-pools.md).
 
 The shape is a rung count and a spacing. More rungs and wider spacing buy duration
-and yield at the cost of rate risk; fewer and tighter buy liquidity and pay
-reinvestment drag. The optimizer can search this.
+and yield at the cost of rate risk; fewer and tighter buy liquidity. The optimizer
+can search this.
 
 **Rolling is the decision that changes what the ladder is for.** With rolling on,
 each maturing rung is reinvested at the tail and the ladder perpetuates itself —
 that is an accumulation instrument. With it off, maturing rungs fall to cash, which
 is a spend-down instrument that steadily converts itself into money to live on.
-Those are opposite plans, and it is one switch.
+Those are opposite plans, and it is one switch. A ladder that keeps N years of
+spending funded is a third: [Forward Ladders](forward-ladders.md).
 
 Placement takes account roles, and **every** matching account is laddered.
 
-**New money buys more of the same ladder**, spread across its upcoming maturities:
-a rebalance into bonds on the day, reinvested coupons at the next review. Small sums
-go to the longest rung alone.
+**New money buys more of the same ladder**, spread across its upcoming maturities.
+Small sums go to the longest rung alone.
 
 Tax treatment is stated per ladder, because whether a rung is fully taxable,
 state-exempt like a Treasury, or municipal changes the after-tax yield without
-changing the coupon. These are US treatments: an AU ladder's bonds
-are fully taxable.
+changing the coupon. An AU ladder's bonds are fully taxable.
 
 **An inflation-linked ladder earns a real yield, not a nominal one.** Its principal
 already rises with prices, so the coupon is what is left of the market yield after

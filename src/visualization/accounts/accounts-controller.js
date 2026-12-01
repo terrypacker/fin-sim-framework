@@ -205,6 +205,8 @@ export class AccountsController {
     // Hold only (never rebalanced). Stored only when true, so an unticked account carries
     // no field and serializes as before.
     if (data.rebalanceExcluded === true) account.rebalanceExcluded = true;
+    // Forward ladder (design 135 §3.3). Brokerage only, and stored only when set.
+    if (data.forwardLadder != null) account.forwardLadder = JSON.parse(JSON.stringify(data.forwardLadder));
     // Dividend-reinvestment election (design 106 §4). Tri-state, so `!!` would be the
     // wrong coercion: null means "follow the plan-wide default" and must not become
     // false. Brokerage only — the editor omits the field for every other type, and a
@@ -280,6 +282,8 @@ export class AccountsController {
     // Hold only: false must reach the record so unticking clears it; the serializer and the
     // state projection both write the field only when it is true.
     if ('rebalanceExcluded' in n) n.rebalanceExcluded = n.rebalanceExcluded === true;
+    // Forward ladder (design 135 §3.3): null clears it; the serializer writes it only when set.
+    if ('forwardLadder' in n) n.forwardLadder = n.forwardLadder == null ? null : JSON.parse(JSON.stringify(n.forwardLadder));
     // Dividend-reinvestment election (design 106 §4) — null clears back to the
     // plan-wide default; true/false are elections. Same null-vs-false discipline as
     // the nullable numbers below.
