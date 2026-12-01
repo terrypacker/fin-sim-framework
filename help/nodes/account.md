@@ -4,13 +4,13 @@ kind: node
 title: Account
 node: account
 panels: [config-list, config-graph, holdings, pools]
-design: [54-loan-liability-accounts.md, 56-prime-relative-rates.md, 86-leveraged-property-fidelity.md, 87-foreign-currency-basis-pools.md, 113-fixed-rate-loans.md, 119-super-access-and-msbs.md]
+design: [54-loan-liability-accounts.md, 56-prime-relative-rates.md, 86-leveraged-property-fidelity.md, 87-foreign-currency-basis-pools.md, 113-fixed-rate-loans.md, 119-super-access-and-msbs.md, 135-rolling-real-ladder-with-yield-gate.md]
 stamps:
   panel:config-list: c29391
   panel:config-graph: 82a0c7
   panel:holdings: 962055
   panel:pools: 78458e
-  node:account: 7bc712
+  node:account: 8c2d0b
 ---
 
 Every pot of money in the plan, and every debt: cash, brokerage, the four retirement
@@ -50,6 +50,15 @@ fund tax; see [Superannuation Access](../concepts/superannuation.md).
 - `cashDeductibleFraction` — The share of this pool put to an income-producing use, 0 to 1. It drives two tests at once: whether §988 applies to the expense at all, and whether a currency loss is deductible as a transaction entered into for profit. Blank means fully personal, which is the safe default — a personal currency loss is disallowed while the matching gain is still taxed. An offset backing a rental should be set explicitly.
 - `drawdownPriority` — Where this account sits in the liquidation order, 1 first. BLANK EXCLUDES IT from the drawdown chain entirely: the balance still earns and still counts in net worth, but no spending shortfall will ever reach it, and it is not counted as reserve. That is the right setting for money that is genuinely not available, and the wrong one for an account you expected to fund retirement.
 - `rebalanceExcluded` — Keeps the rebalancer away from this account: it is left out of the book being balanced, and nothing in it is bought or sold to fix the mix. Its holdings still count toward any pool that claims them, and spending can still draw on it. The bond ladder leaves it alone too: bonds entered here are held as entered. Use it for money that cannot be traded at will, such as TreasuryDirect I bonds.
+- `forwardLadderOn` — Makes this brokerage a forward ladder: money a pool flow buys into its BOND sleeve becomes dated bonds maturing on the payment dates of the years ahead, each sized to a fixed amount in today's money. Matured bonds become cash here and are spent; nothing rolls. Tick Hold Only too, so the rebalancer leaves the rungs alone. See [Forward Ladders](../concepts/forward-ladders.md) for the pools and flow that drive it.
+- `forwardLadderYears` — How many calendar years ahead the ladder keeps funded, counted from the year after each purchase. The current year is never bought, since its rungs were bought a year earlier.
+- `forwardLadderAnnualReal` — The spending each year of the ladder should cover, in start-of-run money. Each payment date gets an equal share, grown by the price index's CPI to the day of purchase.
+- `forwardLadderPaymentDates` — The month-day dates each year a rung matures on, as MM-DD separated by commas, for example 01-15, 07-15. Blank is those two dates. More dates make smaller rungs that line up with spending more closely.
+- `forwardLadderInflationLinked` — On buys TIPS-like rungs at the market real yield, whose principal grows with CPI. Off buys nominal rungs at the nominal yield, which is how a second ladder that fills while real yields are too low is built.
+- `forwardLadderPriceIndex` — Which country's CPI grows the real amount, and the rungs' principal when they are inflation-linked. Blank follows the account's country.
+- `forwardLadderMinTopUp` — How far short a date that already holds a rung must be, as a fraction of what it wants, before a purchase tops it up. Blank is 0.05. Indexation is credited monthly while the want moves at once, so without a floor every refill would buy a sliver of every date.
+- `forwardLadderStartDate` — No rung is bought maturing before this date. Use it for a ladder that takes over from another on a known day. When the old ladder may stop early, Covered By is usually the better tool, because a fixed date leaves holes.
+- `forwardLadderCoveredBy` — Other ladder accounts whose rungs count for this one: a date on which any of them already holds a rung is not bought here. It checks whether a rung exists, not its size, so it works across currencies. Set it on both ladders when two take turns, such as TIPS and a nominal ladder, or a US ladder followed by an Australian one after a move.
 - `earningsBasis` — The earnings half of a retirement account's balance, computed as the balance less the contribution basis. Read-only: it is derived, and the two halves matter because a withdrawal takes basis out tax-free and earnings out taxable.
 - `superScheme` — An ordinary fund, or a preserved MSBS (MilitarySuper) benefit for a member who has left the ADF. Fixed once created. On MSBS, the balance and holdings are the member benefit, ancillary benefit included. Draw Start Date is the election, kept between 55 (or leaving the ADF, if later) and 65. On it, Pension Share of the employer benefit becomes a CPI-indexed pension and the rest a lump sum, rolled into your other fund unless you are already released.
 - `unfundedEmployerBenefit` — The unfunded part of the employer benefit, as the CSC statement shows it. It rises each 1 July with CPI and never falls, but it is not invested and is not in net worth. If the statement shows only an employer benefit total, enter the total less the funded part here. A former DFRDB member's unfunded productivity benefit is indexed the same way, so it goes here too.

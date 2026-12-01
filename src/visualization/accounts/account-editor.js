@@ -20,6 +20,7 @@ import { rateKeyOptionsHtml } from './rate-key-options.js';
 import { effectiveEquityReturn } from '../../finance/holdings/effective-return.js';
 import { hasCashFloor } from '../../finance/account-rules/cash-floor.js';
 import { drawdownOrderAdvisory } from '../../finance/services/drawdown-order-advisory.js';
+import { normalizeForwardLadder } from '../../finance/behavioral/forward-ladder.js';
 
 const FIXED_COUNTRY    = new Set(['401k', 'roth', 'ira', 'super']);
 // Liability types: `balance` is debt owed (positive), net worth subtracts it, and
@@ -217,6 +218,9 @@ export class AccountEditor extends BaseComponent {
     this._reinvestBySecurity = { ...(this._node?.reinvestDividendsBySecurity ?? {}) };
     this._refreshReinvestBySecurity(el);
 
+    // Forward ladder (design 135 §3.3) — brokerage only; see _renderForwardLadder.
+    this._renderForwardLadder(el);
+
     // Cash "Interest Rate" (design 56): the user edits the ABSOLUTE rate; on save it
     // is stored as `primeSpread = absolute − Prime(country)`. Show the absolute the
     // account currently implies (Prime + spread, or its legacy absolute interestRate).
@@ -289,6 +293,9 @@ export class AccountEditor extends BaseComponent {
     historyBtn.style.display = isEdit ? '' : 'none';
 
     this.listen(el.querySelector('[data-id="saveBtn"]'), 'click', () => {
+      // A forward ladder the engine would refuse is refused HERE, with its reason beside the
+      // fields, rather than saved and discovered as a Rebuild that will not compile.
+      if (this._forwardLadderError(el)) { this._refreshForwardLadderHint(el); return; }
       if (this.onSave) this.onSave(this._readForm(el));
     });
 
@@ -1231,6 +1238,9 @@ export class AccountEditor extends BaseComponent {
     if (INVESTMENT_TYPES.has(type)) {
       data.rebalanceExcluded = !!el.querySelector('[data-id="rebalanceExcluded"]')?.checked;
     }
+    // Forward ladder (design 135 §3.3) — brokerage only. null clears it, so unticking the
+    // box on an existing ladder removes the field rather than leaving it in force unseen.
+    if (type === 'brokerage') data.forwardLadder = this._readForwardLadder(el);
     // Dividend-reinvestment election (design 106 §4) — only for the roles that can act
     // on it. '' ⇒ null ⇒ follow the plan-wide default. When param-linked the generic
     // drop at the end of this method removes it, the same as isTransactionAccount.
@@ -1517,6 +1527,121 @@ export class AccountEditor extends BaseComponent {
    * it from type + country on save — so predict it the same way, or the election would be
    * unreachable until after the account had been created and reopened.
    */
+  // ─── Forward ladder — design 135 §3.3 ───────────────────────────────────────
+
+  /**
+   * Populate and wire the Forward Ladder group. Every drawn field is blank when the spec
+   * leaves it to its default, so a saved ladder round-trips key for key; the keys the form
+   * does not draw (`rateKey`, `taxExemption`) ride along from the record (`_readForwardLadder`).
+   */
+  _renderForwardLadder(el) {
+    const q    = (id) => el.querySelector(`[data-id="${id}"]`);
+    const spec = this._node?.forwardLadder ?? null;
+    q('forwardLadderOn').checked             = spec != null;
+    q('forwardLadderYears').value            = spec?.years ?? '';
+    q('forwardLadderAnnualReal').value       = spec?.annualReal ?? '';
+    q('forwardLadderPaymentDates').value     = Array.isArray(spec?.paymentDates) ? spec.paymentDates.join(', ') : '';
+    q('forwardLadderInflationLinked').checked = spec?.inflationLinked !== false;
+    q('forwardLadderPriceIndex').value       = spec?.priceIndex ?? '';
+    q('forwardLadderMinTopUp').value         = spec?.minTopUp ?? '';
+    q('forwardLadderStartDate').value        = spec?.startDate ? String(spec.startDate).slice(0, 10) : '';
+
+    // Covered By: the OTHER brokerage accounts, by stateKey (what `coveredBy` stores). A key
+    // that names no live account is kept, selected and marked, rather than silently dropped
+    // on the next save — the same rule as the loan's payment source.
+    const sel  = q('forwardLadderCoveredBy');
+    const mine = new Set(spec?.coveredBy ?? []);
+    sel.innerHTML = '';
+    const offered = (this._accounts ?? [])
+      .filter(a => a?.stateKey && a.type === 'brokerage' && a.stateKey !== this._node?.stateKey);
+    const add = (value, text) => {
+      const opt = document.createElement('option');
+      opt.value = value; opt.textContent = text; opt.selected = mine.has(value);
+      sel.appendChild(opt);
+    };
+    for (const a of offered) add(a.stateKey, a.forwardLadder ? `${a.name || a.stateKey} (ladder)` : (a.name || a.stateKey));
+    for (const key of mine) if (!offered.some(a => a.stateKey === key)) add(key, `${key} (no such account)`);
+
+    const refresh = () => this._refreshForwardLadderHint(el);
+    for (const id of ['forwardLadderOn', 'forwardLadderYears', 'forwardLadderAnnualReal',
+      'forwardLadderPaymentDates', 'forwardLadderInflationLinked', 'forwardLadderPriceIndex',
+      'forwardLadderMinTopUp', 'forwardLadderStartDate', 'forwardLadderCoveredBy',
+      'rebalanceExcluded', 'country']) {
+      const node = q(id);
+      if (!node) continue;
+      this.listen(node, 'input', refresh);
+      this.listen(node, 'change', refresh);
+    }
+    refresh();
+  }
+
+  /**
+   * The authored `forwardLadder` the form says, or null when the box is off. Starts from the
+   * record so the undrawn keys survive, then sets or removes each drawn one: a blank field is
+   * the DEFAULT, and the default is written as an absent key, never as the value it resolves
+   * to (a plan saved today must not freeze tomorrow's default).
+   */
+  _readForwardLadder(el) {
+    const q = (id) => el.querySelector(`[data-id="${id}"]`);
+    if (!q('forwardLadderOn')?.checked) return null;
+    const orig = this._node?.forwardLadder ?? {};
+    const out  = { ...orig };
+    const put  = (k, v) => { if (v == null) delete out[k]; else out[k] = v; };
+    const num  = (id) => { const raw = q(id).value; return raw === '' || raw == null ? null : Number(raw); };
+    put('years',      num('forwardLadderYears'));
+    put('annualReal', num('forwardLadderAnnualReal'));
+    const dates = q('forwardLadderPaymentDates').value.split(/[\s,;]+/).filter(Boolean);
+    put('paymentDates', dates.length ? dates : null);
+    // Inflation-linked is the default; only `false` is a decision worth writing. An explicit
+    // `true` already in the record is kept, so reopening and saving changes nothing.
+    put('inflationLinked', q('forwardLadderInflationLinked').checked
+      ? (orig.inflationLinked === true ? true : null) : false);
+    put('priceIndex', q('forwardLadderPriceIndex').value || null);
+    put('minTopUp',   num('forwardLadderMinTopUp'));
+    put('startDate',  q('forwardLadderStartDate').value || null);
+    const covered = [...q('forwardLadderCoveredBy').selectedOptions].map(o => o.value);
+    put('coveredBy', covered.length ? covered : null);
+    return out;
+  }
+
+  /** The engine's own refusal of the ladder on screen, or null. Off is never an error. */
+  _forwardLadderError(el) {
+    if (el.querySelector('[data-id="type"]')?.value !== 'brokerage') return null;
+    const spec = this._readForwardLadder(el);
+    if (spec == null) return null;
+    try {
+      normalizeForwardLadder(spec, { country: el.querySelector('[data-id="country"]')?.value ?? 'US' });
+      return null;
+    } catch (e) {
+      return e.message;
+    }
+  }
+
+  /**
+   * What the ladder will do, in one line — or the reason the engine would refuse it, from
+   * `normalizeForwardLadder` itself so the form and the compiler cannot disagree.
+   */
+  _refreshForwardLadderHint(el) {
+    const on     = el.querySelector('[data-id="forwardLadderOn"]')?.checked;
+    const fields = el.querySelector('[data-id="forwardLadderFields"]');
+    const hint   = el.querySelector('[data-id="forwardLadderHint"]');
+    if (fields) fields.style.display = on ? '' : 'none';
+    if (!hint) return;
+    hint.style.color = '';
+    if (!on) { hint.textContent = ''; return; }
+    const error = this._forwardLadderError(el);
+    if (error) { hint.textContent = error; hint.style.color = 'var(--danger, #c0392b)'; return; }
+    const country = el.querySelector('[data-id="country"]')?.value ?? 'US';
+    const n = normalizeForwardLadder(this._readForwardLadder(el), { country });
+    const holdOnly = el.querySelector('[data-id="rebalanceExcluded"]')?.checked;
+    hint.textContent = `Each purchase into this account's BOND sleeve buys rungs maturing `
+      + `${n.paymentDates.join(' and ')} in the ${n.years} years after it, nearest gap first: `
+      + `${Math.round(n.annualReal).toLocaleString('en-US')} a year in today's money, grown by `
+      + `${n.priceIndex} CPI, ${n.inflationLinked ? 'inflation-linked' : 'nominal'} rungs. `
+      + 'A pool flow into a pool claiming that sleeve does the buying.'
+      + (holdOnly ? '' : ' Tick Hold Only as well: a forward ladder is not the rebalancer\'s to trade.');
+  }
+
   _showsReinvestElection(el = this._rootEl) {
     if (this._node?.role) return DIVIDEND_ELECTION_ROLES.has(this._node.role);
     const type    = el?.querySelector('[data-id="type"]')?.value;
@@ -1537,6 +1662,8 @@ export class AccountEditor extends BaseComponent {
     if (txnRow) txnRow.style.display = CASH_TYPES.has(type) ? '' : 'none';
     const holdOnlyRow = el.querySelector('[data-id="rebalanceExcludedRow"]');
     if (holdOnlyRow) holdOnlyRow.style.display = INVESTMENT_TYPES.has(type) ? '' : 'none';
+    const ladderRow = el.querySelector('[data-id="forwardLadderRow"]');
+    if (ladderRow) ladderRow.style.display = type === 'brokerage' ? '' : 'none';
     // The DRIP election is gated on ROLE, not type: every brokerage is the same TYPE,
     // but only a us-stock account today has a dividend that is separated from price
     // return and a cash branch to route it to (design 106 §4 / DIVIDEND_ELECTION_ROLES).

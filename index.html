@@ -759,6 +759,55 @@
             <div data-id="reinvestBySecurityList" style="display:flex;flex-direction:column;gap:4px;flex:1"></div>
           </div>
         </div>
+        <!-- Forward ladder (design 135 §3.3). Brokerage only. A purchase into this account's
+             BOND sleeve (a pool flow into a pool claiming it) becomes dated rungs filling
+             the next N years' payment dates, nearest gap first, each sized to a fixed REAL
+             amount. Off writes no field, so an account without one is byte-identical. -->
+        <div data-id="forwardLadderRow" style="display:none">
+          <div class="node-field">
+            <label>Forward Ladder</label>
+            <input type="checkbox" data-id="forwardLadderOn"/>
+          </div>
+          <div data-id="forwardLadderFields" style="display:none">
+            <div class="node-field">
+              <label>· Years Covered</label>
+              <input type="number" min="1" max="30" step="1" data-id="forwardLadderYears"/>
+            </div>
+            <div class="node-field">
+              <label>· Real Amount / Year</label>
+              <input type="number" min="0" step="1000" data-id="forwardLadderAnnualReal" placeholder="today's money"/>
+            </div>
+            <div class="node-field">
+              <label>· Payment Dates</label>
+              <input type="text" data-id="forwardLadderPaymentDates" placeholder="01-15, 07-15"/>
+            </div>
+            <div class="node-field">
+              <label>· Inflation-Linked</label>
+              <input type="checkbox" data-id="forwardLadderInflationLinked"/>
+            </div>
+            <div class="node-field">
+              <label>· Price Index</label>
+              <select data-id="forwardLadderPriceIndex">
+                <option value="">Account's country</option>
+                <option value="US">US CPI</option>
+                <option value="AU">AU CPI</option>
+              </select>
+            </div>
+            <div class="node-field">
+              <label>· Min Top-Up</label>
+              <input type="number" min="0" max="0.99" step="0.01" data-id="forwardLadderMinTopUp" placeholder="0.05"/>
+            </div>
+            <div class="node-field">
+              <label>· No Rung Before</label>
+              <input type="date" data-id="forwardLadderStartDate"/>
+            </div>
+            <div class="node-field" style="align-items:flex-start">
+              <label>· Covered By</label>
+              <select multiple size="3" data-id="forwardLadderCoveredBy"></select>
+            </div>
+          </div>
+          <div class="field-hint" data-id="forwardLadderHint" style="font-size:0.8em;opacity:0.8"></div>
+        </div>
         <!-- §988 currency basis (design 87). Shown only for a NON-USD cash account:
              §988(c)(1)(C)(ii) makes any foreign-currency bank deposit nonfunctional
              currency, so savings/transaction/offset all qualify, and USD never does

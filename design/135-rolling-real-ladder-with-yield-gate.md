@@ -1,7 +1,6 @@
 # 135 — A rolling real-amount ladder, bought only while real yields pay
 
-**Status:** phases 1–3 BUILT (1 Dec 2026, branch `design-135-rolling-real-ladder`); phase 4 (editor, help
-topic) open. §11 records where the build departs from the proposal. Raised by a study that wants to test a TIPS ladder that keeps a
+**Status:** COMPLETE. Phases 1–3 BUILT 1 Dec 2026; phase 4 (editors, help topic) BUILT 1 Dec 2026. §11 records where the build departs from the proposal. Raised by a study that wants to test a TIPS ladder that keeps a
 fixed number of years of spending pre-funded at a fixed *real* amount a year, and stops buying when
 real yields fall below a threshold.
 
@@ -252,6 +251,21 @@ Phases 1–3 are enough for a study that builds its graph in a script. Phase 4 i
 - **Tests:** `tests/unit/forward-ladder-real-yield.test.mjs`. It has 20 tests, including two full-sim
   runs: an open gate rolls the window a year at a time and rungs mature on their dates; a shut gate
   buys nothing and records why.
-- **Known gap for phase 4:** the pool editor does not offer `REAL_AMOUNT`, `realYieldOver` or
-  `forwardLadder` yet. A study builds its graph in a script. Opening such a plan in the app and saving
-  it from the pool editor has not been checked, and may drop what the editor does not know.
+- **Phase 4 (1 Dec):**
+  - **Round-trip, checked first.** Before phase 4 the pool editor lost data on the first edit anywhere
+    in a ladder graph: a `REAL_AMOUNT` target's `after` was dropped, and a `REAL_AMOUNT` trigger was
+    rewritten as a nominal `AMOUNT`. A `realYieldOver` gate survived only as an undrawn `rawGate`.
+    `forwardLadder` survived an account save, because `updateAccount` merges. The phase-4 tests
+    fail against the old editor.
+  - **Pool editor** (`structured-param-editors.js`): the `REAL_AMOUNT` target mode with a Price index
+    column and an optional "Remainder of" (`after` is written only when a pool is ticked; a REAL
+    remainder is not offered to other remainders); a "below real amount" trigger; the "real yield at
+    least X" clause with Yield curve, Tenor and Reopen band columns, and a sentence in the gate prose.
+  - **F15:** a clause changed to `realYieldOver` puts its gate on EDGE scope; the author may set it back.
+    The compiler also raises an advisory for any SOURCE-scoped yield gate
+    (`collectSourceScopedYieldGates`), so a script-built graph is warned too.
+  - **Account editor:** a Forward Ladder group on brokerages (years, real amount, payment dates,
+    inflation-linked, price index, min top-up, start date, covered by). Undrawn keys (`rateKey`,
+    `taxExemption`) are carried; defaults are not written; Save is refused with
+    `normalizeForwardLadder`'s own message when the spec is bad; the hint asks for Hold Only.
+  - **Help:** `help/concepts/forward-ladders.md`; nine field entries in `help/nodes/account.md`.
