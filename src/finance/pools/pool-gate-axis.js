@@ -205,7 +205,11 @@ function overrideNode(node, override) {
     const kind = host ? thresholdKindOf(host) : null;
     if (kind) write(host, kind, override.threshold);
   }
-  if (override.dwell !== undefined) {
+  // A dwell of 1 on a node that authors none is identity — `normalizeGate` drops it — so it is
+  // not written, and the tree comes back as the same object (issue #798's bake reads that as
+  // "this value changes nothing").
+  const dwellIsIdentity = override.dwell === GATE_DWELL_DEFAULT && node.sustainedYears === undefined;
+  if (override.dwell !== undefined && !dwellIsIdentity) {
     // The dwell rides on the node the id is authored on, never on the clause inside a `not`:
     // "its negation has held for n years" and "the clause has not held for n years" are two
     // different policies, and the id names the first (see the header).

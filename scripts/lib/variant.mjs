@@ -72,6 +72,10 @@
 // be a copy of the table docs/market-returns/SOURCES.md is the authority for.
 import { MARKET_GROWTH_PARAMS } from '../../src/finance/economic-regimes/market-returns.js';
 import { toSaleDate, yearOfDate, dateFromYearFor, loanTermDateFromYear } from '../../src/scenarios/year-date-migration.js';
+// Issue #798 — a pool/gate/shape axis is runner-only; an arm that sets one bakes it into the
+// graph with the resolver's own overlay, so the arm survives a load and a save.
+import { bakeLiquidityAxes, isLiquidityAxisKey, LIQUIDITY_AXIS_TARGET_PARAMS }
+  from '../../src/finance/pools/liquidity-axis-bake.js';
 
 /**
  * @param {object} cfg    base cfg (not mutated)
@@ -82,7 +86,14 @@ export function buildVariant(cfg, levers = {}) {
   const out = structuredClone(cfg);
   const set = makeSetParam(out);
 
-  if (levers.params) for (const [name, value] of Object.entries(levers.params)) set(name, value);
+  if (levers.params) {
+    const axes = {};
+    for (const [name, value] of Object.entries(levers.params)) {
+      if (isLiquidityAxisKey(name)) axes[name] = value;
+      else set(name, value);
+    }
+    if (Object.keys(axes).length) bakeAxes(out, set, axes);
+  }
 
   if (levers.retire) {
     for (const [personId, year] of Object.entries(levers.retire)) {
@@ -152,6 +163,27 @@ export function buildVariant(cfg, levers = {}) {
  * flat compile-time bag). Both are read on different paths — writing only one
  * gives a lever that works in some tools and is inert in others.
  */
+/**
+ * Bake `pool.` / `gate.` / `shape.` axis values into `liquidityGraph` / `liquidityShapes` /
+ * `liquidityGraphSchedule` (issue #798). Writing them as params left a hidden key the loader
+ * reset to its identity, so the arm ran the plan's value in the app and after any reload.
+ * Baked, the final state is byte-identical to the lever.
+ */
+function bakeAxes(cfg, set, axes) {
+  const all = allParams(cfg);
+  const authored = Object.fromEntries(LIQUIDITY_AXIS_TARGET_PARAMS.map(k => [k, all[k]]));
+  const { graphs, ignored } = bakeLiquidityAxes(authored, axes);
+  // An identity (a 1.0 control arm) is legitimately a no-op; an id the graph does not carry is
+  // a dead lever. Both look the same from here, so say so rather than refuse a control arm.
+  const odd = ignored.filter(k => !(k.startsWith('pool.') && Number(axes[k]) === 1)
+                               && !(k.startsWith('shape.') && Number(axes[k]) === 0));
+  if (odd.length) {
+    console.warn(`buildVariant: ${odd.map(k => `${k} = ${axes[k]}`).join(', ')} changes nothing in `
+      + 'this plan\'s liquidity graph (the authored value, or no pool/clause/shape with that id)');
+  }
+  for (const k of LIQUIDITY_AXIS_TARGET_PARAMS) if (graphs[k] !== authored[k]) set(k, graphs[k]);
+}
+
 export function makeSetParam(cfg) {
   return (name, value) => {
     const p = (cfg.params ?? []).find(x => x.name === name);

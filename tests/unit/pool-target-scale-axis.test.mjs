@@ -46,6 +46,7 @@ import { ACCOUNT_TYPE }           from '../../src/finance/assets/account.js';
 import { McGridRunner }           from '../../src/finance/monte-carlo/mc-grid-runner.js';
 import { GRID_MODES }             from '../../src/finance/monte-carlo/mc-grid.js';
 import { loadScenarioSim }        from '../helpers/scenario-harness.js';
+import { buildVariant }           from '../../scripts/lib/variant.mjs';
 
 const ACCOUNTS = [
   { stateKey: 'usSavingsAccount', type: ACCOUNT_TYPE.SAVINGS },
@@ -313,20 +314,27 @@ test('CTRL-8b the payoff: a pool factor is an MC GRID axis, with a reference cel
   assert.equal(new Set(nw).size, 3, 'three reserve sizes, three worlds');
 });
 
-test('CTRL-8c an AUTHORED factor is the plan value — the centre only fills a missing key', async () => {
-  // Design 131 phase 4: a study arm writes `pool.gold.targetScale: 0` into `cfg.params` and
-  // the MC runner, the optimizer and the grid each spread the 1.0 centre AFTER it, so three
-  // gold arms ran byte-identical. ARRIVAL: the lever base keeps the authored value.
+test('CTRL-8c an AUTHORED factor is baked into the graph — the plan cell is 1.0 on that graph', async () => {
+  // Design 131 phase 4 found three gold arms byte-identical: the runners spread the 1.0 centre
+  // over a factor authored into `cfg.params`. Issue #798 found the loader resetting the same key.
+  // The answer to both is that a factor is runner-only and an ARM is a graph (design 110 §10.3):
+  // `buildVariant` bakes the factor, the loader bakes one an old file persisted, and the grid's
+  // plan value is the identity on the baked graph — the half shows up as the reserve target.
   const { cfg } = loadScenarioSim({ params: RUN, ...SPAN });
-  const authored = structuredClone(cfg);
-  authored.params = [...authored.params, { name: SCALE, value: 0.5 }];
+  const authored = buildVariant(cfg, { params: { [SCALE]: 0.5 } });
+  assert.equal(authored.params.some(p => p.name === SCALE), false, 'no hidden key reaches cfg.params');
+  assert.equal(targetOf(authored.params.find(p => p.name === 'liquidityGraph').value, 'reserve'), 2);
+
   const grid = await new McGridRunner({
     simEnd: new Date(Date.UTC(2029, 0, 1)), cfgTemplate: authored, mode: GRID_MODES.DETERMINISTIC,
     axes: [{ paramKey: SCALE, values: [0.5, 1] }],
   }).run();
-  assert.deepEqual(grid.planValues, [0.5], 'the authored half, not the generated 1.0');
+  assert.deepEqual(grid.planValues, [1], 'the identity, on the arm\'s own graph');
   assert.ok(grid.referenceCell.exact);
+  const nw = grid.cells.map(c => c.rows[0].nw);
+  assert.equal(new Set(nw).size, 2, 'a cell scales the BAKED target, so 0.5 is a quarter of the plan');
 
+  // The runner seam is unchanged: a bag value is the run, and the centre only fills a gap.
   const bag = withLiquidityAxisCenters({ [SCALE]: 0 }, authored);
   assert.equal(bag[SCALE], 0, 'zero is a value, not a gap');
   assert.equal(withLiquidityAxisCenters({}, authored)[SCALE], 1, 'and a gap is still filled');

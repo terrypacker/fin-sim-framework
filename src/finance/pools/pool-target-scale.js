@@ -300,8 +300,9 @@ export function resolveLiquidityAxisCenters(cfg) {
  * `bag` with every leg-C axis centre filled in WHERE THE BAG HAS NO VALUE for it.
  *
  * The centres exist because a hidden generated param has no other source (above). They are a
- * floor, never an override: a value the plan or an arm authored (`buildVariant` writes a
- * `pool.<id>.targetScale` into `cfg.params`) is the plan value. All three lever bases used to
+ * floor, never an override: a value already in the bag (a caller's own lever base) is the run.
+ * (An ARM is not carried this way any more: `buildVariant` and the loader bake a factor into the
+ * graph, issue #798, so a loaded plan's centre is the identity on its own graph.) All three lever bases used to
  * spread the centres AFTER the authored params, so an authored `pool.gold.targetScale: 0` ran
  * at 1.0 in every MC path, optimizer rollout and grid cell (design 131 phase 4 found it: three
  * gold arms, byte-identical). One helper so the three sites cannot disagree again.
