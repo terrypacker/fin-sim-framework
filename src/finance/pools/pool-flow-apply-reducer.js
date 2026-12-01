@@ -45,7 +45,8 @@ export class PoolFlowApplyReducer extends Reducer {
    * @param {Array<{stateKey:string,type:string}>} opts.accounts
    * @param {string} [opts.baseCurrency='USD']
    */
-  constructor({ accountService, graph, schedule = null, accounts = [], baseCurrency = 'USD' } = {}) {
+  constructor({ accountService, graph, schedule = null, accounts = [], baseCurrency = 'USD',
+                inflationExpectation = null } = {}) {
     // POSITION_UPDATE, matching every other apply reducer. Note what the framework's
     // queueing then implies for the ORDER within a period: emitted actions are unshifted, so
     // the rebalancer (which decides at PRE_PROCESS + 4, one step after the flow reducer)
@@ -58,6 +59,9 @@ export class PoolFlowApplyReducer extends Reducer {
     // pick one. See `reduce`.
     this.schedule       = schedule;
     this.baseCurrency   = baseCurrency;
+    // Design 135 §3.3 — prices a TIPS rung bought into a forward-ladder account with the same
+    // expected inflation the real-yield gate subtracted (design 125). Null = trailing.
+    this.inflationExpectation = inflationExpectation;
     this._byKey         = new Map((accounts ?? []).map(a => [a.stateKey, a]));
     this.reducedActionTypes   = ['POOL_FLOW_APPLY'];
     this.generatedActionTypes = ['RECORD_BALANCE', 'INTL_TRANSFER_RECORD'];
@@ -110,7 +114,7 @@ export class PoolFlowApplyReducer extends Reducer {
     let result;
     try {
       result = this.accountService.replenishSavings(state, targetKey, want, date,
-        { scopedSources, depositAllocation: purchase?.allocation ?? null });
+        { scopedSources, depositAllocation: depositFor(purchase, target, this.inflationExpectation) });
     } catch (e) {
       // A scoped draw does not throw InsufficientFunds by construction, but if a future
       // change makes it, the accruals still have to reach the tax engine — an aborted refill
@@ -138,7 +142,8 @@ export class PoolFlowApplyReducer extends Reducer {
   }
 
   toJSON() {
-    return { ...super.toJSON(), graph: this.graph, baseCurrency: this.baseCurrency };
+    return { ...super.toJSON(), graph: this.graph, baseCurrency: this.baseCurrency,
+             ...(this.inflationExpectation != null ? { inflationExpectation: this.inflationExpectation } : {}) };
   }
 
   static fromJSON(d, { accountService } = {}) {
@@ -146,4 +151,15 @@ export class PoolFlowApplyReducer extends Reducer {
     r.id = d.id;
     return r;
   }
+}
+
+/**
+ * What a purchase's credit becomes: the sleeve name, or — for a BOND purchase into a
+ * forward-ladder account (design 135 §3.3) — the sleeve plus the expectation its rungs are
+ * priced with. Every other purchase passes the bare name, so its path is unchanged.
+ */
+function depositFor(purchase, target, inflationExpectation) {
+  const allocation = purchase?.allocation ?? null;
+  if (allocation === 'BOND' && target?.forwardLadder) return { allocation, inflationExpectation };
+  return allocation;
 }

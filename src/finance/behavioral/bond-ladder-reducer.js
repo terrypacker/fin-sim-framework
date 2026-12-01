@@ -319,7 +319,7 @@ function _splitOverSlots(amount, intent, asOfMs) {
  * roll rule and tax treatment from the intent, the coupon at the slot's own tenor. The caller
  * supplies the tax identity — a purchase's own (basis = cash paid) or absorbed money's carried one.
  */
-function _slotLot({ id, face, slot, intent, state, purchaseMs, costBasis, costBaseByCountry = null,
+export function _slotLot({ id, face, slot, intent, state, purchaseMs, costBasis, costBaseByCountry = null,
                     acquisitionPriceLevel = null, acquisitionDateByCountry = null, label }) {
   const inflationLinked = intent.inflationLinked === true;
   const ladderTermYears = +(Math.max(1, Math.round(intent.rungs)) * intent.spacingYears).toFixed(4);
@@ -356,7 +356,7 @@ function _slotLot({ id, face, slot, intent, state, purchaseMs, costBasis, costBa
 }
 
 /** `base`, or `base-2`, `base-3`… — the first id not already in `holdings`. */
-function _freshLotId(holdings, base) {
+export function _freshLotId(holdings, base) {
   const existing = new Set((holdings ?? []).map(h => h?.id).filter(Boolean));
   if (!existing.has(base)) return base;
   let i = 2;

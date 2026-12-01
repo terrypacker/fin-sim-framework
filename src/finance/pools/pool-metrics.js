@@ -9,7 +9,7 @@
  */
 
 import { toBaseCurrency, currencyOf } from '../fx/to-base-currency.js';
-import { POOL_TARGET_MODE, POOL_CAPACITY_MODE, POOL_SPEND_BASIS } from './liquidity-graph.js';
+import { POOL_TARGET_MODE, POOL_CAPACITY_MODE, POOL_SPEND_BASIS, isRemainderTarget } from './liquidity-graph.js';
 import { ACCOUNT_TYPE }           from '../assets/account.js';
 import { findLoansForProperty, offsetApplies, loanClock } from '../account-rules/loan-classes.js';
 import { getResidency, primaryPersonKey, getBirthDate } from '../residency-utils.js';
@@ -335,6 +335,18 @@ function capToBook(v, spec, ctx) {
   return Math.min(v, spec.maxFraction * (ctx.bookBase ?? 0));
 }
 
+/**
+ * Design 135 §3.1 — the cumulative CPI level a `REAL_AMOUNT` size is scaled by: the spec's own
+ * `priceIndex` country, else the valuation base currency's. Read from `ctx.priceLevels`, which
+ * `poolContext` fills live each evaluation; a hand-built context without it reads 1 (sim-start
+ * money), which is the right answer at the start of a run and a visible one after it.
+ */
+export function priceLevelFor(spec, ctx) {
+  const cc = spec?.priceIndex ?? (ctx?.baseCurrency === 'AUD' ? 'AU' : 'US');
+  const level = ctx?.priceLevels?.[cc];
+  return Number.isFinite(level) && level > 0 ? level : 1;
+}
+
 /** Resolve a `{ mode, value }` size spec to a base-currency figure. */
 function resolveSize(spec, ctx, poolState) {
   return capToBook(resolveSizeUncapped(spec, ctx, poolState), spec, ctx);
@@ -353,6 +365,9 @@ function resolveSizeUncapped(spec, ctx, poolState) {
     case POOL_TARGET_MODE.YEARS_OF_SPEND: return spec.value * spendForSpec(spec, ctx, poolState);
     case POOL_TARGET_MODE.PERCENT:        return spec.value * (ctx.bookBase ?? 0);
     case POOL_TARGET_MODE.AMOUNT:         return spec.value;
+    // Design 135 §3.1. A residual (`after`) is resolved by the second pass, like §12.2b.
+    case POOL_TARGET_MODE.REAL_AMOUNT:
+      return Array.isArray(spec.after) ? null : spec.value * priceLevelFor(spec, ctx);
     // YEARS_OF_SPEND_REMAINDER needs the OTHER pools' figures, which do not exist yet on this
     // per-pool pass. Left null here and filled by `resolveRemainderTargets` below; null is the
     // honest intermediate, and the rebalancer already reads a null target as "this pool sizes
@@ -399,19 +414,33 @@ function resolveSizeUncapped(spec, ctx, poolState) {
 function resolveRemainderTargets(out, pools, ctx) {
   for (const pool of pools) {
     const spec = pool.target;
-    if (spec?.mode !== POOL_TARGET_MODE.YEARS_OF_SPEND_REMAINDER) continue;
+    if (!isRemainderTarget(spec)) continue;
     const m = out[pool.id];
     if (!m) continue;
-    const aggregate = spec.value * spendForSpec(spec, ctx, m);
+    if (spec.mode === POOL_TARGET_MODE.REAL_AMOUNT
+        && spec.whenResident != null && ctx.residency !== spec.whenResident) {
+      m.target = 0;
+      m.shortfall = 0;
+      continue;
+    }
+    const aggregate = spec.mode === POOL_TARGET_MODE.REAL_AMOUNT
+      ? spec.value * priceLevelFor(spec, ctx)
+      : spec.value * spendForSpec(spec, ctx, m);
     let covered = 0;
     for (const ref of spec.after) {
       const r = out[ref];
       if (!r) continue;                       // validated at config time; defensive here
       // `capped` distinguishes a REAL ceiling (OFFSET_CAP / AMOUNT / YEARS_OF_SPEND) from
       // `capacity` being the balance restated, and `poolMetrics` already records which.
-      covered += r.capped
-        ? (r.utilised ?? 0)
-        : (Number.isFinite(r.target) ? r.target : (r.balance ?? 0));
+      // Design 135 §5 — a REAL_AMOUNT residual counts what the referenced pool HOLDS. Its
+      // referenced pool is a ladder whose refill can be gated shut for years (a real-yield
+      // gate); its target is then a claim nothing is keeping true, and counting it would size
+      // the "instead" pool at zero for exactly the years it exists for.
+      covered += spec.mode === POOL_TARGET_MODE.REAL_AMOUNT
+        ? (r.capped ? (r.utilised ?? 0) : (r.balance ?? 0))
+        : r.capped
+          ? (r.utilised ?? 0)
+          : (Number.isFinite(r.target) ? r.target : (r.balance ?? 0));
     }
     m.target    = capToBook(Math.max(0, aggregate - covered), spec, ctx);
     // Everything downstream of `target` on this record was computed with it null, so the two
@@ -585,6 +614,12 @@ export function poolContext(state, { expensesCurrency = 'RESIDENCE', baseCurrenc
     // would be the starting residency for the whole run — the exact shape of defect this repo
     // has already paid for once (`config-field-in-state-is-not-read`).
     residency: getResidency(state, primaryPersonKey(state)),
+    // Design 135 §3.1 — read live for `REAL_AMOUNT` sizes. The CPI accumulator (what an
+    // inflation-linked bond indexes to), else the expense-inflation accumulator.
+    priceLevels: {
+      US: state?.cpiAccumulator?.US ?? state?.inflationAccumulator?.US ?? 1,
+      AU: state?.cpiAccumulator?.AU ?? state?.inflationAccumulator?.AU ?? 1,
+    },
   };
 }
 

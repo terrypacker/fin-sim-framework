@@ -876,6 +876,8 @@ export class ScenarioSerializer {
     if (account.reinvestDividends != null) d.reinvestDividends = account.reinvestDividends;
     // Hold only (never rebalanced). Emitted only when set, so other accounts round-trip unchanged.
     if (account.rebalanceExcluded === true) d.rebalanceExcluded = true;
+    // Design 135 §3.3 — forward-fill ladder. Emitted only when set.
+    if (account.forwardLadder != null) d.forwardLadder = structuredClone(account.forwardLadder);
     // Super draw date (design 119 §6.1) — a household choice, so it is saved, unlike
     // `minimumAge`. Emitted only when set: blank means "from the release date".
     if (account.drawStartDate != null) d.drawStartDate = account.drawStartDate;
@@ -1433,6 +1435,7 @@ export class ScenarioSerializer {
     // the field existed.
     if (d.reinvestDividends !== undefined) opts.reinvestDividends = d.reinvestDividends;
     if (d.rebalanceExcluded === true) opts.rebalanceExcluded = true;
+    if (d.forwardLadder != null) opts.forwardLadder = structuredClone(d.forwardLadder);
     if (d.drawStartDate !== undefined) opts.drawStartDate = d.drawStartDate;
     if (d.__type === 'MsbsAccount') {
       for (const f of MSBS_FIELDS) if (d[f] !== undefined) opts[f] = d[f];
