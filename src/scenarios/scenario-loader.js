@@ -98,6 +98,7 @@ import { validateJobs, validateBonuses, bonusJobProblem, buildSpells } from '../
 import { validateBusinessIncome, validateBusinessIncomePaths, validateUsPriorReturns } from '../finance/payroll/business-income.js';
 import { validateMsbsAccounts } from '../finance/account-rules/au/msbs.js';
 import { JOB_DATE_PARAM_FIELDS, FARM_PARAM_TABLES } from './params/record-param-templates.js';
+import { bakeLiquidityAxes, isLiquidityAxisKey, LIQUIDITY_AXIS_TARGET_PARAMS } from '../finance/pools/liquidity-axis-bake.js';
 export { synthesizeWeightedPriorities } from './params/lever-weights.js';
 
 /**
@@ -643,6 +644,8 @@ export class ScenarioLoader {
   _normalizeParams(cfg) {
     this._normalizeCountryCodes(cfg);
     this._applyParamAliases(cfg);
+    // Issue #798 — before the sync, so the flat bag the compiler reads gets the baked graph.
+    this._bakePersistedLiquidityAxes(cfg);
 
     // Sync cfg.params (typed UI array) → cfg.parameters (plain key→value the compiler reads).
     if (Array.isArray(cfg.params) && cfg.params.length > 0) {
@@ -750,6 +753,57 @@ export class ScenarioLoader {
       _warnedOnce.add(msg);
       console.warn(msg);
     }
+  }
+
+  /**
+   * Issue #798 — a `pool.` / `gate.` / `shape.` axis value persisted in `cfg.params` is baked
+   * into the graph it overlays, and the key is dropped.
+   *
+   * Those axes are runner-only (design 110 §10.3): the plan's pool sizes, gate thresholds and
+   * switch years live in `liquidityGraph` / `liquidityShapes` / `liquidityGraphSchedule`, and a
+   * hidden key in `cfg.params` is a second authority nobody can see. Older study files carry one
+   * (`buildVariant` wrote them as params before it baked), and `_mergeParamSchema` used to reset
+   * it to the identity, so the arm ran the plan's value with nothing said. Baking keeps the run
+   * the author asked for, and says so; the next save writes the baked graph.
+   *
+   * A flat-bag value that DIFFERS from the persisted one is a runner's injection (an MC path,
+   * a grid cell): that is the run, the resolver applies it to the authored graph, and baking the
+   * persisted value underneath it would compound the two. Only the typed entry goes.
+   * @private
+   */
+  _bakePersistedLiquidityAxes(cfg) {
+    if (!Array.isArray(cfg.params) || !cfg.params.some(p => isLiquidityAxisKey(p?.name))) return;
+    const axes = {};
+    for (const p of cfg.params) {
+      if (!isLiquidityAxisKey(p?.name)) continue;
+      const flat = cfg.parameters?.[p.name];
+      if (flat !== undefined && flat !== p.value) continue;
+      axes[p.name] = p.value;
+      if (cfg.parameters) delete cfg.parameters[p.name];
+    }
+    cfg.params = cfg.params.filter(p => !isLiquidityAxisKey(p?.name));
+
+    const entryOf = (k) => cfg.params.find(p => p?.name === k);
+    const authored = {};
+    for (const k of LIQUIDITY_AXIS_TARGET_PARAMS) {
+      const e = entryOf(k);
+      authored[k] = e ? e.value : cfg.parameters?.[k];
+    }
+    const { graphs, moved } = bakeLiquidityAxes(authored, axes);
+    for (const k of LIQUIDITY_AXIS_TARGET_PARAMS) {
+      if (graphs[k] === authored[k]) continue;
+      const e = entryOf(k);
+      if (e) e.value = graphs[k];
+      cfg.parameters = cfg.parameters ?? {};
+      cfg.parameters[k] = graphs[k];
+    }
+    if (moved.length === 0) return;
+    const msg = `Scenario saved ${moved.map(k => `${k} = ${axes[k]}`).join(', ')} as a plan param. `
+      + 'Pool, gate and shape axes are sweep levers only, so the value was baked into the '
+      + 'liquidity graph instead; save the scenario to keep it (issue #798).';
+    if (_warnedOnce.has(msg)) return;
+    _warnedOnce.add(msg);
+    console.warn(msg);
   }
 
   /**
@@ -1266,7 +1320,11 @@ export class ScenarioLoader {
       // direct domain edit (harvested into the record) would be shadowed by the
       // old param value on the next Rebuild. A targeted exception to the
       // "backfill only when undefined" rule below, scoped to generated keys.
-      if (isGeneratedParamKey(p.name)) {
+      // Gated on `s.node`, not the namespace (issue #798): the leg-C axes (`pool.`, `gate.`,
+      // `shape.`) are generated but RECORD-LESS, and their defaultValue is an identity, so this
+      // refresh would silently reset an authored value. (They are baked out of cfg.params in
+      // `_bakePersistedLiquidityAxes`; this keeps the next node-less family from re-opening it.)
+      if (isGeneratedParamKey(p.name) && s.node) {
         if (s.defaultValue !== undefined) p.value = s.defaultValue;
       } else if (p.value === undefined && s.defaultValue !== undefined) {
         p.value = s.defaultValue;
