@@ -1,7 +1,7 @@
 # 139 — Step back without a replay: an event-level undo log
 
 **Status:** ACCEPTED 3 Dec 2026 (Q1–Q5 answered by the owner, §10). **Phase 0 BUILT 3 Dec 2026**
-(§8.1). **Phase 1 BUILT 3 Dec 2026** (§8.2). **Phase 2 BUILT 3 Dec 2026** (§8.3). Phase 3 not started. §2's
+(§8.1). **Phase 1 BUILT 3 Dec 2026** (§8.2). **Phase 2 BUILT 3 Dec 2026** (§8.3). **Phase 3 BUILT 3 Dec 2026** (§8.4). §2's
 measurements were taken with throwaway probes on the reference plan, not with engine changes. The
 two bugs §2.1 and §2.2 found are #809 and #810.
 
@@ -462,6 +462,58 @@ plus an 8-path MC arm file with spending, mix and consumption.
 run's execution-graph nodes in the graph, as it always has. A reset followed by a
 replay holds both runs' nodes. Step back no longer replays, so this now only happens on
 reset (before, every rewind doubled the graph).
+
+### 8.4 Phase 3 as built (3 Dec 2026)
+
+**Step back one reducer** (Q1): when the workbench is paused inside an event, the
+existing step back button now goes back one reducer.
+
+**Engine.**
+- `_eventReducerRun` counts the reducer runs of the event in progress. It is reset as
+  each event starts, both in stepTo and in the terminal tax flush.
+- Every mid-event pause (handler, action, reducer) saves the count in
+  `pendingExecution.reducerRun`.
+- `control.pauseAtReducerRun` is a one-shot pause before the n-th reducer run of an
+  event, whatever the breakpoints say.
+- `sim.stepBackReducer()` undoes the half-run event, then runs it again with
+  breakpoints off, to a pause before the reducer that ran last. Breakpoints are off so
+  that one set earlier in the same event cannot stop the replay short.
+  - The re-pause publishes BREAKPOINT_HIT, as any pause does.
+  - Paused before the event's first reducer, it undoes the event whole and leaves the
+    sim before it, unpaused.
+
+**Workbench.** `TimeControls.stepBack()` calls `stepBackReducer` when the sim is paused
+inside an event and the log is on; otherwise it takes a date step as before. The
+button clears the pause banner when the step leaves the sim unpaused. Step forward is
+unchanged: it resumes to the next breakpoint, or to the end of the date.
+
+**Gates.**
+- `tests/unit/undo-log.test.mjs`:
+  - UNDO-13: back one reducer at a time to the event start, then forward to the same
+    breakpoint.
+  - UNDO-14, on the default plan: three reducer step backs, each equal to a fresh run
+    paused at the same reducer run of the same event (state, queue, RNG, ids, counters,
+    samples, execution graph, journal), then on to the end equal to a run that never
+    paused.
+  - UNDO-15: a breakpoint earlier in the event does not stop the step back.
+- `tests/viz/step-back-undo.test.mjs`: TimeControls goes back by reducer while paused,
+  then by date.
+- Mutation-checked: removing the per-event reset of the counter, or leaving breakpoints
+  on during the replay, fails at least one test. A restore of the counter on resume
+  was dropped: nothing runs between a pause and its resume, so it could not matter.
+- Checked in the browser on the default scenario: paused at a reducer breakpoint, step
+  back paused at the reducer before (the status bar followed), the next undid the
+  event (STOPPED), and the next was a date step. No console errors.
+
+**Outputs are byte-identical to phase 2** (final state, ids, `full` journal).
+
+**Cost.**
+- A reducer step back on the reference plan takes 0.6–1.4 ms: undo one event, replay
+  part of it.
+- The counter is one increment per reducer run at every level. Against phase 2,
+  `off` averaged 716.1 ms (phase 3) vs 715.4 ms (phase 2) over 8 runs each, and the
+  workbench `full` run took 8.24–8.26 s (phase 3) vs 8.23–8.30 s (phase 2). Both are
+  within noise.
 
 **Phase 1: the log in the engine.** `opts.undo`, the per-event record, `undoEvent` and `undoTo`,
 `UNDO_VERIFY`, and the UNDO-1 to UNDO-3 gates, all headless. **`opts.undo` defaults to off and

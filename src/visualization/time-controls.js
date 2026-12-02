@@ -66,6 +66,17 @@ export class TimeControls extends BaseComponent {
    * keeps one, else by scanning the history checkpoints.
    */
   stepBack() {
+    // Paused inside an event: one reducer back (design 139 Q1), by undoing the half-run
+    // event and running it again to the pause before the reducer that ran last.
+    const sim = this.scenario.sim;
+    if (sim.undoLog && sim.control?.pendingExecution) {
+      sim.stepBackReducer();
+      this.timelineView?.update();
+      this.timeLabel.textContent = this.formatDate(sim.currentDate);
+      this.onReset?.(sim.currentDate, sim.state);
+      return sim.currentDate;
+    }
+
     if (this._stepHistory.length > 0) {
       this._stepHistory.pop();  // discard current position
       const prev = this._stepHistory[this._stepHistory.length - 1] ?? 0;

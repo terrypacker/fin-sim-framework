@@ -1336,7 +1336,12 @@ export class WorkbenchApp extends BaseComponent {
     });
 
     stepBackButton?.addEventListener('click', () => {
-      this.showBusyInputOverlay(stepBackButton, () => this.timeControls.stepBack());
+      this.showBusyInputOverlay(stepBackButton, () => {
+        this.timeControls.stepBack();
+        // A reducer step back re-pauses (BREAKPOINT_HIT shows where); anything else
+        // ends the pause, so its banner goes.
+        if (!this.scenario?.sim?.control?.paused) this._animator?.clearBreakpointStatus();
+      });
     });
 
     //TODO Need to have a central location to reset the sim  See #135

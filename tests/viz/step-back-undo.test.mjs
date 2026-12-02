@@ -198,3 +198,35 @@ test('onSimStateChange fires after an event and after a rewind, and unsubscribes
   bus.publish(new SimRewoundMessage({ date: START, seq: 0, eventIndex: 0 }));
   assert.equal(got.length, 2);
 });
+
+test('paused inside an event, stepBack goes back one reducer, not one date', () => {
+  const sim = new Simulation(START, { initialState: { a: 0, b: 0 }, opts: { undo: true } });
+  class Inc extends Reducer {
+    constructor(id, f) { super(); this.id = id; this.f = f; }
+    reduce(s) { return this.newState(s, { [this.f]: s[this.f] + 1 }); }
+  }
+  sim.register('TICK', () => [{ type: 'STEP' }]);
+  sim.reducers.registerReducer('STEP', new Inc('r-a', 'a'));
+  sim.reducers.registerReducer('STEP', new Inc('r-b', 'b'));
+  sim.scheduleQuarterly({ startDate: START, type: 'TICK' });
+  const { tc, resets } = makeControls(sim);
+  sim.stepTo(new Date(Date.UTC(2025, 6, 2)));            // three TICKs done
+  sim.control.breakpointNodes.set('r-b', true);
+  sim.stepTo(new Date(Date.UTC(2025, 9, 2)));            // fourth paused before r-b
+  assert.deepEqual([sim.state.a, sim.state.b], [4, 3]);
+
+  tc.stepBack();
+  assert.equal(sim.control.breakpointHit.node.id, 'r-a');
+  assert.deepEqual([sim.state.a, sim.state.b], [3, 3]);
+  assert.deepEqual(resets.at(-1).date, sim.currentDate);
+
+  tc.stepBack();                                          // before the first reducer: the event goes
+  assert.equal(sim.control.paused, false);
+  assert.deepEqual([sim.state.a, sim.state.b], [3, 3]);
+  // Now date steps. The clock was parked after the third TICK, so the first lands on it.
+  tc.stepBack();
+  assert.equal(+sim.currentDate, Date.UTC(2025, 6, 1));
+  assert.deepEqual([sim.state.a, sim.state.b], [3, 3]);
+  tc.stepBack();
+  assert.deepEqual([sim.state.a, sim.state.b], [2, 2]);
+});

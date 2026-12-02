@@ -361,3 +361,94 @@ test('UNDO-12: rewindToDate goes by the log when it is on; branch() starts where
   assert.equal(+b.currentDate, +sim.currentDate);
   assert.equal(b.queue.size(), sim.queue.size());
 });
+
+// ─── UNDO-13/14: phase 3 — step back one reducer ──────────────────────────────
+
+test('UNDO-13: paused at a reducer, stepBackReducer pauses before the one that ran last', () => {
+  const { sim } = twoStepSim({ undo: 'verify' });
+  sim.control.breakpointNodes.set('r-b', true);
+  sim.stepTo(new Date(Date.UTC(2027, 6, 1)));           // TICK 2026 paused before r-b
+  assert.deepEqual([sim.state.a, sim.state.b], [1, 0]);
+  const hits = [];
+  sim.bus.subscribe('BREAKPOINT_HIT', m => hits.push(m.nodeId));
+
+  const r = sim.stepBackReducer();
+  assert.equal(r.reducerRun, 0);
+  assert.deepEqual([sim.state.a, sim.state.b], [0, 0], 'r-a undone');
+  assert.equal(sim.control.paused, true);
+  assert.equal(sim.control.breakpointHit.node.id, 'r-a');
+  assert.deepEqual(hits, ['r-a'], 'the UI is told where it paused');
+  assert.equal(sim.control.breakpointNodes.has('r-b') && sim.control.breakpointsEnabled, true, 'breakpoints back on');
+
+  const r2 = sim.stepBackReducer();
+  assert.equal(r2.reducerRun, null, 'before the first reducer: the event is undone whole');
+  assert.equal(sim.control.paused, false);
+  assert.equal(sim.control.pendingExecution, null);
+  assert.equal(sim.queue.peek().type, 'TICK');
+  assert.equal(sim.stepBackReducer(), null, 'not paused inside an event');
+
+  // Forward again finds the breakpoint where it was.
+  sim.stepTo(new Date(Date.UTC(2027, 6, 1)));
+  assert.equal(sim.control.breakpointHit.node.id, 'r-b');
+  assert.deepEqual([sim.state.a, sim.state.b], [1, 0]);
+});
+
+test('UNDO-14: on the default plan, each reducer step back equals a fresh run paused there', () => {
+  const end = new Date(PLAN.simEnd);
+  const sim = planSim();
+  sim.control.pauseAtReducerRun = 12;                   // the first event with 13+ reducer runs
+  sim.stepTo(end);
+  assert.equal(sim.control.pendingExecution?.reducerRun, 12);
+  const event = sim.undoLog.current.event;
+
+  /** A fresh run paused before reducer run k of that same event. */
+  const freshAt = (k) => {
+    const fresh = planSim({ undo: false });
+    const run = fresh.execute.bind(fresh);
+    fresh.execute = (ev, o) => {
+      if (!o && ev.instanceId === event.instanceId) fresh.control.pauseAtReducerRun = k;
+      return run(ev, o);
+    };
+    fresh.stepTo(end);
+    assert.equal(fresh.control.pendingExecution?.reducerRun, k);
+    return fresh;
+  };
+
+  for (const k of [11, 10, 9]) {
+    sim.stepBackReducer();
+    assert.equal(sim.control.pendingExecution.reducerRun, k);
+    const fresh = freshAt(k);
+    assert.equal(fingerprint(sim), fingerprint(fresh), `paused before reducer run ${k}`);
+    assert.equal(journalOf(sim), journalOf(fresh), `journal at reducer run ${k}`);
+  }
+  // And on to the end from there equals a run that never paused. (Forward clears the
+  // pause first, as the workbench's step forward does.)
+  sim.control.paused = false;
+  sim.control.breakpointHit = null;
+  sim.stepTo(end);
+  const single = planSim({ undo: false });
+  single.stepTo(end);
+  assert.equal(fingerprint(sim), fingerprint(single));
+  assert.equal(journalOf(sim), journalOf(single));
+});
+
+test('UNDO-15: a breakpoint earlier in the event does not stop a reducer step back short', () => {
+  const start = new Date(Date.UTC(2026, 0, 1));
+  const sim = new Simulation(start, { initialState: { a: 0, b: 0, c: 0 }, opts: { undo: 'verify' } });
+  sim.register('TICK', () => [{ type: 'STEP' }]);
+  sim.reducers.registerReducer('STEP', new AddReducer('r-a', 'a', 1));
+  sim.reducers.registerReducer('STEP', new AddReducer('r-b', 'b', 10));
+  sim.reducers.registerReducer('STEP', new AddReducer('r-c', 'c', 100));
+  sim.scheduleAnnually({ startDate: start, type: 'TICK' });
+  sim.control.breakpointNodes.set('r-a', true);
+  sim.control.breakpointNodes.set('r-c', true);
+  const until = new Date(Date.UTC(2026, 6, 1));
+  sim.stepTo(until);                                     // paused before r-a
+  sim.control.paused = false;
+  sim.stepTo(until);                                     // resumed; paused before r-c
+  assert.equal(sim.control.breakpointHit.node.id, 'r-c');
+
+  sim.stepBackReducer();
+  assert.equal(sim.control.breakpointHit.node.id, 'r-b', 'not r-a, which has a breakpoint');
+  assert.deepEqual([sim.state.a, sim.state.b, sim.state.c], [1, 0, 0]);
+});
