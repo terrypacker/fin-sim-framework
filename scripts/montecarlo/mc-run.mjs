@@ -49,9 +49,9 @@
  *                       phase 6): realized vs intended spend, the shortfall on a path that
  *                       ran short, lifetime tax, and the per-category split — which is where
  *                       a study reads the COST of a strategy (loan INTEREST, say) rather
- *                       than only its outcome. Off by default and genuinely expensive: the
- *                       cube reads `stateDiff`, so it forces FULL telemetry, measured at
- *                       ~7.5x (design 89 §20). Budget for it before enabling it on a grid.
+ *                       than only its outcome. Off by default: the cube reads `stateDiff`,
+ *                       so it forces `diffs` telemetry, measured at ~1.3x on the reference
+ *                       plan (design 136 §6; ~7.5x before it, design 89 §20).
  *
  *   --consumption       also record each path's REAL spending per calendar year (base-year
  *                       USD, realized living expenses) as `realSpend`, plus the arm's
@@ -138,7 +138,7 @@ const opts = parseFlags(argv, {
   shockWindow: { type: 'string', default: null, help: 'with --shock: arrival window in years from the start, e.g. 0-15' },
   noRecentre: { type: 'flag', help: 'skip the check that MC centers match the scenario' },
   mix:      { type: 'flag', help: 'also record the per-year asset mix' },
-  spending: { type: 'flag', help: 'also record classified spending — forces FULL telemetry, ~7.5x' },
+  spending: { type: 'flag', help: 'also record classified spending — forces diffs telemetry, ~1.3x' },
   consumption: { type: 'flag', help: 'also record each path\'s real spending per calendar year (free)' },
   equityStarts: { type: 'string', default: null, choices: ['random', 'rolling'],
     help: 'historical bootstrap start years: rolling = path i opens with the window\'s i-th year (design 133 §4.3)' },
@@ -206,7 +206,7 @@ function describeRisk() {
   if (shock) parts.push(`manufactured crash (shocks[0], arriving ${shockWindow ? `in years ${shockWindow.fromYears}-${shockWindow.toYears}` : 'any month of the run'})`);
   if (equityStarts === 'ROLLING') parts.push('rolling historical start years (one per path, in turn)');
   if (mix) parts.push('recording asset mix');
-  if (spending) parts.push('recording classified spending (FULL telemetry, ~7.5x)');
+  if (spending) parts.push('recording classified spending (diffs telemetry, ~1.3x)');
   if (consumption) parts.push('recording real spending per year');
   if (!recentre) parts.push('** CENTER CHECK SKIPPED **');
   return parts.join(' + ');

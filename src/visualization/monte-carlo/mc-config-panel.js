@@ -356,7 +356,8 @@ export class McConfigPanel extends BaseComponent {
   /**
    * Returns the current panel configuration.
    * `mix` / `spending` are the runner's opt-in telemetry flags (design 100 §4). Both
-   * default off: mix is ~1% extra compute, spending forces full telemetry at ~7.5x.
+   * default off: mix is ~1% extra compute, spending forces `diffs` telemetry at ~1.3x
+   * (~7.5x before design 136).
    *
    * @returns {{ n: number, variableConfigs: Array, mix: boolean, spending: boolean }}
    */
@@ -448,7 +449,7 @@ export class McConfigPanel extends BaseComponent {
           <label class="mc-telemetry-opt"><input type="checkbox" class="mc-opt-mix" />
             Record asset mix <span class="mc-telemetry-cost">+~1% time</span></label>
           <label class="mc-telemetry-opt"><input type="checkbox" class="mc-opt-spending" />
-            Record spending <span class="mc-telemetry-cost">~7.5× time</span></label>
+            Record spending <span class="mc-telemetry-cost">~1.3× time</span></label>
         </div>
         <div class="mc-return-paths" hidden
           title="The return processes every path runs, and the historical years the equity bootstrap samples (design 133). Set them under Economic Shocks: Monte Carlo: Equity Return Process, Monte Carlo: Inflation Process and Monte Carlo: Historical Start Years."></div>

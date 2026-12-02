@@ -20,8 +20,8 @@
  *
  * ─── read this before choosing an n ──────────────────────────────────────────
  *
- * **Recording spending forces a non-silent run (`telemetry: 'diffs'`), and that is 7.5x
- * an ordinary MC iteration.** A spending cube is built from `stateDiff`, and `stateDiff` is
+ * **Recording spending forces a non-silent run (`telemetry: 'diffs'`)**, which was 7.5x
+ * an ordinary MC iteration before design 136 and is ~1.3x after it. A spending cube is built from `stateDiff`, and `stateDiff` is
  * skipped entirely in silent mode — a `journal`-level run yields a perfectly well-formed
  * journal whose cube totals **zero**, which is the quiet kind of wrong. Measured on the
  * reference plan: `off` 530 ms/iteration, `full` 3,963 ms.

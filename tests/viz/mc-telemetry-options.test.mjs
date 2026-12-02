@@ -44,7 +44,7 @@ describe('McConfigPanel — opt-in telemetry', () => {
     expect(text).toContain('Record asset mix');
     expect(text).toContain('~1%');
     expect(text).toContain('Record spending');
-    expect(text).toContain('7.5×');
+    expect(text).toContain('1.3×');   // design 136: was 7.5× before the telemetry work
     panel.destroy();
   });
 

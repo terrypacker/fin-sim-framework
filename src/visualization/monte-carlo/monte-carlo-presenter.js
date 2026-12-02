@@ -284,8 +284,8 @@ export class MonteCarloPresenter {
         },
       }).then(result => {
         this._lastResult = result;
-        // Spending runs at ~7.5x (design 89 §20) and a grid never records it, so its rate
-        // would overstate a grid's cost several times over.
+        // Spending costs extra (~1.3x since design 136; ~7.5x before) and a grid never
+        // records it, so its rate would overstate a grid's cost.
         if (!spending) this._recordPathRate(started, n);
         const errored = result.summary.erroredRuns?.length ?? 0;
         this._configPanel.showProgress(errored
