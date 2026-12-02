@@ -1,0 +1,192 @@
+# 137 — Monte Carlo in seconds, step 2: reducers write the state they are given
+
+**Status:** PROPOSED 2 Dec 2026. Nothing built. Phases 2a–2c are specified; 2d (flat layout) is
+outlined and gets decided after 2a–2c are measured (§7). Owner decision 2 Dec 2026: do step 2,
+then re-evaluate before step 3.
+
+**Related:** design 136 (step 1, telemetry that costs what changed; §10.1 outlined this step, and
+this design replaces that outline), design 78 (telemetry levels), design 2 (the reducer contract
+this design changes), design 87 (the currency-lot observer, which already brackets reducers by
+value), design 94 (securities, and the `instrumentOf` merged view).
+
+## 1. Where a lean run's time goes now
+
+Reference plan, one path, telemetry `off`, after design 136 §6.8: **~1.20 s**. Self-time profile:
+
+| | share | what it is |
+|---|---|---|
+| `Reducer.newState` | 17% | a spread of the ~200-key state, once per reducer run that changes it |
+| `instrumentOf` | 9.5% | a `{ ...holding, ...security }` object per call, ~840k calls a path |
+| `_stripNextKey` | 2% | one whole-state copy per event (design 136 §6.7) |
+| garbage collector | 2% | mostly the above |
+| holdings arithmetic | ~20% | growth, reprice, sync, patch: the model's real work |
+| derived metrics | ~9% | net worth, liquidity, offset capacity, after every event |
+| engine bookkeeping | ~8% | queueing, decorating actions, execution ids, observer brackets |
+| the rest | ~30% | spread thinly over ~100 reducer families and module load |
+
+About 30% of the run is copying that exists only because reducers are pure functions of an
+immutable state. Step 2 removes it. It does **not** touch the model's arithmetic, so it cannot by
+itself reach the 24 ms a path that n = 1000 in a few seconds needs (design 136 §1). §7 says
+what would.
+
+## 2. Measured before writing this
+
+Each experiment ran in a scratch worktree and was then thrown away.
+
+**`newState` writes into its input** instead of copying it:
+
+- `off` 1.20 → **0.90 s (−26%)**; `diffs` 1.76 → 1.49 s.
+- End state and masked `diffs` journal **byte-identical** on the reference plan.
+- **No golden fixture fails.** 115 of 8,266 unit tests fail, all on test method, not engine output:
+  - 79 are the reducer-invariant harness (`tests/helpers/reducer-postconditions.js`) asserting
+    I1, "input not mutated", or comparing an I7 no-op against the same object;
+  - most of the rest call a reducer directly and compare its input with its output;
+  - a few freeze their input state and get a `TypeError` on the write.
+
+**`instrumentOf` memoised** per holding object (WeakMap, invalidated when the security changes),
+with every cache hit checked against a fresh merge:
+
+- 0 stale hits in 619k on the reference plan, and none across the whole unit suite.
+- But only −3% on top of the above: the WeakMap lookup itself is still ~10% self time. The cost is
+  the merged view, not only its allocation.
+
+**Engine readiness.** The engine already allows for in-place writes:
+
+- `_processReducers` brackets reducers with observers that capture by value (design 87);
+- the per-reducer diff holds its own capture of the top-level references (design 136 §6.5), so an
+  in-place top-level write is seen;
+- history snapshots, journal snapshots, watchlists and MPC rollouts all clone.
+
+No code outside the engine was found keeping a reference to a past `sim.state` and expecting it to
+stay unchanged.
+
+## 3. Principle
+
+**The engine owns one working state; a reducer is a procedure on it, not a function to a new one.**
+Copy-on-write stays the right choice *inside* a record (an account's holdings array, a ledger), where
+a reducer already builds a new record and assigns it to its key. Two things stop: copying the
+top-level state, and putting engine plumbing (`next`) on it.
+
+## 4. Phase 2a — `newState` writes in place; emitted actions go through a sink
+
+### 4.1 The contract
+
+- `Reducer.newState(state, toAdd, next)` assigns `toAdd`'s keys onto `state` and returns `state`.
+  The signature and the return value are unchanged, so the 329 call sites in reducer classes need no
+  edit.
+- Emitted actions go to an engine-owned **sink**, not to a `next` key on the state.
+  `Reducer.newState` and `Reducer.emit(action)` push onto the sink. The engine drains it after each
+  reducer and queues what it holds, decorated as today.
+- A plain-function reducer that returns `{ ...state, next: [...] }`, or `{ state, next }`, keeps
+  working: the engine still reads a `next` it finds on the result, then drops the key (§4.3).
+- A reducer may still return a new top-level object; the engine adopts it, as today. Returning
+  nothing still means "nothing new to adopt", and in-place writes made through `AccountService` are
+  still seen by the diff and the observers.
+
+### 4.2 The behaviour change, and why it is the right one
+
+Today an action emitted through a `newState` result that the reducer then **discards** is lost:
+`const s = this.newState(state, {}, [a]); return state;` drops `a`. With a sink, it is queued.
+§2's experiment did not use a sink, so this case is not yet covered by a measurement. 2a must:
+
+1. find such sites with a scan for `newState(` results that are not returned or threaded;
+2. decide each: an action that was silently dropped is almost certainly a bug, but fixing it moves
+   results. Each one is reported, with its golden diff, before regolding. A better model is not
+   rejected to keep old results.
+
+### 4.3 What goes away
+
+- The `next` key on state. `_stripNextKey` and the in-place clear (design 136 §6.7) are deleted with
+  it. Together they cost ~4% under in-place `newState`, because the key is then on the working
+  state at every event.
+- `assertStateUnchanged`'s special case for `next`.
+
+### 4.4 Tests
+
+- **The invariant harness changes, it is not weakened.** I1 ("input not mutated") is replaced by
+  I1′: "the returned state equals the expected state". The harness clones the input before the call
+  and compares the result with the clone plus the intended change. I7 (no-op) compares against the
+  clone. This is a mechanical change in one helper plus the ~36 direct-call tests §2 found.
+- Tests that freeze their input stop freezing the top level.
+- `JOURNAL_STRICT` freezes only what the journal holds (diff records), so it is unaffected.
+- New engine tests: an action emitted via `newState` and discarded is still queued (§4.2); a
+  plain-function `next` still works; no `next` key ever reaches `sim.state`.
+
+### 4.5 Gates
+
+- Reference plan and default plan: end state, masked `diffs` and `full` journals, and MC arm files
+  byte-identical against the branch base, **or** each difference is traced to a §4.2 site.
+- `npm test` with `SIM_VERIFY_DIFFS=on` and `JOURNAL_STRICT=on`.
+- Expected: `off` ~1.20 → ~0.85 s.
+
+## 5. Phase 2b — security fields without a merged object
+
+`instrumentOf(h, securities)` exists so code written for pre-design-94 holdings (instrument fields
+on the holding itself) can read `{ ...holding, ...security }`. 43 call sites in 19 files.
+
+- Replace the merged view with **reads that name the field**: `secField(h, 'couponRate', securities)`
+  returns the security's value, or the holding's when no security carries it. Same precedence as the
+  spread, no allocation. Call sites that pass the merged object onwards get the holding and the
+  securities map instead.
+- Done file by file, behind a check that runs both forms and compares them under
+  `SIM_VERIFY_DIFFS`. The check is removed when the last call site has moved.
+- Expected: most of the ~9.5%. This is the larger code change of the three phases, and the most
+  mechanical.
+
+The memo (§2) was the alternative. It is correct by measurement but not by construction (it relies on
+holdings never being written in place), and it keeps most of the cost. Rejected.
+
+## 6. Phase 2c — derived metrics on change
+
+Derived metrics run after every event (~9%). With 2a the engine can know which top-level keys an
+event touched, at every telemetry level, at the price of one reference capture per event.
+Design 136 §6.8 measured, at `off`, that 43% of the calls repeat the previous output.
+
+- Recompute when the event changed any key the metric reads, **or** the date crossed an age gate
+  (net liquidity reads the date).
+- In-place writes by declared reducers (design 136 §6.6) mark their records dirty, which is why the
+  reference capture alone is not enough (§6.8 found 630 such calls).
+- Gated by a check mode that recomputes always and compares.
+
+Expected: up to ~4%. Small. Built only if 2a–2b leave it worth having.
+
+## 7. Phase 2d — the flat layout, and the re-evaluation
+
+After 2a–2c, the projection is **~0.75 s a path**: n = 1000 on 8 cores in ~95 s. What remains is
+the model's own work, mainly holdings arithmetic (~20% now, more as a share later) and the engine's
+per-action bookkeeping.
+
+Phase 2d would move holdings into a flat layout: account and security ids interned to integer
+indexes, lot fields in typed arrays, the holdings reducers rewritten to loop over them. That is the
+layout step 3 (Rust/WASM) needs. But it is a rewrite of the holdings family (`holding-utils`,
+`holding-reducers`, `holdings-earnings`) and of every reader of `account.holdings`, including the
+workbench views. It is specified only after 2a–2c are measured, with three questions answered:
+
+1. **What does a path cost after 2c,** and how is the rest split between holdings, engine and the
+   long tail?
+2. **How many events and reducer runs does a path need?** ~10,800 events and ~64,000 reducer runs
+   over 44 years is ~20 events a month. Some of it is monthly earnings (design 127). A model-level
+   saving (batching months that nothing observes) would scale every later step.
+3. **How far do paired runs and streaming (design 136 §10.3) close the gap without any of this?**
+   The goal is to see an edit's effect fast, not n = 1000 for its own sake.
+
+## 8. Decisions and open questions
+
+**Decisions**
+
+1. Step 2 is built as 2a → 2b → re-measure → 2c if worth it → re-evaluate (§7). Not step 3 first.
+2. The reducer contract changes from "pure function of an immutable state" to "procedure on the
+   engine's working state". Records stay copy-on-write inside.
+3. Emitted actions go through an engine-owned sink, not the state (§4.1).
+4. `instrumentOf`'s merged view is replaced by named reads, not memoised (§5).
+
+**Open questions**
+
+- **Q1.** §4.2: when 2a finds an action that was emitted and silently dropped, is fixing it (and
+  regolding) in scope for 2a, or reported and fixed separately?
+- **Q2.** Should the reducer-invariant harness keep an opt-in "pure" mode for reducers that are
+  still written copy-on-write, so I1 keeps guarding them? Proposed: no; I1′ checks outcomes, and
+  purity is no longer a property the engine relies on.
+- **Q3.** User-authored scripted reducers (graph nodes): their scripts may return
+  `{ ...state, x }`. That still works (the engine adopts it) but pays the copy. Leave them alone?
+  Proposed: yes; they are not on a hot path.

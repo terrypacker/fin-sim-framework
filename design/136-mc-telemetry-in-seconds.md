@@ -626,6 +626,10 @@ Not specified here. Recorded so the step 1 interfaces can be checked against whe
 
 ### 10.1 Step 2 — an engine that mutates in place, in a flat layout
 
+**Superseded by design 137** (2 Dec 2026), which measures this outline. Under the current profile,
+stopping the copying gives ~1.20 → ~0.75 s, not the 0.3–0.6 s estimated below. The flat layout is
+deferred there to a decision after the copying is gone.
+
 - Reducers mutate state in place; `newState` stops copying the whole state, and `_processReducers`
   stops rest-destructuring it. Phase 1b's dirty set is what makes that safe for telemetry, because
   the diff no longer needs an untouched old state object to compare against.
