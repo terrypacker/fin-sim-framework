@@ -9,7 +9,7 @@ stamps:
   panel:journal-report: b2eedb
   panel:action-detail: a26fb2
   panel:lineage: 75ef58
-  src/simulation-framework/journal.js: c6d854
+  src/simulation-framework/journal.js: 774fad
 ---
 
 Nothing in this simulation holds a balance that someone set. Every number is the

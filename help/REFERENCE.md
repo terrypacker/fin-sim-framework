@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 104 tools · 370 state field types · 85 topics · 146 design docs
+253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 104 tools · 370 state field types · 85 topics · 147 design docs
 
 ---
 
@@ -2709,7 +2709,7 @@ what the in-app panel keys on.
 
 ---
 
-## Design documents (146)
+## Design documents (147)
 
 Tier 3 — the full argument behind each mechanic, in `design/`. The title is each
 file's own H1, read out of it; there is no summary column, because a one-line precis
@@ -2861,6 +2861,7 @@ between 10 and 11.
 | [`136-mc-telemetry-in-seconds.md`](../design/136-mc-telemetry-in-seconds.md) | 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed |
 | [`137-mutable-engine-state.md`](../design/137-mutable-engine-state.md) | 137 — Monte Carlo in seconds, step 2: reducers write the state they are given |
 | [`138-streaming-paired-mc.md`](../design/138-streaming-paired-mc.md) | 138 — Streaming Monte Carlo, and when a paired answer is settled |
+| [`139-step-back-and-undo-log.md`](../design/139-step-back-and-undo-log.md) | 139 — Step back without a replay: an event-level undo log |
 | [`bus-unification-plan.md`](../design/bus-unification-plan.md) | Bus Unification Plan |
 | [`inconsistencies.md`](../design/inconsistencies.md) | Inconsistencies, Rework Candidates, and Open Questions |
 | [`requirements.md`](../design/requirements.md) | Requirements Tracker |
