@@ -245,3 +245,15 @@ Open:
     fake worker).
   - `tests/viz/mc-streaming-ui.test.mjs`: seven UI tests.
 - **Gates.** `npm test` passes. `mc-run` arm files are byte-identical to `main` on both plans.
+- **Found in the browser check.** A 300-path run paired against a 276-path stopped baseline
+  showed every paired world identical, yet the side-by-side table showed P10 +\$56k and P90
+  −\$194k. The table read each batch's own summary, so the 24 paths only one batch had appeared
+  as a change. Paired on a subset, the table now computes its levels over the shared seeds, by
+  the summary's own rules (`sideBySideFigures`), and says so in its header. A viz test pins it.
+- **Verified in the app** (dev server, default plan, real workers):
+  - Run reads Stop.
+  - The Partial banner appeared at 51 paths and redrew at 92.
+  - Stop at 268 finished paths gave "Stopped at 276 of 300", the paths already on workers.
+  - That result was kept as the baseline, and the next run showed "paired on 51 paths"
+    mid-run, then 276.
+  - An unchanged plan reads +0.0 pp, "not settled yet". That is correct: nothing changed.
