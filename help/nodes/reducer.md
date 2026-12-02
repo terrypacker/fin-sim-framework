@@ -11,7 +11,7 @@ stamps:
   panel:config-graph: 82a0c7
   panel:journal-report: b2eedb
   node:reducer: 445aa6
-  src/simulation-framework/reducers.js: fcfeea
+  src/simulation-framework/reducers.js: 14a1fe
 ---
 
 The only thing in the engine allowed to change a balance. A reducer registers against

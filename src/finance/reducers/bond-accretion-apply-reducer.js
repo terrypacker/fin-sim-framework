@@ -41,6 +41,7 @@ import { superFundTaxRateOn } from '../account-rules/au/au-super-classes.js';
  * reaches here (the handler short-circuits).
  */
 export class BondAccretionApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static description = 'Credits non-cash bond accretion (zero-coupon OID / TIPS inflation indexation) to an account and applies tax per the action\'s taxMode (deferred: none / au: AU ordinary / us: BOND_COUPON_TAX federal+state+FITO).';
   static type        = 'BondAccretionApplyReducer';
   static actionType  = 'BOND_ACCRETION_APPLY';

@@ -36,6 +36,7 @@ function getAge(birthDate, asOfDate) {
  * Chains IRA_CONTRIBUTION_TAX (US negative income / pre-tax deduction).
  */
 export class IraContributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'IraContributionApplyReducer';
   static description = 'Debits the US cash pool and credits IRA contributionBasis; chains IRA_CONTRIBUTION_TAX.';
   static actionType  = 'IRA_CONTRIBUTION_APPLY';
@@ -75,6 +76,7 @@ export class IraContributionApplyReducer extends AccountServiceReducer {
  * debit contributionBasis.  Chains IRA_WITHDRAWAL_CONTRIB_TAX.
  */
 export class IraWithdrawalContribApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'IraWithdrawalContribApplyReducer';
   static description = 'Credits the US cash pool net of penalty and debits IRA contributionBasis; chains IRA_WITHDRAWAL_CONTRIB_TAX.';
   static actionType  = 'IRA_WITHDRAWAL_CONTRIB_APPLY';
@@ -112,6 +114,7 @@ export class IraWithdrawalContribApplyReducer extends AccountServiceReducer {
  * debit earningsBasis.  Chains IRA_WITHDRAWAL_EARNINGS_TAX.
  */
 export class IraWithdrawalEarningsApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'IraWithdrawalEarningsApplyReducer';
   static description = 'Credits the US cash pool net of penalty and debits IRA earningsBasis; chains IRA_WITHDRAWAL_EARNINGS_TAX.';
   static actionType  = 'IRA_WITHDRAWAL_EARNINGS_APPLY';

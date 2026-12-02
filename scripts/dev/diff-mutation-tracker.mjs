@@ -53,7 +53,8 @@ import { ScenarioLoader }  from '../../src/scenarios/scenario-loader.js';
 import { Simulation }      from '../../src/simulation-framework/simulation.js';
 import { deepClone, diffStates, MutationTracker, captureForDiff, diffCaptured }
   from '../../src/simulation-framework/state-utils.js';
-import { FieldReducer, AccountTransactionReducer } from '../../src/simulation-framework/reducers.js';
+import { FieldReducer, AccountTransactionReducer, inPlacePredicateFor }
+  from '../../src/simulation-framework/reducers.js';
 import { IntlRetirementScenario } from '../../src/scenarios/intl-retirement-scenario.js';
 import { parseFlags } from '../lib/cli.mjs';
 
@@ -166,7 +167,8 @@ Simulation.prototype._processReducers = function (action, startIdx, reducers, ..
       const before        = deepClone(state);
       const shallowBefore = { ...state };   // §5.5 hypothesis: is a shallow copy enough?
       const shallow2      = shallowCopyDepth2(state); // …or one level deeper?
-      const capture       = isTracked ? null : captureForDiff(state, inPlace); // design 136 §6
+      const capture       = isTracked ? null                                    // design 136 §6.6
+        : captureForDiff(state, inPlacePredicateFor(r, inPlace));
       MutationTracker.begin();
       const res     = rw.fn(state, act, date);
       const tracked = MutationTracker.flush();

@@ -220,6 +220,7 @@ export class AuPropertyPurchaseHandler extends PropertyPurchaseHandler {
  * the day it was actually bought, which the engine knows exactly.
  */
 export class PropertyPurchaseApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'PropertyPurchaseApplyReducer';
   static category    = 'reducer';
   static description = 'Debits the funding account by the purchase price (FX-converted) and sets the property value, cost basis and acquisition date.';

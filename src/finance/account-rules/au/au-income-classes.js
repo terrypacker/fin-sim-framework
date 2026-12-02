@@ -32,6 +32,7 @@ const auCash = (state) => state.auSavingsAccount ?? state.checkingAccount;
  * PayrollHandler computed it.
  */
 export class AuSeIncomeApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'AuSeIncomeApplyReducer';
   static description = 'Credits the AU cash pool with self-employment income; chains AU_SE_INCOME_TAX.';
   static actionType  = 'SE_INCOME_AU_APPLY';
@@ -76,6 +77,7 @@ export class AuSeIncomeApplyReducer extends AccountServiceReducer {
  * about which country may tax the wage.
  */
 export class AuWagesIncomeApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'AuWagesIncomeApplyReducer';
   static description = 'Credits the AU cash pool with wages paid in AUD (native AUD); chains AU_WAGES_INCOME_TAX.';
   static actionType  = 'AU_WAGES_INCOME_APPLY';

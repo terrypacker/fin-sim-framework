@@ -52,6 +52,7 @@ function conversionActions(amount, iraKey, rothKey, residency) {
  * Chains ROTH_CONVERSION_TAX (ordinary income for US; also AU if resident).
  */
 export class RothConversionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'RothConversionApplyReducer';
   static description = 'Debits the IRA and credits Roth rolloverContribBasis; no cash pool; chains ROTH_CONVERSION_TAX.';
   static actionType  = 'ROTH_CONVERSION_APPLY';

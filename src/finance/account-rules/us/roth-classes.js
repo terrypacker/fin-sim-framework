@@ -50,6 +50,7 @@ function getAgeDecimal(birthDate, asOfDate) {
  * No tax effect.
  */
 export class RothContributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'RothContributionApplyReducer';
   static description = 'Debits the US cash pool and credits Roth contributionBasis; no tax effect.';
   static actionType  = 'ROTH_CONTRIBUTION_APPLY';
@@ -84,6 +85,7 @@ export class RothContributionApplyReducer extends AccountServiceReducer {
  * No tax effect.
  */
 export class RothWithdrawalContribApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'RothWithdrawalContribApplyReducer';
   static description = 'Credits the US cash pool and debits Roth contributionBasis; no tax effect.';
   static actionType  = 'ROTH_WITHDRAWAL_CONTRIB_APPLY';
@@ -116,6 +118,7 @@ export class RothWithdrawalContribApplyReducer extends AccountServiceReducer {
  * optional AU tax.
  */
 export class RothWithdrawalEarningsApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'RothWithdrawalEarningsApplyReducer';
   static description = 'Credits the US cash pool net of penalty and debits Roth earningsBasis; chains ROTH_WITHDRAWAL_EARNINGS_TAX.';
   static actionType  = 'ROTH_WITHDRAWAL_EARNINGS_APPLY';

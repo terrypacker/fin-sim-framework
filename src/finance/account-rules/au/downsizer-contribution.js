@@ -139,6 +139,7 @@ import { auSuperKeyFor } from './super-fund-key.js';
  * ratio between the two.
  */
 export class SuperDownsizerContributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SuperDownsizerContributionApplyReducer';
   static category    = 'reducer';
   static description = 'Debits the AU cash pool and credits the member\'s super account with a downsizer contribution IN FULL — no Div 295 15% withholding, and no contribution-cap consumption (s292-102).';

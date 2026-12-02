@@ -106,6 +106,26 @@ export const PRIORITY = {
 
 // ─── Base Reducer class ────────────────────────────────────────────────────────
 
+const _NO_IN_PLACE = () => false;
+
+/**
+ * The in-place predicate the per-reducer diff uses for `reducer` (design 136 §6.6):
+ * the scenario's own predicate when the reducer declares `mutatesInPlace` (or is a
+ * plain function, which cannot declare), and "nothing" otherwise. Null stays null —
+ * a sim with no predicate copies every object, the two-level snapshot exactly.
+ *
+ * Shared by the engine, SNAP-3 and `scripts/dev/diff-mutation-tracker.mjs`, so the
+ * guards test the rule the engine applies rather than a copy of it.
+ *
+ * @param {*} reducer - `reducerWrapper.reducer`
+ * @param {((value: object, key: string) => boolean)|null} predicate
+ * @returns {((value: object, key: string) => boolean)|null}
+ */
+export function inPlacePredicateFor(reducer, predicate) {
+  if (!predicate) return null;
+  return (reducer instanceof Reducer && !reducer.constructor.mutatesInPlace) ? _NO_IN_PLACE : predicate;
+}
+
 /**
  * Base class for all reducer implementations.
  * Subclasses override reduce(state, action, date) and are registered via
@@ -115,6 +135,22 @@ export class Reducer extends SimGraphNode {
   static description = 'Abstract base class for all reducers; subclasses implement reduce(state, action, date) and register against an action type.';
   static type        = 'Reducer';
   static category    = 'reducer';
+
+  /**
+   * Does this reducer write a top-level state record IN PLACE (`account.balance = …`,
+   * `accountService.transaction(…)`, a helper handed the account service)? Design 136
+   * §6.6: the per-reducer diff copies the scenario's records before a declared reducer
+   * runs, and holds everything by reference before any other one. False by default,
+   * because most reducers are copy-on-write and are the high-volume ones.
+   *
+   * A reducer that writes in place WITHOUT declaring it gets an incomplete journal
+   * entry. `SIM_VERIFY_DIFFS=on` (the test scripts) catches that at the reducer, and
+   * SNAP-3 and `scripts/dev/diff-mutation-tracker.mjs` check it over whole runs; a
+   * reducer that calls `accountService` or a helper given it should declare it.
+   * Inherited, so a base class can declare for its subclasses.
+   * @type {boolean}
+   */
+  static mutatesInPlace = false;
 
   constructor(name = 'anonymous', priority = PRIORITY.LOGGING) {
     super({id: null, kind: 'reducer', layer: 'config', name})

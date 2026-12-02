@@ -48,6 +48,7 @@ function getAge(birthDate, asOfDate) {
  * they never legally owed.
  */
 export class SuperContributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SuperContributionApplyReducer';
   static description = 'Debits the AU cash pool for the gross contribution, credits superAccount with the amount net of the 15% Div 295 contributions tax; chains SUPER_CONTRIBUTION_TAX. An employerFunded contribution (Super Guarantee) skips the cash debit — it never reached the member.';
   static actionType  = 'SUPER_CONTRIBUTION_APPLY';
@@ -162,6 +163,7 @@ export class SuperContributionApplyReducer extends AccountServiceReducer {
  * either — no AUD of theirs was disposed of (design 87 §14.4 item 3).
  */
 export class SuperSacrificeApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SuperSacrificeApplyReducer';
   static description = 'Credits the member\'s super account with a salary-sacrificed contribution, net of the 15% Div 295 tax; chains SUPER_CONTRIBUTION_TAX. No cash debit — the wage was already reduced at source by PayrollHandler.';
   static actionType  = 'SUPER_SACRIFICE_APPLY';
@@ -209,6 +211,7 @@ export class SuperSacrificeApplyReducer extends AccountServiceReducer {
  * taxable/tax-free proportions depend on which action put the money there.
  */
 export class SuperNonConcessionalApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SuperNonConcessionalApplyReducer';
   static description = 'Debits the AU cash pool and credits the member\'s super account with a non-concessional contribution IN FULL — no Div 295 15% withholding and no deduction (Div 292 cap only).';
   static actionType  = 'SUPER_NON_CONCESSIONAL_APPLY';
@@ -341,6 +344,7 @@ export class AuSuperCapsAccumulateReducer extends Reducer {
  * No tax on successful withdrawal.
  */
 export class SuperWithdrawalContribApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SuperWithdrawalContribApplyReducer';
   static description = 'Credits the AU cash pool and debits superAccount contributionBasis; blocks withdrawal if person is under 60.';
   static actionType  = 'SUPER_WITHDRAWAL_CONTRIB_APPLY';
@@ -372,6 +376,7 @@ export class SuperWithdrawalContribApplyReducer extends AccountServiceReducer {
  * Chains SUPER_WITHDRAWAL_EARNINGS_TAX (US ordinary income).
  */
 export class SuperWithdrawalEarningsApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SuperWithdrawalEarningsApplyReducer';
   static description = 'Credits the AU cash pool and debits superAccount earningsBasis; chains SUPER_WITHDRAWAL_EARNINGS_TAX; blocks if under 60.';
   static actionType  = 'SUPER_WITHDRAWAL_EARNINGS_APPLY';
@@ -536,6 +541,7 @@ export function superFundTaxRateOn(state, account, date) {
  * forward whatever loss the old year did not use.
  */
 export class SuperCapitalGainApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SuperCapitalGainApplyReducer';
   static description = 'Nets a super fund\'s realised capital gain into its income-year tally (one-third discount, losses carried forward), withholds 15% of the change in net capital gain from the fund and chains SUPER_EARNINGS_TAX; disregarded in pension phase.';
   static actionType  = 'SUPER_CAPITAL_GAIN';

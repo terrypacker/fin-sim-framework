@@ -23,6 +23,7 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
  *   rate, fee, targetDeficit (optional — emits OUT_OF_FUNDS if toAmount < targetDeficit).
  */
 export class FxTransferApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static description = 'Pure ledger op: debits srcKey by fromAmount, credits dstKey by toAmount. Emits OUT_OF_FUNDS when toAmount falls short of targetDeficit.';
   static type        = 'FxTransferApplyReducer';
   static actionType  = 'FX_TRANSFER_APPLY';

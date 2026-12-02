@@ -20,7 +20,7 @@
 import { IndexedMinHeap } from './indexed-min-heap.js';
 import { EventBus }  from './event-bus.js';
 import { JournalEntry, Journal } from './journal.js'
-import { ReducerPipeline, FieldReducer, AccountTransactionReducer } from './reducers.js'
+import { ReducerPipeline, FieldReducer, AccountTransactionReducer, inPlacePredicateFor } from './reducers.js'
 import { HandlerRegistry } from './handlers.js'
 import { DateUtils } from "./date-utils.js";
 import {
@@ -1210,13 +1210,18 @@ export class Simulation {
       // fraction of the copying and walking. The bound is empirical; under
       // SIM_VERIFY_DIFFS (the test scripts) every diff is checked against the
       // `snapshotForDiff` one and a mismatch throws here, at the reducer.
+      //
+      // Only reducers that declare `mutatesInPlace` get the record copies (design
+      // 136 §6.6): the high-volume reducers are copy-on-write, and for them a
+      // reference capture is complete. A plain-function reducer (no Reducer
+      // instance) cannot declare, so it is treated as declared.
       const r = reducerWrapper.reducer;
       const useTracker = !this.silent && (
         r instanceof FieldReducer || r instanceof AccountTransactionReducer
       );
       if (useTracker) MutationTracker.begin();
       const prevCapture = (!this.silent && !useTracker)
-        ? captureForDiff(this.state, this._inPlaceMutable) : null;
+        ? captureForDiff(this.state, inPlacePredicateFor(r, this._inPlaceMutable)) : null;
       const prevVerify  = (prevCapture && _VERIFY_DIFFS) ? snapshotForDiff(this.state) : null;
       const reducerExecId = this._makeExecutionId(reducerWrapper.reducer?.id ?? null, actionExecId);
 

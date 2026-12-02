@@ -43,6 +43,7 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
  * @param {string} [opts.auAccountKey='auSavingsAccount']
  */
 export class ExpenseDebitReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static description = 'Debits the residence-appropriate savings account (resolved from action.targetKey, then constructor fallback); capped to available balance.';
   static type        = 'ExpenseDebitReducer';
   static actionType  = 'EXPENSE_DEBIT';

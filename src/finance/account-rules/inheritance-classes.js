@@ -102,6 +102,7 @@ export class InheritHandler extends HandlerEntry {
  *     and converted to a taxed lump-sum payout in P4.
  */
 export class InheritApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'InheritApplyReducer';
   static description  = 'Funds one inherited record at its FMV and stamps cost basis per country rules; AU super is paid out as a taxed lump sum to cash instead of funding an ongoing account.';
   static actionType   = 'INHERIT_APPLY';
@@ -187,6 +188,7 @@ export class InheritApplyReducer extends Reducer {
  * is a documented follow-up.
  */
 export class InheritanceNeTaxApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'InheritanceNeTaxApplyReducer';
   static description  = 'Debits the US cash pool for the heir-paid Nebraska inheritance tax at the inheritance date.';
   static actionType   = 'NE_INHERITANCE_TAX';
@@ -290,6 +292,7 @@ export class InheritedRaDistributionHandler extends HandlerEntry {
  * distributions are penalty-exempt regardless of the heir's age (design 63 §6.2).
  */
 export class InheritedRaDistributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'InheritedRaDistributionApplyReducer';
   static description  = 'Credits US cash and debits the inherited RA; chains INHERITED_RA_DISTRIBUTION_TAX (ordinary income) unless Roth. Penalty-exempt.';
   static actionType   = 'INHERITED_RA_DISTRIBUTION_APPLY';

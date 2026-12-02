@@ -172,6 +172,7 @@ export class UsRentalIncomeHandler extends HandlerEntry {
  * property's accumulatedDepreciation, and chains US_RENTAL_INCOME_TAX.
  */
 export class UsRentalIncomeApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'UsRentalIncomeApplyReducer';
   static category    = 'reducer';
   static description = 'Credits the US cash pool with net rental cash, accrues accumulatedDepreciation, and chains US_RENTAL_INCOME_TAX.';
@@ -261,6 +262,7 @@ export class AuRentalIncomeHandler extends HandlerEntry {
 }
 
 export class AuRentalIncomeApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'AuRentalIncomeApplyReducer';
   static category    = 'reducer';
   static description = 'Credits the AU cash pool with net rental cash, accrues accumulatedDepreciation, and chains AU_RENTAL_INCOME_TAX.';

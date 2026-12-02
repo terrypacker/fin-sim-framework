@@ -37,6 +37,7 @@ const resolveDestinationKey = (state, saleDestinationAccount) =>
  * collectibles rate (US) and/or as AU capital gain when resident in AU.
  */
 export class CollectibleSaleApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'CollectibleSaleApplyReducer';
   static description = 'Credits the destination account with collectible sale proceeds, zeroes the collectible value, and chains COLLECTIBLE_SALE_TAX with the gain.';
   static actionType  = 'COLLECTIBLE_SALE_APPLY';

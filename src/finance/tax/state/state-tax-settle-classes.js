@@ -92,6 +92,7 @@ export class StateTaxSettleApplyReducer extends Reducer {
 }
 
 export class StateTaxPaymentDebitReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'StateTaxPaymentDebitReducer';
   static category    = 'reducer';
   static description = 'Debits the US savings account for the state tax amount; replenishes from investment accounts first when the balance is short.';

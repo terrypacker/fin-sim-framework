@@ -21,7 +21,8 @@
  * Measured on the reference plan: `off` 530 ms/iteration, `journal` 719 ms — but a
  * `journal`-level run produces entries with **null `stateDiff`** (`silent` skips the state
  * clone; see `simulation.js`'s own comment), so the cube computes exactly **zero**. Only a
- * non-silent run works, at **3,963 ms** — 7.5x the MC default. MC asks for `diffs`, not
+ * non-silent run works, at **3,963 ms** — 7.5x the MC default then; ~1.3x since design 136
+ * (which removed the per-event and most per-reducer state copying). MC asks for `diffs`, not
  * `full`: the same journal, without the ~470 MB of history snapshots, execution graph and
  * journal snapshots `full` also keeps per iteration (bit-identical cube).
  *

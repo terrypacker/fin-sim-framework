@@ -155,6 +155,7 @@ export class AuDividendFrankedNonResidentApplyReducer extends AccountServiceRedu
  * the balance follows Σ marketValue as it always does.
  */
 class AuDividendFrankedCashApplyReducerBase extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   constructor({ accountService, stateRegistry }, { name, actionType, taxType }) {
     super(name, PRIORITY.CASH_FLOW);
     this.accountService       = accountService;
@@ -358,6 +359,7 @@ export class AuStockEarningsApplyReducer extends AccountServiceReducer {
  * Chains AU_STOCK_WITHDRAWAL_TAX (US cap gain always, AU cap gain + FTC if resident).
  */
 export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'AuStockWithdrawalApplyReducer';
   static description = 'Credits AU cash pool with sale proceeds, FIFO-consumes auStockAccount.holdings (design 25 §6.4), and chains AU_STOCK_WITHDRAWAL_TAX with the realized basis.';
   static actionType  = 'AU_STOCK_WITHDRAWAL_APPLY';

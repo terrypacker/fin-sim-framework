@@ -234,6 +234,7 @@ function monthsSinceJuly(ms) {
 }
 
 export class MsbsElectionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'MsbsElectionApplyReducer';
   static description = 'Converts an MSBS employer benefit at its election: the pension share into a pension on the account, the rest a lump sum — to AU cash less 15% on its untaxed element if the member is released, otherwise rolled into their super fund, which pays that 15%.';
   static actionType  = 'MSBS_ELECTION_APPLY';
@@ -282,6 +283,7 @@ export class MsbsElectionApplyReducer extends AccountServiceReducer {
 }
 
 export class MsbsPensionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'MsbsPensionApplyReducer';
   static description = 'Pays a month of MSBS pension into the AU cash pool and accrues its tax facts (Div 301, 303) for the recipient\'s return; after a survivor\'s full-rate months, drops the pension to the spouse\'s share.';
   static actionType  = 'MSBS_PENSION_APPLY';

@@ -29,6 +29,7 @@ import { ACCOUNT_ROLES } from '../state/account-roles.js';
  * @param {string|null} [opts.ownerId=null]
  */
 export class StockDividendCashApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static description = 'Credits stock dividend cash payout to the savings account and chains STOCK_DIVIDEND_TAX for tax classification.';
   static type        = 'StockDividendCashApplyReducer';
   static actionType  = 'STOCK_DIVIDEND_CASH_APPLY';

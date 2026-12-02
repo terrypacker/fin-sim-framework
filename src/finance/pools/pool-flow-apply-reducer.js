@@ -36,6 +36,7 @@ import { forwardLadderCapacity }  from '../behavioral/forward-ladder.js';
  * paying a 10 % early-withdrawal penalty to hide it is not a refill policy.
  */
 export class PoolFlowApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'PoolFlowApplyReducer';
   static description = 'Executes a design-97 cross-account pool flow by delegating to AccountService.replenishSavings with a scoped source list, so withdrawal tax, §988 and INTL_TRANSFER_RECORD all fire as they do for spending.';
 

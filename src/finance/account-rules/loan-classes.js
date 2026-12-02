@@ -1176,6 +1176,7 @@ export class AuLoanPaymentHandler extends LoanPaymentHandler {
  * yields a negative principal portion, so the balance grows (negative amortization).
  */
 export class LoanPaymentApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'LoanPaymentApplyReducer';
   static category    = 'reducer';
   static description = 'Debits the cash pool (capped to available balance) and reduces the loan balance by the principal portion (payment − interest); a payment below interest grows the balance.';

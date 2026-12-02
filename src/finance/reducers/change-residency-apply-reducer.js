@@ -33,6 +33,7 @@ import { stepsUpCostBaseOnResidency } from '../tax/residency-cost-base-policy.js
  * @param {import('../../finance/services/state-registry.js').StateRegistry} opts.stateRegistry
  */
 export class ChangeResidencyApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static description = 'Flips residency to AU on all people, snapshots investment account balances at residency change; does NOT modify citizen arrays.';
   static type        = 'ChangeResidencyApplyReducer';
   static actionType  = 'CHANGE_RESIDENCY_APPLY';

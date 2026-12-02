@@ -69,6 +69,7 @@ const resolveDestinationKey = (state, saleDestinationAccount) =>
  * reduce the taxable gain), and chain US_HOUSE_SALE_TAX.
  */
 export class UsHouseSaleApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'UsHouseSaleApplyReducer';
   static description = 'Credits the destination account with net proceeds (salePrice − mortgage), zeroes mortgageBalance, and chains US_HOUSE_SALE_TAX with the post-exemption taxable gain.';
   static actionType  = 'US_HOUSE_SALE_APPLY';

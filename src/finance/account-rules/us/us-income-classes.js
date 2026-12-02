@@ -41,6 +41,7 @@ const resolveDestinationKey = (state, saleDestinationAccount) =>
  * 85% of the amount is US-taxable ordinary income.
  */
 export class SsIncomeApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SsIncomeApplyReducer';
   static description = 'Credits the US cash pool with SS income; chains SS_INCOME_TAX (85% taxable).';
   static actionType  = 'SS_INCOME_APPLY';
@@ -66,6 +67,7 @@ export class SsIncomeApplyReducer extends AccountServiceReducer {
  * EVT-38: Wages (Gross) — credit US cash pool, chain WAGES_INCOME_TAX.
  */
 export class WagesIncomeApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'WagesIncomeApplyReducer';
   static description = 'Credits the US cash pool with gross wages; chains WAGES_INCOME_TAX.';
   static actionType  = 'WAGES_INCOME_APPLY';
@@ -94,6 +96,7 @@ export class WagesIncomeApplyReducer extends AccountServiceReducer {
  * No separate TAX action; withholding is bookkeeping, not a taxable event.
  */
 export class WagesWithheldApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'WagesWithheldApplyReducer';
   static description = 'Debits the US cash pool by the withheld amount and increments usWithheldYTD.';
   static actionType  = 'WAGES_WITHHELD_APPLY';
@@ -124,6 +127,7 @@ export class WagesWithheldApplyReducer extends AccountServiceReducer {
  * EVT-48: Self-Employment Income (US) — credit US cash pool, chain SE_INCOME_US_TAX.
  */
 export class SeIncomeUsApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SeIncomeUsApplyReducer';
   static description = 'Credits the US cash pool with US self-employment income; chains SE_INCOME_US_TAX.';
   static actionType  = 'SE_INCOME_US_APPLY';
@@ -155,6 +159,7 @@ export class SeIncomeUsApplyReducer extends AccountServiceReducer {
  * base on its first payment.
  */
 export class BusinessIncomeApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'BusinessIncomeApplyReducer';
   static description = 'Credits the US cash pool with a year of business income (a loss debits it); chains SE_INCOME_US_TAX.';
   static actionType  = 'BUSINESS_INCOME_APPLY';
@@ -191,6 +196,7 @@ export class BusinessIncomeApplyReducer extends AccountServiceReducer {
  * EVT-50: Bonus — credit US cash pool, chain BONUS_TAX.
  */
 export class BonusApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'BonusApplyReducer';
   static description = 'Credits the US cash pool with the bonus amount; chains BONUS_TAX.';
   static actionType  = 'BONUS_APPLY';
@@ -221,6 +227,7 @@ export class BonusApplyReducer extends AccountServiceReducer {
  * a US long-term capital gain (and an AU capital gain when AU-resident).
  */
 export class CompanySaleApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'CompanySaleApplyReducer';
   static description = 'Credits the destination account with company sale proceeds, zeroes the CompanyEquity asset, and chains COMPANY_SALE_TAX with the capital gain.';
   static actionType  = 'COMPANY_SALE_APPLY';
