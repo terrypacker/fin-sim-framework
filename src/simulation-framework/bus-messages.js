@@ -127,23 +127,40 @@ export class BreakpointHitMessage extends BusMessage {
 }
 
 /**
- * Published once after the undo log steps the sim back (design 139 §5): `undoEvent`,
- * or `undoTo` once for the whole rewind. Nothing is replayed, so no EXECUTION_END
- * follows. A store that accumulates per event drops what it holds after `date` (and
- * the journal entries from `seq` on); a panel that only reads `sim.state` re-renders.
+ * Published once after the sim steps back (design 139 §5): `undoEvent`, `undoTo` once
+ * for the whole rewind, and `rewindToStart` (#818). Nothing is replayed, so no
+ * EXECUTION_END follows. A store that accumulates per event keeps only what events still
+ * done recorded (and the journal entries below `seq`); a panel that only reads
+ * `sim.state` re-renders.
  *
  * date       — the clock after the rewind
  * seq        — the journal's next seq: entries numbered at or above it are gone
- * eventIndex — events still done (the undo log's length); 0 after a rewind to the start.
- *              A store cut back by date keeps the points ON `date`, which belong to events
- *              still done; at 0 none is, so the store empties instead (#818).
+ * eventIndex — events still done in the undo log (its length; it restarts at an edit)
+ * eventCount — events still done in the RUN: `sim.eventExecutions`, which an undo rolls
+ *              back. A store tags each point with `msg.sim.eventExecutions` at the
+ *              EXECUTION_END(EVENT) that made it and keeps those ≤ eventCount. Cutting
+ *              back by `date` instead keeps the points of undone events that share it.
+ * sim        — the sim, whose live state is now the state after event `eventCount`
  */
 export class SimRewoundMessage extends BusMessage {
-  constructor({ date, seq, eventIndex }) {
+  constructor({ date, seq, eventIndex, eventCount = null, sim = null }) {
     super({ type: 'SIM_REWOUND', date });
     this.seq        = seq;
     this.eventIndex = eventIndex;
+    this.eventCount = eventCount;
+    this.sim        = sim;
   }
+}
+
+/**
+ * Whether a point a store tagged with event count `n` (undefined when untagged, e.g. a
+ * backfill) at time `t` survives the rewind `msg`: by count when both have one, else by
+ * date (points on the date stay).
+ * @param {{date: *, eventCount?: number|null}} msg
+ */
+export function keptByRewind(msg, n, t) {
+  if (n !== undefined && n !== null && Number.isFinite(msg.eventCount)) return n <= msg.eventCount;
+  return t <= new Date(msg.date).getTime();
 }
 
 /**

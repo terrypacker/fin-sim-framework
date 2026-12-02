@@ -12,6 +12,7 @@ import * as echarts from 'echarts';
 import { BaseComponent } from '../components/base-component.js';
 import { readThemeColor, CHART_PALETTE } from '../theme.js';
 import { APP_EVENTS } from '../app-display-settings.js';
+import { keptByRewind } from '../../simulation-framework/bus-messages.js';
 
 // Toolbox icons for the hover-popup toggle: a speech bubble, struck through when the
 // popup is off. ECharts scales the path to the icon box, so the coordinates are only
@@ -55,7 +56,9 @@ export class ChartView extends BaseComponent {
     this._chart        = null;
     this._ro           = null;
     this._io           = null;
-    this._seriesMap    = new Map();  // key → { colorIdx, dataArr } — dataArr is NATIVE currency
+    this._seriesMap    = new Map();  // key → { colorIdx, dataArr, spans } — dataArr is NATIVE currency;
+                                     // spans[i] = [first, last] event counts that wrote point i
+                                     // (undefined for an untagged point, e.g. a backfill)
     this._colorIdx     = 0;
     this._annotations  = {};         // id → { date, label, color, position }
     this._bands        = {};         // id → { from, to, label, color }: a span of the run, not of its history
@@ -196,7 +199,13 @@ export class ChartView extends BaseComponent {
 
   // ── Public API ───────────────────────────────────────────────────────────────
 
-  addSnapshot(date, data) {
+  /**
+   * @param {*} date
+   * @param {Object<string, number>} data
+   * @param {number} [n] the sim's event count at the event that produced `data`; a point
+   *   is one per date, so it remembers the first and last event that wrote it (`rewound`)
+   */
+  addSnapshot(date, data, n) {
     if (!data || typeof data !== 'object') return;
     const t = new Date(date).getTime();
     let didAdd = false;
@@ -211,13 +220,16 @@ export class ChartView extends BaseComponent {
       const num = Number(value);
 
       if (!this._seriesMap.has(key)) {
-        this._seriesMap.set(key, { colorIdx: this._colorIdx++, dataArr: [] });
+        this._seriesMap.set(key, { colorIdx: this._colorIdx++, dataArr: [], spans: [] });
       }
-      const { dataArr } = this._seriesMap.get(key);
-      if (dataArr.length > 0 && dataArr[dataArr.length - 1][0] === t) {
-        dataArr[dataArr.length - 1][1] = num;
+      const { dataArr, spans } = this._seriesMap.get(key);
+      const last = dataArr.length - 1;
+      if (last >= 0 && dataArr[last][0] === t) {
+        dataArr[last][1] = num;
+        if (n !== undefined) spans[last] = [spans[last]?.[0] ?? n, n];
       } else {
         dataArr.push([t, num]);
+        spans.push(n !== undefined ? [n, n] : undefined);
       }
       didAdd = true;
     }
@@ -233,8 +245,9 @@ export class ChartView extends BaseComponent {
    * needs the instants they move.
    * @param {Date|number|string} date
    * @param {{ effectiveExchangeRates?: object, inflationAccumulator?: object }} sample
+   * @param {number} [n] the sim's event count at the event that produced `sample`
    */
-  addRateSample(date, sample) {
+  addRateSample(date, sample, n) {
     const t = new Date(date).getTime();
     if (!Number.isFinite(t) || !sample) return;
     const state = {
@@ -248,8 +261,58 @@ export class ChartView extends BaseComponent {
       return;
     }
     if (last && _sameRates(last.state, state)) return;
-    if (last && last.t === t) last.state = state;
-    else this._rateTrack.push({ t, state });
+    if (last && last.t === t) {
+      last.state = state;
+      if (n !== undefined) { last.first ??= n; last.last = n; }
+    } else {
+      this._rateTrack.push(n !== undefined ? { t, state, first: n, last: n } : { t, state });
+    }
+  }
+
+  /**
+   * The sim stepped back (SIM_REWOUND, design 139 §5, #818): keep the points and rate
+   * samples of events still done (`keptByRewind`). A point is one per date, overwritten by
+   * each event on it, so the last one kept may hold the value of an undone event on the
+   * same date: it takes the value live state has now, the state after the last event
+   * still done, which is on that date.
+   * @param {{date: *, eventCount?: number|null}} msg
+   * @param {{ values: Object<string, number>, rates: object }} live the sim's live values
+   *   for the series' keys, and its rates
+   */
+  rewound(msg, live) {
+    const c = Number.isFinite(msg.eventCount) ? msg.eventCount : null;
+    let changed = false;
+    for (const [key, s] of this._seriesMap) {
+      const a = s.dataArr, spans = s.spans ?? [];
+      let w = 0;
+      for (let i = 0; i < a.length; i++) {
+        if (keptByRewind(msg, spans[i]?.[0], a[i][0])) { a[w] = a[i]; spans[w] = spans[i]; w++; }
+      }
+      if (w !== a.length) changed = true;
+      a.length = w;
+      spans.length = w;
+      const lastSpan = spans[w - 1];
+      if (c !== null && lastSpan && lastSpan[1] > c) {
+        const v = live?.values?.[key];
+        if (typeof v === 'number' && isFinite(v)) { a[w - 1][1] = v; spans[w - 1] = [lastSpan[0], c]; }
+        else { a.length = spans.length = w - 1; }
+        changed = true;
+      }
+    }
+    const track = this._rateTrack;
+    let r = 0;
+    for (const s of track) if (keptByRewind(msg, s.first, s.t)) track[r++] = s;
+    if (r !== track.length) { track.length = r; changed = true; }
+    const lastRate = track[r - 1];
+    if (c !== null && lastRate?.last > c && live?.rates) {
+      lastRate.state = {
+        effectiveExchangeRates: { ...(live.rates.effectiveExchangeRates ?? {}) },
+        inflationAccumulator:   { ...(live.rates.inflationAccumulator ?? {}) },
+      };
+      lastRate.last = c;
+      changed = true;
+    }
+    if (changed && this._chart) this.scheduleRender(() => this._doChartUpdate());
   }
 
   /**
@@ -264,8 +327,11 @@ export class ChartView extends BaseComponent {
       const a = s.dataArr;
       if (a.length === 0 || a[a.length - 1][0] <= t) continue;
       let w = 0;                                   // in place: the array is the series'
-      for (const p of a) if (p[0] <= t) a[w++] = p;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i][0] <= t) { a[w] = a[i]; if (s.spans) s.spans[w] = s.spans[i]; w++; }
+      }
       a.length = w;
+      if (s.spans) s.spans.length = w;
       changed = true;
     }
     let r = this._rateTrack.length;

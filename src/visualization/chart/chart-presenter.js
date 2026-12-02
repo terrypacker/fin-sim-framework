@@ -129,8 +129,26 @@ export class ChartPresenter extends BaseComponent {
       (msg) => this._project(msg)
     );
     this._unsubRewound?.();
-    this._unsubRewound = simBus.subscribe('SIM_REWOUND',
-      (msg) => (msg.eventIndex === 0 ? this.resetHistory() : this.truncateTo(msg.date)));
+    this._unsubRewound = simBus.subscribe('SIM_REWOUND', (msg) => this.rewound(msg));
+  }
+
+  /**
+   * The sim stepped back (design 139 §5, #818): plot what is queued, then keep the points
+   * of events still done. With no event count on the message (or a view that cannot use
+   * one), cut back by date.
+   */
+  rewound(msg) {
+    const state = msg?.sim?.state;
+    if (!Number.isFinite(msg?.eventCount) || !state || !this._view.rewound) {
+      this.truncateTo(msg.date);
+      return;
+    }
+    if (this._drainExecEndMsgs) this._doRender();
+    const values = {};
+    for (const path of this._activePaths) values[path] = get(state, path);
+    this._view.rewound(msg, { values, rates: this._ratesOf(state) });
+    const t = new Date(msg.date).getTime();
+    for (const [path, after] of this._liveAfter) if (after > t) this._liveAfter.set(path, t);
   }
 
   /**
@@ -152,7 +170,8 @@ export class ChartPresenter extends BaseComponent {
    * What the chart keeps of one EXECUTION_END(EVENT), read from live state while the
    * message is being published (design 136 §5.3): the active paths' numbers, and the
    * rate sample. Copies, because the frame that plots them comes after later events.
-   * @returns {{date: *, values: Object<string, number>, rates: object}|null}
+   * @returns {{date: *, n: number, values: Object<string, number>, rates: object}|null} `n`
+   *   is the sim's event count, which a rewind keeps points by
    */
   _project(msg) {
     const state = msg?.sim?.state;
@@ -163,13 +182,14 @@ export class ChartPresenter extends BaseComponent {
       const value = get(state, path);
       if (typeof value === 'number' && isFinite(value)) values[path] = value;
     }
+    return { date: msg.date, n: msg.sim.eventExecutions, values, rates: this._ratesOf(state) };
+  }
+
+  /** A copy of the rate sample the chart's real-value track keeps (design 79 §5). */
+  _ratesOf(state) {
     return {
-      date:  msg.date,
-      values,
-      rates: {
-        effectiveExchangeRates: { ...(state.effectiveExchangeRates ?? {}) },
-        inflationAccumulator:   { ...(state.inflationAccumulator ?? {}) },
-      },
+      effectiveExchangeRates: { ...(state.effectiveExchangeRates ?? {}) },
+      inflationAccumulator:   { ...(state.inflationAccumulator ?? {}) },
     };
   }
 
@@ -179,7 +199,7 @@ export class ChartPresenter extends BaseComponent {
       // Every event, charted paths or not: a series activated later is restated
       // against this track, and it cannot be rebuilt at the event's resolution after
       // the fact (design 79 §5).
-      this._view.addRateSample?.(rec.date, rec.rates);
+      this._view.addRateSample?.(rec.date, rec.rates, rec.n);
       if (this._activePaths.size === 0) continue;
 
       const data = {};
@@ -198,7 +218,7 @@ export class ChartPresenter extends BaseComponent {
           if (this._backfilledPaths.has(path)) this._setBackfilled(path, false); // live now (R10.1)
         }
       }
-      if (Object.keys(data).length > 0) this._view.addSnapshot(rec.date, data);
+      if (Object.keys(data).length > 0) this._view.addSnapshot(rec.date, data, rec.n);
     }
   }
 

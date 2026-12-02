@@ -24,6 +24,9 @@ import { onSimStateChange, ExecutionBusMessage, SimRewoundMessage,
 import { EventBus }          from '../../src/simulation-framework/event-bus.js';
 import { ChartView }         from '../../src/visualization/chart/chart-view.js';
 import { FieldSeriesStore }  from '../../src/visualization/state/field-series-store.js';
+import { ChartPresenter }    from '../../src/visualization/chart/chart-presenter.js';
+import { ChartController }   from '../../src/visualization/chart/chart-controller.js';
+import { WatchCapture }      from '../../src/visualization/watchlist/watch-capture.js';
 import { SimulationSync }    from '../../src/services/simulation-sync.js';
 
 global.requestAnimationFrame = cb => { cb(0); return 1; };
@@ -229,4 +232,92 @@ test('paused inside an event, stepBack goes back one reducer, not one date', () 
   assert.deepEqual([sim.state.a, sim.state.b], [3, 3]);
   tc.stepBack();
   assert.deepEqual([sim.state.a, sim.state.b], [2, 2]);
+});
+
+// ─── #818: stores keep the points of events still done, not of a date ─────────────
+
+class AddWithRate extends Reducer {
+  constructor() { super(); this.id = 'r-add-rate'; }
+  reduce(state, action) {
+    const n = state.n + action.by;
+    return this.newState(state, { n, effectiveExchangeRates: { USD_AUD: 1 + n / 1000 } });
+  }
+}
+
+/** Two events on every quarterly date, each changing `n` and the rate. */
+function sharedDateSim() {
+  const sim = new Simulation(START, {
+    initialState: { n: 0, effectiveExchangeRates: { USD_AUD: 1 }, inflationAccumulator: {} },
+    opts: { undo: true },
+  });
+  sim.register('A', () => [{ type: 'ADD', by: 1 }]);
+  sim.register('B', () => [{ type: 'ADD', by: 100 }]);
+  sim.reducers.registerReducer('ADD', new AddWithRate());
+  sim.scheduleQuarterly({ startDate: START, type: 'A' });
+  sim.scheduleQuarterly({ startDate: START, type: 'B' });
+  return sim;
+}
+
+/** The workbench's per-event stores, wired to `sim` as workbench-app wires them. */
+function wireStores(sim) {
+  document.body.innerHTML = '<div><canvas id="c"></canvas></div>';
+  const view      = new ChartView({ canvas: document.getElementById('c'), simStart: START, simEnd: END });
+  const presenter = new ChartPresenter({ controller: new ChartController(), view });
+  presenter.wireSimBus(sim.bus);
+  presenter.activatePath('n');
+  const store   = new FieldSeriesStore();
+  const capture = new WatchCapture({ fieldStore: store });
+  capture.setPaths(['n']);
+  capture.wireSimBus(sim.bus);
+  sim.bus.subscribe('SIM_REWOUND', (m) => store.rewound(m));
+  const points = () => (store.get('n') ?? []).map(p => p.value);
+  const chart  = () => { presenter._doRender(); return (view._seriesMap.get('n')?.dataArr ?? []).map(p => [...p]); };
+  const rates  = () => { presenter._doRender(); return view._rateTrack.map(r => [r.t, r.state.effectiveExchangeRates.USD_AUD]); };
+  return { points, chart, rates };
+}
+
+test('#818: stepping back one of two events on a date drops exactly its points', () => {
+  const sim = sharedDateSim();
+  const { points, chart, rates } = wireStores(sim);
+  const D = new Date(Date.UTC(2026, 0, 1));
+  sim.stepTo(D);
+  const all = points(), allChart = chart(), allRates = rates();
+  assert.equal(all.length, sim.eventExecutions, 'one point per event');
+  assert.equal(allChart.at(-1)[0], D.getTime(), 'the last date has two events');
+
+  sim.undoEvent();                           // the second event on D
+  assert.deepEqual(points(), all.slice(0, -1), 'the store keeps every event still done');
+  const back = chart();
+  assert.equal(back.length, allChart.length, 'D still has a done event, so its point stays…');
+  assert.deepEqual(back.at(-1), [D.getTime(), sim.state.n], '…with the value after that event');
+  assert.deepEqual(rates().at(-1), [D.getTime(), sim.state.effectiveExchangeRates.USD_AUD]);
+
+  sim.undoEvent();                           // the first event on D too
+  assert.deepEqual(points(), all.slice(0, -2));
+  assert.deepEqual(chart(), allChart.slice(0, -1), 'no event on D is done: its point goes');
+  assert.ok(rates().every(([t]) => t < D.getTime()));
+
+  sim.stepTo(D);                             // forward again: the same as the first time
+  assert.deepEqual(points(), all);
+  assert.deepEqual(chart(), allChart);
+  assert.deepEqual(rates(), allRates);
+});
+
+test('#818: a step back after an edit keeps the points before the edit; a reset empties all', () => {
+  const sim = sharedDateSim();
+  const { points, chart } = wireStores(sim);
+  sim.stepTo(new Date(Date.UTC(2026, 0, 1)));
+  const before = points();
+  sim.undoLog.clear();                       // an edit clears the log (design 139 Q4)
+  sim.stepTo(new Date(Date.UTC(2026, 3, 1)));
+  sim.undoEvent();
+  sim.undoEvent();                           // the log is empty again: eventIndex 0
+  assert.equal(sim.undoLog.length, 0);
+  assert.deepEqual(points(), before, 'the events before the edit are still done');
+  assert.equal(chart().length, before.length / 2);
+
+  sim.history.resetForReplay();
+  sim.rewindToStart();
+  assert.deepEqual(points(), []);
+  assert.deepEqual(chart(), []);
 });

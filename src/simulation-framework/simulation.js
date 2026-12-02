@@ -1671,6 +1671,8 @@ export class Simulation {
       date:       new Date(this.currentDate),
       seq:        this.journal._seq,
       eventIndex: this._undo.length,
+      eventCount: this.eventExecutions,
+      sim:        this,
     }));
   }
 
@@ -1693,9 +1695,9 @@ export class Simulation {
   restoreSnapshot(i)        { return this.history.restoreSnapshot(i); }
   rewind(steps)             { return this.history.rewind(steps); }
   /**
-   * Back to the start checkpoint: no event done. Publishes SIM_REWOUND with eventIndex 0,
-   * as an undo does for its position, so the stores that accumulate per event (chart,
-   * field series, the execution graph's views) empty themselves (#818).
+   * Back to the start checkpoint: no event done. Publishes SIM_REWOUND, as an undo does
+   * for its position, so the stores that accumulate per event (chart, field series, the
+   * execution graph's views) empty themselves (#818).
    */
   rewindToStart() {
     const out = this.history.rewindToStart();
@@ -1703,7 +1705,9 @@ export class Simulation {
       this.bus.publish(new SimRewoundMessage({
         date:       new Date(this.currentDate),
         seq:        this.journal._seq,
-        eventIndex: 0,
+        eventIndex: this._undo?.length ?? 0,
+        eventCount: 0,                 // no event done, whichever branch restored
+        sim:        this,
       }));
     }
     return out;

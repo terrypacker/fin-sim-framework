@@ -81,15 +81,15 @@ test('destroy unsubscribes; re-wiring drops the previous bus', () => {
 
 // ─── #818: a reset empties the store, so a re-run holds one run's points ─────────
 
-test('FieldSeriesStore.rewound: empties at eventIndex 0, else cuts back to the date', () => {
-  const { store, bus } = wired(['a']);
-  bus.publish(msg('2030-01-01', { a: 1 }));
-  bus.publish(msg('2030-02-01', { a: 2 }));
-  store.rewound({ date: new Date('2030-01-01'), eventIndex: 1 });
-  assert.deepEqual(values(store, 'a'), [1]);
-  // A reset stands at the start date too, but no event on it is done any more.
-  store.rewound({ date: new Date('2030-01-01'), eventIndex: 0 });
-  assert.equal(store.get('a'), null);
+test('FieldSeriesStore.rewound: keeps the points of events still done, by event count', () => {
+  const store = new FieldSeriesStore();
+  store.append('a', new Date('2030-01-01'), 1, 1);
+  store.append('a', new Date('2030-01-01'), 2, 2);   // a second event on the same date
+  store.append('a', new Date('2030-02-01'), 3, 3);
+  store.rewound({ date: new Date('2030-01-01'), eventCount: 1 });
+  assert.deepEqual(values(store, 'a'), [1], 'the undone event on the same date goes too');
+  store.rewound({ date: new Date('2030-01-01'), eventCount: 0 });
+  assert.deepEqual(values(store, 'a'), [], 'a reset keeps nothing');
 });
 
 for (const undo of [false, true]) {

@@ -9,6 +9,7 @@
  */
 
 import { get } from '../../finance/monte-carlo/mc-param-paths.js';
+import { keptByRewind } from '../../simulation-framework/bus-messages.js';
 
 /**
  * Path-keyed time-series store for the state-panel field history modal.
@@ -45,10 +46,19 @@ export class FieldSeriesStore {
    * No-op for non-finite values. Unbounded: the *count* of buffered paths is
    * bounded by the active set (design 31 / R10.2), so per-series length need not be.
    */
-  append(path, date, value) {
+  /**
+   * @param {string} path
+   * @param {*} date
+   * @param {*} value  ignored unless a finite number
+   * @param {number} [n] the sim's event count at the event that made the point, so a
+   *   rewind keeps exactly the points of events still done (`rewound`)
+   */
+  append(path, date, value, n) {
     if (typeof value !== 'number' || !isFinite(value)) return;
     if (!this._buffers.has(path)) this._buffers.set(path, []);
-    this._buffers.get(path).push({ date: new Date(date), value });
+    const p = { date: new Date(date), value };
+    if (n !== undefined) p.n = n;
+    this._buffers.get(path).push(p);
   }
 
   /**
@@ -112,13 +122,17 @@ export class FieldSeriesStore {
   }
 
   /**
-   * The sim was rewound (SIM_REWOUND): empty the buffers when no event is done any more
-   * (a reset), else cut them back to the message's date.
-   * @param {{date: *, eventIndex: number}} msg
+   * The sim was rewound (SIM_REWOUND): keep the points of events still done, by event
+   * count (`keptByRewind`). A reset (eventCount 0) empties the buffers; a step back
+   * among events that share a date drops exactly the undone ones (#818).
+   * @param {{date: *, eventCount?: number|null}} msg
    */
   rewound(msg) {
-    if (msg.eventIndex === 0) this.clear();
-    else this.truncateTo(msg.date);
+    for (const buf of this._buffers.values()) {
+      let w = 0;
+      for (const p of buf) if (keptByRewind(msg, p.n, p.date.getTime())) buf[w++] = p;
+      buf.length = w;
+    }
   }
 
   /** Clear all live buffers (call on rewind/replay). */
