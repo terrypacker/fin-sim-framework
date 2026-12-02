@@ -1,6 +1,11 @@
 # 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed
 
-**Status:** PROPOSED 2 Dec 2026. Phase 1a part 1 (§5.2), phase 1b (§6, as built in §6.5) and Q7
+**Status:** ACCEPTED AS BUILT 3 Dec 2026 (owner; §11). Closed. What remains is tracked as issues:
+phase 1a part 2 (§5.3) is #814, phase 1c (§7) is #813, and the probe and work-count gates (§9.1–9.2)
+are #815. Phase 1d and the undo-log outline (§8.2–8.3) were superseded by design 139, and step 2
+(§10.1) by design 137; step 3 (§10.2) is not scheduled (design 137 §7.1).
+
+Phase 1a part 1 (§5.2), phase 1b (§6, as built in §6.5) and Q7
 (§6.6) BUILT 2 Dec 2026, then the `next` strip copy (§6.7): MC `spending` on the reference plan
 96 s → 41 s → 23 s → 17 s → **15 s** for 8 paths (13 s → **11 s** with spending off), outputs
 byte-identical; one `diffs` path 11.6 s → **2.1 s** against
@@ -132,6 +137,9 @@ still published but carries no snapshot, diff or carried clone; at `full` all th
 Mutation-checked: turning `eventSnapshots` back on at `diffs` fails it.
 
 ### 5.3 Change, part 2: the workbench reads what it asked for
+
+**Not built; tracked as #814** (3 Dec 2026). Design 139 removed the step-back reason below (the
+chart is cut back by date); the workbench run's own cost remains.
 
 At `full`, the same principle without losing a feature:
 
@@ -415,6 +423,8 @@ spread alone is ~18% self time. That is step 2's subject (§10), not another pha
 
 ## 7. Phase 1c — the analysis folds during the run
 
+**Not built; tracked as #813** (3 Dec 2026), with Q1–Q3.
+
 **Re-sized after 1b (2 Dec 2026).** On the reference plan, building the journal is now ~0.2 s of a
 ~2.9 s `diffs` path (§6.5), so 1c's speed win for MC is smaller than §9.4 assumed. Its other reasons
 stand: memory (the journal of one path is ~400 MB serialized), the per-path rows built only to be
@@ -487,6 +497,9 @@ The blocker is the observers, not the sim.
 
 ### 8.2 Phase 1d — restore the nearest checkpoint and replay a few events
 
+**Superseded by design 139** (3 Dec 2026). Step back undoes events from an event-level undo log
+instead; the history checkpoints are no longer taken in the workbench.
+
 Make every observer truncatable to a checkpoint, then step back by restoring the nearest checkpoint
 at or before the target and replaying at most `snapshotInterval` events.
 
@@ -520,6 +533,8 @@ of up to 14.8 s. The checkpoint interval becomes a plain trade between memory an
   further on, and compare state, journal and view series against a fresh run stopped at k.
 
 ### 8.3 The undo log — outlined, its own design after phase 1b
+
+**Built as design 139** (3 Dec 2026), phases 0–3.
 
 Phase 1b already computes, for every reducer, the set of top-level keys it changed and a before-image
 of each (the captured reference for a copy-on-write key, the two-level copy for an in-place one). Kept
@@ -575,6 +590,8 @@ log, and the step 3 kernel can keep the same log.
 ## 9. Measurement and gates
 
 ### 9.1 A perf probe
+
+**§9.1 and §9.2 not built; tracked as #815** (3 Dec 2026).
 
 `scripts/lab/perf-path.mjs --scenario <file> [--telemetry off|diffs|stream] [--profile]`: runs one
 path headless, reports ms a path, events, reducer runs, ns per reducer run, and with `--profile` the
@@ -678,7 +695,7 @@ loop:
 
 ## 11. Decisions and open questions
 
-Proposed (become decisions on acceptance):
+Decisions (accepted as built by the owner, 3 Dec 2026):
 
 1. **Telemetry costs what changed, never what exists** (§4), alongside design 78 §4.2's
    "observation, never computation".
@@ -689,28 +706,24 @@ Proposed (become decisions on acceptance):
    scripts**, not by inspection (§6.3, §6.5). The in-place values are named by a predicate from the
    domain (records carrying a `stateKey` or a `balance`), not by a `transaction()` seam (§6.5).
 5. **The streaming fold must equal the post-hoc cube exactly**; any difference is investigated, not
-   tolerated (§7.3).
-6. **CI gates count work, not wall time** (§9.2).
-7. **Step back restores the nearest checkpoint and replays at most one checkpoint interval**
-   (§8.2); every observer can be cut back to a checkpoint, by `seq` or by date.
+   tolerated (§7.3). Binding on #813.
+6. **CI gates count work, not wall time** (§9.2). The gates themselves are #815.
+7. ~~Step back restores the nearest checkpoint and replays at most one checkpoint interval
+   (§8.2).~~ **Superseded by design 139:** step back undoes events from the undo log; every
+   observer is cut back by date on SIM_REWOUND.
 8. **The undo log gets its own design, after phase 1b**, built on 1b's before-images and gated on
-   "forward, undo, forward is byte-identical" (§8.3).
+   "forward, undo, forward is byte-identical" (§8.3). Done: design 139.
 9. **Reducers declare `mutatesInPlace`** (Q7, §6.6). Default false; a class that writes a record in
    place, or hands the account service to a helper, declares it. Over-declaring is the safe error.
 
-Open:
+Questions (closed 3 Dec 2026):
 
-- **Q1.** A new `stream` level, or does `diffs` become streaming once no caller reads a retained
-  journal at `diffs`? Depends on whether anything other than the MC spending path builds at `diffs`.
-- **Q2.** Should the other MC analyses that read the journal post-hoc (if any appear) be required to
-  ship as sinks from the start?
-- **Q3.** Phase 1c removes the per-entry `crypto.randomUUID()` at `stream`. Should `full` also drop
-  it in favour of the entry's `seq`, which is already unique within a run?
-- **Q4.** Phase 1a part 2 (the workbench reading only what it asked for) ships with step 1, or as its
-  own piece after 1b and 1c? It does not move the MC number, but phase 1d needs it: the chart and
-  watchlist store can only be cut back by date once they hold dated values rather than snapshots.
-- **Q5.** The checkpoint interval (12 events today). With step back at most one interval of replay,
-  is it set by memory or by a latency target, and is it the same at `full` and for rollouts?
-- **Q6.** Does the execution graph's runtime layer get cut back (§8.2), or is it bounded first
-  (design 78 §8.2 C) so that rebuilding it on step back is cheap?
+- **Q1–Q3** (the `stream` level; analyses as sinks; dropping the per-entry UUID at `full`) go with
+  phase 1c: carried to #813.
+- **Q4.** Phase 1a part 2 is its own piece, after 1b and 1c: #814. Phase 1d no longer needs it
+  (design 139 cuts the chart back by date).
+- **Q5.** Answered by design 139 (Q3 there): the workbench takes no periodic checkpoints; the undo
+  log replaces them. `metrics` and callers without the log keep the 12-event interval.
+- **Q6.** Answered by design 139 §8.3: the runtime layer is cut back on a rewind (its newest nodes,
+  once per rewind), and cleared on reset (#811).
 - **Q7.** ANSWERED 2 Dec 2026 (owner): yes. Built as §6.6; `diffs` ~2.9 s → ~2.1 s.

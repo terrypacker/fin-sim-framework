@@ -1,7 +1,7 @@
 # 138 — Streaming Monte Carlo, and when a paired answer is settled
 
-**Status:** PROPOSED 2 Dec 2026, **BUILT 2 Dec 2026 ahead of acceptance** at the owner's request
-(§10). The owner gave §9's decisions 1–3; 4–8 and Q1 await review.
+**Status:** ACCEPTED AS BUILT 3 Dec 2026 (owner). Built 2 Dec 2026 ahead of acceptance at the
+owner's request (§10). Decisions 1–8 stand as built; Q1 is closed: α stays fixed (§9). Closed.
 
 **Related:** design 136 §10.3 (this design builds its "outside the engine" items), design 137 §7.1
 (the re-evaluation that chose this over more engine work), design 100 (the baseline slot and the
@@ -188,7 +188,8 @@ world in a thousand will never settle, and the interval saying so is the honest 
 
 - Streaming the lever grid (§5.3).
 - `mc-run` streaming. The CLI's arms already run to a fixed n, and a study wants a fixed n.
-- The earnings-cadence study (design 137 §7.1 step 2). That is its own design, in a later session.
+- The earnings-cadence study (design 137 §7.1 step 2). That is its own design; not scheduled
+  (design 137 §7.2).
 
 ## 9. Decisions and open questions
 
@@ -198,7 +199,7 @@ Owner decisions (2 Dec 2026):
 2. The user stops a run; there is no auto-stop. The interval is anytime-valid.
 3. A stopped run is a normal result, and it pairs on shared seeds.
 
-Proposed:
+Accepted as built (owner, 3 Dec 2026):
 
 4. Partial and stopped results are built on the contiguous index prefix, never on the first
    paths to finish (§3).
@@ -208,10 +209,10 @@ Proposed:
 7. A different n or seed list no longer breaks pairing (§5.1).
 8. The grid does not stream (§5.3).
 
-Open:
+Closed:
 
-- **Q1.** Should α be a setting? 0.05 is the convention, and a setting invites tuning it until
-  something settles.
+- **Q1.** Should α be a setting? **No (owner, 3 Dec 2026, as built):** α is fixed at 0.05. It is
+  the convention, and a setting invites tuning it until something settles.
 
 ## 10. As built (2 Dec 2026)
 
