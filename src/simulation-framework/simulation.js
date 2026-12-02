@@ -30,7 +30,8 @@ import {
 import { generateActionId } from "./actions.js";
 import { SimulationHistory } from "./simulation-history.js";
 import { SimulationState } from "./simulation-state.js";
-import { diffStates, MutationTracker, deepClone, cloneState, snapshotForDiff } from "./state-utils.js";
+import { diffStates, MutationTracker, deepClone, cloneState, snapshotForDiff,
+         captureForDiff, diffCaptured } from "./state-utils.js";
 import { buildExecutionId } from "./execution-utils.js";
 import { ExecutionGraph } from "./execution-graph.js";
 import { GraphRecorder } from "./graph-recorder.js";
@@ -120,6 +121,41 @@ export class SimulationHorizonError extends Error {
 }
 
 const _isoDay = d => new Date(d).toISOString().slice(0, 10);
+
+/**
+ * Design 136 §6.3 — check every dirty-key reducer diff against the two-level one.
+ *
+ * `captureForDiff` copies only account records and compares the rest by reference,
+ * which is exact only while no reducer mutates a NON-account value in place. That
+ * is an empirical property, so the test scripts (`npm run test:unit` / `test:viz`)
+ * set `SIM_VERIFY_DIFFS=on`, and every reducer diff in the suite is then also
+ * computed the old way and compared: a reducer that breaks the bound throws at
+ * itself, the first time any test runs it, instead of leaving a journal that looks
+ * well-formed and under-reports. Off by default — it costs what the old path cost.
+ */
+const _VERIFY_DIFFS = (() => {
+  try {
+    if (typeof process !== 'undefined' && process.env?.SIM_VERIFY_DIFFS === 'on') return true;
+  } catch { /* no process (browser) */ }
+  return globalThis.__SIM_VERIFY_DIFFS__ === true;
+})();
+
+const _diffRecordKey = d => `${d.field}\u0000${JSON.stringify(d.before)}\u0000${JSON.stringify(d.after)}\u0000${d.delta}`;
+
+function _verifyCapturedDiff(got, want, reducer) {
+  const g = (got ?? []).map(_diffRecordKey);
+  const w = (want ?? []).map(_diffRecordKey);
+  if (g.length === w.length && g.every((x, i) => x === w[i])) return;
+  const name = reducer?.constructor?.name ?? reducer?.name ?? 'reducer';
+  const missed = (want ?? []).filter((d, i) => !g.includes(w[i])).map(d => d.field);
+  const extra  = (got ?? []).filter((d, i) => !w.includes(g[i])).map(d => d.field);
+  throw new Error(
+    `${name}: the dirty-key diff disagrees with the two-level diff (design 136 §6.3). ` +
+    `Missed ${JSON.stringify(missed.slice(0, 8))}, extra ${JSON.stringify(extra.slice(0, 8))}, ` +
+    `order ${g.length === w.length && !missed.length && !extra.length ? 'differs' : 'n/a'}. ` +
+    'A reducer mutated a value in place that the in-place predicate does not name: make it ' +
+    'copy-on-write, or extend the predicate (BaseScenario.buildSim inPlaceMutable).');
+}
 
 /** 31 December of `year`, UTC — the instant a year-boundary sample is stamped at. */
 const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
@@ -277,6 +313,11 @@ export class Simulation {
     // The whole-state clone + event-level diff on EXECUTION_END(EVENT). Off at 'diffs'
     // (design 136 §5.2): nothing on an MC worker's bus reads it.
     this._eventSnapshots = opts.eventSnapshots ?? level.eventSnapshots;
+    // (value, key) => true for the top-level state values a reducer may mutate IN
+    // PLACE — the domain's account records. The per-reducer diff copies only these
+    // and compares everything else by reference (design 136 §6). Null = treat every
+    // object as in-place, which is the two-level snapshot exactly.
+    this._inPlaceMutable = opts.inPlaceMutable ?? null;
 
     // Optional (state, date) => record. Lets a caller collect a time series
     // without paying for full-state history snapshots — see design 78 §4.5 and
@@ -1161,18 +1202,22 @@ export class Simulation {
       // writes as they happen — no snapshot at all). Every other reducer type
       // (account-rules, plain fns) is diffed against a before-snapshot instead.
       //
-      // That snapshot is `snapshotForDiff`, a two-level copy, NOT a deep clone:
-      // it exists only to be the left-hand side of the diffStates call below, and
-      // two levels provably captures every in-place write these reducers make
-      // (design 78 §5.5 — see the note on snapshotForDiff, and the guard script
-      // scripts/dev/diff-mutation-tracker.mjs). diffStates remains the producer of
-      // stateDelta, so journal output is unchanged.
+      // That before-snapshot is `captureForDiff` (design 136 §6): every top-level
+      // value by REFERENCE, plus a one-level copy of the values `_inPlaceMutable`
+      // names (account records). `diffCaptured` then walks only the keys whose
+      // reference changed plus those copies — the same records, in the same order,
+      // as the two-level `snapshotForDiff` it replaces (design 78 §5.5), for a
+      // fraction of the copying and walking. The bound is empirical; under
+      // SIM_VERIFY_DIFFS (the test scripts) every diff is checked against the
+      // `snapshotForDiff` one and a mismatch throws here, at the reducer.
       const r = reducerWrapper.reducer;
       const useTracker = !this.silent && (
         r instanceof FieldReducer || r instanceof AccountTransactionReducer
       );
       if (useTracker) MutationTracker.begin();
-      const prevState = (!this.silent && !useTracker) ? snapshotForDiff(this.state) : null;
+      const prevCapture = (!this.silent && !useTracker)
+        ? captureForDiff(this.state, this._inPlaceMutable) : null;
+      const prevVerify  = (prevCapture && _VERIFY_DIFFS) ? snapshotForDiff(this.state) : null;
       const reducerExecId = this._makeExecutionId(reducerWrapper.reducer?.id ?? null, actionExecId);
 
       let reducerNodeId = null;
@@ -1297,7 +1342,8 @@ export class Simulation {
 
       let sd = null;
       if (!this.silent) {
-        sd = useTracker ? MutationTracker.flush() : diffStates(prevState, this.state);
+        sd = useTracker ? MutationTracker.flush() : diffCaptured(prevCapture, this.state);
+        if (prevVerify) _verifyCapturedDiff(sd, diffStates(prevVerify, this.state), r ?? reducerWrapper);
         if (reducerExecId) {
           this.bus.publish(new ExecutionBusMessage({
             phase:       EXECUTION_PHASES.END,

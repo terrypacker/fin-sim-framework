@@ -30,7 +30,8 @@ import assert     from 'node:assert/strict';
 
 import { loadScenarioSim } from '../helpers/scenario-harness.js';
 import { Simulation }      from '../../src/simulation-framework/simulation.js';
-import { deepClone, diffStates, snapshotForDiff } from '../../src/simulation-framework/state-utils.js';
+import { deepClone, diffStates, snapshotForDiff, captureForDiff, diffCaptured }
+  from '../../src/simulation-framework/state-utils.js';
 import { FieldReducer, AccountTransactionReducer } from '../../src/simulation-framework/reducers.js';
 
 /** Strip the emitted-actions key exactly as _processReducers does before assigning. */
@@ -118,4 +119,108 @@ test('SNAP-2: snapshotForDiff preserves one-level in-place writes but is not a d
   assert.deepEqual(copy.arr, [1, 2]);
   assert.notEqual(copy.arr, state.arr, 'top-level arrays are copied too');
   assert.equal(copy.scalar, 7);
+});
+
+// ── Design 136 §6: the dirty-key capture ──────────────────────────────────────
+
+const recordsOf = diff => (diff ?? []).map(d =>
+  `${d.field}|${JSON.stringify(d.before ?? null)}|${JSON.stringify(d.after ?? null)}|${d.delta}`);
+
+test('SNAP-3: the dirty-key diff equals the two-level diff, record for record and in order', () => {
+  // `_processReducers` now captures every top-level value by reference and copies only
+  // the values the scenario's `inPlaceMutable` predicate names (the domain records).
+  // Sound only while no reducer mutates any OTHER value in place — empirical, like
+  // SNAP-1's bound — so run a real scenario with both captures live and compare the
+  // whole diff: fields, before/after values, deltas and order (the journal's order).
+  const divergences = [];
+  let untrackedRuns = 0;
+  let predicateSeen = false;
+
+  const orig = Simulation.prototype._processReducers;
+  Simulation.prototype._processReducers = function (action, startIdx, reducers, ...rest) {
+    const inPlace = this._inPlaceMutable;
+    predicateSeen ||= typeof inPlace === 'function';
+    const wrapped = reducers.map((rw) => {
+      const r = rw.reducer;
+      if (r instanceof FieldReducer || r instanceof AccountTransactionReducer) return rw;
+      return { ...rw, fn: (state, act, date) => {
+        const twoLevel = snapshotForDiff(state);
+        const capture  = captureForDiff(state, inPlace);
+        const res      = rw.fn(state, act, date);
+        const after    = stripNext((res && res.state) ? res.state : (res || state));
+        untrackedRuns++;
+        const want = recordsOf(diffStates(twoLevel, after));
+        const got  = recordsOf(diffCaptured(capture, after));
+        if (want.join('\n') !== got.join('\n')) {
+          divergences.push({
+            reducer: r?.constructor?.name ?? 'plain-fn',
+            missed:  want.filter(x => !got.includes(x)).map(x => x.split('|')[0]),
+            extra:   got.filter(x => !want.includes(x)).map(x => x.split('|')[0]),
+          });
+        }
+        return res;
+      } };
+    });
+    return orig.call(this, action, startIdx, wrapped, ...rest);
+  };
+
+  try {
+    loadScenarioSim({
+      simStart: '2026-01-01', simEnd: '2032-01-01', stepTo: '2032-01-01', telemetry: 'diffs',
+    });
+  } finally {
+    Simulation.prototype._processReducers = orig;
+  }
+
+  assert.ok(predicateSeen, 'the scenario must hand the sim an inPlaceMutable predicate');
+  assert.ok(untrackedRuns > 500, `expected heavy use of the capture path; saw ${untrackedRuns} runs`);
+  if (divergences.length) {
+    const sample = divergences.slice(0, 3).map(d =>
+      `${d.reducer}: missed ${JSON.stringify(d.missed)} extra ${JSON.stringify(d.extra)}`).join('\n  ');
+    assert.fail(
+      `the dirty-key diff lost ${divergences.length} of ${untrackedRuns} diffs — a reducer now ` +
+      `mutates a value the in-place predicate does not name.\n  ${sample}\n` +
+      'Make that reducer copy-on-write, or widen BaseScenario\'s inPlaceMutable. See design 136 §6.');
+  }
+});
+
+test('SNAP-4: captureForDiff / diffCaptured — what is copied, what is walked, and the order', () => {
+  const isRecord = v => 'stateKey' in v;
+  const acct   = { stateKey: 'acct', balance: 100, holdings: [{ v: 1 }] };
+  const ytd    = { a: 1 };
+  const state  = { first: 1, acct, ytd, list: [1, 2], gone: 'x', last: true };
+  const cap    = captureForDiff(state, isRecord);
+
+  // Only the record is copied, one level deep; everything else is held by reference.
+  const copiedKeys = c => c.keys.filter((_, i) => c.copies[i] !== undefined);
+  assert.deepEqual(copiedKeys(cap), ['acct']);
+  assert.notEqual(cap.copies[cap.keys.indexOf('acct')], acct);
+
+  // A reducer that does all four kinds of change at once.
+  acct.balance = 150;                                  // in place, on a record
+  const next = { ...state, ytd: { a: 2 }, first: 2 };  // copy-on-write, object and primitive
+  delete next.gone;                                    // a key removed
+  next.added = 7;                                      // a key added
+
+  const got  = diffCaptured(cap, next);
+  const want = diffStates(snapshotForDiff({ ...state, acct: { ...acct, balance: 100 } }), next);
+  assert.deepEqual(recordsOf(got), recordsOf(want), 'same records, same order as the two-level diff');
+  assert.deepEqual(got.map(d => d.field), ['first', 'acct.balance', 'ytd.a', 'gone', 'added']);
+
+  // Without a predicate every object and array is copied: the two-level snapshot exactly.
+  const all = captureForDiff(state, null);
+  assert.deepEqual(copiedKeys(all).sort(), ['acct', 'list', 'ytd']);
+});
+
+test('SNAP-5: an in-place write the predicate does not name is MISSED — the bound SNAP-3 guards', () => {
+  // Documents the failure mode rather than hiding it: this is why SNAP-3 and
+  // SIM_VERIFY_DIFFS exist. A non-record object mutated in place keeps its reference,
+  // so the capture never walks it.
+  const ytd   = { a: 1 };
+  const state = { ytd, acct: { stateKey: 'acct', balance: 1 } };
+  const cap   = captureForDiff(state, v => 'stateKey' in v);
+  ytd.a = 2;
+  assert.deepEqual(diffCaptured(cap, state), [], 'the dirty-key diff cannot see it');
+  assert.equal(diffStates(snapshotForDiff({ ytd: { a: 1 }, acct: state.acct }), state).length, 1,
+    'the two-level diff does');
 });

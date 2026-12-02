@@ -21,6 +21,13 @@ import {roundRecordField, DATE_RECORD_FIELDS} from "./params/record-field-roundi
 import { migrateParamBag } from './year-date-migration.js';
 
 /**
+ * The in-place-mutable predicate handed to the Simulation (design 136 §6): the domain's
+ * RECORDS — accounts, properties, collectibles, company equity — which all carry their own
+ * `stateKey`, plus anything with a `balance` (a loan or account built without one).
+ */
+const _isStateRecord = (value) => 'stateKey' in value || 'balance' in value;
+
+/**
  * Base class for simulation scenarios.
  *
  * BaseScenario extends SimGraphNode with kind:'scenario' / layer:'scenario'.
@@ -369,6 +376,12 @@ export class BaseScenario extends SimGraphNode {
       opts: {
         derivedMetrics, reducerObservers, telemetry, sampler, samplerCadence,
         simEnd: this.simEnd, pastEndPolicy,
+        // Design 136 §6: the only top-level state values a reducer mutates IN PLACE
+        // are the domain's records (`account.balance = …`; the residency change also
+        // rewrites a collectible's cost bases in place), measured on the goldens and a
+        // real plan. Deliberately broader than "a registered account": a false positive
+        // costs one small copy, a false negative an incomplete journal.
+        inPlaceMutable: _isStateRecord,
         // The toolset manifest that gates journal payloads (design 91 §2). Handed over
         // explicitly rather than reached through the bus: the bus above is private to
         // this run BY DESIGN, carries no serviceRegistry, and so left the manifest

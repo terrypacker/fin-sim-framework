@@ -80,6 +80,7 @@ export function deepClone(v) {
  * corrupt one state — it retroactively rewrites every snapshot in the run.
  */
 const SHARED_STATE_KEYS = Object.freeze(['securities']);
+const _SHARED_STATE_KEY_SET = new Set(SHARED_STATE_KEYS);
 
 /**
  * Deep-clone a simulation STATE, sharing the run-immutable keys by reference.
@@ -305,6 +306,54 @@ function _deepObjectEqual(a, b) {
   return true;
 }
 
+// Ledger arrays grow on every transaction — skip them to keep diffs readable.
+const _DIFF_SKIP_KEYS = new Set(['credits', 'debits']);
+
+/**
+ * The recursive step every diff in this module shares, so `diffStates` and
+ * `diffCaptured` produce the same records in the same order by construction.
+ */
+function _walk(changes, b, a, prefix, key = prefix) {
+  if (b === a) return;  // structural sharing fast-path — skip identical references
+  // The last dot-segment of `prefix`. `prefix` always ends with `key`, so the last
+  // segment of `key` is the same string, without splitting the whole path each call.
+  const dot     = key.lastIndexOf('.');
+  const leafKey = dot < 0 ? key : key.slice(dot + 1);
+  if (_DIFF_SKIP_KEYS.has(leafKey)) return;
+  const bIsObj = typeof b === 'object' && b !== null && !Array.isArray(b);
+  const aIsObj = typeof a === 'object' && a !== null && !Array.isArray(a);
+  if (bIsObj && aIsObj) {
+    // Unchanged-object fast path (design 136 §6): same key set and every value the
+    // same reference ⇒ the general loop below would recurse only into `b === a`
+    // pairs and record nothing. Most objects a reducer diff visits — the account
+    // records copied one level deep before it ran — are exactly this.
+    const bKeys = Object.keys(b);
+    let same = true;
+    for (let i = 0; i < bKeys.length; i++) {
+      if (b[bKeys[i]] !== a[bKeys[i]]) { same = false; break; }
+    }
+    if (same) {
+      const aKeys = Object.keys(a);
+      if (aKeys.length === bKeys.length) {
+        let sameKeys = true;
+        for (let i = 0; i < aKeys.length; i++) {
+          if (!Object.hasOwn(b, aKeys[i])) { sameKeys = false; break; }
+        }
+        if (sameKeys) return;
+      }
+    }
+    for (const k of new Set([...bKeys, ...Object.keys(a)])) {
+      _walk(changes, b[k], a[k], prefix ? `${prefix}.${k}` : k, k);
+    }
+  } else if (!_leafEqual(b, a)) {
+    const delta = _numericDelta(b, a);
+    // `a` is a live reference into this.state; `b` may be too depending on the
+    // caller. Snapshot object/array leaves so the recorded diff can't be
+    // rewritten by later in-place mutation of the same object.
+    changes.push({ field: prefix, before: _snapshot(b ?? null), after: _snapshot(a ?? null), delta });
+  }
+}
+
 /**
  * Compute the difference between two state snapshots.
  * Returns an array of { field, before, after, delta } records.
@@ -313,31 +362,114 @@ export function diffStates(prev, next) {
   const changes = [];
   if (!prev || !next) return changes;
 
-  // Ledger arrays grow on every transaction — skip them to keep diffs readable.
-  const SKIP_KEYS = new Set(['credits', 'debits']);
-
-  const walk = (b, a, prefix) => {
-    if (b === a) return;  // structural sharing fast-path — skip identical references
-    const leafKey = prefix.split('.').pop();
-    if (SKIP_KEYS.has(leafKey)) return;
-    const bIsObj = typeof b === 'object' && b !== null && !Array.isArray(b);
-    const aIsObj = typeof a === 'object' && a !== null && !Array.isArray(a);
-    if (bIsObj && aIsObj) {
-      for (const key of new Set([...Object.keys(b), ...Object.keys(a)])) {
-        walk(b[key], a[key], prefix ? `${prefix}.${key}` : key);
-      }
-    } else if (!_leafEqual(b, a)) {
-      const delta = _numericDelta(b, a);
-      // `a` is a live reference into this.state; `b` may be too depending on the
-      // caller. Snapshot object/array leaves so the recorded diff can't be
-      // rewritten by later in-place mutation of the same object.
-      changes.push({ field: prefix, before: _snapshot(b ?? null), after: _snapshot(a ?? null), delta });
-    }
-  };
-
   for (const key of new Set([...Object.keys(prev), ...Object.keys(next)])) {
-    walk(prev[key], next[key], key);
+    _walk(changes, prev[key], next[key], key);
   }
 
+  return changes;
+}
+
+// ── Dirty-key diff (design 136 §6) ────────────────────────────────────────
+
+/**
+ * Capture what a reducer's diff needs, without copying what it cannot change.
+ *
+ * `snapshotForDiff` copies every top-level value one level deep, and `diffStates`
+ * then walks every one of them: on the reference plan, 200 keys per reducer to
+ * find the ~3 that changed (design 136 §2, design 78 §5.2). This keeps the same
+ * guarantee for a fraction of the work, because reducers change state in exactly
+ * two ways (design 78 §5.2, §5.5; re-measured design 136 §6.3):
+ *
+ *   - copy-on-write: a new value at a top-level key. Holding the OLD REFERENCE is
+ *     enough — the old object is untouched — and a changed reference says the key
+ *     is dirty. So every key is captured by reference only.
+ *   - in place, one level down, on an ACCOUNT record (`account.balance = …`). The
+ *     reference does not change, so these keys are copied one level deep exactly as
+ *     `snapshotForDiff` copies them, and always diffed.
+ *
+ * `inPlace(value, key)` names the values of the second kind. It is a predicate
+ * rather than a list because the domain owns what "an account" is and accounts
+ * can appear mid-run. With no predicate every object and array is treated as
+ * in-place, which is `snapshotForDiff` exactly — the safe default for a bare
+ * framework sim.
+ *
+ * The bound is EMPIRICAL, as `snapshotForDiff`'s is: a reducer that mutates a
+ * non-account value in place would be missed. `SIM_VERIFY_DIFFS=on` (set by the
+ * test scripts) checks every diff against the `snapshotForDiff` one and throws at
+ * the reducer that broke it; SNAP-3 and `scripts/dev/diff-mutation-tracker.mjs`
+ * check it over whole runs.
+ *
+ * @param {object} state
+ * @param {((value: object, key: string) => boolean)|null} [inPlace]
+ * @returns {{keys: string[], refs: Array, copies: Array<object|undefined>}}
+ */
+export function captureForDiff(state, inPlace = null) {
+  // Keys and values in one pass each, positionally aligned: a state object has ~200
+  // keys, which puts it in dictionary mode, where a lookup per key is a hash probe.
+  const keys   = Object.keys(state);
+  const refs   = Object.values(state);
+  const n      = keys.length;
+  // copies[i] is the one-level copy of keys[i] when it is in-place-mutable, else
+  // undefined. Indexed, not keyed: the diff reads it in the same loop as `refs`.
+  const copies = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const k = keys[i];
+    const v = refs[i];
+    if (v === null || typeof v !== 'object' || _SHARED_STATE_KEY_SET.has(k)) continue;
+    if (Array.isArray(v)) { if (!inPlace) copies[i] = [...v]; }
+    else if (!inPlace || inPlace(v, k)) copies[i] = { ...v };
+  }
+  return { keys, refs, copies };
+}
+
+/**
+ * Diff live state against a `captureForDiff` capture. Produces the same records,
+ * in the same order, as `diffStates(snapshotForDiff(before), next)` whenever the
+ * capture's in-place bound holds: only keys whose reference changed, plus the
+ * in-place keys, are walked; every other key is unchanged by construction.
+ *
+ * @param {{keys: string[], refs: Array, copies: Array<object|undefined>}} cap
+ * @param {object} next - live state after the reducer
+ * @returns {Array<{field: string, before: *, after: *, delta: number|null}>}
+ */
+export function diffCaptured(cap, next) {
+  const changes = [];
+  if (!cap || !next) return changes;
+  const { keys, refs, copies } = cap;
+  const n = keys.length;
+
+  // Fast path: the reducer kept the key set and its order (copy-on-write spreads do),
+  // so compare positionally with no per-key lookup. Visits keys in the same order as
+  // the general path below and adds nothing, so the records are identical.
+  const nextKeys = Object.keys(next);
+  if (nextKeys.length === n) {
+    let aligned = true;
+    for (let i = 0; i < n; i++) if (nextKeys[i] !== keys[i]) { aligned = false; break; }
+    if (aligned) {
+      const vals = Object.values(next);
+      for (let i = 0; i < n; i++) {
+        const copy = copies[i];
+        if (copy !== undefined) _walk(changes, copy, vals[i], keys[i]);
+        else if (vals[i] !== refs[i]) _walk(changes, refs[i], vals[i], keys[i]);
+      }
+      return changes;
+    }
+  }
+
+  let removed = 0;
+  for (let i = 0; i < n; i++) {
+    const k    = keys[i];
+    const a    = next[k];
+    const copy = copies[i];
+    if (a === undefined && !(k in next)) removed++;
+    if (copy !== undefined) _walk(changes, copy, a, k);
+    else if (a !== refs[i]) _walk(changes, refs[i], a, k);
+  }
+  // Keys the reducer ADDED, in the order `diffStates`' key union would visit them:
+  // after every pre-existing key, in `next`'s own order.
+  if (nextKeys.length > n - removed) {
+    const had = new Set(keys);
+    for (const k of nextKeys) if (!had.has(k)) _walk(changes, undefined, next[k], k);
+  }
   return changes;
 }
