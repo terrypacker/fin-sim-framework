@@ -152,20 +152,27 @@ const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
  *            Monte Carlo, which collects its yearly series via a `sampler`
  *            instead (§4.5).
  *
- * `graph` and `journalSnapshots` only mean anything when `silent` is false, so on
- * the silent levels they are moot — and left `true`, so a caller that overrides
- * `opts.silent: false` on one of them keeps exactly the behaviour it had before
- * these two switches existed. Only `diffs` turns them off.
+ * `eventSnapshots` is the whole-state clone and event-level diff carried on every
+ * EXECUTION_END(EVENT) message (`stateSnapshot`, `stateDiff`, `data.stateBefore` /
+ * `data.stateAfter`). Its readers are all workbench views — the chart, the state
+ * panel, watchlist capture and the graph renderer — and on the reference plan it was
+ * 52% of a `diffs` run that no reader saw (design 136 §5). Off at `diffs`: the
+ * message is still published, with those fields null.
+ *
+ * `graph`, `journalSnapshots` and `eventSnapshots` only mean anything when `silent`
+ * is false, so on the silent levels they are moot — and left `true`, so a caller that
+ * overrides `opts.silent: false` on one of them keeps exactly the behaviour it had
+ * before these switches existed. Only `diffs` turns them off.
  *
  * @type {Object<string, {silent: boolean, journal: boolean, snapshots: boolean,
- *   graph: boolean, journalSnapshots: boolean}>}
+ *   graph: boolean, journalSnapshots: boolean, eventSnapshots: boolean}>}
  */
 export const TELEMETRY_LEVELS = {
-  full:    { silent: false, journal: true,  snapshots: true,  graph: true,  journalSnapshots: true  },
-  diffs:   { silent: false, journal: true,  snapshots: false, graph: false, journalSnapshots: false },
-  journal: { silent: true,  journal: true,  snapshots: false, graph: true,  journalSnapshots: true  },
-  metrics: { silent: true,  journal: false, snapshots: true,  graph: true,  journalSnapshots: true  },
-  off:     { silent: true,  journal: false, snapshots: false, graph: true,  journalSnapshots: true  },
+  full:    { silent: false, journal: true,  snapshots: true,  graph: true,  journalSnapshots: true,  eventSnapshots: true  },
+  diffs:   { silent: false, journal: true,  snapshots: false, graph: false, journalSnapshots: false, eventSnapshots: false },
+  journal: { silent: true,  journal: true,  snapshots: false, graph: true,  journalSnapshots: true,  eventSnapshots: true  },
+  metrics: { silent: true,  journal: false, snapshots: true,  graph: true,  journalSnapshots: true,  eventSnapshots: true  },
+  off:     { silent: true,  journal: false, snapshots: false, graph: true,  journalSnapshots: true,  eventSnapshots: true  },
 };
 
 /**
@@ -267,6 +274,9 @@ export class Simulation {
     this.journal = new Journal({ enabled: opts.enableJournal ?? level.journal });
     // Per-day whole-state clones in the journal (replay fast-forward). Off at 'diffs'.
     this._journalSnapshots = opts.journalSnapshots ?? level.journalSnapshots;
+    // The whole-state clone + event-level diff on EXECUTION_END(EVENT). Off at 'diffs'
+    // (design 136 §5.2): nothing on an MC worker's bus reads it.
+    this._eventSnapshots = opts.eventSnapshots ?? level.eventSnapshots;
 
     // Optional (state, date) => record. Lets a caller collect a time series
     // without paying for full-state history snapshots — see design 78 §4.5 and
@@ -713,7 +723,7 @@ export class Simulation {
     // guard, but that already violates the journal's immutability invariant and
     // throws under JOURNAL_STRICT.
     const carry = this._carryStateSnapshot;
-    const stateBefore = this.silent
+    const stateBefore = (this.silent || !this._eventSnapshots)
       ? null
       : (savedStateBefore
           ?? (carry && carry.from === this.state ? carry.clone : cloneState(this.state)));
@@ -891,13 +901,15 @@ export class Simulation {
         : this._derivedMetrics(this.state, this.currentDate);
     }
 
-    // Publish EXECUTION_END(EVENT) with full state snapshot + diff.
+    // Publish EXECUTION_END(EVENT), with a full state snapshot + diff only when the
+    // level asks for them (design 136 §5.2). Without them the message still goes
+    // out, so subscribers that only count or date events keep working.
     if (!this.silent) {
-      const stateSnapshot = cloneState(this.state);
+      const stateSnapshot = this._eventSnapshots ? cloneState(this.state) : null;
       // Hand this clone to the next event in the same stepTo loop as its
       // `stateBefore` — nothing mutates state between two events, so cloning
       // again would produce an identical copy. See _carryStateSnapshot.
-      this._carryStateSnapshot = { clone: stateSnapshot, from: this.state };
+      this._carryStateSnapshot = stateSnapshot ? { clone: stateSnapshot, from: this.state } : null;
       const now = new Date(this.currentDate);
       this.bus.publish(new ExecutionBusMessage({
         phase:         EXECUTION_PHASES.END,
@@ -909,7 +921,7 @@ export class Simulation {
         sim:           this,
         data:          { event, stateBefore, stateAfter: stateSnapshot, sourceEvent: event },
         stateSnapshot,
-        stateDiff:     stateBefore ? diffStates(stateBefore, stateSnapshot) : null
+        stateDiff:     stateBefore && stateSnapshot ? diffStates(stateBefore, stateSnapshot) : null
       }));
       if (this.graphRecorder && eventNodeId) {
         this.graphRecorder.endNode(eventNodeId);

@@ -28,6 +28,7 @@ import { test }             from 'node:test';
 import assert               from 'node:assert/strict';
 import { loadScenarioSim }  from '../helpers/scenario-harness.js';
 import { TELEMETRY_LEVELS } from '../../src/simulation-framework/simulation.js';
+import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../src/simulation-framework/bus-messages.js';
 
 const SIM_START = '2026-01-01';
 const SIM_END   = '2036-01-01';
@@ -134,6 +135,38 @@ test("TELEMETRY-6: 'diffs' keeps every stateDiff and drops what nothing reads", 
   assert.equal(diffs.sim.executionGraph, null, "'diffs' must not record an execution graph");
   assert.equal(diffs.sim.journal.snapshots.size, 0, "'diffs' must not keep journal state snapshots");
   assert.ok(full.sim.journal.snapshots.size > 0, "'full' still keeps journal state snapshots");
+});
+
+test("TELEMETRY-7: 'diffs' publishes EXECUTION_END(EVENT) without the whole-state snapshot", () => {
+  // Design 136 §5.2. The per-event clone + event-level diff was 52% of a 'diffs' run on
+  // the reference plan, and every reader of it is a workbench view. 'diffs' still
+  // publishes the message (subscribers that count or date events keep working) but
+  // carries no snapshot, no diff and no carried clone. 'full' keeps all three.
+  const endEvents = (telemetry) => {
+    const { sim } = loadScenarioSim({ simStart: SIM_START, simEnd: SIM_END, telemetry });
+    const msgs = [];
+    sim.bus.subscribe(`EXECUTION_${EXECUTION_PHASES.END}`, { kind: EXECUTION_KINDS.EVENT },
+      msg => msgs.push(msg));
+    sim.stepTo(new Date(SIM_END));
+    return { sim, msgs };
+  };
+
+  const diffs = endEvents('diffs');
+  assert.ok(diffs.msgs.length > 0, "'diffs' must still publish EXECUTION_END(EVENT)");
+  assert.equal(diffs.msgs.length, diffs.sim.eventExecutions, 'one END message per event');
+  for (const m of diffs.msgs) {
+    assert.equal(m.stateSnapshot, null, "'diffs' must not clone state per event");
+    assert.equal(m.stateDiff, null, "'diffs' must not diff state per event");
+    assert.equal(m.payload.data.stateBefore, null);
+    assert.equal(m.payload.data.stateAfter, null);
+  }
+  assert.equal(diffs.sim._carryStateSnapshot, null, "'diffs' must not carry a clone between events");
+
+  const full = endEvents('full');
+  assert.equal(full.msgs.length, diffs.msgs.length, 'same events at both levels');
+  assert.ok(full.msgs.every(m => m.stateSnapshot && typeof m.stateSnapshot === 'object'),
+    "'full' keeps the per-event snapshot the workbench views read");
+  assert.ok(full.msgs.some(m => m.stateDiff?.length > 0), "'full' keeps the event-level diff");
 });
 
 test('TELEMETRY-5: explicit opts still override the level', () => {
