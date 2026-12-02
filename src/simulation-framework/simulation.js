@@ -1648,6 +1648,14 @@ export class Simulation {
     return { event, reducerRun: done - 1 };
   }
 
+  /** Remove the runtime layer of the execution graph and the recorder's open state. */
+  _clearExecutionGraph() {
+    if (!this.executionGraph) return;
+    this.executionGraph.graph.clearLayer('execution');
+    this.graphRecorder._pendingSchedules = [];
+    this.graphRecorder._nodeStack = [];
+  }
+
   /** Undo one record and clear the pause it may have been taken in. */
   _undoOne() {
     const rec = this._undo.undoOne();
