@@ -105,18 +105,16 @@ describe('ExecutionBusMessage', () => {
     assert.deepStrictEqual(m.payload.data, { x: 1 });
   });
 
-  test('stateDiff and stateSnapshot default to null', () => {
+  test('stateDiff defaults to null, and no message carries a state copy', () => {
     const m = new ExecutionBusMessage({ ...base });
     assert.strictEqual(m.stateDiff, null);
-    assert.strictEqual(m.stateSnapshot, null);
+    assert.ok(!('stateSnapshot' in m), 'design 136 §5.3: subscribers read msg.sim.state');
   });
 
-  test('stateDiff and stateSnapshot are set when provided', () => {
+  test('stateDiff is set when provided', () => {
     const diff = [{ field: 'x', before: 0, after: 1 }];
-    const snap = { x: 1 };
-    const m = new ExecutionBusMessage({ ...base, stateDiff: diff, stateSnapshot: snap });
+    const m = new ExecutionBusMessage({ ...base, stateDiff: diff });
     assert.deepStrictEqual(m.stateDiff, diff);
-    assert.deepStrictEqual(m.stateSnapshot, snap);
   });
 });
 

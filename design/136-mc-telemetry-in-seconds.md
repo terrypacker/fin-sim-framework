@@ -1,7 +1,7 @@
 # 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed
 
 **Status:** ACCEPTED AS BUILT 3 Dec 2026 (owner; §11). Closed. What remains is tracked as issues:
-phase 1a part 2 (§5.3) is #814, phase 1c (§7) is #813, and the probe and work-count gates (§9.1–9.2)
+phase 1a part 2 (§5.3) was #814 and is built (3 Dec 2026), phase 1c (§7) is #813, and the probe and work-count gates (§9.1–9.2)
 are #815. Phase 1d and the undo-log outline (§8.2–8.3) were superseded by design 139, and step 2
 (§10.1) by design 137; step 3 (§10.2) is not scheduled (design 137 §7.1).
 
@@ -138,8 +138,8 @@ Mutation-checked: turning `eventSnapshots` back on at `diffs` fails it.
 
 ### 5.3 Change, part 2: the workbench reads what it asked for
 
-**Not built; tracked as #814** (3 Dec 2026). Design 139 removed the step-back reason below (the
-chart is cut back by date); the workbench run's own cost remains.
+**Built 3 Dec 2026 (#814)**; as built is at the end of this section. Design 139 removed the
+step-back reason below (the chart is cut back by date); the workbench run's own cost remained.
 
 At `full`, the same principle without losing a feature:
 
@@ -157,6 +157,30 @@ At `full`, the same principle without losing a feature:
 
 Part 2 matters for UI playback and for the debugging loop, but not for the MC number. It can ship
 after phases 1b and 1c (§11, Q4).
+
+**As built (3 Dec 2026, #814).** No message carries a copy of state any more (`stateSnapshot`,
+`data.stateBefore` / `stateAfter` are gone); the level switch is renamed `eventDiffs`. Three
+departures from the text above, both simpler:
+
+- *Projection lives in the subscribers, not in `execute()`.* A subscriber reads `msg.sim.state`
+  while the message is being published, when live state is the event's end state. Watch capture
+  already ran then; the chart presenter's `busQueue` takes a `project` function that keeps the
+  active paths' numbers and the rate sample, and its frame plots those. `activatePath` plots
+  what is queued before activating, so the backfill covers it. The engine keeps no registry.
+- *The state panel reads live state when it renders and does not clone it*: reset and step back
+  already handed it live state. Paused inside an event it is dated by the sim, not the previous
+  event.
+- *The event diff is not composed from reducer diffs.* Those miss handler writes and do not
+  coalesce to `diffStates`' order. Instead `captureForEventDiff` takes, at event start, the
+  dirty-key capture of §6 over the whole event (references, one-level copies of the in-place
+  records, a deep copy of `metrics`), and `diffCaptured(cap, state, true)` diffs it at the end,
+  copying recorded leaves rather than freezing live ones. `SIM_VERIFY_DIFFS` checks every event
+  against the clone-based diff (TELEMETRY-8/9).
+
+Gates: every event-level diff of a `full` run of the reference plan (10,824 events) and 24
+watch-capture series are byte-identical before and after, apart from random event UUIDs;
+`npm test` green. A `full` workbench run (undo log on) of the reference plan is 8.8 s → 3.4 s;
+`off` and `diffs` unchanged within noise.
 
 ### 5.4 Verification
 

@@ -31,7 +31,7 @@ import { generateActionId } from "./actions.js";
 import { SimulationHistory } from "./simulation-history.js";
 import { UndoLog } from "./undo-log.js";
 import { SimulationState } from "./simulation-state.js";
-import { diffStates, MutationTracker, deepClone, cloneState, snapshotForDiff,
+import { diffStates, MutationTracker, deepClone, cloneState, snapshotForDiff, captureForEventDiff,
          captureForDiff, diffCaptured } from "./state-utils.js";
 import { buildExecutionId } from "./execution-utils.js";
 import { ExecutionGraph } from "./execution-graph.js";
@@ -154,18 +154,18 @@ const _VERIFY_DIFFS = (() => {
 
 const _diffRecordKey = d => `${d.field}\u0000${JSON.stringify(d.before)}\u0000${JSON.stringify(d.after)}\u0000${d.delta}`;
 
-function _verifyCapturedDiff(got, want, reducer) {
+function _verifyCapturedDiff(got, want, reducer, label = null) {
   const g = (got ?? []).map(_diffRecordKey);
   const w = (want ?? []).map(_diffRecordKey);
   if (g.length === w.length && g.every((x, i) => x === w[i])) return;
-  const name = reducer?.constructor?.name ?? reducer?.name ?? 'reducer';
+  const name = label ?? reducer?.constructor?.name ?? reducer?.name ?? 'reducer';
   const missed = (want ?? []).filter((d, i) => !g.includes(w[i])).map(d => d.field);
   const extra  = (got ?? []).filter((d, i) => !w.includes(g[i])).map(d => d.field);
   throw new Error(
     `${name}: the dirty-key diff disagrees with the two-level diff (design 136 §6.3). ` +
     `Missed ${JSON.stringify(missed.slice(0, 8))}, extra ${JSON.stringify(extra.slice(0, 8))}, ` +
     `order ${g.length === w.length && !missed.length && !extra.length ? 'differs' : 'n/a'}. ` +
-    'A reducer mutated a value in place that the in-place predicate does not name: make it ' +
+    'A reducer (or, for an event, a handler) mutated a value in place that the in-place predicate does not name: make it ' +
     'copy-on-write, or extend the predicate (BaseScenario.buildSim inPlaceMutable).');
 }
 
@@ -199,27 +199,28 @@ const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
  *            Monte Carlo, which collects its yearly series via a `sampler`
  *            instead (§4.5).
  *
- * `eventSnapshots` is the whole-state clone and event-level diff carried on every
- * EXECUTION_END(EVENT) message (`stateSnapshot`, `stateDiff`, `data.stateBefore` /
- * `data.stateAfter`). Its readers are all workbench views — the chart, the state
- * panel, watchlist capture and the graph renderer — and on the reference plan it was
- * 52% of a `diffs` run that no reader saw (design 136 §5). Off at `diffs`: the
- * message is still published, with those fields null.
+ * `eventDiffs` is the event-level `stateDiff` carried on every EXECUTION_END(EVENT)
+ * message. Its one reader is the workbench's graph renderer. The message used to carry
+ * a whole-state clone as well, which was 52% of a `diffs` run that no reader saw
+ * (design 136 §5.2); the views that read a few paths now read them from live state as
+ * the message is published, and the diff is taken against a capture of the event's
+ * start rather than two clones (§5.3). Off at `diffs`: the message is still published,
+ * with `stateDiff` null.
  *
- * `graph` and `eventSnapshots` only mean anything when `silent`
+ * `graph` and `eventDiffs` only mean anything when `silent`
  * is false, so on the silent levels they are moot — and left `true`, so a caller that
  * overrides `opts.silent: false` on one of them keeps exactly the behaviour it had
  * before these switches existed. Only `diffs` turns them off.
  *
  * @type {Object<string, {silent: boolean, journal: boolean, snapshots: boolean,
- *   graph: boolean, eventSnapshots: boolean}>}
+ *   graph: boolean, eventDiffs: boolean}>}
  */
 export const TELEMETRY_LEVELS = {
-  full:    { silent: false, journal: true,  snapshots: true,  graph: true,  eventSnapshots: true  },
-  diffs:   { silent: false, journal: true,  snapshots: false, graph: false, eventSnapshots: false },
-  journal: { silent: true,  journal: true,  snapshots: false, graph: true,  eventSnapshots: true  },
-  metrics: { silent: true,  journal: false, snapshots: true,  graph: true,  eventSnapshots: true  },
-  off:     { silent: true,  journal: false, snapshots: false, graph: true,  eventSnapshots: true  },
+  full:    { silent: false, journal: true,  snapshots: true,  graph: true,  eventDiffs: true  },
+  diffs:   { silent: false, journal: true,  snapshots: false, graph: false, eventDiffs: false },
+  journal: { silent: true,  journal: true,  snapshots: false, graph: true,  eventDiffs: true  },
+  metrics: { silent: true,  journal: false, snapshots: true,  graph: true,  eventDiffs: true  },
+  off:     { silent: true,  journal: false, snapshots: false, graph: true,  eventDiffs: true  },
 };
 
 /**
@@ -289,10 +290,6 @@ export class Simulation {
 
     this.rng = this.createRNG(seed);
 
-    // { clone, from } — the end-of-event state clone carried forward to serve as
-    // the next event's stateBefore. See execute(). Null whenever unusable.
-    this._carryStateSnapshot = null;
-
     // Telemetry level supplies the defaults for the three observation switches;
     // an explicit opts.silent / opts.enableSnapshots / opts.enableJournal still
     // wins, so callers that predate the levels are unaffected.
@@ -319,9 +316,9 @@ export class Simulation {
     this._reducerObservers = opts.reducerObservers ?? null;
     this.silent = opts.silent ?? level.silent; // when true: skip bus, clones, diffs
     this.journal = new Journal({ enabled: opts.enableJournal ?? level.journal });
-    // The whole-state clone + event-level diff on EXECUTION_END(EVENT). Off at 'diffs'
-    // (design 136 §5.2): nothing on an MC worker's bus reads it.
-    this._eventSnapshots = opts.eventSnapshots ?? level.eventSnapshots;
+    // The event-level diff on EXECUTION_END(EVENT). Off at 'diffs' (design 136 §5.2):
+    // nothing on an MC worker's bus reads it.
+    this._eventDiffs = opts.eventDiffs ?? level.eventDiffs;
     // (value, key) => true for the top-level state values a reducer may mutate IN
     // PLACE — the domain's account records. The per-reducer diff copies only these
     // and compares everything else by reference (design 136 §6). Null = treat every
@@ -783,30 +780,24 @@ export class Simulation {
    * @param {object}  event
    * @param {object}  [opts]
    * @param {number}  [opts.startHandlerIdx=0]   Resume from this handler index.
-   * @param {object}  [opts.stateBefore=null]    Pre-event state snapshot (from prior partial run).
+   * @param {object}  [opts.stateBefore=null]    The event-start capture (from a prior partial run).
    * @param {string}  [opts.eventExecId=null]    Saved execution ID for resume paths.
    */
   execute(event, { startHandlerIdx = 0, stateBefore: savedStateBefore = null, eventExecId: savedEventExecId = null, eventNodeId: savedEventNodeId = null } = {}) {
     const handlers = this.handlers.get(event.type) || [];
 
-    // Capture state-before once (at true event start, not on resume).
-    //
-    // The previous event in this stepTo loop already cloned state at its END,
-    // and stepTo does not touch state between events, so that clone IS this
-    // event's state-before — reuse it instead of paying a second identical deep
-    // clone (~1 of every 4 clones in a long run). The `from` reference guard
-    // makes the reuse conditional on this.state still being the very object
-    // that clone was taken from, so any path that swaps state out (rewind,
-    // restoreSnapshot, an external assignment between stepTo calls) falls back
-    // to a fresh clone. In-place mutation by a bus subscriber would defeat the
-    // guard, but that already violates the journal's immutability invariant and
-    // throws under JOURNAL_STRICT.
-    const carry = this._carryStateSnapshot;
-    const stateBefore = (this.silent || !this._eventSnapshots)
-      ? null
-      : (savedStateBefore
-          ?? (carry && carry.from === this.state ? carry.clone : cloneState(this.state)));
-    this._carryStateSnapshot = null;
+    // Capture the event's start once (at true event start, not on resume), for the
+    // event-level diff: references, plus copies of what is written in place — not a
+    // whole-state clone (design 136 §5.3). Under SIM_VERIFY_DIFFS the clone is still
+    // taken, and the diff checked against the one it gives.
+    let stateBefore = null;
+    if (!this.silent && this._eventDiffs) {
+      stateBefore = savedStateBefore;
+      if (!stateBefore) {
+        stateBefore = captureForEventDiff(this.state, this._inPlaceMutable);
+        if (_VERIFY_DIFFS) stateBefore.verifyClone = cloneState(this.state);
+      }
+    }
 
     let eventExecId;
     let eventNodeId;
@@ -984,15 +975,20 @@ export class Simulation {
       if (this.history.enableSnapshots && !this._undoReplacesCheckpoints) this.history.takeSnapshot();
     }
 
-    // Publish EXECUTION_END(EVENT), with a full state snapshot + diff only when the
-    // level asks for them (design 136 §5.2). Without them the message still goes
-    // out, so subscribers that only count or date events keep working.
+    // Publish EXECUTION_END(EVENT), with the event-level diff when the level asks for
+    // it (design 136 §5.2). The message carries no state: a subscriber reads the paths
+    // it wants from `msg.sim.state` WHILE it is being published, when live state is the
+    // event's end state (design 136 §5.3). Without the diff the message still goes out,
+    // so subscribers that only count or date events keep working.
     if (!this.silent) {
-      const stateSnapshot = this._eventSnapshots ? cloneState(this.state) : null;
-      // Hand this clone to the next event in the same stepTo loop as its
-      // `stateBefore` — nothing mutates state between two events, so cloning
-      // again would produce an identical copy. See _carryStateSnapshot.
-      this._carryStateSnapshot = stateSnapshot ? { clone: stateSnapshot, from: this.state } : null;
+      let stateDiff = null;
+      if (stateBefore) {
+        stateDiff = diffCaptured(stateBefore, this.state, true);
+        if (stateBefore.verifyClone) {
+          _verifyCapturedDiff(stateDiff, diffStates(stateBefore.verifyClone, cloneState(this.state)),
+            null, `event ${event.type}`);
+        }
+      }
       const now = new Date(this.currentDate);
       this.bus.publish(new ExecutionBusMessage({
         phase:         EXECUTION_PHASES.END,
@@ -1002,9 +998,8 @@ export class Simulation {
         nodeId:        event.id ?? null,
         date:          now,
         sim:           this,
-        data:          { event, stateBefore, stateAfter: stateSnapshot, sourceEvent: event },
-        stateSnapshot,
-        stateDiff:     stateBefore && stateSnapshot ? diffStates(stateBefore, stateSnapshot) : null
+        data:          { event, sourceEvent: event },
+        stateDiff
       }));
       if (this.graphRecorder && eventNodeId) {
         this.graphRecorder.endNode(eventNodeId);

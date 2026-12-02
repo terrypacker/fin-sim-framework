@@ -275,7 +275,9 @@ test('UNDO-7: UNDO_VERIFY names an undeclared in-place handler write', () => {
 test('UNDO-7: UNDO_VERIFY names a write below a record\'s first level', () => {
   const sim = new Simulation(new Date(Date.UTC(2026, 0, 1)), {
     initialState: { acct: { stateKey: 'acct', balance: 0, lots: [{ units: 1 }] } },
-    opts: { undo: 'verify', inPlaceMutable: v => typeof v.balance === 'number' },
+    // The event-level diff checks the same bound under SIM_VERIFY_DIFFS (design 136 §5.3)
+    // and would name this write first; this test is about the undo log's own check.
+    opts: { undo: 'verify', inPlaceMutable: v => typeof v.balance === 'number', eventDiffs: false },
   });
   sim.register('TICK', ({ state }) => { state.acct.lots[0].units = 2; return []; });
   sim.schedule({ type: 'TICK', date: new Date(Date.UTC(2026, 0, 1)) });

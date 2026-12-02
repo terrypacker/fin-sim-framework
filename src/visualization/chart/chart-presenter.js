@@ -26,9 +26,10 @@ const RATE_TRACK_PATHS = Object.freeze([
  *
  * Design 31 / R1 — allow-list ingestion (the hang fix):
  *   The chart no longer flattens the whole state on every event. It keeps an
- *   `_activePaths` set and, per event, reads *only* those paths from the
- *   stateSnapshot (via mc-param-paths `get()`), so per-frame cost is O(|active|)
- *   rather than O(|state|). Selection lives in the State panel (the chart filter
+ *   `_activePaths` set and, per event, reads *only* those paths (via mc-param-paths
+ *   `get()`), so per-event cost is O(|active|) rather than O(|state|). It reads them
+ *   from live state as EXECUTION_END(EVENT) is published and queues the numbers for
+ *   the next frame; the message carries no state clone (design 136 §5.3). Selection lives in the State panel (the chart filter
  *   widget was removed in R2); paths are activated via `activatePath()` (the
  *   state-panel "+"/checkbox) and seeded from the scenario watchlist.
  *
@@ -115,15 +116,17 @@ export class ChartPresenter extends BaseComponent {
   // ── Simulation bus ────────────────────────────────────────────────────────────
 
   /**
-   * Subscribe to EXECUTION_END(EVENT) to receive state snapshots directly from
-   * the simulation bus. Call once per scenario after scenario.buildSim().
+   * Subscribe to EXECUTION_END(EVENT) on the simulation bus. Each event's active-path
+   * values and rate sample are read from live state as the message is published and
+   * queued for the next frame. Call once per scenario after scenario.buildSim().
    */
   wireSimBus(simBus) {
     this._drainExecEndMsgs = this.busQueue(
       simBus,
       `EXECUTION_${EXECUTION_PHASES.END}`,
       () => this.render(),
-      { kind: EXECUTION_KINDS.EVENT }
+      { kind: EXECUTION_KINDS.EVENT },
+      (msg) => this._project(msg)
     );
     this._unsubRewound?.();
     this._unsubRewound = simBus.subscribe('SIM_REWOUND', (msg) => this.truncateTo(msg.date));
@@ -144,19 +147,42 @@ export class ChartPresenter extends BaseComponent {
     this.scheduleRender(() => this._doRender());
   }
 
+  /**
+   * What the chart keeps of one EXECUTION_END(EVENT), read from live state while the
+   * message is being published (design 136 §5.3): the active paths' numbers, and the
+   * rate sample. Copies, because the frame that plots them comes after later events.
+   * @returns {{date: *, values: Object<string, number>, rates: object}|null}
+   */
+  _project(msg) {
+    const state = msg?.sim?.state;
+    if (!state) return null;
+    // Allow-list: read ONLY the active set (the hang fix).
+    const values = {};
+    for (const path of this._activePaths) {
+      const value = get(state, path);
+      if (typeof value === 'number' && isFinite(value)) values[path] = value;
+    }
+    return {
+      date:  msg.date,
+      values,
+      rates: {
+        effectiveExchangeRates: { ...(state.effectiveExchangeRates ?? {}) },
+        inflationAccumulator:   { ...(state.inflationAccumulator ?? {}) },
+      },
+    };
+  }
+
   _doRender() {
-    for (const msg of this._drainExecEndMsgs()) {
-      const snap = msg.stateSnapshot;
-      if (!snap) continue;
-      // Every snapshot, charted paths or not: a series activated later is restated
+    for (const rec of this._drainExecEndMsgs()) {
+      if (!rec) continue;
+      // Every event, charted paths or not: a series activated later is restated
       // against this track, and it cannot be rebuilt at the event's resolution after
       // the fact (design 79 §5).
-      this._view.addRateSample?.(msg.date, snap);
+      this._view.addRateSample?.(rec.date, rec.rates);
       if (this._activePaths.size === 0) continue;
 
-      // Allow-list: read ONLY the active set from the snapshot (the hang fix).
       const data = {};
-      const ms   = new Date(msg.date).getTime();
+      const ms   = new Date(rec.date).getTime();
       for (const path of this._activePaths) {
         // WatchCapture appends synchronously while this queue drains a frame later, so
         // a path activated mid-run was backfilled with points still waiting here.
@@ -165,13 +191,13 @@ export class ChartPresenter extends BaseComponent {
           if (ms <= after) continue;
           this._liveAfter.delete(path);
         }
-        const value = get(snap, path);
-        if (typeof value === 'number' && isFinite(value)) {
+        const value = rec.values[path];
+        if (value !== undefined) {
           data[path] = value;
           if (this._backfilledPaths.has(path)) this._setBackfilled(path, false); // live now (R10.1)
         }
       }
-      if (Object.keys(data).length > 0) this._view.addSnapshot(msg.date, data);
+      if (Object.keys(data).length > 0) this._view.addSnapshot(rec.date, data);
     }
   }
 
@@ -295,6 +321,9 @@ export class ChartPresenter extends BaseComponent {
    * @param {import('../state/field-series-store.js').FieldSeriesStore} [fieldStore]
    */
   activatePath(path, fieldStore = null) {
+    // Plot what is queued first: those events were read before `path` was active, so
+    // they hold no value for it, and the backfill below covers them.
+    if (this._drainExecEndMsgs) this._doRender();
     this._activate(path);
     const store = fieldStore ?? this._fieldStore;
     if (store) {

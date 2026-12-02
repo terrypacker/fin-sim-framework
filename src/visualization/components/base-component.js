@@ -114,14 +114,18 @@ export class BaseComponent {
    * @param {string}    type      - Message type (e.g. 'SERVICE_ACTION')
    * @param {function}  renderFn  - Called when a message arrives (e.g. () => this.render())
    * @param {object}   [filter]   - Optional filter object { kind, subtype, instanceOf }
+   * @param {function} [project]  - Optional (msg) => item, run as the message is
+   *   published; the item is queued instead of the message. A subscriber that renders a
+   *   frame later but wants the sim's state AT the message reads it here, from
+   *   `msg.sim.state`, and keeps only what it needs (design 136 §5.3).
    * @returns {function(): Array} drain — returns and clears the queued messages.
    *   The returned function also carries an `unsubscribe()` method that removes
    *   the subscription from the bus (also run automatically on destroy()).
    */
-  busQueue(bus, type, renderFn, filter) {
+  busQueue(bus, type, renderFn, filter, project = null) {
     const queue = [];
     const subscriber = (msg) => {
-      queue.push(msg);
+      queue.push(project ? project(msg) : msg);
       renderFn();
     };
     const unsubscribe = filter

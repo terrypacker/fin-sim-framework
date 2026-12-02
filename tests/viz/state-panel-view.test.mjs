@@ -31,7 +31,7 @@ function makeExecEndMsg(date = D1, state = { balance: 100 }) {
     type:          `EXECUTION_${EXECUTION_PHASES.END}`,
     kind:          EXECUTION_KINDS.EVENT,
     date:          date.toISOString(),
-    stateSnapshot: state,
+    sim:           { state },
   };
 }
 
@@ -220,16 +220,34 @@ test('StatePanelView.wireSimBus: rejects non-EVENT-kind messages', () => {
   assert.strictEqual(panel._drainExecEndMsgs().length, 0);
 });
 
-test('StatePanelView.wireSimBus: queued message carries the stateSnapshot', () => {
+test('StatePanelView.wireSimBus: queued message carries the live sim', () => {
   const panel = makePanel();
   const bus   = new EventBus();
   panel.wireSimBus(bus);
   const state = { balance: 500 };
   bus.publish(makeExecEndMsg(D1, state));
-  // Drain to verify the message arrived with the correct stateSnapshot
   const msgs = panel._drainExecEndMsgs();
   assert.strictEqual(msgs.length, 1);
-  assert.deepStrictEqual(msgs[0].stateSnapshot, state);
+  assert.strictEqual(msgs[0].sim.state, state);
+});
+
+test('StatePanelView._doRender: shows the live state of the last event, at its date', () => {
+  // Design 136 §5.3: the panel reads live state when it renders; no message carries a clone.
+  const panel = makePanel();
+  panel._renderStatePanel = () => {};
+  panel._updateFailureBanner = () => {};
+  const bus   = new EventBus();
+  panel.wireSimBus(bus);
+  const sim = { state: { balance: 1 }, control: {}, currentDate: new Date(2030, 0, 1) };
+  bus.publish({ ...makeExecEndMsg(D1), sim });
+  panel._doRender();
+  assert.strictEqual(panel._pendingState, sim.state);
+  assert.strictEqual(panel._pendingDate.getTime(), D1.getTime());
+  // Paused inside an event: live state is part-way through it, so the sim's date.
+  sim.control.pendingExecution = { type: 'reducer' };
+  bus.publish({ ...makeExecEndMsg(D1), sim });
+  panel._doRender();
+  assert.strictEqual(panel._pendingDate.getTime(), sim.currentDate.getTime());
 });
 
 test('StatePanelView.updateStatePanel: sets pending date and state', () => {

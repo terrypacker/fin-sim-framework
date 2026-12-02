@@ -62,7 +62,9 @@ export class WatchCapture {
   }
 
   _capture(msg) {
-    const snap = msg?.stateSnapshot;
+    // Live state, read while the message is being published: it is the event's end
+    // state, and only numbers are kept (design 136 §5.3).
+    const snap = msg?.sim?.state;
     if (!snap || !this._store || this._paths.length === 0) return;
     // The store ignores a non-finite value, so a path absent at this date is skipped.
     for (const path of this._paths) this._store.append(path, msg.date, get(snap, path));

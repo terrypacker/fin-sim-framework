@@ -286,7 +286,6 @@ export class UndoLog {
     for (const [id, n] of rec.execCounts) n === undefined ? sim._executionCounts.delete(id) : sim._executionCounts.set(id, n);
     if (rec.unreduced) for (const [t, n] of rec.unreduced) n === undefined ? sim.unreducedActionTypes.delete(t) : sim.unreducedActionTypes.set(t, n);
     sim._executionStack = [];
-    sim._carryStateSnapshot = null;
 
     // Journal and history positions.
     const j = sim.journal;

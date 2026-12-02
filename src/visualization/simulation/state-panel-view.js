@@ -234,9 +234,14 @@ export class StatePanelView extends BaseComponent {
   _doRender() {
     const msgs = this._drainExecEndMsgs();
     const last = msgs[msgs.length - 1];
-    if (last) {
-      this._pendingDate  = new Date(last.date);
-      this._pendingState = last.stateSnapshot;
+    if (last?.sim?.state) {
+      // The panel shows one state, the latest, so it reads live state when it renders
+      // rather than every event carrying a clone of it (design 136 §5.3). That is the
+      // state reset and step back already hand it. Paused inside an event, live state is
+      // part-way through the event, so the date is the sim's, not the previous event's.
+      const sim = last.sim;
+      this._pendingDate  = new Date(sim.control?.pendingExecution ? sim.currentDate : last.date);
+      this._pendingState = sim.state;
     }
     if (this._pendingState) {
       this._renderStatePanel(this._pendingDate, this._pendingState);

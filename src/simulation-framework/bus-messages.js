@@ -58,16 +58,18 @@ export class BusMessage {
 /**
  * Base for messages that carry simulation context and optional state data.
  *
- * stateSnapshot — full structuredClone of state; attached only at EXECUTION_END (EVENT).
  * stateDiff     — array of {field, before, after, delta}; attached at EXECUTION_END (REDUCER)
- *                 and EXECUTION_END (EVENT). Populated in Phase 4+.
+ *                 and EXECUTION_END (EVENT).
+ *
+ * No message carries a copy of state (design 136 §5.3). A subscriber that wants values
+ * reads them from `msg.sim.state` while the message is being published, when live state
+ * is exactly the state the message describes, and copies what it keeps.
  */
 export class SimulationBusMessage extends BusMessage {
-  constructor({ type, subtype = null, kind = null, date, sim, payload, stateSnapshot = null, stateDiff = null }) {
+  constructor({ type, subtype = null, kind = null, date, sim, payload, stateDiff = null }) {
     super({ type, subtype, kind, date });
     this.sim           = sim;
     this.payload       = payload;
-    this.stateSnapshot = stateSnapshot;
     this.stateDiff     = stateDiff;
   }
 }
@@ -85,11 +87,10 @@ export class SimulationBusMessage extends BusMessage {
  * meta        — arbitrary metadata (reason, flags, etc.)
  * data        — payload-specific data for this execution unit
  * stateDiff   — populated at EXECUTION_END (REDUCER) and EXECUTION_END (EVENT)
- * stateSnapshot — full state clone, populated at EXECUTION_END (EVENT) only
  */
 export class ExecutionBusMessage extends SimulationBusMessage {
   constructor({ phase, kind, executionId, parentId = null, nodeId, meta = null, data = null,
-                date, sim, stateDiff = null, stateSnapshot = null }) {
+                date, sim, stateDiff = null }) {
     super({
       type:          `EXECUTION_${phase}`,
       subtype:       phase,
@@ -97,7 +98,6 @@ export class ExecutionBusMessage extends SimulationBusMessage {
       date,
       sim,
       payload:       { phase, kind, executionId, parentId, nodeId, meta, data },
-      stateSnapshot,
       stateDiff,
     });
     this.executionId = executionId;

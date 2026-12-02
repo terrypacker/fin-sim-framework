@@ -27,7 +27,8 @@
 import { test }             from 'node:test';
 import assert               from 'node:assert/strict';
 import { loadScenarioSim }  from '../helpers/scenario-harness.js';
-import { TELEMETRY_LEVELS } from '../../src/simulation-framework/simulation.js';
+import { TELEMETRY_LEVELS, Simulation } from '../../src/simulation-framework/simulation.js';
+import { cloneState, diffStates } from '../../src/simulation-framework/state-utils.js';
 import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../src/simulation-framework/bus-messages.js';
 
 const SIM_START = '2026-01-01';
@@ -136,11 +137,11 @@ test("TELEMETRY-6: 'diffs' keeps every stateDiff and drops what nothing reads", 
   assert.equal(diffs.sim.journal.snapshots, undefined, 'no level keeps per-day journal state snapshots (design 139 Q5)');
 });
 
-test("TELEMETRY-7: 'diffs' publishes EXECUTION_END(EVENT) without the whole-state snapshot", () => {
-  // Design 136 §5.2. The per-event clone + event-level diff was 52% of a 'diffs' run on
-  // the reference plan, and every reader of it is a workbench view. 'diffs' still
-  // publishes the message (subscribers that count or date events keep working) but
-  // carries no snapshot, no diff and no carried clone. 'full' keeps all three.
+test("TELEMETRY-7: 'diffs' publishes EXECUTION_END(EVENT) without the event diff; no level clones state", () => {
+  // Design 136 §5.2. The event-level diff was half of a 'diffs' run on the reference
+  // plan, and its one reader is a workbench view. 'diffs' still publishes the message
+  // (subscribers that count or date events keep working) but carries no diff. 'full'
+  // keeps the diff; since §5.3 no level carries a whole-state clone.
   const endEvents = (telemetry) => {
     const { sim } = loadScenarioSim({ simStart: SIM_START, simEnd: SIM_END, telemetry });
     const msgs = [];
@@ -154,18 +155,17 @@ test("TELEMETRY-7: 'diffs' publishes EXECUTION_END(EVENT) without the whole-stat
   assert.ok(diffs.msgs.length > 0, "'diffs' must still publish EXECUTION_END(EVENT)");
   assert.equal(diffs.msgs.length, diffs.sim.eventExecutions, 'one END message per event');
   for (const m of diffs.msgs) {
-    assert.equal(m.stateSnapshot, null, "'diffs' must not clone state per event");
     assert.equal(m.stateDiff, null, "'diffs' must not diff state per event");
-    assert.equal(m.payload.data.stateBefore, null);
-    assert.equal(m.payload.data.stateAfter, null);
   }
-  assert.equal(diffs.sim._carryStateSnapshot, null, "'diffs' must not carry a clone between events");
 
   const full = endEvents('full');
   assert.equal(full.msgs.length, diffs.msgs.length, 'same events at both levels');
-  assert.ok(full.msgs.every(m => m.stateSnapshot && typeof m.stateSnapshot === 'object'),
-    "'full' keeps the per-event snapshot the workbench views read");
   assert.ok(full.msgs.some(m => m.stateDiff?.length > 0), "'full' keeps the event-level diff");
+  for (const m of [...full.msgs, ...diffs.msgs]) {
+    assert.ok(!('stateSnapshot' in m), 'no message carries a state clone (design 136 §5.3)');
+    assert.equal(m.payload.data.stateBefore, undefined);
+    assert.equal(m.payload.data.stateAfter, undefined);
+  }
 });
 
 test('TELEMETRY-5: explicit opts still override the level', () => {
@@ -176,4 +176,68 @@ test('TELEMETRY-5: explicit opts still override the level', () => {
   assert.equal(sim.silent, true, "telemetry 'off' implies silent");
   assert.equal(sim.journal.enabled, false, "telemetry 'off' implies journal off");
   assert.equal(sim.history.enableSnapshots, false, "telemetry 'off' implies snapshots off");
+});
+
+// ─── Design 136 §5.3: the event diff from an event-start capture, not two clones ──
+
+/** A bare sim at `full` whose END(EVENT) diffs, and the clone-based diff of each event. */
+function eventDiffSim(register, { derivedMetrics = null } = {}) {
+  const t0 = new Date(Date.UTC(2026, 0, 1));
+  const sim = new Simulation(t0, {
+    initialState: {
+      metrics: { netWorth: 0, byPerson: { a: 0 }, hist: [] },
+      acct:    { stateKey: 'acct', balance: 100, lots: [1, 2] },
+      other:   { stateKey: 'other', balance: 5 },
+      cash:    7,
+    },
+    opts: { telemetry: 'full', inPlaceMutable: v => typeof v.balance === 'number', derivedMetrics },
+  });
+  register(sim);
+  const got = [], want = [];
+  let before = cloneState(sim.state);
+  sim.bus.subscribe(`EXECUTION_${EXECUTION_PHASES.END}`, { kind: EXECUTION_KINDS.EVENT }, msg => {
+    got.push(msg.stateDiff);
+    const after = cloneState(msg.sim.state);
+    want.push(diffStates(before, after));
+    before = after;
+  });
+  for (let m = 0; m < 3; m++) sim.schedule({ type: 'TICK', date: new Date(Date.UTC(2026, m, 1)) });
+  sim.stepTo(new Date(Date.UTC(2026, 5, 1)));
+  return { got, want };
+}
+
+test('TELEMETRY-8: the event diff equals the clone-based diff for each way state changes', () => {
+  const { got, want } = eventDiffSim((sim) => {
+    sim.register('TICK', ({ state }) => {
+      state.acct.balance += 10;                          // a handler writing a record in place
+      return [{ type: 'MOVE' }];
+    });
+    sim.reducers.register('MOVE', (state) => {
+      state.other.balance -= 1;                          // a reducer writing in place …
+      const other = { ...state.other, balance: state.other.balance - 1 };
+      return { ...state, other, cash: state.cash + 1,    // … then replacing that record (trap 2)
+        acct: { ...state.acct, lots: [...state.acct.lots, 3] } };
+    });
+  }, {
+    derivedMetrics: (state) => {                          // nested, in place (trap 1)
+      state.metrics.netWorth = state.acct.balance + state.other.balance + state.cash;
+      state.metrics.byPerson.a += 1;
+      state.metrics.hist.push(state.cash);                // an array leaf, grown in place
+    },
+  });
+  assert.equal(got.length, 3);
+  assert.deepEqual(got, want);
+  assert.ok(got.every(d => d.some(r => r.field === 'metrics.byPerson.a')), 'nested metrics write seen');
+  assert.ok(got.every(d => d.some(r => r.field === 'acct.lots')), 'replaced array seen');
+  // Recorded leaves are copies: a later write to live state does not rewrite them, and
+  // they are not frozen, so the next in-place write to that live value still works.
+  assert.deepEqual(got[0].find(r => r.field === 'acct.lots').after, [1, 2, 3]);
+  assert.deepEqual(got.map(d => d.find(r => r.field === 'metrics.hist').after), [[8], [8, 9], [8, 9, 10]]);
+});
+
+test('TELEMETRY-9: SIM_VERIFY_DIFFS names an event write the capture does not cover', { skip: process.env.SIM_VERIFY_DIFFS !== 'on' }, () => {
+  // Two levels down in a record: neither the reference nor the one-level copy sees it.
+  assert.throws(() => eventDiffSim((sim) => {
+    sim.register('TICK', ({ state }) => { state.acct.deep ??= { x: 0 }; state.acct.deep.x++; return []; });
+  }), /event TICK: the dirty-key diff disagrees/);
 });

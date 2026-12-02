@@ -313,7 +313,7 @@ const _DIFF_SKIP_KEYS = new Set(['credits', 'debits']);
  * The recursive step every diff in this module shares, so `diffStates` and
  * `diffCaptured` produce the same records in the same order by construction.
  */
-function _walk(changes, b, a, prefix, key = prefix) {
+function _walk(changes, b, a, prefix, key = prefix, snap = _snapshot) {
   if (b === a) return;  // structural sharing fast-path — skip identical references
   // The last dot-segment of `prefix`. `prefix` always ends with `key`, so the last
   // segment of `key` is the same string, without splitting the whole path each call.
@@ -343,14 +343,14 @@ function _walk(changes, b, a, prefix, key = prefix) {
       }
     }
     for (const k of new Set([...bKeys, ...Object.keys(a)])) {
-      _walk(changes, b[k], a[k], prefix ? `${prefix}.${k}` : k, k);
+      _walk(changes, b[k], a[k], prefix ? `${prefix}.${k}` : k, k, snap);
     }
   } else if (!_leafEqual(b, a)) {
     const delta = _numericDelta(b, a);
     // `a` is a live reference into this.state; `b` may be too depending on the
     // caller. Snapshot object/array leaves so the recorded diff can't be
     // rewritten by later in-place mutation of the same object.
-    changes.push({ field: prefix, before: _snapshot(b ?? null), after: _snapshot(a ?? null), delta });
+    changes.push({ field: prefix, before: snap(b ?? null), after: snap(a ?? null), delta });
   }
 }
 
@@ -423,6 +423,30 @@ export function captureForDiff(state, inPlace = null) {
 }
 
 /**
+ * Capture state at an event's start, for the event-level diff on EXECUTION_END(EVENT)
+ * (design 136 §5.3). It replaces a whole-state clone at each end of every event.
+ *
+ * The same bound as `captureForDiff`, held over a whole event instead of one reducer:
+ * references for every key, a one-level copy of each record `inPlace` names (reducers
+ * and handlers write those in place, one level down), and a DEEP copy of `metrics`,
+ * which derived metrics write in place at any depth (design 139 §2.4 trap 1). Taken
+ * once, at the event's start, so a record written in place and then replaced later in
+ * the event still has its start values (trap 2). `diffCaptured(cap, end, true)` then
+ * yields the records `diffStates(cloneState(start), cloneState(end))` did;
+ * SIM_VERIFY_DIFFS checks that for every event.
+ *
+ * @param {object} state
+ * @param {((value: object, key: string) => boolean)|null} [inPlace]
+ * @returns {{keys: string[], refs: Array, copies: Array<object|undefined>}}
+ */
+export function captureForEventDiff(state, inPlace = null) {
+  const cap = captureForDiff(state, inPlace);
+  const i = cap.keys.indexOf('metrics');
+  if (i >= 0 && cap.refs[i] !== null && typeof cap.refs[i] === 'object') cap.copies[i] = deepClone(cap.refs[i]);
+  return cap;
+}
+
+/**
  * Diff live state against a `captureForDiff` capture. Produces the same records,
  * in the same order, as `diffStates(snapshotForDiff(before), next)` whenever the
  * capture's in-place bound holds: only keys whose reference changed, plus the
@@ -430,10 +454,17 @@ export function captureForDiff(state, inPlace = null) {
  *
  * @param {{keys: string[], refs: Array, copies: Array<object|undefined>}} cap
  * @param {object} next - live state after the reducer
+ * @param {boolean} [copyLeaves=false] - deep-copy recorded object leaves instead of
+ *   freezing them (the event-level diff, `captureForEventDiff`)
  * @returns {Array<{field: string, before: *, after: *, delta: number|null}>}
  */
-export function diffCaptured(cap, next) {
+export function diffCaptured(cap, next, copyLeaves = false) {
   const changes = [];
+  // A reducer diff freezes the leaves it records (the journal's immutability guard).
+  // The event-level diff copies them instead: it may record a leaf no reducer diff
+  // did — one derived metrics or a handler wrote — and freezing that live value would
+  // break the next in-place write to it.
+  const snap = copyLeaves ? deepClone : _snapshot;
   if (!cap || !next) return changes;
   const { keys, refs, copies } = cap;
   const n = keys.length;
@@ -449,8 +480,8 @@ export function diffCaptured(cap, next) {
       const vals = Object.values(next);
       for (let i = 0; i < n; i++) {
         const copy = copies[i];
-        if (copy !== undefined) _walk(changes, copy, vals[i], keys[i]);
-        else if (vals[i] !== refs[i]) _walk(changes, refs[i], vals[i], keys[i]);
+        if (copy !== undefined) _walk(changes, copy, vals[i], keys[i], keys[i], snap);
+        else if (vals[i] !== refs[i]) _walk(changes, refs[i], vals[i], keys[i], keys[i], snap);
       }
       return changes;
     }
@@ -462,14 +493,14 @@ export function diffCaptured(cap, next) {
     const a    = next[k];
     const copy = copies[i];
     if (a === undefined && !(k in next)) removed++;
-    if (copy !== undefined) _walk(changes, copy, a, k);
-    else if (a !== refs[i]) _walk(changes, refs[i], a, k);
+    if (copy !== undefined) _walk(changes, copy, a, k, k, snap);
+    else if (a !== refs[i]) _walk(changes, refs[i], a, k, k, snap);
   }
   // Keys the reducer ADDED, in the order `diffStates`' key union would visit them:
   // after every pre-existing key, in `next`'s own order.
   if (nextKeys.length > n - removed) {
     const had = new Set(keys);
-    for (const k of nextKeys) if (!had.has(k)) _walk(changes, undefined, next[k], k);
+    for (const k of nextKeys) if (!had.has(k)) _walk(changes, undefined, next[k], k, k, snap);
   }
   return changes;
 }

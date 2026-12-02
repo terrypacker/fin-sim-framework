@@ -23,7 +23,7 @@ import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../src/simulation-framewor
 
 const END = `EXECUTION_${EXECUTION_PHASES.END}`;
 const msg = (date, state, kind = EXECUTION_KINDS.EVENT) =>
-  ({ type: END, kind, date: new Date(date).toISOString(), stateSnapshot: state });
+  ({ type: END, kind, date: new Date(date).toISOString(), sim: { state } });
 
 function wired(paths) {
   const store   = new FieldSeriesStore();

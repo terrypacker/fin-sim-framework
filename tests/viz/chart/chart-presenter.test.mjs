@@ -74,7 +74,7 @@ function makeExecEndMsg(date, metrics = {}, extraState = {}) {
     type:          `EXECUTION_${EXECUTION_PHASES.END}`,
     kind:          EXECUTION_KINDS.EVENT,
     date:          date.toISOString(),
-    stateSnapshot: { metrics, ...extraState },
+    sim:           { state: { metrics, ...extraState } },
   };
 }
 
@@ -167,7 +167,7 @@ test('_doRender: reads a key-matched array path (holdings[id=..])', () => {
   assert.strictEqual(view.calls.addSnapshot[0].data['acct.holdings[id=sfbay].marketValue'], 999);
 });
 
-test('_doRender: handles missing stateSnapshot gracefully', () => {
+test('_doRender: handles a message without a sim gracefully', () => {
   const { presenter } = makePresenter();
   const bus = makeSimBus();
   presenter.wireSimBus(bus);
@@ -175,11 +175,11 @@ test('_doRender: handles missing stateSnapshot gracefully', () => {
   assert.doesNotThrow(() => presenter._doRender());
 });
 
-test('_doRender: empty stateSnapshot with no active paths adds nothing', () => {
+test('_doRender: empty state with no active paths adds nothing', () => {
   const { presenter, view } = makePresenter();
   const bus = makeSimBus();
   presenter.wireSimBus(bus);
-  bus.publish({ type: `EXECUTION_${EXECUTION_PHASES.END}`, kind: EXECUTION_KINDS.EVENT, date: D1.toISOString(), stateSnapshot: {} });
+  bus.publish({ type: `EXECUTION_${EXECUTION_PHASES.END}`, kind: EXECUTION_KINDS.EVENT, date: D1.toISOString(), sim: { state: {} } });
   presenter._doRender();
   assert.strictEqual(view.calls.addSnapshot.length, 0);
 });
@@ -512,4 +512,25 @@ test('SIM_REWOUND: plots what is still queued, then cuts the view back to the da
     'a point from an undone event cannot land after the cut');
   presenter._doRender();
   assert.equal(order.length, 2, 'nothing left queued');
+});
+
+// ─── Design 136 §5.3: values are read as the event ends, not at the frame ─────────
+
+test('_project: a queued event keeps the values live state had when it was published', () => {
+  const view = makeMockView();
+  view.rateSamples = [];
+  view.addRateSample = (date, s) => view.rateSamples.push(s.inflationAccumulator.US);
+  const { presenter } = makePresenter(view);
+  const bus = makeSimBus();
+  presenter.wireSimBus(bus);
+  presenter.activatePath('metrics.netWorth');
+  const state = { metrics: { netWorth: 1 }, inflationAccumulator: { US: 1 } };
+  const sim = { state };
+  bus.publish({ type: `EXECUTION_${EXECUTION_PHASES.END}`, kind: EXECUTION_KINDS.EVENT, date: D1.toISOString(), sim });
+  state.metrics.netWorth = 2;              // the next event, before the frame
+  state.inflationAccumulator.US = 1.5;
+  bus.publish({ type: `EXECUTION_${EXECUTION_PHASES.END}`, kind: EXECUTION_KINDS.EVENT, date: D2.toISOString(), sim });
+  presenter._doRender();
+  assert.deepStrictEqual(view.calls.addSnapshot.map(c => c.data['metrics.netWorth']), [1, 2]);
+  assert.deepStrictEqual(view.rateSamples, [1, 1.5]);
 });
