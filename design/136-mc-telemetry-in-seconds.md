@@ -1,0 +1,488 @@
+# 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed
+
+**Status:** PROPOSED 2 Dec 2026. Step 1 (§4–§9) is specified here, in four phases: 1a–1c make
+telemetry cheap, 1d (§8.2) uses them to make step back cost a few events instead of a replay from
+the start. An undo log (§8.3) and steps 2 and 3 (§10) are outlined so that step 1's decisions can be
+checked against them; each gets its own design before it is built.
+
+**Related:** design 78 (telemetry cost: the levels, `snapshotForDiff`, the rejected MutationTracker
+extension in §5.3, and the §8.2 candidates this design picks up), design 89 (the spending cube that
+MC's `spending` telemetry feeds), design 16 (the journal and its `stateDelta` contract), design 101
+(watchlists, which capture from the per-event snapshot), design 74 / 89 §21.7 (the MC runner and its
+worker pool), design 100 (paired A/B runs).
+
+## 1. The goal
+
+Iterate on a scenario and see the result of an edit while still thinking about it:
+**n = 1000 Monte Carlo paths, with full telemetry, in a few seconds**, in the browser, from GitHub
+Pages, with the existing JS UI.
+
+"Full telemetry" means what the MC `spending` option asks for today: the per-reducer journal with
+`stateDiff`, from which the spending cube is built (design 89). The cheaper outputs (the yearly
+sampler series, the asset mix, consumption) already cost almost nothing.
+
+The budget, for 8 worker threads:
+
+| | |
+|---|---|
+| Wall time for n = 1000 | ~3 s |
+| Per path, per core | 3 s × 8 / 1000 ≈ **24 ms** |
+| Per reducer run, at today's ~64k reducer runs a path | ≈ **370 ns** |
+
+## 2. Where a path's time goes today
+
+Measured 2 Dec 2026 on the reference plan, a private real plan that is not in the repository (it
+plays the role `scenarios/fin-sim-scenarios.json` played in design 78). A 2026–2070 run, single
+thread. `off` and `full` are one headless `stepTo` each; `diffs` is the MC runner's own figure
+(`mc-run --spending`, 8 paths in 95 s), so it includes the per-path setup and the cube:
+
+| | `off` | `diffs` (MC `spending`) | `full` (workbench) |
+|---|---|---|---|
+| Per path | **1.65 s** | **~11.9 s** | 14.8 s |
+| Events / reducer runs | 10,824 / 64,230 | same | same |
+| Per reducer run | ~26 µs | ~185 µs | ~230 µs |
+| n = 1000 on 8 cores | ~3.5 min | ~25 min | — |
+| Gap to the 24 ms budget | ~70× | **~500×** | — |
+
+State is 200 top-level keys and ~122 KB as JSON.
+
+**At `diffs`, 76% of the time is `state-utils.js`** (`walk`, `deepClone`, `diffStates`,
+`snapshotForDiff`). Attributed to the engine call site that caused it:
+
+| Call site | Share of the whole run | What it does |
+|---|---|---|
+| `Simulation.execute()` | **52%** | `cloneState` of the whole state at every event end, plus `diffStates` of that clone against the previous one, for the `EXECUTION_END(EVENT)` bus message |
+| `Simulation._processReducers()` | **23%** | `snapshotForDiff` before each untracked reducer, `diffStates` after it |
+
+Nothing at `diffs` reads the per-event snapshot or diff. The spending cube reads the journal, and
+the journal records the *reducer* diffs only (§5.1). So half of the MC `spending` run is spent
+producing a message with no reader.
+
+**At `off`**, the rest of the gap is engine bookkeeping rather than financial math: ~36% is the two
+whole-state copies every reducer makes (`Reducer.newState`'s `{ ...currentState, ...toAdd }` and
+`_processReducers`' rest-destructure that strips `next`), ~9% is `instrumentOf` building a merged
+holding-plus-security object on every call, ~10% is derived metrics recomputed after every event.
+The two tax modules together are under 3%. That is step 2's subject (§10.1), not this design's.
+
+## 3. Three steps, and why this order
+
+1. **Telemetry that costs what changed** (this design). Bring `diffs` to within a small factor of
+   `off`. Language-independent: copying 122 KB about 10,800 times a path is ~1.3 GB of memory
+   traffic, which alone is several times the whole 24 ms budget in *any* language.
+2. **An engine that mutates state in place, in a flat layout** (§10.1). Bring `off` down by removing
+   per-reducer copies, per-call allocation and per-event metric recomputation.
+3. **A Rust/WASM kernel, one instance per worker, ported incrementally** (§10.2). Only after 1 and 2,
+   and only if the profile then shows the remaining time in per-reducer work that a compiled,
+   allocation-free engine would remove.
+
+Rust first would port the copies along with the code. Steps 1 and 2 are not throwaway work if Rust
+follows: step 1 defines what a fast engine must *emit*, step 2 defines the state layout it would
+*operate on*.
+
+## 4. The principle
+
+Design 78 §4.2 fixed what telemetry may suppress: **observation, never computation.** This design
+adds what observation may cost:
+
+> **Telemetry costs what changed, never what exists.** No observation walks or copies the whole
+> state, per event or per reducer. It reads the keys that changed, or the paths a consumer asked
+> for.
+
+Every phase below removes a whole-state walk or copy and replaces it with work proportional to the
+change or to the request.
+
+## 5. Phase 1a — the per-event snapshot only when someone reads it
+
+### 5.1 Who reads it
+
+`execute()` builds `stateSnapshot = cloneState(this.state)` and `stateDiff = diffStates(stateBefore,
+stateSnapshot)` for every `EXECUTION_END(EVENT)` message whenever `silent` is false. Its readers:
+
+| Reader | Reads | Present at `diffs` (MC)? |
+|---|---|---|
+| `chart-presenter.js` | a few active paths plus the rate sample, drained a frame later | no |
+| `state-panel-view.js` | the *last* snapshot only (`_pendingState = last.stateSnapshot`) | no |
+| `watch-capture.js` | its capture paths, synchronously at publish | no |
+| `echarts-graph-renderer.js` | the event-level `stateDiff`, for node `stateChanges` (design 78 §8.2 A) | no |
+| journal | nothing: `addEntry` is per reducer and carries the reducer's own diff | — |
+
+The UI readers all live in the workbench at `full`. On an MC worker's private per-run bus nothing
+subscribes at all.
+
+### 5.2 Change, part 1: a level switch (the MC win)
+
+Add `eventSnapshots` to `TELEMETRY_LEVELS`: `true` at `full`, `false` at every other level. When
+false, `execute()` takes no `stateBefore`, no end-of-event `cloneState`, no event-level
+`diffStates`, and keeps no `_carryStateSnapshot`. The `EXECUTION_END(EVENT)` message is still
+published (subscribers that count events keep working), with `stateSnapshot` and `stateDiff` null.
+
+This changes nothing the journal records, by construction: the journal's entries come from
+`_processReducers`. Expected effect at `diffs`: about −50% of the run, ~11.9 s → ~6 s a path.
+
+### 5.3 Change, part 2: the workbench reads what it asked for
+
+At `full`, the same principle without losing a feature:
+
+- **Path projection.** Subscribers that read a few paths declare them (`WatchCapture` already holds
+  `_paths`; the chart presenter has its active set and the rate sample paths). `execute()` publishes
+  `pathValues`, a small object of those paths read from live state at event end, instead of a full
+  clone. The chart presenter drains a frame later, which is why it needs values that do not change
+  under it. Primitive values read at event end satisfy that without a clone.
+- **The state panel clones once per frame**, from live state, when it renders. It only ever shows
+  the last snapshot.
+- **The event-level diff is composed from the reducer diffs** (design 78 §8.2 A): concatenate the
+  event's reducer diffs, coalesce a field written twice to first-`before` / last-`after`, and add a
+  diff of the subtree that derived metrics wrote after the reducers ran (`metrics.*`), which no
+  reducer diff contains.
+
+Part 2 matters for UI playback and for the debugging loop, but not for the MC number. It can ship
+after phases 1b and 1c (§11, Q4).
+
+### 5.4 Verification
+
+- Part 1: the MC `spending` arm files are byte-identical before and after (the method of design 78
+  §4.5), and the journal of a `diffs` run is byte-identical (dump every entry with its
+  `stateDelta`, `cmp`; design 78 §5.6).
+- Part 2: every event-level diff is dumped and compared before and after; chart and watchlist
+  series for a fixed run are identical point for point.
+
+## 6. Phase 1b — the per-reducer diff over the keys that changed
+
+### 6.1 What design 78 rejected, and why this is different
+
+Design 78 §5.3 (decision 6) rejected extending `MutationTracker` to every reducer: making a
+reducer's diff come from recorded writes means *every* field write it makes must pass a recording
+seam, ~58 reducers and several dozen direct writes, each a chance to under-report the journal
+silently. That rejection stands. This phase does **not** record writes.
+
+It records **which top-level keys can have changed**, and keeps `diffStates` as the producer of
+`stateDelta`, restricted to those keys. The fidelity argument is the one design 78 §5.5 already
+made and SNAP-1 already guards: a diff is correct if its before-image preserves every value the
+reducer might change.
+
+### 6.2 The two ways a reducer changes state, and a detector for each
+
+Design 78 §5.2 and §5.5 established, by measurement, that reducers change state in exactly two ways:
+
+| Way | Example | Detector |
+|---|---|---|
+| copy-on-write | `{ ...state, foo }`, a new object at a key | **the top-level reference changed**: capture the 200 top-level values (references, not copies) before the reducer, compare after |
+| in place, one level down | `account.balance = …` | **all of them go through `AccountService.transaction()`** (design 78 §5.5): `transaction()` adds the account's state key to a per-reducer dirty set and, on the first touch of that key within the reducer, takes the same two-level copy `snapshotForDiff` takes today, of that one key only |
+
+After the reducer runs: dirty keys = changed references ∪ keys `transaction()` touched.
+`diffStates` runs over those keys only, each against its before-image (the captured reference for a
+copy-on-write key, the lazy two-level copy for an in-place key).
+
+Per reducer this costs 200 pointer reads and compares instead of 200 shallow object copies plus a
+walk into every top-level object. Design 78 §5.2 measured ~2.9 of 136 top-level keys changed per
+reducer, so the diff does about 1/50th of today's walking.
+
+### 6.3 The bound this rests on, and its guard
+
+The residual risk is the one design 78 §5.7 already names: an in-place write one level down that
+does *not* go through `transaction()`. Today that write is caught (two-level copy of everything);
+after this phase it would be missed. Design 78's measurement predates the reducers of designs 94
+(securities and unitised holdings), 97 (liquidity pools), 119 (super access) and later, so **the
+first task of this phase is to re-establish the bound on today's reducers** (the harness below, over
+the goldens and the reference plan) and to route any new in-place writer through `transaction()` or
+a sibling seam that marks its key. Then:
+
+- **SNAP-1 grows a third strategy.** `tests/unit/snapshot-for-diff.test.mjs` already runs a scenario
+  with two snapshot strategies live and asserts the diffs match field for field. It adds the dirty-key
+  strategy and asserts the same. Mutation-verify it: an in-place write that bypasses `transaction()`
+  must fail the test.
+- **`scripts/dev/diff-mutation-tracker.mjs`** runs the same three-way comparison over a full run of
+  any scenario, including the reference plan, and names the reducer and key of any mismatch.
+- **STRICT mode keeps a fallback.** Under `JOURNAL_STRICT` (dev and tests), each reducer also runs
+  the old two-level path and throws on any difference, so a new reducer that writes in place without
+  `transaction()` fails the first test that exercises it, at the reducer that did it.
+
+### 6.4 Expected effect
+
+The per-reducer share falls from ~23% of the `diffs` run to low single digits. Combined with
+phase 1a: ~3 s a path at `diffs` (estimate; measured as part of the phase).
+
+## 7. Phase 1c — the analysis folds during the run
+
+### 7.1 What MC keeps
+
+An MC `spending` path keeps the whole journal, 64k `JournalEntry` objects each with a
+`crypto.randomUUID()`, a payload pick and a `Date`, until the end of the path. Then
+`buildSpendingCube` walks it into rows and `summarizeSpendingForRun` reduces the rows to the per-run
+summary that is the only thing the worker returns (`mc-worker-core.js`). The journal and the rows are
+built to be thrown away.
+
+### 7.2 Change
+
+- **Journal sinks.** `Journal` takes an optional list of sinks; `addEntry` hands each new entry to
+  them. A new telemetry level, `stream`, sets `retain: false`: entries go to the sinks and are not
+  kept.
+- **A streaming spending fold.** A sink that does, per entry, what `buildSpendingCube`'s inner loop
+  does per entry, and accumulates straight into the structure `summarizeSpendingForRun` returns, with
+  no intermediate rows.
+- **Fewer per-entry allocations at `stream`.** No `crypto.randomUUID()` (an entry that is never
+  stored needs no id), and no payload pick unless a sink asks for the payload.
+
+### 7.3 The part that needs proof, not argument
+
+`buildSpendingCube` converts each row at the run's recorded FX rate on the row's date
+(`JournalFxRates`) and deflates it with the recorded price level (`JournalPriceLevels`). Both are
+read back from the journal *after* the run. The streaming fold has to read them from live state at
+the moment the entry is recorded. These agree only if "the rate the journal resolves for this
+timestamp" is always "the rate in state when this entry was written", including when the rate and
+the debit change on the same date in the same event. This is a verification item, not an
+assumption:
+
+- For a set of seeds on the reference plan and on the committed goldens, the streamed summary must
+  equal `summarizeSpendingForRun(buildSpendingCube(...))` exactly, field for field.
+- If same-date ordering makes them differ, the fold keeps a small per-path rate history instead
+  (dates and rates only), which is still a tiny fraction of the journal.
+
+### 7.4 Why this phase also matters for step 3
+
+A Rust or WASM engine can cheaply emit "here are the changes this reducer made" to a fold that keeps
+aggregates. It cannot cheaply build a JS journal of 64k objects for JS code to walk afterwards.
+Phase 1c puts MC's analyses on the interface a fast engine can support.
+
+## 8. Stepping back without replaying from the start
+
+Phases 1a–1c are about Monte Carlo, but they also remove what makes the workbench's step back
+expensive. This section uses that (phase 1d), and outlines the undo log that phase 1b makes possible
+(§8.3).
+
+### 8.1 What step back does today
+
+`TimeControls.stepBack()` and `rewindTo()` both end in `_doRewindTo` (`time-controls.js`). It clears
+the journal, the chart history and the timeline, resets the execution counters, calls
+`rewindToStart()` to restore snapshot 0, and replays at `full` telemetry from the start of the run to
+the target. Stepping back one event near the end of the reference plan therefore replays the whole
+run: ~14.8 s headless, more in the browser with the UI subscribers attached.
+
+The sim already keeps what a cheaper step back needs. `SimulationHistory` takes a checkpoint every
+`snapshotInterval` events (12 by default): the state, the RNG position and the queue. `rewindToDate`
+restores the nearest one and steps forward from there. The workbench does not use it because the
+**observers are not in the checkpoint and cannot be cut back**. The journal, the chart's series, the
+timeline, the watchlist store and the execution graph only grow, so the only way to make them agree
+with a restored state is to rebuild them by replaying everything.
+
+The blocker is the observers, not the sim.
+
+### 8.2 Phase 1d — restore the nearest checkpoint and replay a few events
+
+Make every observer truncatable to a checkpoint, then step back by restoring the nearest checkpoint
+at or before the target and replaying at most `snapshotInterval` events.
+
+**What each piece needs:**
+
+| Piece | Cut back by | Depends on |
+|---|---|---|
+| journal entries | `seq`: drop entries at or after the checkpoint's `seq` (entries already carry one; journal snapshots already record the `seq` they were taken at) | — |
+| journal sinks (phase 1c) | a `truncate(seq)` on the sink interface; a sink that cannot truncate is rebuilt from the retained journal | 1c |
+| chart, watchlist store, state panel | date: drop points after the checkpoint's date. Possible once they are fed dated values per event rather than full snapshots | 1a part 2 |
+| timeline | date, as today's `reset()` but partial | — |
+| execution graph (runtime layer) | the runtime nodes and edges added after the checkpoint, by execution order | — |
+| execution counters (`eventExecutions`, `reducerExecutions`, …) and `nextEventInstanceId` | stored in the checkpoint and restored with it | — |
+| derived views read from the journal (`pool-history.js` and the journal reports) | nothing extra: they are rebuilt from the journal, which is already cut back | — |
+
+`nextEventInstanceId` matters for exactness, not order. Events scheduled after a restore would still
+sort in the right order with a higher counter (the tiebreak is relative), but their ids would differ
+from the original run's, and ids reach the journal.
+
+**Step back becomes:** restore the checkpoint, truncate every observer to it, replay up to 12 events
+with breakpoints disabled (as `_doRewindTo` does today). On the reference plan that is one state
+clone and at most 12 of its 10,824 events, roughly 15–20 ms at today's `full` cost per event instead
+of up to 14.8 s. The checkpoint interval becomes a plain trade between memory and step-back latency.
+
+**Verification:**
+
+- *Step back then forward equals never stepping back.* For a short committed scenario and the
+  goldens: run to the end; separately, run to event k, step back to k − j, run to the end. Final
+  state, every journal entry and every chart and watchlist series are byte-identical.
+- *Step back lands where a fresh run lands.* For every event k of a short run: step back to k from
+  further on, and compare state, journal and view series against a fresh run stopped at k.
+
+### 8.3 The undo log — outlined, its own design after phase 1b
+
+Phase 1b already computes, for every reducer, the set of top-level keys it changed and a before-image
+of each (the captured reference for a copy-on-write key, the two-level copy for an in-place one). Kept
+instead of discarded, those before-images are an undo log: put them back in reverse order and the
+state is exactly what it was before the reducer ran.
+
+**What the log has to record, beyond 1b's before-images:**
+
+- per event: the event taken off the queue, the instance ids it scheduled (`IndexedMinHeap` already
+  removes by id), the RNG position, the clock, the execution counters, `nextEventInstanceId` and the
+  journal `seq` at event start;
+- the before-image of whatever derived metrics write after the reducers run (the `metrics` subtree),
+  which no reducer's dirty set covers;
+- the observer cut-back points of phase 1d.
+
+**What it buys:**
+
+- **Reverse debugging.** Step back over a single reducer, not only an event, and inspect the state
+  just before a breakpoint, with no replay at all.
+- **Cheaper rollouts.** The optimizer and MPC run a rollout from a decision point, then restore a
+  cloned snapshot (`rollToSnapshot`) for the next one. With a log they undo back to the decision
+  point instead of cloning.
+- **Shared prefixes for lever grids and paired A/B runs.** Where a lever first takes effect at a
+  date (design 81 dated decision schedules, design 112 dated pool targets), run to that date once,
+  then for each cell apply the lever, run to the end and undo back. Only levers that can be applied
+  to a running sim qualify; a lever that changes compile-time structure (the derivation manifest's
+  compile-derived facts) still needs its own run from the start.
+- **Less memory.** Sparse checkpoints (say one a year) plus the log between them, instead of a full
+  clone every 12 events.
+
+**The condition it rests on, and why that condition is useful by itself.** Undo is exact only if
+every piece of mutable run state is either in `sim.state` or recorded in the log. Known places
+outside `sim.state` today: the event queue, the RNG streams (including keyed ones), the instance-id
+and execution counters, the runtime graph layer, module-level caches, and any handler closure that
+holds a value. The gate is **forward, undo, forward is byte-identical** to forward alone, on the
+goldens and the reference plan. The sim is bit-deterministic, so the bar is fair, and anything the
+log misses fails it. That gate would have caught the class of bug where an injected snapshot carried
+the state but not the queue, so a queue-based lever changed amounts but lost its events.
+
+**How it lines up with steps 2 and 3.** Step 2's in-place mutation leaves no old object to point at,
+so recording the old value becomes the only way to know what changed. Phase 1b's before-images become
+copies rather than captured references, and the log costs nothing extra on top. In step 2's flat
+typed-array layout an undo record is a list of (position, old value) pairs, the classic cheap undo
+log, and the step 3 kernel can keep the same log.
+
+**Not decided here:**
+
+- whether the log runs at `off` for rollouts (1b's key detection only runs when telemetry is on, so
+  rollouts would need an `undo` switch independent of the telemetry level);
+- how far back the log reaches before it collapses into a checkpoint;
+- whether reverse debugging gets a UI of its own or reuses the step controls.
+
+## 9. Measurement and gates
+
+### 9.1 A perf probe
+
+`scripts/lab/perf-path.mjs --scenario <file> [--telemetry off|diffs|stream] [--profile]`: runs one
+path headless, reports ms a path, events, reducer runs, ns per reducer run, and with `--profile` the
+state-utils time attributed to its engine call site (the attribution in §2). It defaults to a
+committed synthetic scenario, so it runs in CI and for anyone; the reference plan is passed by path
+and never committed.
+
+### 9.2 Deterministic gates, not timing gates
+
+Wall-clock thresholds in CI are flaky. The gates count the work instead:
+
+- At `diffs` and `stream`: **zero** whole-state `cloneState` calls a path, and zero event-level
+  `diffStates` calls (phase 1a).
+- At every level, per-reducer `diffStates` walks only dirty keys: the number of keys diffed equals
+  the dirty-set size (phase 1b).
+
+### 9.3 Equivalence gates
+
+Held for every phase, as design 78 held them:
+
+- the journal of a `diffs` run is byte-identical before and after (phases 1a, 1b);
+- `npm run crossfoot` foots;
+- the golden fixtures pass unchanged (the sim is bit-deterministic);
+- MC `spending` arm files are byte-identical (1a, 1b) and the streamed summary equals the post-hoc
+  one (1c, §7.3);
+- SNAP-1 with the third strategy (1b);
+- step back then forward equals never stepping back, and step back lands where a fresh run lands
+  (1d, §8.2).
+
+### 9.4 Targets
+
+| | per path, reference plan | n = 1000 on 8 cores |
+|---|---|---|
+| `off` today | 1.65 s | ~3.5 min |
+| `diffs` today | ~11.9 s | ~25 min |
+| after 1a | ~6 s (est.) | ~12 min |
+| after 1b | ~3 s (est.) | ~6 min |
+| after 1c, at `stream` | **≤ 1.3 × `off`**, ~2 s (target) | ~4 min |
+
+Step back (phase 1d), reference plan, one event back from near the end: today up to ~14.8 s (a
+replay from the start at `full`); after 1d, one checkpoint restore plus at most 12 events, ~15–20 ms
+(est.).
+
+Step 1 succeeds when full telemetry costs at most 30% more than none. After step 1, the time to n =
+1000 is set by the engine, not by observing it, and that is step 2's work.
+
+## 10. Steps 2 and 3, outlined
+
+Not specified here. Recorded so the step 1 interfaces can be checked against where they lead.
+
+### 10.1 Step 2 — an engine that mutates in place, in a flat layout
+
+- Reducers mutate state in place; `newState` stops copying the whole state, and `_processReducers`
+  stops rest-destructuring it. Phase 1b's dirty set is what makes that safe for telemetry, because
+  the diff no longer needs an untouched old state object to compare against.
+- `instrumentOf` stops allocating a merged object per call.
+- Derived metrics recompute when an input they read changed, not after every event.
+- State moves toward a flat layout: account and security ids interned to integer indexes, balances
+  and lot fields in typed arrays. The layout is chosen so that step 3 can share it.
+
+Estimate: `off` from 1.65 s to roughly 0.3–0.6 s a path (n = 1000 on 8 cores: 40–80 s). That is
+not "a few seconds", which is why step 3 exists.
+
+### 10.2 Step 3 — a Rust/WASM kernel, ported incrementally
+
+- One WASM instance per Web Worker, inside the existing `mc-worker-pool`. No WASM threads and no
+  `SharedArrayBuffer`, so GitHub Pages works without cross-origin isolation headers.
+- Workers receive the compiled scenario once and return per-path summaries of a few KB. A thousand
+  such messages cost milliseconds; the worker-to-UI boundary is not the constraint. A server or a
+  message bus (Kafka was considered) is not needed at this scale and cannot be hosted on GitHub
+  Pages.
+- **Incremental, not a rewrite.** With step 2's flat state in WASM linear memory, JS reducers and
+  ported Rust reducers read and write the same memory, so nothing is converted at the boundary.
+  Port the hot reducer families first (holdings and growth, pool flows, derived metrics) and leave
+  the long tail (tax rules, scripted reducers) in JS until the profile says otherwise.
+- **A serializable compiled scenario** is a prerequisite: today `ScenarioCompiler` produces graph
+  nodes that hold JS closures, which a Rust engine cannot run.
+- **Results will differ from JS in the last bits.** V8 and JavaScriptCore already differ by ~1e-15
+  on seeded stochastic runs. V8's math functions and Rust's `libm` crate both derive from fdlibm,
+  so bit-identical results may be reachable; that needs measuring before the goldens are trusted
+  across engines.
+- The instrumented JS engine stays for the workbench's inspect mode (stepping, breakpoints,
+  journal, state panel). The fast engine serves batch runs only.
+
+### 10.3 Outside the engine
+
+Independent of all three steps, and cheaper than any of them, for the "see the effect of an edit"
+loop:
+
+- **Paired runs judge an edit** (design 100): the old and new scenario on the same random paths.
+  The shared noise cancels, so a couple of hundred paired paths answer "did this help?" better than
+  a thousand unpaired ones.
+- **Stream results as paths finish**: show bands after the first ~100 paths and refine.
+- **Keep the worker pool warm** with the compiled scenario cached across edits.
+
+## 11. Decisions and open questions
+
+Proposed (become decisions on acceptance):
+
+1. **Telemetry costs what changed, never what exists** (§4), alongside design 78 §4.2's
+   "observation, never computation".
+2. **The per-event snapshot is opt-in by level** (`eventSnapshots`, `full` only) (§5.2).
+3. **Design 78 decision 6 stands.** Phase 1b detects changed *keys*, not field writes, and
+   `diffStates` stays the producer of `stateDelta` (§6.1).
+4. **Phase 1b's bound is held by SNAP-1, the harness script and a STRICT-mode fallback**, not by
+   inspection (§6.3).
+5. **The streaming fold must equal the post-hoc cube exactly**; any difference is investigated, not
+   tolerated (§7.3).
+6. **CI gates count work, not wall time** (§9.2).
+7. **Step back restores the nearest checkpoint and replays at most one checkpoint interval**
+   (§8.2); every observer can be cut back to a checkpoint, by `seq` or by date.
+8. **The undo log gets its own design, after phase 1b**, built on 1b's before-images and gated on
+   "forward, undo, forward is byte-identical" (§8.3).
+
+Open:
+
+- **Q1.** A new `stream` level, or does `diffs` become streaming once no caller reads a retained
+  journal at `diffs`? Depends on whether anything other than the MC spending path builds at `diffs`.
+- **Q2.** Should the other MC analyses that read the journal post-hoc (if any appear) be required to
+  ship as sinks from the start?
+- **Q3.** Phase 1c removes the per-entry `crypto.randomUUID()` at `stream`. Should `full` also drop
+  it in favour of the entry's `seq`, which is already unique within a run?
+- **Q4.** Phase 1a part 2 (the workbench reading only what it asked for) ships with step 1, or as its
+  own piece after 1b and 1c? It does not move the MC number, but phase 1d needs it: the chart and
+  watchlist store can only be cut back by date once they hold dated values rather than snapshots.
+- **Q5.** The checkpoint interval (12 events today). With step back at most one interval of replay,
+  is it set by memory or by a latency target, and is it the same at `full` and for rollouts?
+- **Q6.** Does the execution graph's runtime layer get cut back (§8.2), or is it bounded first
+  (design 78 §8.2 C) so that rebuilding it on step back is cheap?
