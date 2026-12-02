@@ -1708,7 +1708,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
     - `--shock-window` (string) — with --shock: arrival window in years from the start, e.g. 0-15
     - `--no-recentre` (flag) — skip the check that MC centers match the scenario
     - `--mix` (flag) — also record the per-year asset mix
-    - `--spending` (flag) — also record classified spending — forces FULL telemetry, ~7.5x
+    - `--spending` (flag) — also record classified spending — forces diffs telemetry, ~1.3x
     - `--consumption` (flag) — also record each path's real spending per calendar year (free)
     - `--equity-starts` (string, one of random|rolling) — historical bootstrap start years: rolling = path i opens with the window's i-th year (design 133 §4.3)
 - **`scripts/montecarlo/mc-trace.mjs`**

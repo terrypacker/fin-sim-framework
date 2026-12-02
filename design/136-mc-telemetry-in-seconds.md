@@ -1,8 +1,9 @@
 # 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed
 
-**Status:** PROPOSED 2 Dec 2026. Phase 1a part 1 (§5.2) and phase 1b (§6, as built in §6.5) BUILT
-2 Dec 2026: MC `spending` on the reference plan 96 s → 41 s → **23 s** for 8 paths, outputs
-byte-identical; one `diffs` path 11.6 s → 2.9 s against 1.6 s at `off`. Step 1 (§4–§9) is specified here, in four phases: 1a–1c make
+**Status:** PROPOSED 2 Dec 2026. Phase 1a part 1 (§5.2), phase 1b (§6, as built in §6.5) and Q7
+(§6.6) BUILT 2 Dec 2026: MC `spending` on the reference plan 96 s → 41 s → 23 s → **17 s** for 8
+paths (13 s with spending off), outputs byte-identical; one `diffs` path 11.6 s → **2.1 s** against
+1.6 s at `off` (1.31×). Step 1 (§4–§9) is specified here, in four phases: 1a–1c make
 telemetry cheap, 1d (§8.2) uses them to make step back cost a few events instead of a replay from
 the start. An undo log (§8.3) and steps 2 and 3 (§10) are outlined so that step 1's decisions can be
 checked against them; each gets its own design before it is built.
@@ -300,13 +301,63 @@ loudly in tests, at the reducer: `SIM_VERIFY_DIFFS`, SNAP-3 and the harness scri
 reducers would default to declared. Unlike design 78's rejected plan it is one flag per class, not a
 seam per write.
 
+### 6.6 Q7 as built — reducers declare that they write in place (2 Dec 2026)
+
+`Reducer.mutatesInPlace` (static, inherited, default `false`). Only a reducer that declares it gets
+the record copies of §6.5; every other untracked reducer is captured by reference alone. A
+plain-function reducer cannot declare, so it is treated as declared. `inPlacePredicateFor(reducer,
+predicate)` in `reducers.js` is the one rule, used by the engine, SNAP-3 and the harness script, so
+the guards test what the engine does. `FieldReducer`s (scripted and field-value reducers) are
+untouched: they were already on `MutationTracker`.
+
+**Which classes declare (69).** A scan of every reducer class body, comments and strings stripped,
+for an actual in-place write: an `accountService.<method>(…)` call, `.transaction(`, an assignment to
+`.balance`, `.holdings`, `.value`, `.costBasis` or `.units`, `scaleHoldings(`,
+`distributeHoldingsCredit(`, `replenishSavings(`, or **a helper handed the account service** (the
+pattern `WagesIncomeApplyReducer` uses: `creditPay(this.accountService, …)`, which a body scan alone
+missed). The union covers every class measured writing in place on either plan; it deliberately
+over-declares (classes that call the account service only on some branches stay declared), because
+an extra declaration costs a few copies and a missing one costs a journal entry. Base classes declare
+for their subclasses (`TaxPaymentDebitReducerBase` covers the AU, US and state payment debits).
+
+The high-volume reducers are copy-on-write and do not declare. On the reference plan:
+`HoldingTransactReducer` 9,731 runs, `DynamicTaxReducer` 4,696, `StateIncomeClassificationReducer`
+2,557, `BondLadderReducer` 1,653, the earnings appliers ~4,000 together; none ever wrote in place.
+
+**The currency-lot observer** (design 87) writes account fields in place between the reducer and the
+diff, but only on an account whose balance just moved. A balance moves either copy-on-write (the
+account's reference changed, so the key is walked anyway) or in place (the reducer declares, so the
+account was copied). Either way the observer's writes are seen; the verifier confirms it.
+
+**Guards.** `SIM_VERIFY_DIFFS` over the whole suite (8,259 unit, 1,972 viz) finds no undeclared
+in-place writer. SNAP-3 now captures with the per-class rule, and is mutation-checked: removing
+`ExpenseDebitReducer`'s declaration fails it. The harness script: 33,915 / 33,915 diffs agree on the
+reference plan, 10,334 / 10,334 on the default plan.
+
+**Equivalence against `main`:** the reference plan's `diffs` and `full` journals, the default plan's
+`diffs` journal and its event-level diffs, and MC `spending` arm files on both plans: all
+byte-identical.
+
+**Speed, reference plan.**
+
+| | `off` | `diffs` | `full` | `mc-run --spending`, 8 paths |
+|---|---|---|---|---|
+| `main` | 1.59 s | 11.6 s | 14.2 s | 96 s |
+| after 1b | 1.59 s | ~2.9 s | 12.0 s | 23 s |
+| after Q7 | 1.62 s | **~2.1 s** | 10.9 s | **17 s** (13 s with spending off) |
+
+Full telemetry now costs ~1.3 × no telemetry, which was step 1's success criterion (§9.4) for
+phases 1a–1c together. The cost labels that said "~7.5×" (the MC config panel, `mc-run`'s help and
+its run line, and the runner's docs) now say ~1.3×.
+
 ## 7. Phase 1c — the analysis folds during the run
 
 **Re-sized after 1b (2 Dec 2026).** On the reference plan, building the journal is now ~0.2 s of a
 ~2.9 s `diffs` path (§6.5), so 1c's speed win for MC is smaller than §9.4 assumed. Its other reasons
 stand: memory (the journal of one path is ~400 MB serialized), the per-path rows built only to be
 reduced, and the interface a step 3 engine can support (§7.4). After 1b, the larger remaining item
-is the record copying in §6.5 (Q7).
+is the record copying in §6.5 (Q7). After Q7 (§6.6) the whole `diffs`–`off` gap is ~0.5 s, of which
+the journal is ~0.2 s.
 
 ### 7.1 What MC keeps
 
@@ -498,6 +549,7 @@ Held for every phase, as design 78 held them:
 | `diffs` today | ~11.9 s | ~25 min |
 | after 1a part 1 | **~5.1 s (measured)** | ~11 min |
 | after 1b | **~2.9 s (measured)**; `mc-run` 23 s / 8 paths | ~6 min |
+| after Q7 | **~2.1 s (measured)**, 1.31 × `off`; `mc-run` 17 s / 8 paths | ~4.5 min |
 | after 1c, at `stream` | **≤ 1.3 × `off`**, ~2 s (target) | ~4 min |
 
 Step back (phase 1d), reference plan, one event back from near the end: today up to ~14.8 s (a
@@ -575,6 +627,8 @@ Proposed (become decisions on acceptance):
    (§8.2); every observer can be cut back to a checkpoint, by `seq` or by date.
 8. **The undo log gets its own design, after phase 1b**, built on 1b's before-images and gated on
    "forward, undo, forward is byte-identical" (§8.3).
+9. **Reducers declare `mutatesInPlace`** (Q7, §6.6). Default false; a class that writes a record in
+   place, or hands the account service to a helper, declares it. Over-declaring is the safe error.
 
 Open:
 
@@ -591,6 +645,4 @@ Open:
   is it set by memory or by a latency target, and is it the same at `full` and for rollouts?
 - **Q6.** Does the execution graph's runtime layer get cut back (§8.2), or is it bounded first
   (design 78 §8.2 C) so that rebuilding it on step back is cheap?
-- **Q7.** Should reducer classes declare `mutatesInPlace` so that the rest skip the record copies
-  (§6.5)? ~0.6 s of the ~1.2 s left between `diffs` and `off` on the reference plan, at the price of
-  a per-class declaration whose omission only the test-time guards would catch.
+- **Q7.** ANSWERED 2 Dec 2026 (owner): yes. Built as §6.6; `diffs` ~2.9 s → ~2.1 s.
