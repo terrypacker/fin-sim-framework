@@ -1157,6 +1157,7 @@ export const DRAWDOWN_TAX_ACTION_TYPES = Object.freeze([
 ]);
 
 class TaxPaymentDebitReducerBase extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static cc;
   static actionType;
   static savingsRole;

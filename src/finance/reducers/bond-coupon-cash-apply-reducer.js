@@ -30,6 +30,7 @@ import { ACCOUNT_ROLES } from '../state/account-roles.js';
  * @param {string|null} [opts.ownerId=null]
  */
 export class BondCouponCashApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static description = 'Credits bond coupon cash payout to the savings account and chains BOND_COUPON_TAX (federal + state, with the Treasury-exempt split).';
   static type        = 'BondCouponCashApplyReducer';
   static actionType  = 'BOND_COUPON_CASH_APPLY';

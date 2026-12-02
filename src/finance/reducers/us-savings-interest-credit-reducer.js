@@ -28,6 +28,7 @@ import { ACCOUNT_ROLES } from '../state/account-roles.js';
  * @param {string|null} [opts.ownerId=null]
  */
 export class UsSavingsInterestCreditReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static description = 'Credits interest to a US savings account and increments usOrdinaryIncomeYTD (plus auOrdinaryIncomeYTD + the FITO removal set when AU-resident).';
   static type        = 'UsSavingsInterestCreditReducer';
   static actionType  = 'US_SAVINGS_INTEREST_CREDIT';

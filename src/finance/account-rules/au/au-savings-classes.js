@@ -22,6 +22,7 @@ const auCash = (state) => state.auSavingsAccount ?? state.checkingAccount;
  * In the intl scenario this is a no-op (src === auSavingsAccount).
  */
 export class AuSavingsContributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'AuSavingsContributionApplyReducer';
   static description = 'Debits the external cash pool and credits auSavingsAccount balance; no-op in the intl scenario where there is no checkingAccount.';
   static actionType  = 'AU_SAVINGS_CONTRIBUTION_APPLY';
@@ -44,6 +45,7 @@ export class AuSavingsContributionApplyReducer extends AccountServiceReducer {
  * EVT-17: AU savings withdrawal — debit AU savings balance, credit external cash pool.
  */
 export class AuSavingsWithdrawalApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'AuSavingsWithdrawalApplyReducer';
   static description = 'Credits the external cash pool and debits auSavingsAccount balance.';
   static actionType  = 'AU_SAVINGS_WITHDRAWAL_APPLY';

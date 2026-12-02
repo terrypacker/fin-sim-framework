@@ -84,6 +84,7 @@ export function debitIra(ia, amount, { proRata = false } = {}) {
  * Chains IRA_ROLLOVER_WITHDRAWAL_TAX (ordinary income).
  */
 export class IraRolloverWithdrawalApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'IraRolloverWithdrawalApplyReducer';
   static description = 'Credits the US cash pool and debits the IRA (no penalty); chains IRA_ROLLOVER_WITHDRAWAL_TAX.';
   static actionType  = 'IRA_ROLLOVER_WITHDRAWAL_APPLY';
@@ -117,6 +118,7 @@ export class IraRolloverWithdrawalApplyReducer extends AccountServiceReducer {
  * Accepts optional action.stateKey to support multiple IRA accounts per person.
  */
 export class IraRmdApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'IraRmdApplyReducer';
   static description = 'Credits the US cash pool and debits the IRA for the required minimum distribution; chains IRA_RMD_TAX.';
   static actionType  = 'IRA_RMD_APPLY';

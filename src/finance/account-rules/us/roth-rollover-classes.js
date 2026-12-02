@@ -52,6 +52,7 @@ function ownerAgeDecimal(state, date) {
  * No tax (income tax was paid at the IRA rollover step, EVT-35).
  */
 export class RothRolloverContributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'RothRolloverContributionApplyReducer';
   static description = 'Debits the US cash pool and credits rothAccount.rolloverContribBasis; no tax effect.';
   static actionType  = 'ROTH_ROLLOVER_CONTRIBUTION_APPLY';
@@ -112,6 +113,7 @@ export class RothRolloverEarningsApplyReducer extends AccountServiceReducer {
  * the consumed principal carries an AU-assessable (IRA-earnings-sourced) portion.
  */
 export class RothRolloverWithdrawalContribApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'RothRolloverWithdrawalContribApplyReducer';
   static description = 'Credits the US cash pool net of any §408A(d)(3)(F) recapture penalty, debits rolloverContribBasis, consumes conversion lots; chains ROTH_ROLLOVER_WITHDRAWAL_CONTRIB_TAX for the penalty and/or the AU-assessable converted-earnings portion.';
   static actionType  = 'ROTH_ROLLOVER_WITHDRAWAL_CONTRIB_APPLY';
@@ -155,6 +157,7 @@ export class RothRolloverWithdrawalContribApplyReducer extends AccountServiceRed
  * AU ordinary income.
  */
 export class RothRolloverWithdrawalEarningsApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'RothRolloverWithdrawalEarningsApplyReducer';
   static description = 'Credits the US cash pool net of any §72(t) penalty and debits rothAccount.rolloverEarningsBasis; chains ROTH_ROLLOVER_WITHDRAWAL_EARNINGS_TAX.';
   static actionType  = 'ROTH_ROLLOVER_WITHDRAWAL_EARNINGS_APPLY';

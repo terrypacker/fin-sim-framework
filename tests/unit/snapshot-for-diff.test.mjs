@@ -32,7 +32,8 @@ import { loadScenarioSim } from '../helpers/scenario-harness.js';
 import { Simulation }      from '../../src/simulation-framework/simulation.js';
 import { deepClone, diffStates, snapshotForDiff, captureForDiff, diffCaptured }
   from '../../src/simulation-framework/state-utils.js';
-import { FieldReducer, AccountTransactionReducer } from '../../src/simulation-framework/reducers.js';
+import { FieldReducer, AccountTransactionReducer, inPlacePredicateFor }
+  from '../../src/simulation-framework/reducers.js';
 
 /** Strip the emitted-actions key exactly as _processReducers does before assigning. */
 function stripNext(v) {
@@ -145,7 +146,9 @@ test('SNAP-3: the dirty-key diff equals the two-level diff, record for record an
       if (r instanceof FieldReducer || r instanceof AccountTransactionReducer) return rw;
       return { ...rw, fn: (state, act, date) => {
         const twoLevel = snapshotForDiff(state);
-        const capture  = captureForDiff(state, inPlace);
+        // The rule the engine applies: records are copied only for a reducer that
+        // declares `mutatesInPlace` (design 136 §6.6).
+        const capture  = captureForDiff(state, inPlacePredicateFor(r, inPlace));
         const res      = rw.fn(state, act, date);
         const after    = stripNext((res && res.state) ? res.state : (res || state));
         untrackedRuns++;
@@ -179,8 +182,9 @@ test('SNAP-3: the dirty-key diff equals the two-level diff, record for record an
       `${d.reducer}: missed ${JSON.stringify(d.missed)} extra ${JSON.stringify(d.extra)}`).join('\n  ');
     assert.fail(
       `the dirty-key diff lost ${divergences.length} of ${untrackedRuns} diffs — a reducer now ` +
-      `mutates a value the in-place predicate does not name.\n  ${sample}\n` +
-      'Make that reducer copy-on-write, or widen BaseScenario\'s inPlaceMutable. See design 136 §6.');
+      `mutates a value in place that it does not declare, or that the predicate does not name.\n  ${sample}\n` +
+      'Declare `static mutatesInPlace = true` on that reducer, make it copy-on-write, or widen ' +
+      'BaseScenario\'s inPlaceMutable. See design 136 §6.5–§6.6.');
   }
 });
 

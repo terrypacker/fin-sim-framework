@@ -39,6 +39,7 @@ const resolveDestinationKey = (state, saleDestinationAccount) =>
  * AU_HOUSE_SALE_TAX.
  */
 export class AuHouseSaleApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'AuHouseSaleApplyReducer';
   static description = 'Credits the destination account with net proceeds (salePrice − mortgage), zeroes mortgageBalance, and chains AU_HOUSE_SALE_TAX with the capital gain.';
   static actionType  = 'AU_HOUSE_SALE_APPLY';

@@ -90,6 +90,7 @@ export class UsMortgagePaymentHandler extends HandlerEntry {
  * @param {import('../../finance/services/account-service.js').AccountService} opts.accountService
  */
 export class UsMortgagePaymentApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'UsMortgagePaymentApplyReducer';
   static category    = 'reducer';
   static description = 'Debits the US cash pool (capped to available balance) and decrements mortgageBalance by the amount actually paid.';
@@ -214,6 +215,7 @@ export class AuMortgagePaymentHandler extends HandlerEntry {
  * @param {import('../../finance/services/account-service.js').AccountService} opts.accountService
  */
 export class AuMortgagePaymentApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'AuMortgagePaymentApplyReducer';
   static category    = 'reducer';
   static description = 'Debits the AU cash pool (capped to available balance) and decrements mortgageBalance by the amount actually paid.';

@@ -46,6 +46,7 @@ import { convertNetOfFee, grossUpForTarget } from '../fx/fx-conversion.js';
  * @param {Function} [opts.earlyWithdrawalRulesFn] - (accountType) → rules | null
  */
 export class IntlTransferApplyReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static description = 'Executes a cross-currency transfer (AU↔US) with exchange rate conversion and fee; chains OUT_OF_FUNDS if neither side can cover the deficit.';
   static type        = 'IntlTransferApplyReducer';
   static actionType  = 'INTL_TRANSFER_APPLY';

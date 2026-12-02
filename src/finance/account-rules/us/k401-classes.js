@@ -34,6 +34,7 @@ function getAgeDecimal(birthDate, asOfDate) {
  * Chains K401_CONTRIBUTION_TAX (US negative income / pre-tax deduction).
  */
 export class K401ContributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'K401ContributionApplyReducer';
   static description = 'Debits the US cash pool and credits 401k contributionBasis; chains K401_CONTRIBUTION_TAX. An employerFunded contribution (a match) does neither — it is not the member\'s money and not their deduction.';
   static actionType  = 'K401_CONTRIBUTION_APPLY';
@@ -146,6 +147,7 @@ export class K401EarningsApplyReducer extends AccountServiceReducer {
  * Chains K401_WITHDRAWAL_TAX (US ordinary income + penalty).
  */
 export class K401WithdrawalApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'K401WithdrawalApplyReducer';
   static description = 'Credits the US cash pool net of penalty and debits the 401k account; chains K401_WITHDRAWAL_TAX.';
   static actionType  = 'K401_WITHDRAWAL_APPLY';
@@ -255,6 +257,7 @@ export class K401WithdrawalHandler extends HandlerEntry {
  * Accepts optional action.stateKey to support multiple 401(k) accounts per person.
  */
 export class K401RmdApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'K401RmdApplyReducer';
   static description = 'Credits the US cash pool and debits the 401(k) for the required minimum distribution (no penalty); chains K401_RMD_TAX.';
   static actionType  = 'K401_RMD_APPLY';
@@ -386,6 +389,7 @@ export class K401AnnualRmdHandler extends HandlerEntry {
  *   - action.iraKey     — destination IRA state key
  */
 export class K401ToIraConversionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'K401ToIraConversionApplyReducer';
   static description = 'Debits the 401(k) and credits a Traditional IRA, preserving contribution/earnings basis; no cash pool, no tax.';
   static actionType  = 'K401_TO_IRA_CONVERSION_APPLY';

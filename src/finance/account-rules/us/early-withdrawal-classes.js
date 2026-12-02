@@ -64,6 +64,7 @@ function penaltyRateFor(account, state, ownerKey, asOfMs) {
  * another source, exactly like a Roth conversion's tax).
  */
 export class ScheduledEarlyWithdrawalApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'ScheduledEarlyWithdrawalApplyReducer';
   static description  = 'Draws a scheduled early withdrawal per class (IRA→401k, Roth contrib→earnings), penalizes + emits withdrawal-tax actions, and routes net cash to brokerage at market basis.';
   static actionType  = 'SCHEDULED_EARLY_WITHDRAWAL_APPLY';

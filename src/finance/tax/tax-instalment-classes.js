@@ -254,6 +254,7 @@ export class AuTaxInstalmentDebitReducer extends TaxInstalmentDebitReducerBase {
  * ordinary credit without a disposition to declare.
  */
 export class TaxRefundCreditReducerBase extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static cc;
   static actionType;
   static savingsRole;

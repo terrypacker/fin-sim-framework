@@ -29,6 +29,7 @@ const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
 
 /** EVT-9: Fixed income contribution — debit US cash pool, credit account, no tax. */
 export class FixedIncomeContributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'FixedIncomeContributionApplyReducer';
   static description = 'Debits the US cash pool and credits the fixed income account balance; no tax effect.';
   static actionType  = 'FIXED_INCOME_CONTRIBUTION_APPLY';
@@ -49,6 +50,7 @@ export class FixedIncomeContributionApplyReducer extends AccountServiceReducer {
 
 /** EVT-10: Fixed income withdrawal — debit account, credit US cash pool, no tax. */
 export class FixedIncomeWithdrawalApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'FixedIncomeWithdrawalApplyReducer';
   static description = 'Credits the US cash pool and debits the fixed income account balance; no tax effect.';
   static actionType  = 'FIXED_INCOME_WITHDRAWAL_APPLY';
@@ -107,6 +109,7 @@ export class FixedIncomeEarningsApplyReducer extends AccountServiceReducer {
 
 /** EVT-12: Stock contribution — debit US cash pool, credit the stock account, no tax. */
 export class StockContributionApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'StockContributionApplyReducer';
   static description = 'Debits the US cash pool and credits the stock account (balance + holdings); no tax effect.';
   static actionType  = 'STOCK_CONTRIBUTION_APPLY';
@@ -187,6 +190,7 @@ export class StockDividendApplyReducer extends AccountServiceReducer {
  * `stateTaxableAmount` (non-Treasury, US state) — design 59.
  */
 export class BondCouponApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'BondCouponApplyReducer';
   static description = 'Adds bond coupon interest to the account balance and reinvests into holdings; chains BOND_COUPON_TAX (federal + state, with the Treasury-exempt split).';
   static actionType  = 'BOND_COUPON_APPLY';
@@ -260,6 +264,7 @@ export class StockEarningsApplyReducer extends AccountServiceReducer {
  * Chains STOCK_WITHDRAWAL_TAX (US capital gain, AU capital gain if resident).
  */
 export class StockWithdrawalApplyReducer extends AccountServiceReducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'StockWithdrawalApplyReducer';
   static description = 'Credits the US cash pool with sale proceeds, FIFO-consumes the stock account\'s holdings (design 25 §6.4), and chains STOCK_WITHDRAWAL_TAX with the realized basis.';
   static actionType  = 'STOCK_WITHDRAWAL_APPLY';

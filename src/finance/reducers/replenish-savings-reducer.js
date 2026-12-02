@@ -38,6 +38,7 @@ import { escalateShortfall } from '../account-rules/shortfall-escalation.js';
  * @param {Function} [opts.earlyWithdrawalRulesFn] - (accountType) → rules | null
  */
 export class ReplenishSavingsReducer extends Reducer {
+  static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static description = 'Draws from domestic investment accounts (by drawdownPriority) to cover a savings deficit; includes early-withdrawal-eligible accounts (with penalty) before escalating to INTL_TRANSFER_APPLY, or to OUT_OF_FUNDS when there is no other country to draw from.';
   static type        = 'ReplenishSavingsReducer';
   static actionType  = 'REPLENISH_SAVINGS';
