@@ -54,13 +54,30 @@ export function computeNetWorthInclSpeculative(state, baseCurrency = 'USD') {
 
 /** @private — one traversal, two scopes, so they cannot drift apart. */
 function _sumNetWorth(state, baseCurrency, { includeSpeculative }) {
-  let total = 0;
+  const sums = _sumAll(state, baseCurrency);
+  return includeSpeculative ? sums.incl : sums.worth;
+}
+
+/**
+ * @private — net worth, net worth incl. speculative assets, and the unfunded MSBS
+ * benefit, in ONE pass over the state (design 136 §6.8). Each total adds the same
+ * converted contributions in the same order as a pass of its own would, so the three
+ * are bit-identical to separate traversals at a third of the cost; `deriveNetWorth`
+ * runs after every event.
+ *
+ * @returns {{ worth: number, incl: number, msbsUnfunded: number }}
+ */
+function _sumAll(state, baseCurrency) {
+  let worth = 0;
+  let incl = 0;
+  let msbsUnfunded = 0;
 
   for (const val of Object.values(state)) {
     if (val == null || typeof val !== 'object') continue;
 
     const currency = currencyOf(val, baseCurrency);
     let contribution = 0;
+    let speculative = false;
 
     if (val.type === 'loan' && typeof val.balance === 'number') {
       // Liability (design 54): owed principal reduces net worth.
@@ -75,25 +92,33 @@ function _sumNetWorth(state, baseCurrency, { includeSpeculative }) {
       contribution += val.employerBenefit?.funded ?? 0;
     } else if (val.kind === 'real-property' && typeof val.value === 'number') {
       // RealProperty: equity only
-      if (!includeSpeculative && isSpeculative(val)) continue;
+      speculative = isSpeculative(val);
       contribution = val.value - (val.mortgageBalance ?? 0);
     } else if (val.kind === 'collectible' && typeof val.value === 'number') {
-      if (!includeSpeculative && isSpeculative(val)) continue;
+      speculative = isSpeculative(val);
       contribution = val.value;
     } else if (val.kind === 'company' && typeof val.value === 'number') {
-      if (!includeSpeculative && isSpeculative(val)) continue;
+      speculative = isSpeculative(val);
       contribution = val.value;
     } else {
-      continue;
+      contribution = null;
     }
 
-    // Shared with the allocation cube (design 82 §5.1a): the two are bound by the
-    // invariant Σ cube rows === computeNetWorth, so they must not be able to hold
-    // different opinions about what a dollar is.
-    total += toBaseCurrency(contribution, currency, baseCurrency, state);
+    if (contribution !== null) {
+      // Shared with the allocation cube (design 82 §5.1a): the two are bound by the
+      // invariant Σ cube rows === computeNetWorth, so they must not be able to hold
+      // different opinions about what a dollar is.
+      const converted = toBaseCurrency(contribution, currency, baseCurrency, state);
+      incl += converted;
+      if (!speculative) worth += converted;
+    }
+
+    if (isMsbs(val) && val.employerBenefit?.unfunded > 0) {
+      msbsUnfunded += toBaseCurrency(val.employerBenefit.unfunded, currency, baseCurrency, state);
+    }
   }
 
-  return total;
+  return { worth, incl, msbsUnfunded };
 }
 
 /**
@@ -117,30 +142,23 @@ function _sumNetWorth(state, baseCurrency, { includeSpeculative }) {
  * converts it, and from then the pension is income, as Social Security is.
  */
 export function computeMsbsUnfundedBenefit(state, baseCurrency = 'USD') {
-  let total = 0;
-  for (const val of Object.values(state)) {
-    if (!isMsbs(val) || !(val.employerBenefit?.unfunded > 0)) continue;
-    total += toBaseCurrency(val.employerBenefit.unfunded, currencyOf(val, baseCurrency), baseCurrency, state);
-  }
-  return total;
+  return _sumAll(state, baseCurrency).msbsUnfunded;
 }
 
 export function deriveNetWorth(state, baseCurrency = 'USD') {
   if (typeof baseCurrency !== 'string') baseCurrency = 'USD'; // registry passes date as 2nd arg
   if (!state.metrics || typeof state.metrics !== 'object') state.metrics = {};
-  const worth = computeNetWorth(state, baseCurrency);
+  const { worth, incl, msbsUnfunded: unfunded } = _sumAll(state, baseCurrency);
   state.metrics.netWorth = +worth.toFixed(2);
 
   // Once the key exists it must keep being refreshed, or a flagged stake that later
   // SELLS would freeze the disclosure figure at its pre-sale value — the two numbers
   // legitimately converge at that moment, and a stale key would hide it.
-  const incl = computeNetWorthInclSpeculative(state, baseCurrency);
   if (incl !== worth || 'netWorthInclSpeculative' in state.metrics) {
     state.metrics.netWorthInclSpeculative = +incl.toFixed(2);
   }
   // Same rule: written once there is a benefit, then kept fresh, so it falls to 0 at the
   // election rather than freezing at its last preserved value.
-  const unfunded = computeMsbsUnfundedBenefit(state, baseCurrency);
   if (unfunded > 0 || 'msbsUnfundedBenefit' in state.metrics) {
     state.metrics.msbsUnfundedBenefit = +unfunded.toFixed(2);
   }
