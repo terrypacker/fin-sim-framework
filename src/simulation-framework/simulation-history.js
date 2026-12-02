@@ -28,12 +28,32 @@ export class SimulationHistory {
     this.eventCounter = 0;
   }
 
+  /**
+   * Checkpoint the sim. Taken at an event's END (or before the first event), never
+   * between two handlers of one event (#809).
+   *
+   * Beyond the state, the clock, the RNG cursor and the queue, it records what a
+   * restored run needs to reproduce a fresh run exactly: `nextEventInstanceId` (ids
+   * reach the journal) and the execution counters. The queue copies each event's
+   * `data` one level down, as `Simulation.cloneQueue` does, so a later in-place
+   * rewrite of a queued event cannot reach into the checkpoint.
+   */
   takeSnapshot() {
+    const sim = this._sim;
     const snap = {
-      date: new Date(this._sim.currentDate),
-      state: cloneState(this._sim.state),
-      rngState: this._sim.rngState,
-      queue: this._sim.queue.data.map(e => ({ ...e, date: new Date(e.date) }))
+      date: new Date(sim.currentDate),
+      state: cloneState(sim.state),
+      rngState: sim.rngState,
+      queue: sim.cloneQueue(),
+      eventCounter: this.eventCounter,
+      nextEventInstanceId: sim.nextEventInstanceId,
+      counters: {
+        eventExecutions:   sim.eventExecutions,
+        handlerExecutions: sim.handlerExecutions,
+        actionExecutions:  sim.actionExecutions,
+        reducerExecutions: sim.reducerExecutions,
+        executionCounts:   new Map(sim._executionCounts),
+      },
     };
     this.snapshots.push(snap);
     this.snapshotCursor = this.snapshots.length - 1;
@@ -42,10 +62,24 @@ export class SimulationHistory {
   restoreSnapshot(index) {
     const snap = this.snapshots[index];
     if (!snap) return;
-    this._sim.currentDate = new Date(snap.date);
-    this._sim.state = cloneState(snap.state);
-    this._sim.rngState = snap.rngState;
-    this._sim.queue.restoreData(snap.queue.map(e => ({ ...e, date: new Date(e.date) })));
+    const sim = this._sim;
+    sim.currentDate = new Date(snap.date);
+    sim.state = cloneState(snap.state);
+    sim.rngState = snap.rngState;
+    sim.queue.restoreData(snap.queue.map(e => ({
+      ...e, date: new Date(e.date), ...(e.data ? { data: { ...e.data } } : {}),
+    })));
+    // Snapshots from before #809's fix, or built by hand, may lack these.
+    if (snap.eventCounter !== undefined) this.eventCounter = snap.eventCounter;
+    if (snap.nextEventInstanceId !== undefined) sim.nextEventInstanceId = snap.nextEventInstanceId;
+    if (snap.counters) {
+      sim.eventExecutions   = snap.counters.eventExecutions;
+      sim.handlerExecutions = snap.counters.handlerExecutions;
+      sim.actionExecutions  = snap.counters.actionExecutions;
+      sim.reducerExecutions = snap.counters.reducerExecutions;
+      sim._executionCounts  = new Map(snap.counters.executionCounts);
+      sim._executionStack   = [];
+    }
     this.snapshotCursor = index;
   }
 

@@ -102,7 +102,7 @@ export class TimeControls extends BaseComponent {
 
     this.configPresenter.resetForReplay();
     this.chartView?.resetHistory();
-    this.scenario.sim.journal.journal.length = 0;
+    this.scenario.sim.journal.reset();
     this.scenario.sim.history.resetForReplay();
     this.timelineView?.reset();
     this.scenario.sim.rewindToStart();
@@ -158,9 +158,10 @@ export class TimeControls extends BaseComponent {
 
   _doRewindTo(pct) {
     this.chartView?.resetHistory();
-    // Journal entries are not part of the snapshot; clear them so replay
-    // doesn't accumulate duplicates on top of the original run.
-    this.scenario.sim.journal.journal.length = 0;
+    // Journal entries are not part of the snapshot; clear them (and the seq counter
+    // and per-day snapshots, #810) so replay doesn't accumulate duplicates on top of
+    // the original run.
+    this.scenario.sim.journal.reset();
     // Reset the action graph and ID counter so replay produces clean nodes.
     this.scenario.sim.history.resetForReplay();
     this.timelineView?.reset();

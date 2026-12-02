@@ -289,7 +289,7 @@ export class Simulation {
 
     this.history = new SimulationHistory(this);
     this.history.enableSnapshots = opts.enableSnapshots ?? level.snapshots;
-    this.history.snapshotInterval = opts.snapshotInterval ?? 12; // every N events (~1/year)
+    this.history.snapshotInterval = opts.snapshotInterval ?? 12; // every N events, at the event's end
     this.debug = opts.debug ?? false;
     // Optional registry of derived-metric functions (DerivedMetricsRegistry) or
     // a single function to populate display metrics (e.g. netWorth) into state
@@ -906,29 +906,6 @@ export class Simulation {
         eventNodeId,
         handlerNodeId,
       });
-
-      // snapshot logic
-      this.history.eventCounter++;
-      this._eventsSinceSample++;
-      // 'interval' cadence: the sampler runs at the same cadence and the same
-      // point as a history snapshot, so a series built from samples has identical
-      // provenance to one built from snapshots (design 78 §4.5) — but it records a
-      // few numbers instead of deep-cloning the whole state. It receives LIVE
-      // state and must not retain references into it. ('year-boundary' fires from
-      // stepTo instead, where the next event's date is visible.)
-      if (
-        this._sampler &&
-        this._samplerCadence !== 'year-boundary' &&
-        this.history.eventCounter % this.history.snapshotInterval === 0
-      ) {
-        this._recordSample(this.currentDate);
-      }
-      if (
-        this.history.enableSnapshots &&
-        this.history.eventCounter % this.history.snapshotInterval === 0
-      ) {
-        this.history.takeSnapshot();
-      }
     }
 
     // Derived metrics are COMPUTATION, not observation (design 78 §4.2): they
@@ -940,6 +917,26 @@ export class Simulation {
       typeof this._derivedMetrics.run === 'function'
         ? this._derivedMetrics.run(this.state, this.currentDate)
         : this._derivedMetrics(this.state, this.currentDate);
+    }
+
+    // Checkpoint logic, once per EVENT and only here, at the event's end: every
+    // handler has run and derived metrics are current, so the state is consistent.
+    // This used to sit inside the handler loop, which counted handler runs and took
+    // most checkpoints between two handlers of one event — a state no fresh run
+    // passes through, so restoring one diverged (#809, design 139 §2.1).
+    this.history.eventCounter++;
+    if (handlers.length > 0) this._eventsSinceSample++;
+    // 'interval' cadence: the sampler runs at the same cadence and the same
+    // point as a history snapshot, so a series built from samples has identical
+    // provenance to one built from snapshots (design 78 §4.5) — but it records a
+    // few numbers instead of deep-cloning the whole state. It receives LIVE
+    // state and must not retain references into it. ('year-boundary' fires from
+    // stepTo instead, where the next event's date is visible.)
+    if (this.history.eventCounter % this.history.snapshotInterval === 0) {
+      if (this._sampler && this._samplerCadence !== 'year-boundary') {
+        this._recordSample(this.currentDate);
+      }
+      if (this.history.enableSnapshots) this.history.takeSnapshot();
     }
 
     // Publish EXECUTION_END(EVENT), with a full state snapshot + diff only when the

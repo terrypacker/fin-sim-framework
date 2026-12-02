@@ -18,6 +18,7 @@ import assert from 'node:assert/strict';
 
 import { TimeControls }  from '../../src/visualization/time-controls.js';
 import { EventBus }      from '../../src/simulation-framework/event-bus.js';
+import { Journal }       from '../../src/simulation-framework/journal.js';
 import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../src/simulation-framework/bus-messages.js';
 
 // ─── Minimal requestAnimationFrame shim ──────────────────────────────────────
@@ -54,7 +55,7 @@ function makeScenario(startYear = 2025, endYear = 2030, queueEvents = []) {
     rewound:     false,
     stepped:     [],
     currentDate: new Date(startYear, 0, 1),
-    journal:     { journal: [] },
+    journal:     new Journal({ enabled: true }),
     history:     { resetForReplay() {}, snapshots: [] },
     queue,
     rewindToStart() { this.rewound = true; },
@@ -89,7 +90,7 @@ function makeScenarioWithSnapshots(startYear, endYear, snapshotDates, currentDat
     rewound:     false,
     stepped:     [],
     currentDate: new Date(currentDate),
-    journal:     { journal: [] },
+    journal:     new Journal({ enabled: true }),
     history: {
       resetForReplay() {},
       snapshots: snapshotDates.map(d => ({ date: new Date(d) })),
@@ -270,12 +271,19 @@ test('rewindTo: calls sim.stepTo() with the correct target date', () => {
 
 test('rewindTo: clears the journal before replaying', () => {
   const { tc, scenario } = makeControls();
-  scenario.sim.journal.journal.push({ type: 'STALE' });
+  scenario.sim.journal.addEntry({ type: 'STALE' });
+  scenario.sim.journal.addSnapshot(new Date(2025, 0, 1), { x: 1 });
 
   tc.rewindTo(0.3);
 
   assert.strictEqual(scenario.sim.journal.journal.length, 0,
     'journal should be cleared before replay');
+  // #810: the seq counter and per-day snapshots go too, so replayed entries are
+  // numbered as a fresh run numbers them.
+  assert.strictEqual(scenario.sim.journal.snapshots.size, 0, 'per-day snapshots cleared');
+  const e = {};
+  scenario.sim.journal.addEntry(e);
+  assert.strictEqual(e.seq, 0, 'seq restarts at 0 after a rewind');
 });
 
 test('rewindTo: returns the target date', () => {
