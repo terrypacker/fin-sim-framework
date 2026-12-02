@@ -13,7 +13,7 @@ import { WorkbenchComponent } from '../../component.js';
 import { WB_EVENTS }          from '../../workbench-runtime.js';
 import { ServiceRegistry }    from '../../../../services/service-registry.js';
 import { withBom }            from '../../../../utils/csv.js';
-import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../../../simulation-framework/bus-messages.js';
+import { onSimStateChange } from '../../../../simulation-framework/bus-messages.js';
 import { buildPoolHistory, poolHistoryRows, poolSeries, reserveSeries, tiePoolHistory,
          poolShapeSpans, poolTargetScaleSteps, poolTopology, POOL_EVENT_KIND, POOL_CUBE_FIELDS }
   from '../../../../finance/pools/pool-history.js';
@@ -262,11 +262,7 @@ export class LiquidityPoolsPlugin extends WorkbenchComponent {
     this._invalidate();
 
     if (sim?.bus) {
-      this._unsubSimBus = sim.bus.subscribe(
-        `EXECUTION_${EXECUTION_PHASES.END}`,
-        { kind: EXECUTION_KINDS.EVENT },
-        () => this._scheduleRender(),
-      );
+      this._unsubSimBus = onSimStateChange(sim.bus, () => this._scheduleRender());
     }
     if (this._mounted) { this._syncControls(); this._render(); }
   }

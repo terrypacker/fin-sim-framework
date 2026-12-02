@@ -883,6 +883,9 @@ export class WorkbenchApp extends BaseComponent {
         displayNameFor: (stateKey) => registry.schemaRegistry.displayNameFor(stateKey),
       })),
       samplerCadence: 'year-boundary',
+      // Step back and the slider rewind undo events rather than replay from the start
+      // (design 139); the log replaces the periodic history checkpoints.
+      undo: true,
     });
 
     // Design 15: the active scenario cfg is the single source of truth. Defaults
@@ -938,6 +941,8 @@ export class WorkbenchApp extends BaseComponent {
     this._statePanelView.executionGraph = this.scenario.sim.executionGraph;
     const fieldStore = new FieldSeriesStore();
     fieldStore.simulationHistory = this.scenario.sim.history;
+    fieldStore.undoLog = this.scenario.sim.undoLog;
+    this.scenario.sim.bus.subscribe('SIM_REWOUND', (msg) => fieldStore.truncateTo(msg.date));
     this._statePanelView.fieldSeriesStore = fieldStore;
     this._statePanelView.onOpenNode     = (nodeId) => {
       const node = registry.graph.getNode(nodeId);

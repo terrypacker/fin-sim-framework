@@ -133,8 +133,7 @@ test("TELEMETRY-6: 'diffs' keeps every stateDiff and drops what nothing reads", 
   assert.deepEqual(stateDiffs(diffs), stateDiffs(full), 'every stateDiff must match full exactly');
 
   assert.equal(diffs.sim.executionGraph, null, "'diffs' must not record an execution graph");
-  assert.equal(diffs.sim.journal.snapshots.size, 0, "'diffs' must not keep journal state snapshots");
-  assert.ok(full.sim.journal.snapshots.size > 0, "'full' still keeps journal state snapshots");
+  assert.equal(diffs.sim.journal.snapshots, undefined, 'no level keeps per-day journal state snapshots (design 139 Q5)');
 });
 
 test("TELEMETRY-7: 'diffs' publishes EXECUTION_END(EVENT) without the whole-state snapshot", () => {

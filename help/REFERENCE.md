@@ -2650,7 +2650,7 @@ what the in-app panel keys on.
 | [Economic Shocks](concepts/economic-shocks.md) | concept | 390 | 2 panels · 3 params |
 | [Editing Liquidity Pools](workflows/editing-liquidity-pools.md) | workflow | 570 | 1 panel · 3 params · design 114, 110, 109, 123 |
 | [Event](nodes/event.md) | node | 220 | 2 panels · design 2 |
-| [Event Sourcing](concepts/event-sourcing.md) | concept | 381 | 3 panels · design 2, 16, 91 |
+| [Event Sourcing](concepts/event-sourcing.md) | concept | 374 | 3 panels · design 2, 16, 91 |
 | [Node History](panels/exec-history.md) | panel | 191 | 1 panel |
 | [Farm MC](panels/farm-mc.md) | panel | 197 | 1 panel · design 134 |
 | [Farm MC Results](panels/farm-mc-results.md) | panel | 227 | 1 panel · design 134 |

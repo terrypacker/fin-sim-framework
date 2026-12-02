@@ -125,6 +125,19 @@ export class ChartPresenter extends BaseComponent {
       () => this.render(),
       { kind: EXECUTION_KINDS.EVENT }
     );
+    this._unsubRewound?.();
+    this._unsubRewound = simBus.subscribe('SIM_REWOUND', (msg) => this.truncateTo(msg.date));
+  }
+
+  /**
+   * The sim was stepped back to `date` (design 139 §5): drop the points after it. Plot
+   * what is still queued first, so a point from an undone event cannot land afterwards.
+   */
+  truncateTo(date) {
+    if (this._drainExecEndMsgs) this._doRender();
+    this._view.truncateTo?.(date);
+    const t = new Date(date).getTime();
+    for (const [path, after] of this._liveAfter) if (after > t) this._liveAfter.set(path, t);
   }
 
   render() {

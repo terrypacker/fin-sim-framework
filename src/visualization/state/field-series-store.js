@@ -14,16 +14,25 @@ import { get } from '../../finance/monte-carlo/mc-param-paths.js';
  * Path-keyed time-series store for the state-panel field history modal.
  *
  * Live buffers (appended from EXECUTION_END events) carry full simulation
- * resolution. Post-hoc backfill from SimulationHistory is at snapshot
- * granularity (default ≈ 1/year) and is flagged backfilled: true (D2).
+ * resolution. A path with no live buffer is backfilled from the sim's undo log when
+ * it has one — one point per event date, read from the log's before-images (design
+ * 139 Q3) — and otherwise from SimulationHistory checkpoints, at snapshot granularity,
+ * flagged backfilled: true (D2).
  *
  * Injected into StatePanelView via the `fieldSeriesStore` setter.
- * SimulationHistory is injected via `simulationHistory` setter.
+ * The undo log and SimulationHistory are injected via the `undoLog` and
+ * `simulationHistory` setters.
  */
 export class FieldSeriesStore {
   constructor() {
     this._buffers = new Map(); // path → [{date,value}]
     this._simHistory = null;
+    this._undoLog = null;
+  }
+
+  /** Inject the active sim's undo log (null when it is off) after buildSim(). */
+  set undoLog(log) {
+    this._undoLog = log ?? null;
   }
 
   /** Inject the active SimulationHistory after buildSim(). */
@@ -57,6 +66,11 @@ export class FieldSeriesStore {
    * @returns {{ date: Date, value: number, backfilled: true }[]} — empty if no history available
    */
   backfill(path) {
+    if (this._undoLog?.length > 0) {
+      return this._undoLog.seriesOf(path, get)
+        .filter(p => typeof p.value === 'number' && isFinite(p.value))
+        .map(p => ({ date: p.date, value: p.value, backfilled: true }));
+    }
     if (!this._simHistory) return [];
     const series = [];
     for (const snap of this._simHistory.snapshots) {
@@ -78,8 +92,23 @@ export class FieldSeriesStore {
   getOrBackfill(path) {
     const live = this.get(path);
     if (live && live.length > 0) return { series: live, backfilled: false };
+    // The log gives every event date, as fine as a live buffer: not a coarse series.
+    if (this._undoLog?.length > 0) return { series: this.backfill(path), backfilled: false };
     const series = this.backfill(path);
     return { series, backfilled: series.length > 0 };
+  }
+
+  /**
+   * Drop the live points after `date`: the sim was stepped back to it (design 139 §5).
+   * @param {Date|number|string} date
+   */
+  truncateTo(date) {
+    const t = new Date(date).getTime();
+    for (const buf of this._buffers.values()) {
+      let n = buf.length;
+      while (n > 0 && buf[n - 1].date.getTime() > t) n--;
+      buf.length = n;
+    }
   }
 
   /** Clear all live buffers (call on rewind/replay). */

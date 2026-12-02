@@ -24,7 +24,7 @@ import { ReducerPipeline, FieldReducer, AccountTransactionReducer, inPlacePredic
 import { HandlerRegistry, handlerMayWriteInPlace, markQueueOnly } from './handlers.js'
 import { DateUtils } from "./date-utils.js";
 import {
-  ExecutionBusMessage, BreakpointHitMessage,
+  ExecutionBusMessage, BreakpointHitMessage, SimRewoundMessage,
   EXECUTION_KINDS, EXECUTION_PHASES,
 } from "./bus-messages.js";
 import { generateActionId } from "./actions.js";
@@ -176,8 +176,7 @@ const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
  * Telemetry levels (design 78 §4.3).
  *
  * A run's *observation* cost is governed by independent switches — silent,
- * journal.enabled, history.enableSnapshots, the execution graph and the journal's
- * per-day state snapshots — which callers had to set one at a time at each site,
+ * journal.enabled, history.enableSnapshots and the execution graph — which callers had to set one at a time at each site,
  * with no name for the combination being asked for and no way to state one up
  * front. These name the combinations that are wanted.
  *
@@ -187,11 +186,11 @@ const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
  *
  *   full     everything — the workbench UI. Default.
  *   diffs    the journal WITH per-reducer `stateDiff`, and nothing else that
- *            accumulates: no history snapshots, no execution graph, no journal
- *            snapshots. What a spending cube reads (design 89) — Monte Carlo's
- *            `spending` telemetry. `full` also records those three, and on the
- *            reference plan they are ~470 MB of a ~540 MB run that nobody reads;
- *            eight pool workers holding that at once crashed the tab.
+ *            accumulates: no history snapshots, no execution graph. What a spending
+ *            cube reads (design 89) — Monte Carlo's `spending` telemetry. `full` also
+ *            records those two (and, before design 139 retired them, per-day journal
+ *            snapshots); on the reference plan they were ~470 MB of a ~540 MB run that
+ *            nobody reads, and eight pool workers holding that at once crashed the tab.
  *   journal  journal only, no bus/clones/diffs — ScenarioCompareRunner, which
  *            diffs journal entries between two scenarios.
  *   metrics  history snapshots only — for callers that need to look back at
@@ -207,20 +206,20 @@ const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
  * 52% of a `diffs` run that no reader saw (design 136 §5). Off at `diffs`: the
  * message is still published, with those fields null.
  *
- * `graph`, `journalSnapshots` and `eventSnapshots` only mean anything when `silent`
+ * `graph` and `eventSnapshots` only mean anything when `silent`
  * is false, so on the silent levels they are moot — and left `true`, so a caller that
  * overrides `opts.silent: false` on one of them keeps exactly the behaviour it had
  * before these switches existed. Only `diffs` turns them off.
  *
  * @type {Object<string, {silent: boolean, journal: boolean, snapshots: boolean,
- *   graph: boolean, journalSnapshots: boolean, eventSnapshots: boolean}>}
+ *   graph: boolean, eventSnapshots: boolean}>}
  */
 export const TELEMETRY_LEVELS = {
-  full:    { silent: false, journal: true,  snapshots: true,  graph: true,  journalSnapshots: true,  eventSnapshots: true  },
-  diffs:   { silent: false, journal: true,  snapshots: false, graph: false, journalSnapshots: false, eventSnapshots: false },
-  journal: { silent: true,  journal: true,  snapshots: false, graph: true,  journalSnapshots: true,  eventSnapshots: true  },
-  metrics: { silent: true,  journal: false, snapshots: true,  graph: true,  journalSnapshots: true,  eventSnapshots: true  },
-  off:     { silent: true,  journal: false, snapshots: false, graph: true,  journalSnapshots: true,  eventSnapshots: true  },
+  full:    { silent: false, journal: true,  snapshots: true,  graph: true,  eventSnapshots: true  },
+  diffs:   { silent: false, journal: true,  snapshots: false, graph: false, eventSnapshots: false },
+  journal: { silent: true,  journal: true,  snapshots: false, graph: true,  eventSnapshots: true  },
+  metrics: { silent: true,  journal: false, snapshots: true,  graph: true,  eventSnapshots: true  },
+  off:     { silent: true,  journal: false, snapshots: false, graph: true,  eventSnapshots: true  },
 };
 
 /**
@@ -320,8 +319,6 @@ export class Simulation {
     this._reducerObservers = opts.reducerObservers ?? null;
     this.silent = opts.silent ?? level.silent; // when true: skip bus, clones, diffs
     this.journal = new Journal({ enabled: opts.enableJournal ?? level.journal });
-    // Per-day whole-state clones in the journal (replay fast-forward). Off at 'diffs'.
-    this._journalSnapshots = opts.journalSnapshots ?? level.journalSnapshots;
     // The whole-state clone + event-level diff on EXECUTION_END(EVENT). Off at 'diffs'
     // (design 136 §5.2): nothing on an MC worker's bus reads it.
     this._eventSnapshots = opts.eventSnapshots ?? level.eventSnapshots;
@@ -381,9 +378,13 @@ export class Simulation {
     this.unreducedActionTypes = new Map();
 
     // The event-level undo log (design 139). Off unless asked for (`opts.undo`, or
-    // `enableUndo()` before the run): every hook below is one null check when off.
+    // `enableUndo()` before the run): every hook below is one null check when off. The
+    // workbench turns it on, and with it on the periodic checkpoints are not taken.
     this._undo = null;
     if (opts.undo || _UNDO_VERIFY) this._undo = new UndoLog(this, { verify: _UNDO_VERIFY || opts.undo === 'verify' });
+    // Only a log the caller asked for replaces the checkpoints: UNDO_VERIFY turns the log
+    // on to check it, and must not change what else the run keeps.
+    this._undoReplacesCheckpoints = !!opts.undo;
 
     // Hierarchical execution ID tracking — reset on rewind.
     // _executionCounts: configNodeId → number of times that node has executed this run.
@@ -963,7 +964,9 @@ export class Simulation {
       if (this._sampler && this._samplerCadence !== 'year-boundary') {
         this._recordSample(this.currentDate);
       }
-      if (this.history.enableSnapshots) this.history.takeSnapshot();
+      // With the undo log on, it is what steps back (design 139 Q3): only the start
+      // checkpoint, which reset() restores, is kept.
+      if (this.history.enableSnapshots && !this._undoReplacesCheckpoints) this.history.takeSnapshot();
     }
 
     // Publish EXECUTION_END(EVENT), with a full state snapshot + diff only when the
@@ -990,10 +993,6 @@ export class Simulation {
       }));
       if (this.graphRecorder && eventNodeId) {
         this.graphRecorder.endNode(eventNodeId);
-      }
-
-      if (this.journal.enabled && this._journalSnapshots) {
-        this.journal.addSnapshot(new Date(this.currentDate), this.state);
       }
     }
 
@@ -1547,6 +1546,7 @@ export class Simulation {
    */
   enableUndo({ verify = false } = {}) {
     if (!this._undo) this._undo = new UndoLog(this, { verify: verify || _UNDO_VERIFY });
+    this._undoReplacesCheckpoints = true;
     return this._undo;
   }
 
@@ -1561,20 +1561,16 @@ export class Simulation {
    */
   undoEvent() {
     if (!this._undo) throw new Error('undoEvent: the undo log is off (opts.undo or enableUndo())');
-    const rec = this._undo.undoOne();
-    if (!rec) return null;
-    const c = this.control;
-    c.pendingExecution = null;
-    c.paused           = false;
-    c.breakpointHit    = null;
-    c.resuming         = false;
-    return rec.event;
+    const rec = this._undoOne();
+    if (rec) this._afterUndo();
+    return rec?.event ?? null;
   }
 
   /**
-   * Undo back to a position: a date (the state a fresh `stepTo(date)` leaves, as far as
-   * the engine is concerned: every event dated after it is undone and the clock reads
-   * it), or `{ eventIndex }` (that many events remain done).
+   * Undo back to a position: a date (the state a fresh `stepTo(date)` leaves: every event
+   * dated after it is undone, the clock reads it, and a year-boundary sampler has filed
+   * where the clock stopped), or `{ eventIndex }` (that many events remain done).
+   * Publishes one SIM_REWOUND for the whole rewind.
    * @param {Date|{eventIndex: number}} target
    * @returns {number} events undone
    */
@@ -1582,13 +1578,40 @@ export class Simulation {
     if (!this._undo) throw new Error('undoTo: the undo log is off (opts.undo or enableUndo())');
     let n = 0;
     if (target && !(target instanceof Date) && typeof target === 'object' && 'eventIndex' in target) {
-      while (this._undo.length > target.eventIndex && this.undoEvent()) n++;
-      return n;
+      while (this._undo.length > target.eventIndex && this._undoOne()) n++;
+    } else {
+      const t = this.normalizeDate(new Date(target));
+      while (this._undo.newestEvent() && this._undo.newestEvent().date > t && this._undoOne()) n++;
+      if (n === 0 && !(this.currentDate > t)) return 0;   // nothing after t: never forward
+      this.currentDate = t;
+      // A fresh stepTo(t) ends by filing the sample where the clock stopped.
+      this._flushFinalSample();
     }
-    const t = this.normalizeDate(new Date(target));
-    while (this._undo.newestEvent() && this._undo.newestEvent().date > t && this.undoEvent()) n++;
-    if (this.currentDate < t) this.currentDate = t;
+    this._afterUndo();
     return n;
+  }
+
+  /** Undo one record and clear the pause it may have been taken in. */
+  _undoOne() {
+    const rec = this._undo.undoOne();
+    if (!rec) return null;
+    const c = this.control;
+    c.pendingExecution = null;
+    c.paused           = false;
+    c.breakpointHit    = null;
+    c.resuming         = false;
+    return rec;
+  }
+
+  /** Cut back what is cheaper to cut once per rewind, and say the sim moved. */
+  _afterUndo() {
+    this._undo.trimObservers();
+    if (this.silent) return;
+    this.bus.publish(new SimRewoundMessage({
+      date:       new Date(this.currentDate),
+      seq:        this.journal._seq,
+      eventIndex: this._undo.length,
+    }));
   }
 
   /*  SNAPSHOT SUPPORT — delegated to SimulationHistory */
@@ -1610,7 +1633,14 @@ export class Simulation {
   restoreSnapshot(i)        { return this.history.restoreSnapshot(i); }
   rewind(steps)             { return this.history.rewind(steps); }
   rewindToStart()           { return this.history.rewindToStart(); }
-  rewindToDate(date)        { return this.history.rewindToDate(date); }
+  /** Back (or forward) to `date`: by the undo log when it is on, else checkpoint + replay. */
+  rewindToDate(date) {
+    if (this._undo && this.normalizeDate(new Date(date)) < this.currentDate) {
+      this.undoTo(date);
+      return;
+    }
+    return this.history.rewindToDate(date);
+  }
   replayTo(date)            { return this.history.replayTo(date); }
 
   /**
@@ -1666,6 +1696,7 @@ export class Simulation {
       // Year-boundary sampling (design 82 §4): this event belongs to a later year
       // than the clock reads, so the intervening years are complete — sample them
       // BEFORE it lands, while the state is still the state they ended on.
+      if (this._undo) this._undo.markSamples(next);
       this._sampleCompletedYearsBefore(next.date);
 
       // Take the initial snapshot before the first event fires so that
@@ -1783,16 +1814,13 @@ export class Simulation {
       opts: { simEnd: this.simEnd, pastEndPolicy: this.pastEndPolicy },
     });
 
-    const snap = this.history.snapshots[this.history.snapshotCursor];
-
-    clone.currentDate = new Date(snap.date);
-    clone.state = cloneState(snap.state);
-    clone.rngState = snap.rngState;
-
-    clone.queue.restoreData(snap.queue.map(e => ({
-      ...e,
-      date: new Date(e.date)
-    })));
+    // From where the sim stands, not from its latest checkpoint: a checkpoint is up to
+    // `snapshotInterval` events old, and with the undo log on only the start one exists.
+    clone.currentDate = new Date(this.currentDate);
+    clone.state = cloneState(this.state);
+    clone.rngState = this.rngState;
+    clone.nextEventInstanceId = this.nextEventInstanceId;
+    clone.queue.restoreData(this.cloneQueue());
 
     return clone;
   }

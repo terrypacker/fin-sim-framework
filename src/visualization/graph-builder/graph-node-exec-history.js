@@ -65,6 +65,8 @@ export class GraphNodeExecHistory extends BaseComponent {
   wireSimBus(bus) {
     this._drainBegin = this.busQueue(bus, 'EXECUTION_BEGIN', () => this._render());
     this._drainEnd   = this.busQueue(bus, 'EXECUTION_END',   () => this._render());
+    // A rewind removes the undone events' execution nodes (design 139 §5).
+    this._drainRewound = this.busQueue(bus, 'SIM_REWOUND',   () => this._render());
   }
 
   // ── Private ────────────────────────────────────────────────────────────────
@@ -72,6 +74,7 @@ export class GraphNodeExecHistory extends BaseComponent {
   _render() {
     this._drainBegin();
     this._drainEnd();
+    this._drainRewound?.();
 
     const node = this._selectedNode;
     if (!node) {

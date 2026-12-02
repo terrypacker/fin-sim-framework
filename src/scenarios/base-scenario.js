@@ -305,15 +305,18 @@ export class BaseScenario extends SimGraphNode {
    *   default keeps design 78's MC series unchanged.
    * @param {'throw'|'warn'|'off'} [o.pastEndPolicy='throw'] What `sim.stepTo()`
    *   does when handed a date past this scenario's simEnd — see Simulation.
+   * @param {boolean} [o.undo=false] Record the event-level undo log (design 139), which
+   *   is what the workbench steps back with; with it on, the periodic history
+   *   checkpoints are not taken.
    */
   buildSim({
     seed = null, telemetry = 'full', sampler = null, samplerCadence = 'interval',
-    pastEndPolicy = 'throw',
+    pastEndPolicy = 'throw', undo = false,
   } = {}) {
     // Remembered so rebuild() can reconstruct an equivalent sim rather than a
     // default one — see rebuild(). `seed` is stored UNRESOLVED (possibly null) so a
     // rebuild re-derives it the same way this call did.
-    this._buildSimOpts = { seed, telemetry, sampler, samplerCadence, pastEndPolicy };
+    this._buildSimOpts = { seed, telemetry, sampler, samplerCadence, pastEndPolicy, undo };
 
     // The default is null rather than 1 so that "caller said nothing" is
     // distinguishable from "caller explicitly asked for seed 1". That distinction is
@@ -372,7 +375,7 @@ export class BaseScenario extends SimGraphNode {
       // half-advanced world. Handing it to the sim lets stepTo() say so.
       opts: {
         derivedMetrics, reducerObservers, telemetry, sampler, samplerCadence,
-        simEnd: this.simEnd, pastEndPolicy,
+        simEnd: this.simEnd, pastEndPolicy, undo,
         // Design 136 §6: the only top-level state values a reducer mutates IN PLACE
         // are the domain's records (`account.balance = …`; the residency change also
         // rewrites a collectible's cost bases in place), measured on the goldens and a

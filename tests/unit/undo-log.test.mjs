@@ -28,8 +28,25 @@ import { loadScenarioSim }                from '../helpers/scenario-harness.js';
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
-/** Everything the engine owns that undo must put back, as one comparable string. */
-function fingerprint(sim, { checkpoints = true } = {}) {
+/** The execution graph's runtime layer, in insertion order, and its pending edges. */
+function graphOf(sim) {
+  const g = sim.executionGraph?.graph;
+  if (!g) return null;
+  const nodes = [...g.nodes.values()].filter(n => n.layer === 'execution');
+  const ids = new Set(nodes.map(n => n.id));
+  const edges = g.getEdges().filter(e => ids.has(e.from) || ids.has(e.to)).length;
+  return {
+    nodes: nodes.map(n => `${n.kind}:${n.name}:${n.definitionId}`),
+    edges,
+    pending: sim.graphRecorder._pendingSchedules.map(p => `${p.targetDefinitionId}@${+p.scheduledFor}`),
+  };
+}
+
+/**
+ * Everything the engine owns that undo must put back, as one comparable string.
+ * Checkpoints are left out: with the log on only the start one is taken (design 139 Q3).
+ */
+function fingerprint(sim) {
   const q = sim.queue.data.slice().sort((a, b) =>
     (a.date - b.date) || ((a.order ?? 0) - (b.order ?? 0)) || (a.instanceId - b.instanceId));
   return JSON.stringify({
@@ -42,8 +59,9 @@ function fingerprint(sim, { checkpoints = true } = {}) {
     execCounts: [...sim._executionCounts],
     unreduced:  [...sim.unreducedActionTypes],
     eventCounter: sim.history.eventCounter,
-    checkpoints:  checkpoints ? sim.history.snapshots.length : null,
-    journalSnaps: [...sim.journal.snapshots.keys()],
+    samples:      sim.samples,
+    sampleYears:  [...sim._sampleYearIndex],
+    graph:        graphOf(sim),
   }).replace(UUID, 'U');
 }
 
@@ -53,8 +71,11 @@ function journalOf(sim) {
 
 const PLAN = { simStart: Date.UTC(2026, 0, 1), simEnd: Date.UTC(2027, 6, 1), telemetry: 'full' };
 
+/** A year-boundary sampler, as the workbench's allocation panel has one. */
+const sampler = (state, date) => ({ at: +date, nw: state.metrics?.netWorth ?? null });
+
 function planSim({ undo = true } = {}) {
-  const { sim } = loadScenarioSim(PLAN);
+  const { sim } = loadScenarioSim({ ...PLAN, sampler, samplerCadence: 'year-boundary' });
   if (undo) sim.enableUndo({ verify: true });
   return sim;
 }
@@ -76,6 +97,9 @@ test('UNDO-1: on the default plan, undoing to a date equals a fresh run to that 
   const sim = planSim();
   sim.stepTo(end);
   assert.ok(sim.undoLog.length > 100, `expected a run with many events, got ${sim.undoLog.length}`);
+  assert.equal(sim.history.snapshots.length, 1, 'with the log on only the start checkpoint is taken');
+  assert.ok(graphOf(sim)?.nodes.length > 0, 'the plan records an execution graph');
+  assert.ok(sim.samples.length > 1, 'the plan files year-boundary samples');
 
   // Walk back through the run, comparing against a fresh run at each stop.
   const stops = [];
@@ -92,16 +116,14 @@ test('UNDO-1: on the default plan, undoing to a date equals a fresh run to that 
 
 test('UNDO-1: undoing every event returns the sim to its loaded state', () => {
   const sim = planSim();
-  // stepTo takes checkpoint 0 before the first event, outside any record; checkpoints
-  // are dropped in phase 2, so the comparison leaves them out.
-  const before = fingerprint(sim, { checkpoints: false });
+  const before = fingerprint(sim);
   sim.stepTo(new Date(PLAN.simEnd));
   const n = sim.undoLog.length;
   assert.equal(sim.undoTo({ eventIndex: 0 }), n);
   assert.equal(sim.undoEvent(), null, 'nothing left to undo');
   // undo leaves the clock at the first event's date only if the run started there; the
   // loaded sim's clock is simStart either way.
-  assert.equal(fingerprint(sim, { checkpoints: false }), before);
+  assert.equal(fingerprint(sim), before);
 });
 
 // ─── UNDO-2: forward, undo, forward equals forward ────────────────────────────
@@ -273,18 +295,69 @@ test('UNDO-8: an event that unschedules and schedules is undone in the queue', (
     return [];
   });
   sim.schedule({ type: 'CANCEL', date: start });
-  const before = fingerprint(sim, { checkpoints: false });
+  const before = fingerprint(sim);
   sim.stepTo(new Date(Date.UTC(2026, 0, 2)));
   assert.deepEqual(sim.queue.data.map(e => e.type), ['NEW']);
   sim.undoEvent();
-  assert.equal(fingerprint(sim, { checkpoints: false }), before);
+  assert.equal(fingerprint(sim), before);
 });
 
 test('UNDO-9: restoring a checkpoint clears the log', () => {
-  const { sim } = twoStepSim({ undo: true, snapshotInterval: 1 });
+  const { sim } = twoStepSim({ undo: true });
   sim.stepTo(new Date(Date.UTC(2029, 0, 1)));
   assert.ok(sim.undoLog.length > 0);
-  sim.history.restoreSnapshot(1);
+  sim.history.restoreSnapshot(0);   // with the log on, the start checkpoint is the only one
   assert.equal(sim.undoLog.length, 0);
   assert.equal(sim.undoEvent(), null);
+});
+
+// ─── UNDO-10/11: phase 2 — the rewind message and the backfill ────────────────
+
+test('UNDO-10: a rewind publishes one SIM_REWOUND, with the clock, the journal seq and the events left', () => {
+  const sim = planSim();
+  sim.stepTo(new Date(PLAN.simEnd));
+  const got = [];
+  sim.bus.subscribe('SIM_REWOUND', m => got.push(m));
+  const at = new Date(Date.UTC(2026, 8, 1));
+  const n = sim.undoTo(at);
+  assert.ok(n > 1);
+  assert.equal(got.length, 1, 'one message for the whole rewind');
+  assert.equal(+got[0].date, +at);
+  assert.equal(got[0].seq, sim.journal._seq);
+  assert.equal(got[0].eventIndex, sim.undoLog.length);
+  assert.equal(sim.undoTo(at), 0, 'already there');
+  assert.equal(got.length, 1, 'nothing undone, nothing published');
+  sim.undoEvent();
+  assert.equal(got.length, 2);
+});
+
+test('UNDO-11: seriesOf reads, per date, the value a fresh run has at the end of that date', () => {
+  const sim = planSim({ undo: false });
+  sim.enableUndo();
+  sim.stepTo(new Date(PLAN.simEnd));
+  const get = (o, p) => p.split('.').reduce((v, k) => v?.[k], o);
+  for (const path of ['metrics.netWorth', 'currentPeriods']) {
+    const series = sim.undoLog.seriesOf(path, get);
+    assert.equal(series.length, new Set(sim.undoLog.records.map(r => +r.event.date)).size, `${path}: one point per event date`);
+    for (const i of [0, 7, Math.floor(series.length / 2), series.length - 1]) {
+      const { date, value } = series[i];
+      const fresh = planSim({ undo: false });
+      fresh.stepTo(date);
+      assert.equal(JSON.stringify(value), JSON.stringify(get(fresh.state, path)), `${path} on ${date.toISOString().slice(0, 10)}`);
+    }
+  }
+});
+
+test('UNDO-12: rewindToDate goes by the log when it is on; branch() starts where the sim stands', () => {
+  const sim = planSim();
+  sim.stepTo(new Date(PLAN.simEnd));
+  const at = new Date(Date.UTC(2026, 10, 3));
+  sim.rewindToDate(at);
+  const fresh = planSim({ undo: false });
+  fresh.stepTo(at);
+  assert.equal(fingerprint(sim), fingerprint(fresh));
+  const b = sim.branch();
+  assert.equal(JSON.stringify(b.state), JSON.stringify(sim.state));
+  assert.equal(+b.currentDate, +sim.currentDate);
+  assert.equal(b.queue.size(), sim.queue.size());
 });

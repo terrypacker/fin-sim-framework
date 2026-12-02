@@ -13,7 +13,7 @@ import { WorkbenchComponent } from '../../component.js';
 import { WB_EVENTS }          from '../../workbench-runtime.js';
 import { ServiceRegistry }    from '../../../../services/service-registry.js';
 import { withBom }            from '../../../../utils/csv.js';
-import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../../../simulation-framework/bus-messages.js';
+import { onSimStateChange } from '../../../../simulation-framework/bus-messages.js';
 import { buildAllocationSeries, mixAt } from '../../../../finance/allocation-reporting/allocation-grouping.js';
 import { createAllocationSampler, summarizeSamples, samplesToRows, samplesToTargetRows, lastYearEndIndex } from '../../../../finance/allocation-reporting/allocation-sampler.js';
 import { targetedStateKeys, driftAgainstTarget } from '../../../../finance/allocation-reporting/target-cube.js';
@@ -241,11 +241,7 @@ export class AllocationPlugin extends WorkbenchComponent {
       // Samples only appear as the run advances, so the panel fills in during
       // playback. One completed EVENT is one perceived step; coalesce the burst into
       // a single rAF render.
-      this._unsubSimBus = sim.bus.subscribe(
-        `EXECUTION_${EXECUTION_PHASES.END}`,
-        { kind: EXECUTION_KINDS.EVENT },
-        () => this._scheduleRender(),
-      );
+      this._unsubSimBus = onSimStateChange(sim.bus, () => this._scheduleRender());
     }
 
     if (this._mounted) { this._syncControls(); this._render(); }

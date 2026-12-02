@@ -11,7 +11,7 @@
 import { WorkbenchComponent } from '../../component.js';
 import { WB_EVENTS }          from '../../workbench-runtime.js';
 import { ServiceRegistry }    from '../../../../services/service-registry.js';
-import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../../../simulation-framework/bus-messages.js';
+import { onSimStateChange } from '../../../../simulation-framework/bus-messages.js';
 import { get }                from '../../../../finance/monte-carlo/mc-param-paths.js';
 import { FieldFormatter }     from '../../../state/field-format.js';
 import { buildFieldRow, renderSparkline } from '../../../state/field-row.js';
@@ -111,11 +111,7 @@ export class WatchlistPlugin extends WorkbenchComponent {
     this._unsubSimBus = null;
     this._sim = sim ?? null;
     if (sim?.bus) {
-      this._unsubSimBus = sim.bus.subscribe(
-        `EXECUTION_${EXECUTION_PHASES.END}`,
-        { kind: EXECUTION_KINDS.EVENT },
-        () => this._scheduleValues(),
-      );
+      this._unsubSimBus = onSimStateChange(sim.bus, () => this._scheduleValues());
     }
     this._renderAll();
   }

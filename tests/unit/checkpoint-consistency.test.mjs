@@ -111,14 +111,12 @@ test('CKPT-4: a checkpoint\'s queued event data is its own, not shared with the 
   assert.equal(saved.data.amount, 1);
 });
 
-test('JRN-RESET: Journal.reset() clears entries, the seq counter and the per-day snapshots', () => {
+test('JRN-RESET: Journal.reset() clears entries and the seq counter', () => {
   const j = new Journal({ enabled: true });
   j.addEntry({ stateDiff: [] });
   j.addEntry({ stateDiff: [] });
-  j.addSnapshot(new Date(Date.UTC(2025, 0, 1)), { x: 1 });
   j.reset();
   assert.equal(j.journal.length, 0);
-  assert.equal(j.snapshots.size, 0);
   const e = { stateDiff: [] };
   j.addEntry(e);
   assert.equal(e.seq, 0, 'the first entry after a reset is numbered as in a fresh run');

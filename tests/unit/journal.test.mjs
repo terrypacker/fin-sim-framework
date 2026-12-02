@@ -202,43 +202,5 @@ test('Journal.traceEvent: returns empty array when no entries match the date', (
   assert.deepStrictEqual(results, []);
 });
 
-// ─── addSnapshot / snapshotBefore ────────────────────────────────────────────
-
-test('Journal.addSnapshot: stores snapshot for a date key', () => {
-  const j = new Journal({ enabled: true });
-  const state = { balance: 1000 };
-  j.addSnapshot(new Date(Date.UTC(2025, 0, 1)), state);
-  assert.strictEqual(j.snapshots.size, 1);
-});
-
-test('Journal.addSnapshot: first-write-wins for the same date', () => {
-  const j = new Journal({ enabled: true });
-  j.addSnapshot(new Date(Date.UTC(2025, 0, 1)), { balance: 1000 });
-  j.addSnapshot(new Date(Date.UTC(2025, 0, 1)), { balance: 9999 });
-  assert.strictEqual(j.snapshots.size, 1);
-  // First snapshot wins
-  const snap = [...j.snapshots.values()][0];
-  assert.strictEqual(snap.state.balance, 1000);
-});
-
-test('Journal.snapshotBefore: returns nearest snapshot at or before seq', () => {
-  const j = new Journal({ enabled: true });
-  j.addEntry(makeEntry()); // seq 0
-  j.addEntry(makeEntry()); // seq 1
-  j.addSnapshot(new Date(Date.UTC(2025, 0, 1)), { balance: 100 }); // snap at seq=2
-  j.addEntry(makeEntry()); // seq 2
-  j.addEntry(makeEntry()); // seq 3
-
-  const snap = j.snapshotBefore(3);
-  assert.ok(snap !== null, 'should find a snapshot');
-  assert.strictEqual(snap.state.balance, 100);
-});
-
-test('Journal.snapshotBefore: returns null when no snapshot exists at or before seq', () => {
-  const j = new Journal({ enabled: true });
-  j.addEntry(makeEntry()); // seq 0
-  j.addSnapshot(new Date(Date.UTC(2025, 6, 1)), { balance: 500 }); // snap at seq=1
-
-  const snap = j.snapshotBefore(0);
-  assert.strictEqual(snap, null, 'snapshot was created after seq 0, should not be returned');
-});
+// The per-day state snapshots (addSnapshot / snapshotBefore) were retired by design 139
+// (Q5): nothing read them, and the undo log is what steps back.
