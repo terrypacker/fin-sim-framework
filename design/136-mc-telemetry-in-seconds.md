@@ -1,7 +1,8 @@
 # 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed
 
-**Status:** PROPOSED 2 Dec 2026. Phase 1a part 1 (§5.2) BUILT 2 Dec 2026: MC `spending` on the
-reference plan 96 s → 41 s for 8 paths, outputs byte-identical. Step 1 (§4–§9) is specified here, in four phases: 1a–1c make
+**Status:** PROPOSED 2 Dec 2026. Phase 1a part 1 (§5.2) and phase 1b (§6, as built in §6.5) BUILT
+2 Dec 2026: MC `spending` on the reference plan 96 s → 41 s → **23 s** for 8 paths, outputs
+byte-identical; one `diffs` path 11.6 s → 2.9 s against 1.6 s at `off`. Step 1 (§4–§9) is specified here, in four phases: 1a–1c make
 telemetry cheap, 1d (§8.2) uses them to make step back cost a few events instead of a replay from
 the start. An undo log (§8.3) and steps 2 and 3 (§10) are outlined so that step 1's decisions can be
 checked against them; each gets its own design before it is built.
@@ -211,6 +212,75 @@ a sibling seam that marks its key. Then:
 The per-reducer share falls from ~23% of the `diffs` run to low single digits. Combined with
 phase 1a: ~3 s a path at `diffs` (estimate; measured as part of the phase).
 
+### 6.5 As built (2 Dec 2026)
+
+**The bound, re-measured first.** A harness wrapped every untracked reducer and recorded which
+top-level keys changed *with their reference unchanged* (in place), and whether the two-level copy
+still matched a deep clone:
+
+| | default plan (2026–2070) | reference plan |
+|---|---|---|
+| untracked reducer runs | 9,846 | 33,915 |
+| runs with an in-place top-level change | 906 | 2,917 |
+| two-level copy misses vs a deep clone | 0 | 0 |
+| what was changed in place | account records; on the residency change also a collectible | account records only |
+
+So design 78's two-level bound still holds, and every in-place write lands on a domain *record*.
+
+**Departure from §6.2: a predicate, not a `transaction()` seam.** Design 87 already records that
+about half of the sites that move a foreign cash balance patch `state[key].balance` directly rather
+than through `AccountService`, so "mark the key in `transaction()`" would have needed seams at all of
+them. Instead the engine takes `opts.inPlaceMutable(value, key)`, and `BaseScenario.buildSim` passes
+"carries a `stateKey` or a `balance`": every account, property, collectible and company-equity record
+carries its own `stateKey`. Those values get the same one-level copy `snapshotForDiff` gives them; every
+other key is captured by reference only and walked only if its reference changed. With no predicate
+(a bare framework sim) every object is copied: `snapshotForDiff` exactly. The first predicate tried,
+"has a `balance`", missed the collectible (it has `value`, not `balance`); the verifier below caught
+it on its first run, at `ChangeResidencyApplyReducer`.
+
+**Code.** `captureForDiff(state, inPlace)` and `diffCaptured(capture, next)` in `state-utils.js`
+share `diffStates`' recursive step (`_walk`), so records and their order are the same by
+construction. Three costs that remained after the first version, each output-neutral:
+
+- `_walk` returns early for an object whose keys and values are all reference-equal (most of the
+  copied account records, on most reducers), instead of building a key `Set` and a path string per
+  field; and takes the leaf key from the current key rather than splitting the whole path. This
+  also speeds up `diffStates` at `full`.
+- `copies` is an array indexed like the captured keys, not a `Map`.
+- the state has ~200 keys, which puts it in dictionary mode, so `diffCaptured` first compares key
+  order and, when it is unchanged (copy-on-write spreads keep it), compares values positionally
+  from one `Object.values` call instead of a hash lookup per key.
+
+**Guards, as built.**
+
+- `SIM_VERIFY_DIFFS=on` instead of `JOURNAL_STRICT` (§6.3 said STRICT): `JOURNAL_STRICT` defaults
+  on in every Node process, including `mc-run`, which would have kept the CLI on the old cost. The
+  test scripts set it; with it, every reducer diff also runs the two-level path and a mismatch throws
+  at the reducer. `npm run dev` does not set it, so the workbench gets the speed-up in development.
+- SNAP-3 (dirty-key vs two-level over a scenario, record for record and in order; fails when the
+  predicate is narrowed back to "has a `balance`"), SNAP-4 (what is copied, what is walked, order with
+  added and removed keys), SNAP-5 (documents the bound: a non-record mutated in place is missed).
+- `scripts/dev/diff-mutation-tracker.mjs` gains a dirty-key section and exits non-zero on any
+  disagreement: 10,334 / 10,334 on the default plan, 33,915 / 33,915 on the reference plan.
+
+**Equivalence, measured.** Against `main`: the reference plan's `diffs` journal (64,230 entries and
+the final state, ~400 MB) and its `full` journal are byte-identical once the random action UUIDs are
+masked; the default plan's `diffs` journal and its 3,410 event-level bus diffs at `full` are
+identical; MC `spending` arm files are byte-identical on both plans. `npm test` passes (8,259 unit,
+1,972 viz) with verification on.
+
+**Speed, reference plan, one path.**
+
+| | `off` | `diffs` | `full` |
+|---|---|---|---|
+| `main` | 1.59 s | 11.6 s | 14.2 s |
+| after 1a | — | ~4.9 s | — |
+| after 1b | 1.59 s | **~2.9 s** | 12.0 s |
+
+`diffs` is now ~1.8 × `off`. What is left of the gap: the two 200-key loops per reducer (~0.5 s),
+the copies of ~25 records per reducer, journal-entry construction and `JOURNAL_STRICT` freezing of
+recorded leaves (on by default in Node, so in `mc-run` too). Phase 1c removes the journal's share.
+
 ## 7. Phase 1c — the analysis folds during the run
 
 ### 7.1 What MC keeps
@@ -402,7 +472,7 @@ Held for every phase, as design 78 held them:
 | `off` today | 1.65 s | ~3.5 min |
 | `diffs` today | ~11.9 s | ~25 min |
 | after 1a part 1 | **~5.1 s (measured)** | ~11 min |
-| after 1b | ~3 s (est.) | ~6 min |
+| after 1b | **~2.9 s (measured)**; `mc-run` 23 s / 8 paths | ~6 min |
 | after 1c, at `stream` | **≤ 1.3 × `off`**, ~2 s (target) | ~4 min |
 
 Step back (phase 1d), reference plan, one event back from near the end: today up to ~14.8 s (a
@@ -470,8 +540,9 @@ Proposed (become decisions on acceptance):
 2. **The per-event snapshot is opt-in by level** (`eventSnapshots`, `full` only) (§5.2).
 3. **Design 78 decision 6 stands.** Phase 1b detects changed *keys*, not field writes, and
    `diffStates` stays the producer of `stateDelta` (§6.1).
-4. **Phase 1b's bound is held by SNAP-1, the harness script and a STRICT-mode fallback**, not by
-   inspection (§6.3).
+4. **Phase 1b's bound is held by SNAP-3, the harness script and `SIM_VERIFY_DIFFS` in the test
+   scripts**, not by inspection (§6.3, §6.5). The in-place values are named by a predicate from the
+   domain (records carrying a `stateKey` or a `balance`), not by a `transaction()` seam (§6.5).
 5. **The streaming fold must equal the post-hoc cube exactly**; any difference is investigated, not
    tolerated (§7.3).
 6. **CI gates count work, not wall time** (§9.2).

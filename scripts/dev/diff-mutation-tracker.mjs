@@ -37,6 +37,12 @@
  * Exit code is non-zero when any reducer that the engine currently TRACKS
  * disagrees with the diff — that is a live correctness bug. Reducers that still
  * take the clone path are reported but do not fail the run; they are the backlog.
+ *
+ * Design 136 §6: untracked reducers are now diffed with `captureForDiff` /
+ * `diffCaptured` (references for everything, a one-level copy of the scenario's
+ * in-place records). The last section compares that diff, record for record and in
+ * order, against the two-level one over the whole run, and a disagreement also
+ * exits non-zero: the engine uses the dirty-key diff today, so a miss is live.
  */
 
 import { readFileSync } from 'node:fs';
@@ -45,7 +51,8 @@ import { ServiceRegistry } from '../../src/services/service-registry.js';
 import { BaseScenario }    from '../../src/scenarios/base-scenario.js';
 import { ScenarioLoader }  from '../../src/scenarios/scenario-loader.js';
 import { Simulation }      from '../../src/simulation-framework/simulation.js';
-import { deepClone, diffStates, MutationTracker } from '../../src/simulation-framework/state-utils.js';
+import { deepClone, diffStates, MutationTracker, captureForDiff, diffCaptured }
+  from '../../src/simulation-framework/state-utils.js';
 import { FieldReducer, AccountTransactionReducer } from '../../src/simulation-framework/reducers.js';
 import { IntlRetirementScenario } from '../../src/scenarios/intl-retirement-scenario.js';
 import { parseFlags } from '../lib/cli.mjs';
@@ -150,6 +157,7 @@ const { sim, cfg } = buildSim();
 // Wrap every reducer's fn: run BOTH strategies and compare.
 const origProcess = Simulation.prototype._processReducers;
 Simulation.prototype._processReducers = function (action, startIdx, reducers, ...rest) {
+  const inPlace = this._inPlaceMutable;
   const wrapped = reducers.map((rw) => {
     const r    = rw.reducer;
     const name = r?.constructor?.name ?? 'plain-fn';
@@ -158,6 +166,7 @@ Simulation.prototype._processReducers = function (action, startIdx, reducers, ..
       const before        = deepClone(state);
       const shallowBefore = { ...state };   // §5.5 hypothesis: is a shallow copy enough?
       const shallow2      = shallowCopyDepth2(state); // …or one level deeper?
+      const capture       = isTracked ? null : captureForDiff(state, inPlace); // design 136 §6
       MutationTracker.begin();
       const res     = rw.fn(state, act, date);
       const tracked = MutationTracker.flush();
@@ -198,6 +207,27 @@ Simulation.prototype._processReducers = function (action, startIdx, reducers, ..
           const key = `${p.kind}:${p.field}`;
           s.shallow2Problems ??= new Map();
           s.shallow2Problems.set(key, (s.shallow2Problems.get(key) ?? 0) + 1);
+        }
+      }
+
+      // Design 136 §6: the dirty-key diff the engine produces for untracked reducers
+      // must equal the two-level diff exactly — same records, same order.
+      if (capture) {
+        const rec = d => `${d.field}|${JSON.stringify(d.before ?? null)}|${JSON.stringify(d.after ?? null)}|${d.delta}`;
+        const want = shallow2Diff.map(rec);
+        const got  = diffCaptured(capture, after).map(rec);
+        if (want.join('\n') === got.join('\n')) s.dirtyOk = (s.dirtyOk ?? 0) + 1;
+        else {
+          s.dirtyBad = (s.dirtyBad ?? 0) + 1;
+          s.dirtyProblems ??= new Map();
+          for (const x of want.filter(w => !got.includes(w))) {
+            const key = `missed:${x.split('|')[0]}`;
+            s.dirtyProblems.set(key, (s.dirtyProblems.get(key) ?? 0) + 1);
+          }
+          for (const x of got.filter(g => !want.includes(g))) {
+            const key = `extra:${x.split('|')[0]}`;
+            s.dirtyProblems.set(key, (s.dirtyProblems.get(key) ?? 0) + 1);
+          }
         }
       }
 
@@ -297,4 +327,17 @@ for (const r of shallowRows.sort((a, b) => b.shallowBad - a.shallowBad)) {
   }
 }
 
-process.exit(brokenTracked.length ? 1 : 0);
+// ─── design 136 §6: dirty-key diff ────────────────────────────────────────────
+const dirtyRows = untrackedRows.filter(r => (r.dirtyBad ?? 0) > 0);
+const dirtyOk   = untrackedRows.reduce((s, r) => s + (r.dirtyOk  ?? 0), 0);
+const dirtyBad  = untrackedRows.reduce((s, r) => s + (r.dirtyBad ?? 0), 0);
+console.log(`\n─── dirty-key diff vs two-level diff (design 136 §6) ───`);
+console.log(`  same records, same order : ${dirtyOk}   differs : ${dirtyBad}   ${dirtyBad ? '← LIVE BUG' : '✅'}`);
+for (const r of dirtyRows.sort((a, b) => b.dirtyBad - a.dirtyBad)) {
+  console.log(`     ${String(r.dirtyBad).padStart(5)}x  ${r.name}`);
+  for (const [k, n] of [...(r.dirtyProblems ?? [])].sort((a, b) => b[1] - a[1]).slice(0, 5)) {
+    console.log(`              ${String(n).padStart(5)}x  ${k}`);
+  }
+}
+
+process.exit(brokenTracked.length || dirtyBad ? 1 : 0);
