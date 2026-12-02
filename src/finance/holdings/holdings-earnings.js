@@ -9,7 +9,7 @@
  */
 
 import { HoldingTransactAction, VALUE_KIND } from './holding-actions.js';
-import { instrumentOf } from './holding-utils.js';
+import { instrumentOf, securityOf, instrumentFieldOf } from './holding-utils.js';
 import { resolveScheduledRate }     from './appreciation-schedule-utils.js';
 import { primaryResidencyState }    from '../residency-utils.js';
 import { resolveYield }             from '../economic-regimes/yield-curve.js';
@@ -82,9 +82,25 @@ export function couponStateExempt(inst, residentState) {
  * @returns {number}
  */
 export function baseDividendYield(h, inst, state, fallbackRateKey, fallbackYield = null) {
+  return dividendYieldFor(h, inst?.rateKey, inst?.dividendYield, state, fallbackRateKey, fallbackYield);
+}
+
+/**
+ * `baseDividendYield` from the two instrument fields it reads, so a hot loop need not
+ * build the instrument view to ask (design 137 §5).
+ *
+ * @param {object} h
+ * @param {string|null|undefined} rateKey       - the instrument's `rateKey`
+ * @param {number|null|undefined} dividendYield - the instrument's `dividendYield`
+ * @param {object} state
+ * @param {string|null} fallbackRateKey
+ * @param {number|null} [fallbackYield]
+ * @returns {number}
+ */
+export function dividendYieldFor(h, rateKey, dividendYield, state, fallbackRateKey, fallbackYield = null) {
   if (h?.allocation === 'BOND' || h?.allocation === 'CASH' || h?.allocation === 'GOLD') return 0;
-  const rk = inst?.rateKey ?? fallbackRateKey;
-  return inst?.dividendYield ?? state?.marketDividendYields?.[rk] ?? fallbackYield ?? 0;
+  const rk = rateKey ?? fallbackRateKey;
+  return dividendYield ?? state?.marketDividendYields?.[rk] ?? fallbackYield ?? 0;
 }
 
 /**
@@ -278,7 +294,6 @@ export function computeHoldingsGrowth({
   const holdingActions = [];
   for (const h of holdings) {
     if (!h) continue;
-    const inst = instrumentOf(h, securities);
     // BOND and CASH holdings do NOT earn equity-style appreciation on the growth
     // path. A BOND's return is the coupon (computeHoldingsCoupons /
     // INTL_BOND_COUPON, design 59); its price only marks to market on rate moves
@@ -292,6 +307,13 @@ export function computeHoldingsGrowth({
     // commodity-appreciation rate — that IS gold's return, not a fall-through.
     // On the interest path (useCoupon) these rateKeys resolve, so nothing is skipped.
     if (!useCoupon && (h.allocation === 'BOND' || h.allocation === 'CASH')) continue;
+    // The instrument's fields are read one at a time (design 137 §5): building the
+    // `{ ...holding, ...security }` view for every lot was ~9% of a run. `inst` — that
+    // whole view — is built only on the rare paths that hand it to a helper: a couponless
+    // bond, a hedged lot, an INCOME split.
+    const sec         = securityOf(h, securities);
+    const instRateKey = instrumentFieldOf(h, sec, 'rateKey');
+    let   inst        = null;
     const mv      = h.marketValue ?? 0;
     // Per-account rate key for THIS holding's series (design 55 §8, extended by design
     // 90 §7.2). The account-level `perAcctKey` above already did this for `fbRate`; the
@@ -304,26 +326,27 @@ export function computeHoldingsGrowth({
     // at which point the bare-key hit starts winning and silently overrides every
     // account's own growth rate with the market's. Same precedence as the account
     // level: per-account first, shared series second.
-    const hPerAcctKey = (inst.rateKey != null && stateKey != null) ? `${inst.rateKey}::${stateKey}` : null;
+    const hPerAcctKey = (instRateKey != null && stateKey != null) ? `${instRateKey}::${stateKey}` : null;
     const baseRate = requireRate(rateOverride
-      ?? (useCoupon ? (inst.couponRate ?? undefined) : undefined)
+      ?? (useCoupon ? (instrumentFieldOf(h, sec, 'couponRate') ?? undefined) : undefined)
       // Design 99 D-6 — a BOND lot with no coupon of its own earns the curve at its
       // remaining tenor (a fund at the 5y anchor, where the default curve's spread is 0);
       // null — no curve, or a lot that must not float — falls through to the level below.
       ?? (useCoupon && h.allocation === 'BOND'
-        ? (couponlessYield(state, { ...inst, rateKey: inst.rateKey ?? fallbackRateKey },
+        ? (couponlessYield(state, { ...(inst ??= instrumentOf(h, securities)), rateKey: instRateKey ?? fallbackRateKey },
             { stateKey, asOf: currentDate }) ?? undefined)
         : undefined)
       ?? (hPerAcctKey != null ? ratesMap[hPerAcctKey] : undefined)
-      ?? (inst.rateKey != null ? ratesMap[inst.rateKey] : undefined)
-      ?? fbRate, inst.rateKey ?? fallbackRateKey);
+      ?? (instRateKey != null ? ratesMap[instRateKey] : undefined)
+      ?? fbRate, instRateKey ?? fallbackRateKey);
     // Design 99 §2 — the market rate is a TOTAL return. Where the caller pays the yield
     // out as a dividend (the two taxable handlers), the price moves by total − yield; the
     // yield arrives through computeHoldingsDividends, resolved by the same
     // baseDividendYield, so the halves always sum to the total. Subtracted BEFORE the
     // security overlay and the appreciationSchedule: both stay price-rate overrides,
     // exactly as they were when the account carried a price rate of its own.
-    const yld       = useCoupon ? 0 : baseDividendYield(h, inst, state, fallbackRateKey, dividendYield);
+    const yld       = useCoupon ? 0 : dividendYieldFor(h, instRateKey,
+      instrumentFieldOf(h, sec, 'dividendYield'), state, fallbackRateKey, dividendYield);
     // Design 127 §3.2 — spread across the year, an additive split no longer sums to the
     // total (reinvested dividends earn the price return after they land), so a sub-annual
     // cadence splits multiplicatively. ANNUAL keeps `priceOf`.
@@ -360,15 +383,19 @@ export function computeHoldingsGrowth({
     // with the period's FX move (the mark is stamped every period) and the period's carry.
     const gRate   = !sub ? schedRate
       : useCoupon ? periodRate(schedRate, periodsPerYear)
-      : shapedPeriodRate(schedRate, periodsPerYear, shapeOf(inst.rateKey ?? fallbackRateKey));
+      : shapedPeriodRate(schedRate, periodsPerYear, shapeOf(instRateKey ?? fallbackRateKey));
+    // `currencyOverlay` reads only the instrument's `hedgeRatio`, and treats a missing
+    // instrument as a silent one, so the view is built only for a lot that declares one.
     const fx      = useCoupon ? null : currencyOverlay({
-      state, account, inst, rateKey: inst.rateKey ?? fallbackRateKey, g: gRate, periodsPerYear,
+      state, account,
+      inst: instrumentFieldOf(h, sec, 'hedgeRatio') != null ? (inst ??= instrumentOf(h, securities)) : null,
+      rateKey: instRateKey ?? fallbackRateKey, g: gRate, periodsPerYear,
     });
     // §5.7 INCOME — where the yield is paid out beside this price, the hedge result moves
     // the distribution instead: the price keeps D − D′ of what the dividend no longer pays.
     // Sub-annual: once per distribution period, on the firing that shares its date (§4.3).
     const split   = fx && yieldPaidSeparately && (!sub || distributionDue)
-      ? incomeHedgeSplit(state, inst, inst.rateKey ?? fallbackRateKey,
+      ? incomeHedgeSplit(state, (inst ??= instrumentOf(h, securities)), instRateKey ?? fallbackRateKey,
           sub ? { periodsPerYear: DIVIDENDS_PER_YEAR } : undefined)
       : null;
     const fxDelta = (fx?.delta ?? 0) + (split ? split.d - split.distributed : 0);

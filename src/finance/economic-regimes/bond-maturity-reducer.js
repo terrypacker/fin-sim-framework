@@ -133,7 +133,7 @@ export class BondMaturityReducer extends Reducer {
       const account = state[key];
       if (!account || !Array.isArray(account.holdings) || account.holdings.length === 0) continue;
 
-      const hasMatured = account.holdings.some(h => isMatured(h, instrumentOf(h, securities), asOfMs));
+      const hasMatured = account.holdings.some(h => isMaturedBond(h, securities, asOfMs));
       if (!hasMatured) continue;
 
       // Design 87 G9 — a foreign-currency bond is a DEBT INSTRUMENT (§988(c)(1)(B)(i)),
@@ -307,7 +307,7 @@ export class BondMaturityHandler extends HandlerEntry {
     const securities = state?.securities ?? null;
     const anyMatured = Object.keys(state ?? {}).some(k => {
       const hs = state[k]?.holdings;
-      return Array.isArray(hs) && hs.some(h => isMatured(h, instrumentOf(h, securities), nowMs));
+      return Array.isArray(hs) && hs.some(h => isMaturedBond(h, securities, nowMs));
     });
     return anyMatured ? [{ type: 'BOND_MATURITY_APPLY' }] : [];
   }
@@ -319,6 +319,17 @@ export class BondMaturityHandler extends HandlerEntry {
  * `allocation` is the POSITION's and `maturityDate` is the INSTRUMENT's (design 94 §5.1),
  * so both have to be passed — the split runs right through this two-line predicate.
  */
+/**
+ * `isMatured` for a scan over every lot in the state: the allocation test runs on the
+ * holding BEFORE any instrument view is built, so a non-bond lot (most of them) costs a
+ * field read instead of a `{ ...holding, ...security }` merge (design 137 §5). Same
+ * answer as `isMatured(h, instrumentOf(h, securities), asOfMs)`: that tests the same
+ * `h.allocation` first.
+ */
+function isMaturedBond(h, securities, asOfMs) {
+  return h?.allocation === ALLOCATION.BOND && isMatured(h, instrumentOf(h, securities), asOfMs);
+}
+
 function isMatured(h, inst, asOfMs) {
   if (!h || h.allocation !== ALLOCATION.BOND || inst?.maturityDate == null) return false;
   const matMs = inst.maturityDate instanceof Date ? inst.maturityDate.getTime() : new Date(inst.maturityDate).getTime();

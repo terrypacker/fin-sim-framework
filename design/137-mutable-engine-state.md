@@ -2,7 +2,8 @@
 
 **Status:** ACCEPTED 2 Dec 2026 (Q1–Q3 answered, §8). **Phase 2a BUILT 2 Dec 2026** (§4.6): a lean
 reference-plan path 1.20 → ~0.85–0.92 s, MC 8 paths 11 → 7 s lean and 15 → 13 s with spending,
-outputs byte-identical. 2b and 2c are next; 2d (flat layout) is decided after they are measured (§7).
+outputs byte-identical. **Phase 2b BUILT 2 Dec 2026** (§5.1): ~0.92 → ~0.80 s; MC 8 paths 6 s lean,
+10 s with spending. 2c is next; 2d (flat layout) is decided after it is measured (§7).
 Owner decision 2 Dec 2026: do step 2, then re-evaluate before step 3.
 
 **Related:** design 136 (step 1, telemetry that costs what changed; §10.1 outlined this step, and
@@ -183,6 +184,44 @@ on the holding itself) can read `{ ...holding, ...security }`. 43 call sites in 
 
 The memo (§2) was the alternative. It is correct by measurement but not by construction (it relies on
 holdings never being written in place), and it keeps most of the cost. Rejected.
+
+### 5.1 As built (2 Dec 2026) — the hot sites, not every site
+
+Counting calls per site on the reference plan changed the plan. Of ~309k `instrumentOf` calls a
+path, **three sites make 87%**:
+
+| site | calls a path | what it needs |
+|---|---|---|
+| `BondMaturityHandler.call` (the matured-lot scan) | 134k | `maturityDate`, on BOND lots only |
+| `computeHoldingsGrowth`'s lot loop | 121k | `rateKey`, `couponRate`, `dividendYield`, `hedgeRatio` |
+| `BondMaturityReducer`'s per-account scan | 33k | as the handler |
+
+The other 40 sites together make ~4% of the calls, so converting them would be churn for nothing
+measurable. They keep `instrumentOf`, and this departs from §5's "file by file" on purpose.
+
+**What changed:**
+- The two maturity scans test `h.allocation === BOND` on the holding **before** building any view
+  (`isMaturedBond`). `isMatured` already tested that same field first, so the answer is unchanged.
+  This alone was −12%: most lots are not bonds.
+- The growth loop reads fields with `instrumentFieldOf(h, securityOf(h, securities), f)`, a named
+  read with the spread's precedence (a field on the security wins, even when `null`). The merged view
+  is built only where a helper takes the whole instrument: a couponless bond, a lot declaring a
+  `hedgeRatio`, an INCOME split. `currencyOverlay` reads only `hedgeRatio`, and treats a missing
+  instrument as silent, so a lot without one passes `null`.
+- `dividendYieldFor` is the field-level twin of `baseDividendYield`, and the latter delegates to it.
+
+`tests/unit/instrument-field-of.test.mjs` (IFO-1 to IFO-3) pins `instrumentFieldOf` against the
+spread for every field and case: a security with explicit nulls, a sparse security, an unknown id, a
+lot with no security, no registry at all. The design-94 read gate still passes:
+`instrumentFieldOf` reads through the security, which is the seam it protects.
+
+**Gates:** journals, event-level diffs and MC arm files are byte-identical against `main` on both
+plans; `npm test` passes.
+
+**Speed, reference plan, one path** (same harness as §4.6's measurement): `off` 0.92 → 0.80 s and
+`diffs` 1.46 → 1.38 s. MC, 8 paths: 7 → 6 s lean, 13 → 10 s with spending.
+
+The memo considered in §2 was not needed.
 
 ## 6. Phase 2c — derived metrics on change
 

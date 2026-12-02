@@ -102,6 +102,35 @@ export function instrumentOf(h, securities = null) {
   return sec ? { ...h, ...sec } : h;
 }
 
+/**
+ * The security a holding names, or null (no `securityId`, no registry, or an id the
+ * registry does not hold — exactly the cases where `instrumentOf` returns the holding).
+ *
+ * @param {object} h
+ * @param {Object<string,object>|null} [securities]
+ * @returns {object|null}
+ */
+export function securityOf(h, securities = null) {
+  if (!h || h.securityId == null || !securities) return null;
+  return securities[h.securityId] ?? null;
+}
+
+/**
+ * One field of a holding's instrument view, without building the view (design 137 §5):
+ * `instrumentFieldOf(h, securityOf(h, securities), f) === instrumentOf(h, securities)[f]`.
+ * The spread's precedence, read directly: a field the security carries wins, even when
+ * it is `null` (see the ⚠️ above); otherwise the holding's own. For hot loops; anything
+ * that hands the whole instrument to a helper should keep using `instrumentOf`.
+ *
+ * @param {object} h
+ * @param {object|null} sec - from `securityOf`
+ * @param {string} field
+ * @returns {*}
+ */
+export function instrumentFieldOf(h, sec, field) {
+  return (sec !== null && Object.hasOwn(sec, field)) ? sec[field] : h?.[field];
+}
+
 /** True when a holding carries a unit count and so derives its value from it. */
 export const isUnitised = h => h?.units != null && h.units > 0;
 
