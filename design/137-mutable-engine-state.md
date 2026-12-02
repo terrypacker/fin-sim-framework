@@ -1,8 +1,9 @@
 # 137 — Monte Carlo in seconds, step 2: reducers write the state they are given
 
-**Status:** PROPOSED 2 Dec 2026. Nothing built. Phases 2a–2c are specified; 2d (flat layout) is
-outlined and gets decided after 2a–2c are measured (§7). Owner decision 2 Dec 2026: do step 2,
-then re-evaluate before step 3.
+**Status:** ACCEPTED 2 Dec 2026 (Q1–Q3 answered, §8). **Phase 2a BUILT 2 Dec 2026** (§4.6): a lean
+reference-plan path 1.20 → ~0.85–0.92 s, MC 8 paths 11 → 7 s lean and 15 → 13 s with spending,
+outputs byte-identical. 2b and 2c are next; 2d (flat layout) is decided after they are measured (§7).
+Owner decision 2 Dec 2026: do step 2, then re-evaluate before step 3.
 
 **Related:** design 136 (step 1, telemetry that costs what changed; §10.1 outlined this step, and
 this design replaces that outline), design 78 (telemetry levels), design 2 (the reducer contract
@@ -119,6 +120,53 @@ Today an action emitted through a `newState` result that the reducer then **disc
 - `npm test` with `SIM_VERIFY_DIFFS=on` and `JOURNAL_STRICT=on`.
 - Expected: `off` ~1.20 → ~0.85 s.
 
+### 4.6 As built (2 Dec 2026)
+
+**The Q1 audit found nothing to fix.** Before the change, `newState` was instrumented to log every
+action it emitted, and the engine flagged any of those missing from the result it received. That ran
+over the reference plan and the whole unit and viz suites, with a probe reducer confirming that it
+fires. It found **no** emitted-then-dropped action and no reducer calling `newState` twice. A static
+scan of every `newState` call that is not returned directly found the same. So the sink changes no
+result, and no golden was regolded.
+
+**Engine.**
+- `swapEmitSink()` in `reducers.js` installs the sink. `_processReducers` sets a fresh one around
+  each reducer call and restores the previous one in `finally`.
+- A reducer that returns nothing has its sink queued too (§4.2).
+- A result that carries its own `next` (plain-function reducers) is still read, then the key is
+  dropped with a top-level copy (rare).
+- `_stripNextKey` and the in-place clear of design 136 §6.7 are gone.
+
+**`newState`:** `Object.assign` onto the state it is given, then emitted actions to the sink. With no
+sink (a direct `reduce()` call in a test) they go on the returned state as `next`, as before.
+
+**Tests.** 115 failed at first, and none was an engine output:
+- **I1 retired** in `tests/helpers/reducer-postconditions.js` (`runReducer` no longer checks it, and
+  `assertNoInputMutation` is gone). That cleared 79.
+- **Inline "input not mutated" assertions** now check the record captured before the call: records
+  stay copy-on-write, so that is still a real guard.
+- **Helpers that diff `before` against `after`, or reuse one state across calls,** hand the reducer
+  `{ ...state }`, which is exactly the copy the old `newState` made.
+- **Frozen inputs** now freeze the records, not the top level.
+- **One test bug surfaced.** `evt-interest-only-loan`'s `runMonths` called the reducer twice
+  (`reduce(…).state ?? reduce(…)`). A pure reducer hid that; it now calls once.
+- `tests/unit/reducer-next-key.test.mjs` NEXT-4 to NEXT-8 pin the sink contract: a discarded result
+  still emits, a null return still emits, the plain-function `next` still works, and the direct-call
+  convention is unchanged. NEXT-5 is mutation-checked.
+- `help/nodes/reducer.md` no longer calls reducers pure; they are deterministic and update the
+  working state in place.
+
+**Gates.** All of these are byte-identical against `main`:
+- the reference plan's `diffs` and `full` journals;
+- the default plan's `diffs` journal and its event-level diffs;
+- the MC `spending` arm files on both plans.
+
+`npm test` passes (8,270 unit with `SIM_VERIFY_DIFFS` and `JOURNAL_STRICT` on, 1,972 viz).
+
+**Speed, reference plan.** One path, `off` ~0.85–0.92 s and `diffs` ~1.40–1.46 s (from 1.20 / 1.76).
+MC, 8 paths: 7 s lean (from 11) and 13 s with spending (from 15). `full` is unchanged within noise
+(10.5–11.3 s; its cost is the per-event clone).
+
 ## 5. Phase 2b — security fields without a merged object
 
 `instrumentOf(h, securities)` exists so code written for pre-design-94 holdings (instrument fields
@@ -179,14 +227,11 @@ workbench views. It is specified only after 2a–2c are measured, with three que
    engine's working state". Records stay copy-on-write inside.
 3. Emitted actions go through an engine-owned sink, not the state (§4.1).
 4. `instrumentOf`'s merged view is replaced by named reads, not memoised (§5).
+5. **Q1 (owner, 2 Dec 2026):** a dropped emitted action that 2a finds is fixed **in 2a**, and the
+   goldens are regolded, each change reported with its diff (§4.2).
+6. **Q2 (owner, 2 Dec 2026):** no "pure" mode; I1′ checks outcomes (§4.4).
+7. **Q3 (owner, 2 Dec 2026):** scripted reducers are left alone; returning a new object still works.
 
 **Open questions**
 
-- **Q1.** §4.2: when 2a finds an action that was emitted and silently dropped, is fixing it (and
-  regolding) in scope for 2a, or reported and fixed separately?
-- **Q2.** Should the reducer-invariant harness keep an opt-in "pure" mode for reducers that are
-  still written copy-on-write, so I1 keeps guarding them? Proposed: no; I1′ checks outcomes, and
-  purity is no longer a property the engine relies on.
-- **Q3.** User-authored scripted reducers (graph nodes): their scripts may return
-  `{ ...state, x }`. That still works (the engine adopts it) but pays the copy. Leave them alone?
-  Proposed: yes; they are not on a hot path.
+None.

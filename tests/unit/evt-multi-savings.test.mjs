@@ -36,11 +36,12 @@ test('AU savings earnings: credits the account named by action.stateKey (per-acc
     auSavingsAccount:       savings('auSavingsAccount', 50000),
     spouseAuSavingsAccount: savings('spouseAuSavingsAccount', 20000),
   };
+  const record = state.spouseAuSavingsAccount;   // the reducer writes `state` in place (design 137)
   const next = new AuSavingsEarningsApplyReducer({}).reduce(
     state, { type: 'AU_SAVINGS_EARNINGS_APPLY', amount: 75, stateKey: 'spouseAuSavingsAccount', residency: 'AU' });
   assert.equal(next.spouseAuSavingsAccount.balance, 20075, 'the stamped (spouse) account earns its own interest');
   assert.equal(next.auSavingsAccount.balance, 50000, 'the primary account is untouched');
-  assert.equal(state.spouseAuSavingsAccount.balance, 20000, 'input state not mutated (I1)');
+  assert.equal(record.balance, 20000, 'the record is copy-on-write (design 137 §3)');
 });
 
 test('AU savings earnings: falls back to auSavingsAccount when the action carries no stateKey (legacy)', () => {

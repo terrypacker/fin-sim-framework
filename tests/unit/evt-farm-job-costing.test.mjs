@@ -343,24 +343,27 @@ test('EVT-FARM-6: the demo farm validates and runs', () => {
 import { FarmLedgerReducer } from '../../src/finance/farm/farm-classes.js';
 
 const deepFreeze = (o) => { if (o && typeof o === 'object') { Object.values(o).forEach(deepFreeze); Object.freeze(o); } return o; };
-const seed = () => deepFreeze({
+// Records frozen, the top level not: a reducer writes the state it is given (design 137),
+// and the frozen records still prove it builds new ones instead of editing them.
+const seed = () => ({ ...deepFreeze({
   farm: {
     pools: { 'o1|CORN|2027': { operatorId: 'o1', crop: 'CORN', cropYear: 2027, bushels: 100, harvested: 100, enteredMs: 0 } },
     receivables: { 'sale:s1': { operatorId: 'o1', amount: 50 } },
     cash: { o1: 10 },
     contracted: {},
   },
-});
+}) });
 const D = new Date('2027-11-01T00:00:00.000Z');
 
-test('EVT-FARM-7: FarmLedgerReducer is pure and deterministic (I1, I2)', () => {
+test('EVT-FARM-7: FarmLedgerReducer is copy-on-write and deterministic (I2)', () => {
   const r = new FarmLedgerReducer();
   const s = seed();
-  const before = JSON.stringify(s);
+  const farm = s.farm;
+  const before = JSON.stringify(farm);
   const act = { type: 'FARM_GRAIN_MOVE', pool: 'o1|CORN|2027', bushels: 40, operatorId: 'o1', crop: 'CORN', cropYear: 2027 };
   const a = r.reduce(s, act, D);
-  const b = r.reduce(s, act, D);
-  assert.equal(JSON.stringify(s), before, 'input untouched');
+  const b = r.reduce(seed(), act, D);
+  assert.equal(JSON.stringify(farm), before, 'the ledger record is copy-on-write (design 137 §3)');
   assert.deepEqual(a, b);
   assert.equal(a.farm.pools['o1|CORN|2027'].bushels, 140);
   assert.equal(a.farm.pools['o1|CORN|2027'].harvested, 140);

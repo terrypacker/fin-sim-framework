@@ -376,7 +376,9 @@ const SCHEDULED = () => resolveLiquidityGraphSchedule(paramsOf({
 }), ACCOUNTS);
 
 const advance = (reducer, state, ms, type = 'US_PERIOD_ADVANCE') => {
-  const { next, ...after } = reducer.reduce(state, { type, date: new Date(ms) }, new Date(ms));
+  // The reducer writes the state it is given (design 137): hand it a top-level copy so
+  // `before` stays the pre-call state the diff compares against.
+  const { next, ...after } = reducer.reduce({ ...state }, { type, date: new Date(ms) }, new Date(ms));
   return after;
 };
 

@@ -11,8 +11,8 @@
 /**
  * Per-reducer postcondition tests (design/37-reducer-test-framework.md).
  *
- * Each row runs one reducer through `runReducer`, which always checks I1 (no
- * input mutation) and optionally I3/I4. Rows may add a `custom` assertion for
+ * Each row runs one reducer through `runReducer`, which optionally checks I3/I4
+ * (I1, no input mutation, is retired by design 137: reducers write in place). Rows may add a `custom` assertion for
  * I5 (money conservation), I6 (cost basis), I9 (monotonicity), etc.
  *
  * This file is the burn-down target from §6 of the design: add a row per reducer
@@ -28,7 +28,6 @@ import {
   assertBalanceInvariant,
   assertNonNegative,
   assertConserved,
-  assertNoInputMutation,
   assertStateUnchanged,
   sumHoldings,
 } from '../helpers/reducer-postconditions.js';
@@ -144,13 +143,6 @@ test('harness: assertNonNegative catches a negative marketValue', () => {
   const bad = makeAccountState({ holdings: [{ marketValue: -1, costBasis: 0 }] });
   bad.testAccount.balance = -1;
   assert.throws(() => assertNonNegative(bad), /I4/);
-});
-
-test('harness: assertNoInputMutation catches an in-place write', () => {
-  const state = makeAccountState({ balance: 100 });
-  const before = structuredClone(state);
-  state.testAccount.balance = 200; // simulate a reducer mutating its input
-  assert.throws(() => assertNoInputMutation(before, state), /I1/);
 });
 
 test('harness: assertConserved validates a clean same-currency transfer', () => {

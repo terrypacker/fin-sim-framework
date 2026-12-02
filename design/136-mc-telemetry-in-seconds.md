@@ -353,6 +353,9 @@ its run line, and the runner's docs) now say ~1.3×.
 
 ### 6.7 The `next` strip copy — every level, not only telemetry (2 Dec 2026)
 
+**Superseded by design 137 §4** (same day): emitted actions go through an engine-owned sink, so
+the state never carries `next` and neither the in-place clear nor `_stripNextKey` exists any more.
+
 Profiling the `off` level after Q7 showed `Reducer.newState` and the engine's handling of its result
 at ~30% of the run. `newState` returns a copy of the state carrying the emitted actions as `next`;
 the engine then made **a second whole-state copy** to drop that key, once per reducer. The state has

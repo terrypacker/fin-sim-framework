@@ -216,12 +216,13 @@ test('EVT-HDG-5: VGS unhedged at FX off is today; hedged gains carry − cost a 
 });
 
 test('EVT-HDG-6: the year-end FX mark', () => {
-  // Isolated: a pure write, input untouched.
-  const before = Object.freeze({ hedgeOverlay: Object.freeze({ cost: 0.1, fxMark: { USD_AUD: 1 } }) });
+  // Isolated: the overlay record is copy-on-write (design 137 §3: the top level is written).
+  const overlay = Object.freeze({ cost: 0.1, fxMark: Object.freeze({ USD_AUD: 1 }) });
+  const before = { hedgeOverlay: overlay };
   const after  = new HedgeYearEndReducer().reduce(before, { type: 'HEDGE_YEAR_END_APPLY', rates: { USD_AUD: 1.7 } });
   assert.equal(after.hedgeOverlay.fxMark.USD_AUD, 1.7);
   assert.equal(after.hedgeOverlay.cost, 0.1);
-  assert.equal(before.hedgeOverlay.fxMark.USD_AUD, 1);
+  assert.equal(overlay.fxMark.USD_AUD, 1);
 
   // In a run: the mark is the rate as of the last 31 Dec, and FX moves VGS.
   const fxOn = { fxProcessModel: 'MEAN_REVERTING', randomSeed: 11 };

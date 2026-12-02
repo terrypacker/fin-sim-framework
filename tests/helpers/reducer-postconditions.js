@@ -67,15 +67,13 @@ export function assertNonNegative(state, { allowNegativeBalance = [] } = {}) {
   }
 }
 
-/**
- * I1 — input not mutated. Pass the pre-call clone (`before`) and the *same*
- * state object you handed to reduce() (`inputAfter`). Uses loose deepEqual so a
- * structuredClone (which drops class prototypes) still compares to live Holding
- * instances by structure.
+/*
+ * I1 (input not mutated) is RETIRED by design 137: a reducer writes the engine's working
+ * state in place, so its input and its output are the same object. What I1 protected —
+ * that a run's earlier states stay as they were — is now the engine's job (clones for
+ * history, journal and rollouts; a by-reference capture for the per-reducer diff). Tests
+ * check outcomes instead: pass `runReducer` a clone and assert on what comes back.
  */
-export function assertNoInputMutation(before, inputAfter) {
-  looseDeepEqual(inputAfter, before, 'I1: reducer mutated its input state');
-}
 
 /**
  * I7 — no-op semantics. Asserts two states are equal *ignoring* the reducer
@@ -118,19 +116,17 @@ export function assertConservedFx(prev, next, srcKey, dstKey, rate, relTol = 0.0
 }
 
 /**
- * Run a reducer and assert the standard postcondition bundle.
+ * Run a reducer and assert the standard postcondition bundle. The reducer writes
+ * `state` in place (design 137), so pass a clone when the test still needs the original.
  *
  * @param {object}   opts
- * @param {boolean}  [opts.checkNoMutation=true] - assert I1 (no input mutation)
  * @param {boolean|string[]} [opts.balance]      - assert I3; pass stateKey[] to scope
  * @param {boolean|object}   [opts.nonNegative]  - assert I4; pass options object to scope
  * @returns {*} the next state returned by reduce()
  */
 export function runReducer(reducer, state, action, date = new Date('2030-01-15'), opts = {}) {
-  const before = structuredClone(state);
   const next = reducer.reduce(state, action, date);
 
-  if (opts.checkNoMutation !== false) assertNoInputMutation(before, state);
   if (opts.balance) assertBalanceInvariant(next, opts.balance === true ? null : opts.balance);
   if (opts.nonNegative) assertNonNegative(next, opts.nonNegative === true ? {} : opts.nonNegative);
 

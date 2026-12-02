@@ -14,15 +14,14 @@
  * Pins the local invariants for the `src/finance/reducers/**` family in
  * isolation (no ScenarioCompiler). Two behavioral classes appear here:
  *
- *  - PURE state/people reducers (ChangeResidency, ChangeStateResidency,
+ *  - state/people reducers (ChangeResidency, ChangeStateResidency,
  *    AccountRetitle, PersonDied, SocialSecuritySurvivor, ScenarioComplete,
- *    InflationAdjust) — I1-pure; asserted with the default runReducer
- *    no-mutation check + I2 determinism / I7 no-op / I10 idempotency as tagged.
+ *    InflationAdjust) — I2 determinism / I7 no-op / I10 idempotency as tagged.
  *  - SERVICE-BACKED cash movers (ExpenseDebit, ReplenishSavings, IntlTransfer,
  *    StockDividendCash, UsSavingsInterestCredit) call AccountService.transaction()
- *    / replenishSavings(), which mutate accounts in place. They are NOT I1-pure
- *    (design 37 §7.3) ⇒ runReducer(..., { checkNoMutation: false }); conservation
- *    is checked against a structuredClone snapshot taken before the call.
+ *    / replenishSavings(), which mutate account records in place; conservation is
+ *    checked against a structuredClone snapshot taken before the call.
+ *  Every reducer writes the state it is given since design 137, so I1 is retired.
  */
 
 import { test } from 'node:test';
@@ -62,7 +61,7 @@ test('ExpenseDebitReducer: debits the targetKey account, keeps §4.4 (I3/I4)', (
   };
   const prev = structuredClone(state);
   const next = runReducer(r, state, makeAction('EXPENSE_DEBIT', { targetKey: 'usSavingsAccount', amount: 2000 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   assert.equal(next.usSavingsAccount.balance, 3000);
   assert.equal(sumHoldings(next.usSavingsAccount), 3000); // I3 explicit
   assert.equal(prev.usSavingsAccount.balance - next.usSavingsAccount.balance, 2000);
@@ -76,7 +75,7 @@ test('ExpenseDebitReducer: debit capped to available balance — never negative 
     usSavingsAccount: makeAccount({ stateKey: 'usSavingsAccount', holdings: [{ id: 's1', marketValue: 100, costBasis: 100 }] }),
   };
   const next = runReducer(r, state, makeAction('EXPENSE_DEBIT', { targetKey: 'usSavingsAccount', amount: 500 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   assert.equal(next.usSavingsAccount.balance, 0); // only 100 was available
 });
 
@@ -88,7 +87,7 @@ test('ExpenseDebitReducer: falls back to AU savings key for an AU resident', () 
     auSavingsAccount: makeAccount({ stateKey: 'auSavingsAccount', currency: 'AUD', holdings: [{ id: 'a1', marketValue: 3000, costBasis: 3000 }] }),
   };
   const next = runReducer(r, state, makeAction('EXPENSE_DEBIT', { amount: 1000 }), // no targetKey → fallback
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   assert.equal(next.auSavingsAccount.balance, 2000);
 });
 
@@ -104,7 +103,7 @@ test('ReplenishSavingsReducer: draws from a domestic source to cover the deficit
   };
   const prev = structuredClone(state);
   const next = runReducer(r, state, makeAction('REPLENISH_SAVINGS', { targetKey: 'usSavingsAccount', deficit: 500 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   assert.equal(next.usSavingsAccount.balance, 500);
   assert.equal(next.usBrokerage.balance, 500);
   // I5 — same-currency draw conserves: target credited == source debited.
@@ -124,7 +123,7 @@ test('ReplenishSavingsReducer: domestic exhaustion chains INTL_TRANSFER_APPLY (I
     usBrokerage: { ...makeAccount({ stateKey: 'usBrokerage', holdings: [{ id: 'b1', marketValue: 100, costBasis: 100 }] }), drawdownPriority: 1 },
   };
   const next = runReducer(r, state, makeAction('REPLENISH_SAVINGS', { targetKey: 'usSavingsAccount', deficit: 5000 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   const intl = next.next.find(a => a.type === 'INTL_TRANSFER_APPLY');
   assert.ok(intl, 'chained INTL_TRANSFER_APPLY on domestic exhaustion');
   assert.equal(intl.direction, 'AU_TO_US');
@@ -140,7 +139,7 @@ test('ReplenishSavingsReducer: with no other country, domestic exhaustion is OUT
     usBrokerage: { ...makeAccount({ stateKey: 'usBrokerage', holdings: [{ id: 'b1', marketValue: 100, costBasis: 100 }] }), drawdownPriority: 1 },
   };
   const next = runReducer(r, state, makeAction('REPLENISH_SAVINGS', { targetKey: 'usSavingsAccount', deficit: 5000 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   // A US-only plan has no IntlTransferApplyReducer: an escalation would be dropped.
   assert.equal(next.next.find(a => a.type === 'INTL_TRANSFER_APPLY'), undefined);
   const oof = next.next.find(a => a.type === 'OUT_OF_FUNDS');
@@ -162,7 +161,7 @@ test('IntlTransferApplyReducer: AU→US transfer conserves value across currenci
   };
   const prev = structuredClone(state);
   const next = runReducer(r, state, makeAction('INTL_TRANSFER_APPLY', { direction: 'AU_TO_US', targetDeficit: 10000 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   // targetDeficit netted exactly at the US side; AU debited (deficit+fee)·rate.
   assert.equal(next.usSavingsAccount.balance, 10000);
   assert.equal(+next.auSavingsAccount.balance.toFixed(2), 20000 - (10000 + 15) * 1.55);
@@ -181,7 +180,7 @@ test('IntlTransferApplyReducer: short source proceeds partial then chains OUT_OF
     auSavingsAccount: makeAccount({ stateKey: 'auSavingsAccount', currency: 'AUD', holdings: [{ id: 'a1', marketValue: 200, costBasis: 200 }] }),
   };
   const next = runReducer(r, state, makeAction('INTL_TRANSFER_APPLY', { direction: 'AU_TO_US', targetDeficit: 10000 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   const oof = next.next.find(a => a.type === 'OUT_OF_FUNDS');
   assert.ok(oof, 'chained OUT_OF_FUNDS for the uncovered remainder');
   assert.equal(oof.currency, 'USD');
@@ -203,7 +202,7 @@ test('IntlTransferApplyReducer: the source top-up never draws the destination cu
     auSavingsAccount: { ...makeAccount({ stateKey: 'auSavingsAccount', country: 'AU', currency: 'AUD', role: 'au-savings', holdings: [{ id: 'a1', marketValue: 5000, costBasis: 5000 }] }), drawdownPriority: 0 },
   };
   const next = runReducer(r, state, makeAction('INTL_TRANSFER_APPLY', { direction: 'US_TO_AU', targetDeficit: 10000 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   const received = (1000 - 15) * 1.55;
   assert.equal(+next.auSavingsAccount.balance.toFixed(2), +(5000 + received).toFixed(2), 'AU gains only what the US side held');
   const oof = next.next.find(a => a.type === 'OUT_OF_FUNDS');
@@ -222,7 +221,7 @@ test('IntlTransferApplyReducer: dstKey credits an explicit account, not the defa
     auTaxAccount:     makeAccount({ stateKey: 'auTaxAccount',     currency: 'AUD', holdings: [{ id: 't1', marketValue: 0, costBasis: 0 }] }),
   };
   const next = runReducer(r, state, makeAction('INTL_TRANSFER_APPLY', { direction: 'US_TO_AU', targetDeficit: 10000, dstKey: 'auTaxAccount' }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   // The AUD lands in the explicitly named account; the default AU transaction
   // account is untouched (the tax path tops up the exact account it debits).
   assert.equal(next.auTaxAccount.balance, 10000);
@@ -239,7 +238,7 @@ test('IntlTransferApplyReducer: an absent funding counterpart is fully OUT_OF_FU
     usSavingsAccount: makeAccount({ stateKey: 'usSavingsAccount', holdings: [{ id: 'u1', marketValue: 0, costBasis: 0 }] }),
   };
   const next = runReducer(r, state, makeAction('INTL_TRANSFER_APPLY', { direction: 'AU_TO_US', targetDeficit: 220, dstKey: 'usSavingsAccount' }),
-    DATE, { checkNoMutation: false });
+    DATE);
   const oof = next.next.find(a => a.type === 'OUT_OF_FUNDS');
   assert.ok(oof, 'the whole targetDeficit is unpaid → OUT_OF_FUNDS');
   assert.equal(Math.round(oof.deficit), 220);
@@ -254,7 +253,7 @@ test('StockDividendCashApplyReducer: credits savings and chains STOCK_DIVIDEND_T
   const r = new StockDividendCashApplyReducer(services);
   const state = makeAccountState({ stateKey: 'usSavingsAccount', holdings: [{ id: 's1', marketValue: 1000, costBasis: 1000 }] });
   const next = runReducer(r, state, makeAction('STOCK_DIVIDEND_CASH_APPLY', { amount: 250, residency: 'US' }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   assert.equal(next.usSavingsAccount.balance, 1250);
   assert.equal(sumHoldings(next.usSavingsAccount), 1250); // I3
   const tax = next.next.find(a => a.type === 'STOCK_DIVIDEND_TAX');
@@ -274,7 +273,7 @@ test('UsSavingsInterestCreditReducer: credits savings, bumps usOrdinaryIncomeYTD
     usSavingsAccount: makeAccount({ stateKey: 'usSavingsAccount', holdings: [{ id: 's1', marketValue: 5000, costBasis: 5000 }] }),
   };
   const next = runReducer(r, state, makeAction('US_SAVINGS_INTEREST_CREDIT', { amount: 200 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   assert.equal(next.usSavingsAccount.balance, 5200);
   assert.equal(next.usOrdinaryIncomeYTD, 1200);
   assert.equal(next.auOrdinaryIncomeYTD, undefined, 'US resident: no AU classification');
@@ -290,7 +289,7 @@ test('UsSavingsInterestCreditReducer: AU resident accrues per-person AU income +
     usSavingsAccount: makeAccount({ stateKey: 'usSavingsAccount', holdings: [{ id: 's1', marketValue: 5000, costBasis: 5000 }] }),
   };
   const next = runReducer(r, state, makeAction('US_SAVINGS_INTEREST_CREDIT', { amount: 200 }),
-    DATE, { checkNoMutation: false, balance: true, nonNegative: true });
+    DATE, { balance: true, nonNegative: true });
   assert.equal(next.usOrdinaryIncomeYTD, 200);
   // Design 76 Gap B/D: the AU-assessable interest and its US-source removal slice
   // are attributed to the account's owner rather than left on household scalars,

@@ -11,17 +11,19 @@ stamps:
   panel:config-graph: 82a0c7
   panel:journal-report: b2eedb
   node:reducer: 445aa6
-  src/simulation-framework/reducers.js: 14a1fe
+  src/simulation-framework/reducers.js: 57da36
 ---
 
 The only thing in the engine allowed to change a balance. A reducer registers against
-an [action](action.md) type; when an action of that type is applied it produces the
-next state, and the [journal](../concepts/event-sourcing.md) records the execution.
+an [action](action.md) type; when an action of that type is applied it updates the
+state, and the [journal](../concepts/event-sourcing.md) records what it changed.
 Balances are a consequence of that record, not a thing stored beside it.
 
-Reducers are pure with respect to the run: given the same state, action and date they
-produce the same next state, which is what makes a run byte-reproducible and the
-golden fixtures possible at all.
+Reducers are deterministic: given the same state, action and date they make the same
+change, which is what makes a run byte-reproducible and the golden fixtures possible at
+all. They update the run's one working state in place rather than building a new one
+each time, which is much of why a run is fast; the history you step back through is
+kept separately.
 
 Open one to see which action types reach it and what it wrote — the graph lights it as
 it fires, and [Journal Report](../panels/journal-report.md) queries the entries it

@@ -208,7 +208,9 @@ function flowFixture({ cash = 50_000, equity = 1_000_000, flow = {}, high = null
 
 const fire = (reducer, state, { date = new Date('2030-01-01') } = {}) => {
   const iso = new Date(date).toISOString();
-  const out = reducer.reduce(state, { type: 'US_PERIOD_ADVANCE', date: iso }, new Date(iso));
+  // A top-level copy: the reducer writes the state it is given (design 137), and tests
+  // fire the same world more than once.
+  const out = reducer.reduce({ ...state }, { type: 'US_PERIOD_ADVANCE', date: iso }, new Date(iso));
   return { next: out.next.filter(a => a.type === 'POOL_FLOW_APPLY'), state: out };
 };
 

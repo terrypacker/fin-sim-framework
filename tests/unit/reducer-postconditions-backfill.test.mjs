@@ -400,11 +400,12 @@ for (const [label, Reducer, type] of [
 // EVENT-level invariant — pinned in earnings-holdings-sync.test.mjs (design 37
 // §2 I3, §7.2). Here we only pin the reducer's local scalar contract + I1.
 
-test('AuFixedIncomeEarningsApplyReducer: increments scalar balance and chains tax (I1)', () => {
+test('AuFixedIncomeEarningsApplyReducer: increments scalar balance and chains tax (record copy-on-write)', () => {
   const r = new AuFixedIncomeEarningsApplyReducer({});
   const state = { auFixedIncomeAccount: { balance: 10000 } };
+  const record = state.auFixedIncomeAccount;   // the reducer writes `state` in place (design 137)
   const next = r.reduce(state, makeAction('AU_FIXED_INCOME_EARNINGS_APPLY', { amount: 500, residency: 'AU' }));
   assert.equal(next.auFixedIncomeAccount.balance, 10500);
   assert.equal(next.next[0].type, 'AU_FIXED_INCOME_EARNINGS_TAX');
-  assert.equal(state.auFixedIncomeAccount.balance, 10000, 'I1: input not mutated (pure)');
+  assert.equal(record.balance, 10000, 'the record is copy-on-write (design 137 §3)');
 });
