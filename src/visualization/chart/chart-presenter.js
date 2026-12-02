@@ -129,7 +129,8 @@ export class ChartPresenter extends BaseComponent {
       (msg) => this._project(msg)
     );
     this._unsubRewound?.();
-    this._unsubRewound = simBus.subscribe('SIM_REWOUND', (msg) => this.truncateTo(msg.date));
+    this._unsubRewound = simBus.subscribe('SIM_REWOUND',
+      (msg) => (msg.eventIndex === 0 ? this.resetHistory() : this.truncateTo(msg.date)));
   }
 
   /**
@@ -215,6 +216,7 @@ export class ChartPresenter extends BaseComponent {
    * re-plots the same series.
    */
   resetHistory() {
+    this._drainExecEndMsgs?.();      // events queued before the reset must not land after it
     this._view.resetHistory();
     this._backfilledPaths.clear();   // replay re-ingests live data, clearing any coarse badge
     this._liveAfter.clear();

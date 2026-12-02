@@ -470,3 +470,17 @@ test('#811: rewindToStart drops the run\'s execution graph, so a replay holds on
   const masked = x => JSON.stringify(graphOf(x)).replace(UUID, 'U');   // event ids are per build
   assert.equal(masked(sim), masked(once));
 });
+
+test('#818: rewindToStart publishes SIM_REWOUND at eventIndex 0; a silent sim publishes nothing', () => {
+  for (const telemetry of ['full', 'off']) {
+    const { sim } = twoStepSim({ undo: true, telemetry });
+    const got = [];
+    sim.bus.subscribe('SIM_REWOUND', m => got.push(m));
+    sim.stepTo(new Date(Date.UTC(2029, 0, 1)));
+    sim.rewindToStart();
+    if (telemetry === 'off') { assert.equal(got.length, 0); continue; }
+    assert.equal(got.length, 1);
+    assert.equal(got[0].eventIndex, 0);
+    assert.equal(got[0].date.getTime(), sim.currentDate.getTime());
+  }
+});

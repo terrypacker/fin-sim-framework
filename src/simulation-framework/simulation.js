@@ -1692,7 +1692,22 @@ export class Simulation {
   }
   restoreSnapshot(i)        { return this.history.restoreSnapshot(i); }
   rewind(steps)             { return this.history.rewind(steps); }
-  rewindToStart()           { return this.history.rewindToStart(); }
+  /**
+   * Back to the start checkpoint: no event done. Publishes SIM_REWOUND with eventIndex 0,
+   * as an undo does for its position, so the stores that accumulate per event (chart,
+   * field series, the execution graph's views) empty themselves (#818).
+   */
+  rewindToStart() {
+    const out = this.history.rewindToStart();
+    if (!this.silent) {
+      this.bus.publish(new SimRewoundMessage({
+        date:       new Date(this.currentDate),
+        seq:        this.journal._seq,
+        eventIndex: 0,
+      }));
+    }
+    return out;
+  }
   /** Back (or forward) to `date`: by the undo log when it is on, else checkpoint + replay. */
   rewindToDate(date) {
     if (this._undo && this.normalizeDate(new Date(date)) < this.currentDate) {

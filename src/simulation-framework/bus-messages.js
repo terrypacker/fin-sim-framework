@@ -134,7 +134,9 @@ export class BreakpointHitMessage extends BusMessage {
  *
  * date       — the clock after the rewind
  * seq        — the journal's next seq: entries numbered at or above it are gone
- * eventIndex — events still done (the undo log's length)
+ * eventIndex — events still done (the undo log's length); 0 after a rewind to the start.
+ *              A store cut back by date keeps the points ON `date`, which belong to events
+ *              still done; at 0 none is, so the store empties instead (#818).
  */
 export class SimRewoundMessage extends BusMessage {
   constructor({ date, seq, eventIndex }) {

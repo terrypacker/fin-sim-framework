@@ -507,7 +507,7 @@ test('SIM_REWOUND: plots what is still queued, then cuts the view back to the da
   presenter.wireSimBus(bus);
   presenter.activatePath('metrics.netWorth');
   bus.publish(makeExecEndMsg(D2, { netWorth: 1 }));          // queued, not yet drawn
-  bus.publish({ type: 'SIM_REWOUND', date: D1, seq: 0, eventIndex: 0 });
+  bus.publish({ type: 'SIM_REWOUND', date: D1, seq: 0, eventIndex: 1 });
   assert.deepStrictEqual(order, [['add', D2.getTime()], ['truncate', D1.getTime()]],
     'a point from an undone event cannot land after the cut');
   presenter._doRender();
@@ -533,4 +533,19 @@ test('_project: a queued event keeps the values live state had when it was publi
   presenter._doRender();
   assert.deepStrictEqual(view.calls.addSnapshot.map(c => c.data['metrics.netWorth']), [1, 2]);
   assert.deepStrictEqual(view.rateSamples, [1, 1.5]);
+});
+
+test('SIM_REWOUND at eventIndex 0 (a reset) empties the chart and drops what is queued (#818)', () => {
+  const view = makeMockView();
+  view.truncateTo = () => { throw new Error('a reset must not cut back by date'); };
+  const { presenter } = makePresenter(view);
+  const bus = makeSimBus();
+  presenter.wireSimBus(bus);
+  presenter.activatePath('metrics.netWorth');
+  bus.publish(makeExecEndMsg(D2, { netWorth: 1 }));          // queued from the old run
+  bus.publish({ type: 'SIM_REWOUND', date: D1, seq: 0, eventIndex: 0 });
+  assert.equal(view.calls.resetHistory, 1);
+  presenter._doRender();
+  assert.equal(view.calls.addSnapshot.length, 0, 'the old run\'s event never lands');
+  assert.ok(presenter.isPathActive('metrics.netWorth'), 'the selection survives');
 });

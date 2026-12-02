@@ -19,6 +19,7 @@ import assert    from 'node:assert/strict';
 import { WatchCapture }     from '../../src/visualization/watchlist/watch-capture.js';
 import { FieldSeriesStore } from '../../src/visualization/state/field-series-store.js';
 import { EventBus }         from '../../src/simulation-framework/event-bus.js';
+import { loadScenarioSim }  from '../helpers/scenario-harness.js';
 import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../src/simulation-framework/bus-messages.js';
 
 const END = `EXECUTION_${EXECUTION_PHASES.END}`;
@@ -77,3 +78,43 @@ test('destroy unsubscribes; re-wiring drops the previous bus', () => {
   bus2.publish(msg('2030-03-01', { a: 3 }));
   assert.deepEqual(values(store, 'a'), [2]);
 });
+
+// ─── #818: a reset empties the store, so a re-run holds one run's points ─────────
+
+test('FieldSeriesStore.rewound: empties at eventIndex 0, else cuts back to the date', () => {
+  const { store, bus } = wired(['a']);
+  bus.publish(msg('2030-01-01', { a: 1 }));
+  bus.publish(msg('2030-02-01', { a: 2 }));
+  store.rewound({ date: new Date('2030-01-01'), eventIndex: 1 });
+  assert.deepEqual(values(store, 'a'), [1]);
+  // A reset stands at the start date too, but no event on it is done any more.
+  store.rewound({ date: new Date('2030-01-01'), eventIndex: 0 });
+  assert.equal(store.get('a'), null);
+});
+
+for (const undo of [false, true]) {
+  test(`#818: Reset then run leaves exactly one run's points (undo log ${undo ? 'on' : 'off'})`, () => {
+    const START = '2026-01-01', MID = '2027-06-01', END = '2028-01-01';
+    const run = (rewindFirst) => {
+      const { sim } = loadScenarioSim({ simStart: START, simEnd: END });
+      if (undo) sim.enableUndo();
+      const store   = new FieldSeriesStore();
+      const capture = new WatchCapture({ fieldStore: store });
+      capture.setPaths(['metrics.netWorth']);
+      capture.wireSimBus(sim.bus);
+      // As the workbench wires it.
+      sim.bus.subscribe('SIM_REWOUND', (m) => store.rewound(m));
+      if (rewindFirst) {
+        sim.stepTo(new Date(MID));
+        sim.journal.reset();
+        sim.history.resetForReplay();
+        sim.rewindToStart();
+      }
+      sim.stepTo(new Date(END));
+      return store.get('metrics.netWorth').map(p => [p.date.getTime(), p.value]);
+    };
+    const fresh = run(false);
+    assert.ok(fresh.length > 10);
+    assert.deepEqual(run(true), fresh);
+  });
+}

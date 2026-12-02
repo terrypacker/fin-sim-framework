@@ -942,7 +942,7 @@ export class WorkbenchApp extends BaseComponent {
     const fieldStore = new FieldSeriesStore();
     fieldStore.simulationHistory = this.scenario.sim.history;
     fieldStore.undoLog = this.scenario.sim.undoLog;
-    this.scenario.sim.bus.subscribe('SIM_REWOUND', (msg) => fieldStore.truncateTo(msg.date));
+    this.scenario.sim.bus.subscribe('SIM_REWOUND', (msg) => fieldStore.rewound(msg));
     this._statePanelView.fieldSeriesStore = fieldStore;
     this._statePanelView.onOpenNode     = (nodeId) => {
       const node = registry.graph.getNode(nodeId);

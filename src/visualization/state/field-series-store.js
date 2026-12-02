@@ -111,6 +111,16 @@ export class FieldSeriesStore {
     }
   }
 
+  /**
+   * The sim was rewound (SIM_REWOUND): empty the buffers when no event is done any more
+   * (a reset), else cut them back to the message's date.
+   * @param {{date: *, eventIndex: number}} msg
+   */
+  rewound(msg) {
+    if (msg.eventIndex === 0) this.clear();
+    else this.truncateTo(msg.date);
+  }
+
   /** Clear all live buffers (call on rewind/replay). */
   clear() {
     this._buffers.clear();
