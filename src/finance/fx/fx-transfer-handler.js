@@ -29,6 +29,9 @@ export class FxTransferToHandler extends HandlerEntry {
   static description = 'Direction-agnostic FX transfer: resolves rate/fee/settlement, replenishes if short, emits FX_TRANSFER_APPLY.';
   static type        = 'FxTransferToHandler';
   static eventType   = 'FX_TRANSFER';
+  // Tops the source up through `accountService.replenishSavings` before emitting anything
+  // (design 139 §4.2): found by UNDO_VERIFY on FX988-8.
+  static mutatesInPlace = true;
 
   constructor({ fxService, accountService } = {}) {
     super(null, 'FX Transfer');

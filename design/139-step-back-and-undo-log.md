@@ -1,7 +1,7 @@
 # 139 — Step back without a replay: an event-level undo log
 
 **Status:** ACCEPTED 3 Dec 2026 (Q1–Q5 answered by the owner, §10). **Phase 0 BUILT 3 Dec 2026**
-(§8.1). Phases 1–3 not started. §2's
+(§8.1). **Phase 1 BUILT 3 Dec 2026** (§8.2). Phases 2 and 3 not started. §2's
 measurements were taken with throwaway probes on the reference plan, not with engine changes. The
 two bugs §2.1 and §2.2 found are #809 and #810.
 
@@ -226,7 +226,7 @@ post-rewind points twice, and the round-trip gate in §7 checks the store series
 
 - **`sim.undoEvent()`** undoes the newest record and publishes `SIM_REWOUND`.
   **`sim.undoTo(date | { eventIndex })`** undoes while the newest record lies past the target.
-  Undoing the whole reference plan from end to start is at most ~11 ms of state work (§2.4: ≤ 0.1 ms per 97 events), so there is no
+  Undoing the whole reference plan from end to start takes ~110 ms (§8.2), so there is no
   "far rewind" case that needs a checkpoint.
 - **`TimeControls.stepBack()` and `rewindTo()`** call `undoTo` instead of `_doRewindTo`. A
   rewind to the start keeps today's `reset()`, which needs no log.
@@ -314,6 +314,77 @@ Speed and memory, reference plan, one path, HEAD and this change run alternately
 
 Checkpoints: 3,628 → 903.
 
+### 8.2 Phase 1 as built (3 Dec 2026)
+
+**Engine.**
+- `src/simulation-framework/undo-log.js` holds the log (`UndoLog`). `Simulation` gains
+  `opts.undo` (`true` or `'verify'`), `enableUndo()`, `undoLog`, `undoEvent()` and `undoTo(date |
+  { eventIndex })`.
+- Each hook in `simulation.js` is one `if (this._undo)` check:
+  - the pop in `stepTo` and the terminal tax flush open a record;
+  - `schedule`, `unschedule`, `_nextExecutionId`, `_makeExecutionId` and `_noteUnreducedAction`
+    note what they change;
+  - declared reducers, declared handlers and derived metrics take their first-write copies;
+  - the end of `execute()` closes the record.
+- A checkpoint restore clears the log.
+
+**Restoring.** Undo writes an in-place record's copy back into the original object, so object
+identity survives. The state object itself is kept. Key order is rebuilt only for the 35 events
+that add or remove a top-level key.
+
+**Handlers write in place too (§4.2).** The first full-suite run under `UNDO_VERIFY` found
+`FxTransferToHandler`, which tops up its source through `replenishSavings` before emitting
+anything. Handlers now declare `static mutatesInPlace`, as reducers do (design 136 decision 9).
+- A plain function passed to `sim.register` cannot declare, so it is treated as declared.
+- The engine's own recurring-event closures are marked queue-only (`markQueueOnly`). The
+  reference plan's 10,207 plain-function calls are all of that kind.
+- Copying before every handler instead was measured, and rejected: it cost another ~300 ms a
+  lean path.
+- `help/nodes/reducer.md` no longer calls reducers the only thing that changes a balance.
+
+**`metrics` is deep-copied** at its first touch in the event, whoever touches it first.
+
+**Gates.** `tests/unit/undo-log.test.mjs`:
+- UNDO-0: off by default.
+- UNDO-1, on the default plan:
+  - undoing to 14 dates across the run equals a fresh run to each date, in state, queue, RNG,
+    ids, counters, journal and its per-day snapshots;
+  - undoing every event returns the loaded state.
+- UNDO-2: forward, undo, forward equals forward.
+- UNDO-3: undoing a half-run event paused at a reducer breakpoint.
+- UNDO-4 to UNDO-9: the two §2.4 traps, declared and plain-function handlers, two leaks that
+  `UNDO_VERIFY` must name, a queue `unschedule`, and checkpoint restore.
+- Mutation-checked: each of these hooks, removed, fails at least one test: the first-write copy
+  rule, `beforeMetrics`, the handler hook, the reducer hook, the `unschedule` note and the
+  execution-count note.
+
+**`UNDO_VERIFY=on` over the whole unit suite** (8,312 tests, every sim with the log on and every
+record checked) passes. It takes ~8 minutes against ~1 for the plain run, so it is **not** in
+`npm test`. It is the check to run after touching a handler or reducer that writes in place: `npm run test:undo`. This
+departs from §7, which put it in the test scripts: its cost is the reason. On the reference plan
+it passes all 10,824 events.
+
+**Outputs, with the log off, are byte-identical to phase 0:** the final state, ids and counters
+at `off` and `full`, the `full` journal (UUIDs masked), and an 8-path MC arm file with spending,
+mix and consumption. The final state and journal are also identical **with the log on under
+`UNDO_VERIFY`**, so the log changes nothing it observes. `npm test` passes.
+
+**Cost.**
+
+| reference plan, one path | log off (phase 0 → phase 1) | log on |
+|---|---|---|
+| `off` | 741–869 → 748–754 ms (noise) | ~0.90–0.93 s, +71 MB |
+| `diffs` | 1.30–1.31 → 1.28–1.34 s (noise) | — |
+| `metrics` | 1.13–1.14 → 1.13–1.14 s | — |
+| `full` | 9.51–9.54 → 9.53–9.61 s, 1.04 GB both | ~+2.5%, +40 MB |
+| undo the whole run (10,824 events) | | ~110 ms |
+
+The log costs ~+170 ms a lean path when on, and nothing when off. Phase 2 turns it on only in the
+same change that removes the checkpoints (~0.4 s and ~790 MB at `metrics` before phase 0, ~227 MB
+now) and the per-day journal snapshots, so the workbench comes out ahead. Where the log's own
+time goes: the per-event key pass at the end (~60 ms, already positional), the first-write copies
+(68,592 taken, 4,736 kept), and GC.
+
 **Phase 1: the log in the engine.** `opts.undo`, the per-event record, `undoEvent` and `undoTo`,
 `UNDO_VERIFY`, and the UNDO-1 to UNDO-3 gates, all headless. **`opts.undo` defaults to off and
 nothing turns it on in this phase**, so no run pays for it; the cost gate (§7) shows zero records
@@ -364,7 +435,8 @@ Accepted 3 Dec 2026:
 5. **Observers are cut back through `truncateTo` and `SIM_REWOUND`**, never rebuilt by replay (§5).
 6. **Phase 0 ships first, on its own**, because the checkpoint and `seq` bugs are wrong today
    whatever is decided about the log (§2.1, §2.2, §8).
-7. **`UNDO_VERIFY` runs in the test scripts**, as `SIM_VERIFY_DIFFS` does (§7).
+7. **`UNDO_VERIFY` runs over the whole unit suite as `npm run test:undo`**, not inside `npm test`
+   (as built, §8.2: ~8 minutes against ~1). The gate tests run with verify on in `npm test`.
 8. **No phase makes anything slower** (owner). §8's ordering holds this: the log stays off until
    the change that removes the checkpoints and the per-day journal snapshots turns it on.
 

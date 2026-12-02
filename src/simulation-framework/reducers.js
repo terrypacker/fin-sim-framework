@@ -130,6 +130,9 @@ export const PRIORITY = {
 
 const _NO_IN_PLACE = () => false;
 
+/** The predicate `inPlacePredicateFor` returns for a reducer that does not write in place. */
+export const NO_IN_PLACE = _NO_IN_PLACE;
+
 /**
  * The in-place predicate the per-reducer diff uses for `reducer` (design 136 §6.6):
  * the scenario's own predicate when the reducer declares `mutatesInPlace` (or is a

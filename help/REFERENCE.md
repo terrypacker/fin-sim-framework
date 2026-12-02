@@ -2688,7 +2688,7 @@ what the in-app panel keys on.
 | [Real Property](nodes/real-property.md) | node | 221 | 2 panels · design 75, 83, 86, 48, 113 |
 | [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 398 | 12 panels · design 79, 89 |
 | [Recorded MPC Runs](concepts/recorded-mpc-runs.md) | concept | 400 | 1 panel · 3 params · design 81, 80 |
-| [Reducer](nodes/reducer.md) | node | 224 | 3 panels · design 2, 16 |
+| [Reducer](nodes/reducer.md) | node | 243 | 3 panels · design 2, 16 |
 | [Return Assumptions](concepts/return-assumptions.md) | concept | 340 | 2 panels · 14 params · design 99, 106, 127 |
 | [Roth Conversions](concepts/roth-conversions.md) | concept | 374 | 2 panels · 9 params · design 29 |
 | [Scenario](panels/scenario.md) | panel | 201 | 1 panel |

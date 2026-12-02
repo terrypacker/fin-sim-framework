@@ -9,7 +9,7 @@
  */
 
 import {BaseEvent} from "../events/base-event.js";
-import {HandlerEntry} from "../handlers.js";
+import {HandlerEntry, markQueueOnly} from "../handlers.js";
 import {Reducer} from "../reducers.js";
 import {DateUtils} from "../date-utils.js";
 import {OneOffEvent} from "../events/one-off-event.js";
@@ -154,9 +154,9 @@ export class SimulationAdapter {
     const intervalFn = intervalFns[series.interval];
 
     if (!this._registeredRecurringTypes.has(series.type)) {
-      this.sim.register(series.type, ({ sim, date }) => {
+      this.sim.register(series.type, markQueueOnly(({ sim, date }) => {
         sim.schedule({ ...series, date: intervalFn(date) });
-      });
+      }));
       this._registeredRecurringTypes.set(series.type, series);
     }
 
