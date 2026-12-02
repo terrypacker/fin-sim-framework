@@ -1,6 +1,7 @@
 # 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed
 
-**Status:** PROPOSED 2 Dec 2026. Step 1 (§4–§9) is specified here, in four phases: 1a–1c make
+**Status:** PROPOSED 2 Dec 2026. Phase 1a part 1 (§5.2) BUILT 2 Dec 2026: MC `spending` on the
+reference plan 96 s → 41 s for 8 paths, outputs byte-identical. Step 1 (§4–§9) is specified here, in four phases: 1a–1c make
 telemetry cheap, 1d (§8.2) uses them to make step back cost a few events instead of a replay from
 the start. An undo log (§8.3) and steps 2 and 3 (§10) are outlined so that step 1's decisions can be
 checked against them; each gets its own design before it is built.
@@ -118,6 +119,14 @@ published (subscribers that count events keep working), with `stateSnapshot` and
 
 This changes nothing the journal records, by construction: the journal's entries come from
 `_processReducers`. Expected effect at `diffs`: about −50% of the run, ~11.9 s → ~6 s a path.
+
+**Built 2 Dec 2026.** Measured on the reference plan, `mc-run --spending`, 8 paths: **96 s → 41 s**
+(~12.0 s → ~5.1 s a path, −57%); on the synthetic default plan 13 s → 8 s. Both arm files are
+byte-identical before and after, and a `diffs` journal of the default plan (16,879 entries plus the
+final state) is byte-identical apart from the action `instanceId`s, which are random UUIDs and differ
+between any two runs. `TELEMETRY-7` holds the switch: at `diffs` every `EXECUTION_END(EVENT)` is
+still published but carries no snapshot, diff or carried clone; at `full` all three are present.
+Mutation-checked: turning `eventSnapshots` back on at `diffs` fails it.
 
 ### 5.3 Change, part 2: the workbench reads what it asked for
 
@@ -392,7 +401,7 @@ Held for every phase, as design 78 held them:
 |---|---|---|
 | `off` today | 1.65 s | ~3.5 min |
 | `diffs` today | ~11.9 s | ~25 min |
-| after 1a | ~6 s (est.) | ~12 min |
+| after 1a part 1 | **~5.1 s (measured)** | ~11 min |
 | after 1b | ~3 s (est.) | ~6 min |
 | after 1c, at `stream` | **≤ 1.3 × `off`**, ~2 s (target) | ~4 min |
 
