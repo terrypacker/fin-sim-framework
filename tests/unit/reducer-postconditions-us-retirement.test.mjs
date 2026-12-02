@@ -20,7 +20,7 @@
  *  - RMD: credit usCash by amount, debit account. → I3, I5 (fee 0).
  *  - Conversion: debit IRA, credit Roth (both scaleHoldings). → I3 (both), I5.
  *  - Earnings: scalar balance + earningsBasis; §4.4 is event-level (see
- *      earnings-holdings-sync.test.mjs). Here: scalar contract + I1 (pure).
+ *      earnings-holdings-sync.test.mjs). Here: scalar contract + record copy-on-write.
  */
 
 import { test } from 'node:test';
@@ -171,7 +171,7 @@ test('RothConversion: debits IRA, credits Roth, keeps §4.4 on both, conserves v
   assert.equal(next.rothAccount.balance, 22000);
 });
 
-// ─── Earnings (scalar contract + I1; §4.4 is event-level) ─────────────────────
+// ─── Earnings (scalar contract + record copy-on-write; §4.4 is event-level) ─────────────────────
 
 for (const [label, Reducer, type, key, basisField] of [
   ['IraEarnings', IraEarningsApplyReducer, 'IRA_EARNINGS_APPLY', 'iraAccount', 'earningsBasis'],
@@ -179,12 +179,13 @@ for (const [label, Reducer, type, key, basisField] of [
   ['RothEarnings', RothEarningsApplyReducer, 'ROTH_EARNINGS_APPLY', 'rothAccount', 'earningsBasis'],
   ['RothRolloverEarnings', RothRolloverEarningsApplyReducer, 'ROTH_ROLLOVER_EARNINGS_APPLY', 'rothAccount', 'rolloverEarningsBasis'],
 ]) {
-  test(`${label}: increments scalar balance + basis, does not mutate input (I1)`, () => {
+  test(`${label}: increments scalar balance + basis, record copy-on-write`, () => {
     const reducer = new Reducer({});
     const state = { [key]: acct(key, 50000, { earningsBasis: 1000, rolloverEarningsBasis: 1000 }) };
+    const record = state[key];   // the reducer writes `state` in place (design 137)
     const next = reducer.reduce(state, { type, amount: 2500, stateKey: key });
     assert.equal(next[key].balance, 52500);
     assert.equal(next[key][basisField], 3500);
-    assert.equal(state[key].balance, 50000, 'I1: input not mutated');
+    assert.equal(record.balance, 50000, 'the record is copy-on-write (design 137 §3)');
   });
 }

@@ -344,8 +344,9 @@ test('PAC-8: accessible/locked/unlocksAt are stamped on the cube and tie through
   const reducer = new PoolFlowReducer({ graph, expensesCurrency: 'USD' });
 
   const before = householdState(AT_50);
+  // A top-level copy keeps `before` the pre-call state (design 137: reducers write in place).
   const { next, ...after } = reducer.reduce(
-    before, { type: 'US_PERIOD_ADVANCE', date: new Date(AT_50) }, new Date(AT_50));
+    { ...before }, { type: 'US_PERIOD_ADVANCE', date: new Date(AT_50) }, new Date(AT_50));
 
   const w = after.liquidityPools.wrappers;
   assert.equal(w.balance,    700_000);

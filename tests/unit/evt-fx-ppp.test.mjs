@@ -156,7 +156,7 @@ test('PPP-5: FxPppReducer stores the index only, and is silent when nothing chan
     inflationAccumulator: { US: 1.2, AU: 1.5 },
     fxPppIndex: { USD_AUD: 1.1 }, fxAnchorRates: { USD_AUD: 1.7 }, effectiveExchangeRates: { USD_AUD: 1.8 },
   };
-  const next = r.reduce(state, { type: 'US_PERIOD_ADVANCE' });
+  const next = r.reduce({ ...state }, { type: 'US_PERIOD_ADVANCE' });   // written in place (design 137)
   assert.equal(next.fxPppIndex.USD_AUD, 1.25);
   assert.equal(next.fxAnchorRates, state.fxAnchorRates);
   assert.equal(next.effectiveExchangeRates, state.effectiveExchangeRates);

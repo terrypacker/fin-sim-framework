@@ -20,6 +20,28 @@
 import { SimGraphNode } from "../graph/sim-graph-node.js";
 import { MutationTracker } from "./state-utils.js";
 
+/**
+ * Where `Reducer.newState` puts the actions a reducer emits while the engine is running
+ * it (design 137 §4.1). The engine installs a fresh array around each reducer call and
+ * queues whatever lands in it, so emitted actions never travel on the state. Null
+ * outside the engine — a test calling `reduce()` directly — and then `newState` puts
+ * them on the returned state as `next`, the older convention tests read.
+ * @type {Array|null}
+ */
+let _emitSink = null;
+
+/**
+ * Install `sink` as the emitted-action sink and return the one it replaces, so the
+ * engine can restore it (a reducer may run a nested simulation). Engine-internal.
+ * @param {Array|null} sink
+ * @returns {Array|null}
+ */
+export function swapEmitSink(sink) {
+  const prev = _emitSink;
+  _emitSink = sink;
+  return prev;
+}
+
 export class ReducerPipeline {
   constructor() {
     this.map = new Map(); // actionType -> [{priority, fn}]
@@ -166,21 +188,33 @@ export class Reducer extends SimGraphNode {
   }
 
   /**
-   * Helper to create a copy of the current state and ensure we have any next actions ready
+   * Write `toAdd` onto the state and emit `next` plus this reducer's generated actions
+   * (design 137 §4). The state is the engine's working state and is written IN PLACE:
+   * a reducer is a procedure on it, not a function to a new one. Records inside it stay
+   * copy-on-write — build a new account object and put it in `toAdd`.
    *
-   * @param currentState
-   * @param toAdd
-   * @param next
-   * @returns {*&{next: *[]}}
+   * Under the engine the emitted actions go to its sink and the state never carries
+   * them. Called outside the engine (a test calling `reduce()` directly), they are put
+   * on the returned state as `next`.
+   *
+   * @param {object} currentState - the working state; written and returned
+   * @param {object} [toAdd]      - top-level keys to set
+   * @param {Array}  [next]       - actions to emit, before the generated ones
+   * @returns {object} `currentState`
    */
   newState(currentState, toAdd, next) {
-    const emitted = this.generatedActionDefinitions.map(def => def.instantiate({}));
-    const nextArray = next ? [...next, ...emitted] : [...emitted];
-    return {
-      ...currentState,
-      ...toAdd,
-      next: nextArray
+    const state = currentState ?? {};
+    if (toAdd) Object.assign(state, toAdd);
+    const defs = this.generatedActionDefinitions;
+    if (_emitSink) {
+      if (next) for (const a of next) _emitSink.push(a);
+      for (const def of defs) _emitSink.push(def.instantiate({}));
+    } else {
+      const nextArray = next ? [...next] : [];
+      for (const def of defs) nextArray.push(def.instantiate({}));
+      state.next = nextArray;
     }
+    return state;
   }
 
   /**

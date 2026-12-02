@@ -17,7 +17,7 @@
  *  - AU stock withdrawal (sale): FIFO-consume holdings, credit AU cash → I3/I5.
  *  - AU dividends (franked/unfranked × resident/NR) + earnings: scalar balance/basis;
  *      §4.4 is event-level (handler emits computeHoldingsDividends/Growth actions —
- *      earnings-holdings-sync.test.mjs). Here: scalar contract + I1.
+ *      earnings-holdings-sync.test.mjs). Here: scalar contract + record copy-on-write.
  *  - AU SE income / house sale: exogenous credit to AU cash pool → I3 on cash.
  */
 
@@ -77,11 +77,12 @@ test('AuSavingsWithdrawal: auSavings → checking, synced + conserved (I3/I5)', 
   assert.equal(next.checkingAccount.balance, 10000);
 });
 
-test('AuSavingsEarnings: scalar balance increment, input not mutated (I1)', () => {
+test('AuSavingsEarnings: scalar balance increment, record copy-on-write', () => {
   const state = { auSavingsAccount: acct('auSavingsAccount', 30000) };
+  const record = state.auSavingsAccount;   // the reducer writes `state` in place (design 137)
   const next = new AuSavingsEarningsApplyReducer({}).reduce(state, { type: 'AU_SAVINGS_EARNINGS_APPLY', amount: 120, residency: 'AU' });
   assert.equal(next.auSavingsAccount.balance, 30120);
-  assert.equal(state.auSavingsAccount.balance, 30000, 'I1');
+  assert.equal(record.balance, 30000, 'the record is copy-on-write (design 137 §3)');
 });
 
 // ─── AU super ─────────────────────────────────────────────────────────────────
@@ -197,12 +198,13 @@ for (const [label, Reducer, type] of [
   });
 }
 
-test('SuperEarnings: scalar balance + earningsBasis, input not mutated (I1)', () => {
+test('SuperEarnings: scalar balance + earningsBasis, record copy-on-write', () => {
   const state = { superAccount: acct('superAccount', 50000, 'AUD', { earningsBasis: 0 }) };
+  const record = state.superAccount;   // the reducer writes `state` in place (design 137)
   const next = new SuperEarningsApplyReducer({}).reduce(state, { type: 'SUPER_EARNINGS_APPLY', amount: 3000, stateKey: 'superAccount', taxRate: 0.15 });
   assert.equal(next.superAccount.balance, 53000);
   assert.equal(next.superAccount.earningsBasis, 3000);
-  assert.equal(state.superAccount.balance, 50000, 'I1');
+  assert.equal(record.balance, 50000, 'the record is copy-on-write (design 137 §3)');
 });
 
 // ─── AU brokerage ─────────────────────────────────────────────────────────────
@@ -213,12 +215,13 @@ for (const [label, Reducer, type] of [
   ['AuDividendUnfrankedResident', AuDividendUnfrankedResidentApplyReducer, 'AU_DIVIDEND_UNFRANKED_RESIDENT_APPLY'],
   ['AuDividendUnfrankedNonResident', AuDividendUnfrankedNonResidentApplyReducer, 'AU_DIVIDEND_UNFRANKED_NONRESIDENT_APPLY'],
 ]) {
-  test(`${label}: scalar balance increment, input not mutated (I1; §4.4 event-level)`, () => {
+  test(`${label}: scalar balance increment, record copy-on-write (§4.4 event-level)`, () => {
     const state = { auStockAccount: acct('auStockAccount', 40000, 'AUD') };
+    const record = state.auStockAccount;   // the reducer writes `state` in place (design 137)
     const next = new Reducer({}).reduce(state, { type, amount: 700 });
     // Brokerage basis is no longer tracked (design 53 P1).
     assert.equal(next.auStockAccount.balance, 40700);
-    assert.equal(state.auStockAccount.balance, 40000, 'I1');
+    assert.equal(record.balance, 40000, 'the record is copy-on-write (design 137 §3)');
   });
 
   // The seed account above has no contribution/earnings ledger — correctly, since a
@@ -291,11 +294,12 @@ for (const [label, Reducer, type, taxType] of [
   });
 }
 
-test('AuStockEarnings: scalar balance increment, input not mutated (I1)', () => {
+test('AuStockEarnings: scalar balance increment, record copy-on-write', () => {
   const state = { auStockAccount: acct('auStockAccount', 40000, 'AUD') };
+  const record = state.auStockAccount;   // the reducer writes `state` in place (design 137)
   const next = new AuStockEarningsApplyReducer({}).reduce(state, { type: 'AU_STOCK_EARNINGS_APPLY', amount: 3500 });
   assert.equal(next.auStockAccount.balance, 43500);
-  assert.equal(state.auStockAccount.balance, 40000, 'I1');
+  assert.equal(record.balance, 40000, 'the record is copy-on-write (design 137 §3)');
 });
 
 test('AuStockWithdrawal: FIFO-consume holdings, credit AU cash by salePrice, synced + conserved (I3/I5)', () => {

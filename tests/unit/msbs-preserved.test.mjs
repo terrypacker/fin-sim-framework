@@ -195,7 +195,7 @@ test('MSB-9 in the AU Single Homeowner plan, the benefit is indexed and grown, t
   assert.ok(state.msbsAccount.pension.annual > election.annual, 'indexed by CPI since');
 });
 
-test('MSB-10 the two reducers are pure, ignore a missing target, and stop at the election', () => {
+test('MSB-10 the two reducers are copy-on-write, ignore a missing target, and stop at the election', () => {
   const state = () => ({
     people: { primary: { id: 'primary', birthDate: BORN } },
     cpiAccumulator: { AU: 1.05 },
@@ -206,17 +206,19 @@ test('MSB-10 the two reducers are pure, ignore a missing target, and stop at the
   const freeze = s => JSON.stringify(s);
 
   const idx = new MsbsUnfundedIndexReducer();
-  const before = state(), snap = freeze(before);
+  // The reducers write the state they are given (design 137); the account record they
+  // replace must be left as it was.
+  const before = state(), rec = before.msbsAccount, snap = freeze(rec);
   const after = idx.reduce(before, { type: 'AU_PERIOD_ADVANCE' }, new Date(D(2030, 7, 1)));
-  assert.equal(freeze(before), snap, 'I1: the input is untouched');
+  assert.equal(freeze(rec), snap, 'the record is copy-on-write');
   assert.deepEqual(after.msbsAccount.employerBenefit, { funded: 100, unfunded: 1050, fundedAllocation: null, cpiPeak: 1.05 });
   const elected = idx.reduce(state(), { type: 'AU_PERIOD_ADVANCE' }, new Date(D(2041, 7, 1)));
   assert.equal(elected.msbsAccount.employerBenefit.unfunded, 1000, 'from the election, phase 5 owns it');
 
   const apply = new MsbsFundedEarningsApplyReducer();
-  const b2 = state(), snap2 = freeze(b2);
+  const b2 = state(), rec2 = b2.msbsAccount, snap2 = freeze(rec2);
   const grown = apply.reduce(b2, { type: 'MSBS_FUNDED_EARNINGS_APPLY', stateKey: 'msbsAccount', amount: 6.5 });
-  assert.equal(freeze(b2), snap2, 'I1');
+  assert.equal(freeze(rec2), snap2, 'the record is copy-on-write');
   assert.equal(grown.msbsAccount.employerBenefit.funded, 106.5);
   const loss = apply.reduce(state(), { type: 'MSBS_FUNDED_EARNINGS_APPLY', stateKey: 'msbsAccount', amount: -500 });
   assert.equal(loss.msbsAccount.employerBenefit.funded, 0, 'I4: never below zero');

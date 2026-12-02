@@ -20,7 +20,7 @@
 import { IndexedMinHeap } from './indexed-min-heap.js';
 import { EventBus }  from './event-bus.js';
 import { JournalEntry, Journal } from './journal.js'
-import { ReducerPipeline, FieldReducer, AccountTransactionReducer, inPlacePredicateFor } from './reducers.js'
+import { ReducerPipeline, FieldReducer, AccountTransactionReducer, inPlacePredicateFor, swapEmitSink } from './reducers.js'
 import { HandlerRegistry } from './handlers.js'
 import { DateUtils } from "./date-utils.js";
 import {
@@ -808,7 +808,6 @@ export class Simulation {
 
       // ── Handler breakpoint ──────────────────────────────────────────────
       if (this._shouldPause(entry.id)) {
-        this._stripNextKey();
         this.control.pendingExecution = {
           type: 'handler',
           event,
@@ -937,7 +936,6 @@ export class Simulation {
     // read after the run. Gating them on `!silent` used to leave netWorth at
     // *0* — not absent — in every silent run, a trap every batch caller had to
     // know to route around. They now run at every telemetry level.
-    this._stripNextKey();   // the event's reducers are done (design 136 §6.7)
     if (this._derivedMetrics) {
       typeof this._derivedMetrics.run === 'function'
         ? this._derivedMetrics.run(this.state, this.currentDate)
@@ -1024,19 +1022,6 @@ export class Simulation {
   }
 
   /**
-   * Remove the vestigial `next` key from `this.state` (design 136 §6.7). A reducer's
-   * `next` is consumed and cleared to `undefined` in place after every reducer, which
-   * is cheap; the key itself is dropped here, once per event and before any pause, so
-   * it never reaches derived metrics, a sampler, a snapshot or a paused workbench.
-   */
-  _stripNextKey() {
-    if ('next' in this.state) {
-      const { next: _discarded, ...clean } = this.state;
-      this.state = clean;
-    }
-  }
-
-  /**
    * Inner loop: process all actions in `queue`, running their reducers.
    * May throw BreakpointSignal — saves pendingExecution before doing so.
    *
@@ -1059,7 +1044,6 @@ export class Simulation {
 
       // ── Action breakpoint ─────────────────────────────────────────────
       if (this._shouldPause(action._actionId)) {
-        this._stripNextKey();
         this.control.pendingExecution = {
           type: 'action',
           actionQueue: [action, ...queue],  // put action back so it runs on resume
@@ -1195,7 +1179,6 @@ export class Simulation {
 
       // ── Reducer breakpoint ──────────────────────────────────────────
       if (this._shouldPause(reducerWrapper.reducer?.id)) {
-        this._stripNextKey();
         this.control.pendingExecution = {
           type: 'reducer',
           action,
@@ -1272,7 +1255,17 @@ export class Simulation {
       const obsTokens = this._reducerObservers && !this._reducerObservers.isEmpty
         ? this._reducerObservers.before(this.state) : null;
 
-      const result = reducerWrapper.fn(this.state, action, this.currentDate);
+      // The reducer writes the working state in place and emits into a sink the engine
+      // owns (design 137 §4.1). Restored in `finally`, so a throw cannot leave a later
+      // direct `reduce()` call writing into this one's sink.
+      const sink = [];
+      const prevSink = swapEmitSink(sink);
+      let result;
+      try {
+        result = reducerWrapper.fn(this.state, action, this.currentDate);
+      } finally {
+        swapEmitSink(prevSink);
+      }
       this.reducerExecutions++;
 
       if (!result) {
@@ -1280,6 +1273,17 @@ export class Simulation {
         // that delegated to AccountService may have mutated entries in place and still
         // returned nothing. That is exactly the case a by-value observer catches and the
         // diff below cannot, so observers run on this path too.
+        // Whatever it emitted is queued as well (design 137 §4.2): a sink does not lose
+        // an action because no state object came back with it. Queued before the
+        // observers' actions are, matching the order on the main path.
+        if (sink.length) {
+          actionQueue.unshift(...sink.map((a, i) => {
+            const decorated = this.decorateAction(a, action);
+            decorated.siblingIndex = i;
+            if (reducerNodeId) decorated._emittedByNodeId = reducerNodeId;
+            return decorated;
+          }));
+        }
         if (obsTokens) {
           const obsActions = this._reducerObservers.after(
             this.state, obsTokens, action, this.currentDate);
@@ -1321,8 +1325,11 @@ export class Simulation {
         nextState = result;
       }
 
-      if (result.next) {
-        const nextArr = Array.isArray(result.next) ? result.next : [result.next];
+      // Sink first, then a `next` the result carries itself: a plain-function reducer
+      // (or one returning `{ state, next }`) still emits the older way.
+      let nextArr = sink;
+      if (result.next) nextArr = sink.concat(Array.isArray(result.next) ? result.next : [result.next]);
+      if (nextArr.length) {
         emitted = nextArr.map((a, i) => {
           const decorated = this.decorateAction(a, action);
           decorated.siblingIndex = i;
@@ -1336,12 +1343,12 @@ export class Simulation {
         actionQueue.unshift(...emitted);
       }
 
-      // Clear the consumed `next` in place rather than copying the whole state without
-      // it: that copy, once per reducer, was ~20% of a telemetry-off run (design 136
-      // §6.7). The cleared key is a harmless `undefined` until _stripNextKey drops it
-      // at the end of the event; clearing it here is what stops a later reducer that
-      // spreads this state from re-emitting the same actions.
-      if (nextState.next !== undefined) nextState.next = undefined;
+      // Only a result that brought its own `next` carries the key; drop it so it never
+      // reaches this.state. Rare (plain-function reducers), so the copy is affordable.
+      if (Object.hasOwn(nextState, 'next')) {
+        const { next: _discarded, ...clean } = nextState;
+        nextState = clean;
+      }
 
       this.state = nextState;
 

@@ -90,7 +90,10 @@ function runMonths(state, months, { rateAt } = {}) {
     for (const action of handler.call({ state })) {
       if (action.type !== 'LOAN_PAYMENT_APPLY') continue;
       payments.push(action.payment);
-      state = reducer.reduce(state, action).state ?? reducer.reduce(state, action);
+      // ONE call: the reducer writes the state it is given (design 137), so the old
+      // `reduce(…).state ?? reduce(…)` paid the loan twice whenever `.state` was absent.
+      const out = reducer.reduce(state, action);
+      state = out.state ?? out;
     }
   }
   return { state, payments };

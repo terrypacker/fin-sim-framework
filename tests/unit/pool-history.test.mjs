@@ -212,10 +212,11 @@ test('HIST-8: replaying a real reducer\'s diffs reproduces its state exactly', (
   const journal = [];
   for (const year of [2030, 2031]) {
     const before = { ...state, currentPeriods: { US: { startMs: Date.UTC(year, 0, 1) } } };
-    // `newState` returns the next state with the emitted actions on `next`; strip it so the
-    // diff is over state alone, exactly as the simulation records it.
+    // The reducer writes the state it is given (design 137), so hand it a top-level copy;
+    // outside the engine it puts emitted actions on `next`, stripped so the diff is over
+    // state alone, exactly as the simulation records it.
     const { next, ...after } = reducer.reduce(
-      before, { type: 'US_PERIOD_ADVANCE', date: new Date(Date.UTC(year, 0, 1)) },
+      { ...before }, { type: 'US_PERIOD_ADVANCE', date: new Date(Date.UTC(year, 0, 1)) },
       new Date(Date.UTC(year, 0, 1)));
     journal.push(entry(`${year}-01-01`, diffStates(before, after)));
     state = after;
@@ -257,8 +258,9 @@ const RESERVE_GRAPH = () => normalizeLiquidityGraph({
 const runReserve = (state, graph, dateMs = Date.UTC(2030, 0, 1)) => {
   const reducer = new PoolFlowReducer({ graph, expensesCurrency: 'USD' });
   const before  = { ...state, currentPeriods: { US: { startMs: dateMs } } };
+  // The reducer writes the state it is given (design 137): hand it a top-level copy.
   const { next, ...after } = reducer.reduce(
-    before, { type: 'US_PERIOD_ADVANCE', date: new Date(dateMs) }, new Date(dateMs));
+    { ...before }, { type: 'US_PERIOD_ADVANCE', date: new Date(dateMs) }, new Date(dateMs));
   return { before, after };
 };
 

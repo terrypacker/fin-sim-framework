@@ -18,9 +18,9 @@
  *  - Stock dividend: stays in account, reinvested into holdings (distributeHoldingsCredit)
  *      → I3 (single account), no cross-account conservation.
  *  - Stock withdrawal (sale): FIFO-consume holdings, credit cash by salePrice → I3/I5.
- *  - Earnings: scalar (event-level §4.4, see earnings-holdings-sync) → I1.
+ *  - Earnings: scalar (event-level §4.4, see earnings-holdings-sync) → record copy-on-write.
  *  - Collectible sale: scalar `value` asset → credit cash by salePrice, value→0.
- *  - Collectible value change: scalar `value` += change (pure, I1).
+ *  - Collectible value change: scalar `value` += change (record copy-on-write).
  */
 
 import { test } from 'node:test';
@@ -72,11 +72,12 @@ test('FixedIncomeWithdrawal: account debit + cash credit, both synced + conserve
   assert.equal(next.usSavingsAccount.balance, 10000);
 });
 
-test('FixedIncomeEarnings: scalar balance increment, input not mutated (I1)', () => {
+test('FixedIncomeEarnings: scalar balance increment, record copy-on-write', () => {
   const state = { fixedIncomeAccount: acct('fixedIncomeAccount', 30000) };
+  const record = state.fixedIncomeAccount;   // the reducer writes `state` in place (design 137)
   const next = new FixedIncomeEarningsApplyReducer({}).reduce(state, { type: 'FIXED_INCOME_EARNINGS_APPLY', amount: 150, residency: 'US' });
   assert.equal(next.fixedIncomeAccount.balance, 30150);
-  assert.equal(state.fixedIncomeAccount.balance, 30000, 'I1');
+  assert.equal(record.balance, 30000, 'the record is copy-on-write (design 137 §3)');
 });
 
 test('FixedIncomeEarnings: credits the account named by action.stateKey (per-account)', () => {
@@ -111,11 +112,12 @@ test('StockDividend: reinvested into holdings, balance == Σmv (§4.4, single ac
   assert.equal(sumHoldings(next.usStockAccount), 40800);
 });
 
-test('StockEarnings: scalar balance increment, input not mutated (I1)', () => {
+test('StockEarnings: scalar balance increment, record copy-on-write', () => {
   const state = { usStockAccount: acct('usStockAccount', 40000) };
+  const record = state.usStockAccount;   // the reducer writes `state` in place (design 137)
   const next = new StockEarningsApplyReducer({}).reduce(state, { type: 'STOCK_EARNINGS_APPLY', amount: 4000, stateKey: 'usStockAccount' });
   assert.equal(next.usStockAccount.balance, 44000);
-  assert.equal(state.usStockAccount.balance, 40000, 'I1');
+  assert.equal(record.balance, 40000, 'the record is copy-on-write (design 137 §3)');
 });
 
 test('StockWithdrawal: FIFO-consume holdings, credit cash by salePrice, synced + conserved (I3/I5)', () => {
@@ -140,12 +142,13 @@ test('CollectibleSale: credits cash by salePrice, zeroes collectible value (I3 o
   assert.equal(next.collectibleAccount.value, 0);
 });
 
-test('CollectibleValueChange: scalar value += change (pure, I1); missing entry is a no-op (I7)', () => {
+test('CollectibleValueChange: scalar value += change (record copy-on-write); missing entry is a no-op (I7)', () => {
   const r = new CollectibleValueChangeApplyReducer({});
   const state = { collectibleAccount: { value: 25000 } };
+  const record = state.collectibleAccount;   // the reducer writes `state` in place (design 137)
   const next = r.reduce(state, { type: 'COLLECTIBLE_VALUE_CHANGE_APPLY', stateKey: 'collectibleAccount', change: 3000 });
   assert.equal(next.collectibleAccount.value, 28000);
-  assert.equal(state.collectibleAccount.value, 25000, 'I1');
+  assert.equal(record.value, 25000, 'the record is copy-on-write (design 137 §3)');
 
   const missing = r.reduce({ collectibleAccount: { value: 1 } }, { type: 'COLLECTIBLE_VALUE_CHANGE_APPLY', stateKey: 'nope', change: 5 });
   assert.equal(missing.collectibleAccount.value, 1, 'I7: unknown key leaves state unchanged');

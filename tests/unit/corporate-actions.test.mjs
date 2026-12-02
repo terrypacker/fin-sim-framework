@@ -399,6 +399,7 @@ describe('the handler/reducer pair (design 94 §7)', () => {
 
   test('a spin-off adds a security MID-RUN, by replacement — the only path in the engine that does', () => {
     const state = baseState();
+    const registry = state.securities;
     const spec  = { kind: 'SPIN_OFF', securityId: 'sec-aim', fmvFraction: 0.05,
                     newSecurity: { id: 'sec-spin', symbol: 'SPN', rateKey: 'EQUITY_US' } };
     const next = new CorporateActionApplyReducer().reduce(
@@ -410,7 +411,7 @@ describe('the handler/reducer pair (design 94 §7)', () => {
     assert.ok(Object.isFrozen(next.securities));
     // The pre-spin-off registry is intact, which is what makes `cloneState`'s
     // by-reference sharing safe (design 94 §6.4).
-    assert.equal(state.securities['sec-spin'], undefined);
+    assert.equal(registry['sec-spin'], undefined);
     assert.equal(next.usStockAccount.holdings.length, 2);
     assert.equal(next.usStockAccount.balance, 500);
   });
