@@ -410,7 +410,11 @@ export class Simulation {
       breakpointsEnabled: true,
       pendingExecution: null,
       breakpointNodes: new Map(),
+      // One-shot: pause before the n-th reducer run of the event (stepBackReducer).
+      pauseAtReducerRun: null,
     };
+    // Reducer runs so far in the event in progress; reset as each event starts.
+    this._eventReducerRun = 0;
   }
 
   /**
@@ -700,6 +704,16 @@ export class Simulation {
     return this.control.breakpointNodes.has(id);
   }
 
+  /**
+   * The one-shot pause a reducer step back sets (`stepBackReducer`): true once, at the
+   * `run`-th reducer run of the event, whatever the breakpoints say.
+   */
+  _pauseAtReducerRun(run) {
+    if (this.control.pauseAtReducerRun !== run) return false;
+    this.control.pauseAtReducerRun = null;
+    return true;
+  }
+
   // ── Hierarchical execution ID helpers ──────────────────────────────────────
 
   /**
@@ -834,6 +848,7 @@ export class Simulation {
       if (this._shouldPause(entry.id)) {
         this.control.pendingExecution = {
           type: 'handler',
+          reducerRun: this._eventReducerRun,
           event,
           handlerIdx: i,
           stateBefore,
@@ -1070,6 +1085,7 @@ export class Simulation {
       if (this._shouldPause(action._actionId)) {
         this.control.pendingExecution = {
           type: 'action',
+          reducerRun: this._eventReducerRun,
           actionQueue: [action, ...queue],  // put action back so it runs on resume
           sourceEvent,
           handlerContext,
@@ -1202,9 +1218,13 @@ export class Simulation {
       const reducerWrapper = reducers[j];
 
       // ── Reducer breakpoint ──────────────────────────────────────────
-      if (this._shouldPause(reducerWrapper.reducer?.id)) {
+      // `run` counts the reducer runs of this event so far: the position a step back
+      // one reducer returns to (design 139 Q1), through the one-shot pauseAtReducerRun.
+      const run = this._eventReducerRun;
+      if (this._shouldPause(reducerWrapper.reducer?.id) || this._pauseAtReducerRun(run)) {
         this.control.pendingExecution = {
           type: 'reducer',
+          reducerRun: run,
           action,
           reducerIdx: j,
           reducers,
@@ -1221,6 +1241,7 @@ export class Simulation {
         throw new BreakpointSignal({ stage: 'reducer:before', node: reducerWrapper.reducer });
       }
       this.control.resuming = false;
+      this._eventReducerRun = run + 1;
 
       // Use MutationTracker for FieldReducer/AccountTransactionReducer (records
       // writes as they happen — no snapshot at all). Every other reducer type
@@ -1591,6 +1612,42 @@ export class Simulation {
     return n;
   }
 
+  /**
+   * Paused inside an event, step back one reducer (design 139 Q1, phase 3): undo the
+   * half-run event, then run it again to a pause before the reducer that ran last.
+   * Breakpoints are off for that replay, so one set earlier in the event cannot stop it
+   * short. Paused before the event's first reducer, this undoes the event and leaves the
+   * sim before it, unpaused.
+   *
+   * @returns {{ event: object, reducerRun: number|null }|null} the event, and the reducer
+   *   run now paused before (null when the event was undone whole); null when not paused
+   *   inside an event
+   */
+  stepBackReducer() {
+    if (!this._undo) throw new Error('stepBackReducer: the undo log is off (opts.undo or enableUndo())');
+    const pe = this.control.pendingExecution;
+    if (!pe || !this._undo.current) return null;
+    const event = this._undo.current.event;
+    const done  = pe.reducerRun ?? 0;
+    this.undoEvent();
+    if (done === 0) return { event, reducerRun: null };
+
+    const c = this.control;
+    const enabled = c.breakpointsEnabled;
+    c.breakpointsEnabled = false;
+    c.pauseAtReducerRun  = done - 1;
+    try {
+      this.stepTo(new Date(event.date));
+    } finally {
+      c.breakpointsEnabled = enabled;
+      c.pauseAtReducerRun  = null;
+    }
+    if (!c.pendingExecution) {
+      throw new Error(`stepBackReducer: replaying ${event.type} did not reach reducer run ${done - 1}`);
+    }
+    return { event, reducerRun: done - 1 };
+  }
+
   /** Undo one record and clear the pause it may have been taken in. */
   _undoOne() {
     const rec = this._undo.undoOne();
@@ -1730,6 +1787,7 @@ export class Simulation {
       this.currentDate = next.date;
 
       try {
+        this._eventReducerRun = 0;
         this.execute(next);
       } catch (e) {
         if (e instanceof BreakpointSignal) {
@@ -1796,6 +1854,7 @@ export class Simulation {
       this.queue.removeByKey(node.instanceId);
       this.currentDate = node.date;
       try {
+        this._eventReducerRun = 0;
         this.execute(node);
       } catch (e) {
         // Ignore breakpoints during the terminal flush — the run is ending.
