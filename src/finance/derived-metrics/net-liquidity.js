@@ -110,10 +110,10 @@ export function isDrawdownAccessible(account, state, date) {
  * @param {string}    [baseCurrency='USD']
  * @returns {number}
  */
-export function computeNetLiquidity(state, date = null, baseCurrency = 'USD') {
+export function computeNetLiquidity(state, date = null, baseCurrency = 'USD', values = Object.values(state)) {
   let total = 0;
 
-  for (const val of Object.values(state)) {
+  for (const val of values) {
     if (val == null || typeof val !== 'object') continue;
     if (!isDrawdownAccessible(val, state, date)) continue;
 
@@ -134,7 +134,7 @@ export function computeNetLiquidity(state, date = null, baseCurrency = 'USD') {
  * @param {object}    state
  * @param {Date|null} [date=null]
  */
-export function deriveNetLiquidity(state, date = null) {
+export function deriveNetLiquidity(state, date = null, values = undefined) {
   if (!state.metrics || typeof state.metrics !== 'object') state.metrics = {};
-  state.metrics.netLiquidity = +computeNetLiquidity(state, date).toFixed(2);
+  state.metrics.netLiquidity = +computeNetLiquidity(state, date, 'USD', values).toFixed(2);
 }

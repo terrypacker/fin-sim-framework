@@ -67,12 +67,12 @@ function _sumNetWorth(state, baseCurrency, { includeSpeculative }) {
  *
  * @returns {{ worth: number, incl: number, msbsUnfunded: number }}
  */
-function _sumAll(state, baseCurrency) {
+function _sumAll(state, baseCurrency, values = Object.values(state)) {
   let worth = 0;
   let incl = 0;
   let msbsUnfunded = 0;
 
-  for (const val of Object.values(state)) {
+  for (const val of values) {
     if (val == null || typeof val !== 'object') continue;
 
     const currency = currencyOf(val, baseCurrency);
@@ -145,10 +145,10 @@ export function computeMsbsUnfundedBenefit(state, baseCurrency = 'USD') {
   return _sumAll(state, baseCurrency).msbsUnfunded;
 }
 
-export function deriveNetWorth(state, baseCurrency = 'USD') {
+export function deriveNetWorth(state, baseCurrency = 'USD', values = undefined) {
   if (typeof baseCurrency !== 'string') baseCurrency = 'USD'; // registry passes date as 2nd arg
   if (!state.metrics || typeof state.metrics !== 'object') state.metrics = {};
-  const { worth, incl, msbsUnfunded: unfunded } = _sumAll(state, baseCurrency);
+  const { worth, incl, msbsUnfunded: unfunded } = _sumAll(state, baseCurrency, values);
   state.metrics.netWorth = +worth.toFixed(2);
 
   // Once the key exists it must keep being refreshed, or a flagged stake that later
