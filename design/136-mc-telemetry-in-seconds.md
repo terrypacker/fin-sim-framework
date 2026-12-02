@@ -1,8 +1,9 @@
 # 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed
 
 **Status:** PROPOSED 2 Dec 2026. Phase 1a part 1 (§5.2), phase 1b (§6, as built in §6.5) and Q7
-(§6.6) BUILT 2 Dec 2026: MC `spending` on the reference plan 96 s → 41 s → 23 s → **17 s** for 8
-paths (13 s with spending off), outputs byte-identical; one `diffs` path 11.6 s → **2.1 s** against
+(§6.6) BUILT 2 Dec 2026, then the `next` strip copy (§6.7): MC `spending` on the reference plan
+96 s → 41 s → 23 s → 17 s → **15 s** for 8 paths (13 s → **11 s** with spending off), outputs
+byte-identical; one `diffs` path 11.6 s → **2.1 s** against
 1.6 s at `off` (1.31×). Step 1 (§4–§9) is specified here, in four phases: 1a–1c make
 telemetry cheap, 1d (§8.2) uses them to make step back cost a few events instead of a replay from
 the start. An undo log (§8.3) and steps 2 and 3 (§10) are outlined so that step 1's decisions can be
@@ -350,6 +351,46 @@ Full telemetry now costs ~1.3 × no telemetry, which was step 1's success criter
 phases 1a–1c together. The cost labels that said "~7.5×" (the MC config panel, `mc-run`'s help and
 its run line, and the runner's docs) now say ~1.3×.
 
+### 6.7 The `next` strip copy — every level, not only telemetry (2 Dec 2026)
+
+Profiling the `off` level after Q7 showed `Reducer.newState` and the engine's handling of its result
+at ~30% of the run. `newState` returns a copy of the state carrying the emitted actions as `next`;
+the engine then made **a second whole-state copy** to drop that key, once per reducer. The state has
+~200 top-level keys, so that copy was the single largest cost in a telemetry-off run.
+
+**As built.** The engine reads `next`, queues the actions, and clears the key to `undefined` in place
+(cheap). `Simulation._stripNextKey()` drops the key once per event (before derived metrics) and
+before any breakpoint pause, so no `next` reaches derived metrics, a sampler, a snapshot, a golden
+or a paused workbench. Clearing in place matters for correctness: a later reducer on the same action
+that spreads the state would otherwise carry the same `next` and re-queue its actions.
+`tests/unit/reducer-next-key.test.mjs` (NEXT-1 to NEXT-3) guards both halves, and is mutation-checked
+against each one.
+
+**Rejected alternatives, measured.**
+
+| Variant | `off` | Why not |
+|---|---|---|
+| `delete nextState.next` | 2× slower | deleting a property puts the ~200-key state in dictionary mode |
+| `newState` returns `{ state, next }` | −21% | changes the return shape 338 call sites read |
+| non-enumerable `next` | −20% | any spread of a `newState` result (`setValueByPath`, the scripted reducer) silently drops emitted actions |
+| `newState` writes into the input state | −41% | breaks copy-on-write: ~780 unit tests that check a reducer leaves its input alone |
+| memoise `instrumentOf` views | a further −8% | parked: correct only while securities and holdings are never mutated in place, which is not yet guaranteed |
+
+**Equivalence against `main`:** the reference plan's `diffs` and `full` journals, the default plan's
+`diffs` journal and event-level diffs, and the MC `spending` arm file: all byte-identical. `npm test`
+passes with `SIM_VERIFY_DIFFS` on.
+
+**Speed, reference plan, one path** (medians of three; this machine was ~5% slower than for §6.6's
+runs, so compare within a row of measurements):
+
+| | `off` | `diffs` | `full` | `mc-run`, 8 paths, spending on / off |
+|---|---|---|---|---|
+| after Q7 | 1.50 s | 1.99 s | — | 17 s / 13 s |
+| after §6.7 | 1.24 s | 1.78 s | 10.5 s | **15 s / 11 s** |
+
+This is the first change in design 136 that speeds up the **lean** MC path as well, which the
+optimizer and every grid also run.
+
 ## 7. Phase 1c — the analysis folds during the run
 
 **Re-sized after 1b (2 Dec 2026).** On the reference plan, building the journal is now ~0.2 s of a
@@ -550,6 +591,7 @@ Held for every phase, as design 78 held them:
 | after 1a part 1 | **~5.1 s (measured)** | ~11 min |
 | after 1b | **~2.9 s (measured)**; `mc-run` 23 s / 8 paths | ~6 min |
 | after Q7 | **~2.1 s (measured)**, 1.31 × `off`; `mc-run` 17 s / 8 paths | ~4.5 min |
+| after §6.7 | ~1.8 s (measured); `mc-run` 15 s / 8 paths, 11 s lean | ~4 min |
 | after 1c, at `stream` | **≤ 1.3 × `off`**, ~2 s (target) | ~4 min |
 
 Step back (phase 1d), reference plan, one event back from near the end: today up to ~14.8 s (a
