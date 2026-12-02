@@ -808,6 +808,7 @@ export class Simulation {
 
       // ── Handler breakpoint ──────────────────────────────────────────────
       if (this._shouldPause(entry.id)) {
+        this._stripNextKey();
         this.control.pendingExecution = {
           type: 'handler',
           event,
@@ -936,6 +937,7 @@ export class Simulation {
     // read after the run. Gating them on `!silent` used to leave netWorth at
     // *0* — not absent — in every silent run, a trap every batch caller had to
     // know to route around. They now run at every telemetry level.
+    this._stripNextKey();   // the event's reducers are done (design 136 §6.7)
     if (this._derivedMetrics) {
       typeof this._derivedMetrics.run === 'function'
         ? this._derivedMetrics.run(this.state, this.currentDate)
@@ -1022,6 +1024,19 @@ export class Simulation {
   }
 
   /**
+   * Remove the vestigial `next` key from `this.state` (design 136 §6.7). A reducer's
+   * `next` is consumed and cleared to `undefined` in place after every reducer, which
+   * is cheap; the key itself is dropped here, once per event and before any pause, so
+   * it never reaches derived metrics, a sampler, a snapshot or a paused workbench.
+   */
+  _stripNextKey() {
+    if ('next' in this.state) {
+      const { next: _discarded, ...clean } = this.state;
+      this.state = clean;
+    }
+  }
+
+  /**
    * Inner loop: process all actions in `queue`, running their reducers.
    * May throw BreakpointSignal — saves pendingExecution before doing so.
    *
@@ -1044,6 +1059,7 @@ export class Simulation {
 
       // ── Action breakpoint ─────────────────────────────────────────────
       if (this._shouldPause(action._actionId)) {
+        this._stripNextKey();
         this.control.pendingExecution = {
           type: 'action',
           actionQueue: [action, ...queue],  // put action back so it runs on resume
@@ -1179,6 +1195,7 @@ export class Simulation {
 
       // ── Reducer breakpoint ──────────────────────────────────────────
       if (this._shouldPause(reducerWrapper.reducer?.id)) {
+        this._stripNextKey();
         this.control.pendingExecution = {
           type: 'reducer',
           action,
@@ -1319,11 +1336,12 @@ export class Simulation {
         actionQueue.unshift(...emitted);
       }
 
-      // Strip the `next` key so it never pollutes this.state.
-      if ('next' in nextState) {
-        const { next: _discarded, ...cleanState } = nextState;
-        nextState = cleanState;
-      }
+      // Clear the consumed `next` in place rather than copying the whole state without
+      // it: that copy, once per reducer, was ~20% of a telemetry-off run (design 136
+      // §6.7). The cleared key is a harmless `undefined` until _stripNextKey drops it
+      // at the end of the event; clearing it here is what stops a later reducer that
+      // spreads this state from re-emitting the same actions.
+      if (nextState.next !== undefined) nextState.next = undefined;
 
       this.state = nextState;
 
