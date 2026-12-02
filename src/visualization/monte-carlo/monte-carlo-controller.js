@@ -61,11 +61,13 @@ export class MonteCarloController {
    * @param {boolean}                [opts.mix=false]    - Record the per-year asset mix (design 82 §8).
    * @param {boolean}                [opts.spending=false] - Record classified spending (design 89 §20).
    * @param {Function}               [opts.onProgress]   - Called with (completed, total) after each run.
+   * @param {AbortSignal}            [opts.signal]       - Stop the batch (design 138 §5.2).
+   * @param {Function}               [opts.onPartial]    - (k, build) as the finished prefix grows.
    * @returns {Promise<{ runs: Array, summary: object }>}
    */
   async runMonteCarlo({
     simStart, simEnd, n = 100, mcConfig = new IntlRetirementMcConfig(), baseParams = {},
-    mix = false, spending = false, onProgress,
+    mix = false, spending = false, onProgress, signal = null, onPartial = null,
   }) {
     // Design 15 §2.3: snapshot the active scenario cfg as the per-iteration template
     // so non-param edits (planned sale year, life expectancy, etc.) are honored.
@@ -73,7 +75,7 @@ export class MonteCarloController {
     const runner = new IntlRetirementMcRunner({
       n, mcConfig, simStart, simEnd, cfgTemplate, mix, spending, workerPool: this._workerPool(),
     });
-    return runner.run(baseParams, onProgress);
+    return runner.run(baseParams, onProgress, { signal, onPartial });
   }
 
   /**

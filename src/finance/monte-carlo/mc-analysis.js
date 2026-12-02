@@ -245,6 +245,22 @@ export function pairedMetric(aRows, bRows, metric = 'afterTaxNW', tolerance = 0)
 }
 
 /**
+ * How many seeds two batches' pairing records share (design 138 §5.1). Path s is the same
+ * world in both whatever either n was, so this is how many paths a paired comparison of
+ * the two runs on.
+ *
+ * @param {object|null} a  pairing record
+ * @param {object|null} b  pairing record
+ * @returns {number}
+ */
+export function sharedSeedCount(a, b) {
+  const inA = new Set(a?.seeds ?? []);
+  let n = 0;
+  for (const s of b?.seeds ?? []) if (inA.has(s)) n++;
+  return n;
+}
+
+/**
  * Why two batches are NOT paired, as a list of reasons — empty when they are.
  *
  * `pairedRescues` and `pairedMetric` match rows by seed and trust that seed s is the same
@@ -255,6 +271,8 @@ export function pairedMetric(aRows, bRows, metric = 'afterTaxNW', tolerance = 0)
  *
  * Takes the runner's `summary.pairing` records:
  *   `{ n, seeds, sampled: [{ key, draws }], mcSequenceRisk }`.
+ * A different `n` or seed list is not a reason (design 138 §5.1): the comparison runs on
+ * the shared seeds. Having none in common is.
  * `sampled` is compared in ORDER and by draw count, not as a key set — every variable
  * draws from one shared stream, so a reordering or a variable that now takes a different
  * number of random numbers (a zero spread, a type change) shifts every draw after it.
@@ -268,8 +286,12 @@ export function pairingMismatches(a, b) {
     return [`${a ? 'this run' : 'the baseline'} has no pairing record (a result from before pairing was recorded)`];
   }
   const out = [];
-  if (a.n !== b.n) out.push(`path count ${a.n} vs ${b.n}`);
-  else if (a.seeds?.length !== b.seeds?.length || a.seeds.some((s, i) => s !== b.seeds[i])) out.push('seed lists differ');
+  // Design 138 §5.1: path s is seeded by its index whatever n was, so a different path
+  // count or seed list is NOT a different stream. The comparison runs on the seeds both
+  // have (`sharedSeedCount`); only having none in common breaks it.
+  if (Array.isArray(a.seeds) && Array.isArray(b.seeds) && sharedSeedCount(a, b) === 0) {
+    out.push('no path in common');
+  }
 
   if (a.mcSequenceRisk !== b.mcSequenceRisk) {
     const on = (x) => (x ? 'on' : 'off');

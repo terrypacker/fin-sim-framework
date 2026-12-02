@@ -11,6 +11,7 @@
 import { CENTER_SOURCES, refineCenterSource } from './mc-config.js';
 import { buildIterationRunner, perturbParams, DEFAULT_MC_SCENARIO_KIND } from './parallel/mc-worker-core.js';
 import { McWorkerPool } from './parallel/mc-worker-pool.js';
+import { CANCELLED } from '../parallel/worker-pool.js';
 
 /**
  * The scenario-agnostic Monte Carlo batch (design 134 §4): run n index-seeded paths, serially
@@ -99,17 +100,21 @@ export class McRunner {
    * rather than by review: iterations are independent and index-seeded, so a sharded
    * run is bit-identical to an ordered one.
    */
-  async _runIterations(ctx, onProgress) {
+  async _runIterations(ctx, onProgress, { signal = null, onPath = null } = {}) {
     const pool = this._poolFor(this._resolvePool());
     if (pool) {
       try {
         pool.setContext(ctx);
         // Progress is reported in COMPLETION order (a count, not an index) — the one
         // thing that genuinely changes when the loop is sharded.
-        return await pool.map(
+        const all = await pool.map(
           Array.from({ length: this.n }, (_, i) => i),
-          { onSettled: onProgress },
+          { onSettled: onProgress, onResult: onPath ?? undefined, signal: signal ?? undefined },
         );
+        // A stop cancels the paths not yet sent; the pool's queue is FIFO, so what landed
+        // is a prefix. Cut at the first cancelled one rather than assume it (§3 of design 138).
+        const cut = all.indexOf(CANCELLED);
+        return cut < 0 ? all : all.slice(0, cut);
       } finally {
         if (this._ownsPool) { pool.terminate(); this._pool = null; this._ownsPool = false; }
       }
@@ -118,9 +123,12 @@ export class McRunner {
     const iter   = buildIterationRunner(ctx);
     const mcRuns = [];
     for (let i = 0; i < this.n; i++) {
+      if (signal?.aborted) break;
       // `this._perturb`, not the shared function, so a subclass override still governs
       // this path (see `_poolFor`).
-      mcRuns.push(iter.runIteration(i, this._perturb(ctx.base, i, ctx.variables)));
+      const rec = iter.runIteration(i, this._perturb(ctx.base, i, ctx.variables));
+      mcRuns.push(rec);
+      if (onPath) onPath(i, rec);
       if (onProgress) onProgress(i + 1, this.n);
       // Yield to the browser so the UI stays responsive and progress is painted.
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -133,18 +141,45 @@ export class McRunner {
    * the statistics — but dropping it silently would report a rate over n − k paths as if it
    * were n. It is excluded loudly instead: logged here and returned as `erroredRuns`.
    *
-   * @returns {Promise<{ ctx: object, provenance: object, mcRuns: Array, erroredRuns: Array }>}
+   * Streaming (design 138 §5.2): `onPrefix(k, split)` fires whenever the longest contiguous
+   * prefix of FINISHED paths, `0 … k−1`, grows. `split()` returns that prefix in this
+   * method's own shape. It is the prefix and never "whichever paths finished first",
+   * because finishing order is not random: a path that fails early runs fewer events and
+   * lands sooner. Paths are index-seeded, so the prefix is exactly an n = k batch.
+   * A `signal` stops the batch; `stopped` then says where.
+   *
+   * @param {object}   baseParams
+   * @param {Function} [onProgress]
+   * @param {object}   [opts]
+   * @param {AbortSignal} [opts.signal]
+   * @param {Function}    [opts.onPrefix]  (k, split)
+   * @returns {Promise<{ ctx: object, provenance: object, mcRuns: Array, erroredRuns: Array,
+   *   stopped: { at: number, of: number }|null }>}
    */
-  async _runAll(baseParams, onProgress) {
+  async _runAll(baseParams, onProgress, { signal = null, onPrefix = null } = {}) {
     const { ctx, provenance } = this._prepare(baseParams);
-    const allRuns     = await this._runIterations(ctx, onProgress);
-    const erroredRuns = allRuns.filter(r => r.error);
-    const mcRuns      = allRuns.filter(r => !r.error);
-    for (const r of erroredRuns) {
+    let onPath = null;
+    if (onPrefix) {
+      const finished = [];
+      let prefix = 0;
+      onPath = (i, rec) => {
+        finished[i] = rec;
+        const before = prefix;
+        while (prefix < this.n && finished[prefix] !== undefined) prefix++;
+        if (prefix > before) {
+          const k = prefix;
+          onPrefix(k, () => splitRuns(ctx, provenance, finished.slice(0, k)));
+        }
+      };
+    }
+    const allRuns = await this._runIterations(ctx, onProgress, { signal, onPath });
+    const out = splitRuns(ctx, provenance, allRuns);
+    for (const r of out.erroredRuns) {
       console.error(`[${this.constructor.name}] path seed=${r.seed} threw and is excluded from the results: `
         + r.error.message);
     }
-    return { ctx, provenance, mcRuns, erroredRuns };
+    out.stopped = allRuns.length < this.n ? { at: allRuns.length, of: this.n } : null;
+    return out;
   }
 
   /**
@@ -174,6 +209,15 @@ export class McRunner {
   _perturb(baseParams, i, variables) {
     return perturbParams(baseParams, i, variables, this.constructor.scenarioKind);
   }
+}
+
+/** A batch's finished paths, split into the ones that ran and the ones that threw. */
+function splitRuns(ctx, provenance, allRuns) {
+  return {
+    ctx, provenance,
+    mcRuns:      allRuns.filter(r => !r.error),
+    erroredRuns: allRuns.filter(r => r.error),
+  };
 }
 
 /**

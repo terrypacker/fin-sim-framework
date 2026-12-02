@@ -3,7 +3,7 @@ id: mc-config
 kind: panel
 title: Monte Carlo
 panels: [mc-config]
-design: [100-mc-analysis-surface.md]
+design: [100-mc-analysis-surface.md, 138-streaming-paired-mc.md]
 stamps:
   panel:mc-config: ad4956
 ---
@@ -25,12 +25,13 @@ A date is drawn as *uniformDate* (any day between two dates, the default) or *no
 (around a centre date, spread in days). A date pinned to one day of the year, such as a
 1 July move, keeps that day and varies only the year.
 
-Rows you have not touched are re-synced
-from the live scenario on every run. Centres you set by hand are never overwritten;
-they are flagged instead, so a stale one is visible.
+Untouched rows re-sync from the live scenario on every run; centres you set by hand are
+flagged, never overwritten.
 
 Needs a scenario loaded. Results land in [MC Results](mc-results.md) and
 each iteration in [MC Runs](mc-runs.md).
 
 Iteration count is the honest cost control: a thousand paths cost a thousand runs.
-Start small, then raise it once the question is worth the wall clock.
+Or set it high and stop early: while a batch runs, Run reads Stop, and stopping keeps
+every finished path as a result. Against a kept baseline, MC Results says when the paired
+answer has settled.

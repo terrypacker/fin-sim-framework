@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 104 tools · 370 state field types · 85 topics · 145 design docs
+253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 104 tools · 370 state field types · 85 topics · 146 design docs
 
 ---
 
@@ -2669,8 +2669,8 @@ what the in-app panel keys on.
 | [Journal Report](panels/journal-report.md) | panel | 193 | 1 panel · design 16 |
 | [Lineage](panels/lineage.md) | panel | 196 | 1 panel · design 30 |
 | [Liquidity Pools](concepts/liquidity-pools.md) | concept | 397 | 1 panel · 7 params · design 97 |
-| [Monte Carlo](panels/mc-config.md) | panel | 231 | 1 panel · design 100 |
-| [MC Results](panels/mc-results.md) | panel | 242 | 1 panel · design 100, 89 |
+| [Monte Carlo](panels/mc-config.md) | panel | 241 | 1 panel · design 100, 138 |
+| [MC Results](panels/mc-results.md) | panel | 192 | 1 panel · design 100, 89, 138 |
 | [MC Runs](panels/mc-runs.md) | panel | 234 | 1 panel · design 100 |
 | [Mortality and Survivorship](concepts/mortality.md) | concept | 263 | 2 panels · 5 params |
 | [MPC Cockpit](panels/mpc-cockpit.md) | panel | 244 | 1 panel · design 39, 80 |
@@ -2709,7 +2709,7 @@ what the in-app panel keys on.
 
 ---
 
-## Design documents (145)
+## Design documents (146)
 
 Tier 3 — the full argument behind each mechanic, in `design/`. The title is each
 file's own H1, read out of it; there is no summary column, because a one-line precis
@@ -2860,6 +2860,7 @@ between 10 and 11.
 | [`135-rolling-real-ladder-with-yield-gate.md`](../design/135-rolling-real-ladder-with-yield-gate.md) | 135 — A rolling real-amount ladder, bought only while real yields pay |
 | [`136-mc-telemetry-in-seconds.md`](../design/136-mc-telemetry-in-seconds.md) | 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed |
 | [`137-mutable-engine-state.md`](../design/137-mutable-engine-state.md) | 137 — Monte Carlo in seconds, step 2: reducers write the state they are given |
+| [`138-streaming-paired-mc.md`](../design/138-streaming-paired-mc.md) | 138 — Streaming Monte Carlo, and when a paired answer is settled |
 | [`bus-unification-plan.md`](../design/bus-unification-plan.md) | Bus Unification Plan |
 | [`inconsistencies.md`](../design/inconsistencies.md) | Inconsistencies, Rework Candidates, and Open Questions |
 | [`requirements.md`](../design/requirements.md) | Requirements Tracker |
