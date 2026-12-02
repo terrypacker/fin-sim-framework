@@ -20,6 +20,9 @@ import { formatAxisValue, formatDuration } from './mc-grid-format.js';
 import { JOINT_FIRST_YEAR }           from '../../finance/economic-regimes/bootstrap-window.js';
 import { renderReturnSettings }       from './mc-return-settings.js';
 
+/** The batch button's label when idle; it reads Stop while a batch runs (design 138). */
+const RUN_LABEL = '▶ Run Monte Carlo';
+
 /** A date-like value → `YYYY-MM-DD` for a date input, or '' when it is not a date. */
 function _isoDay(v) {
   if (v == null || v === '') return '';
@@ -94,6 +97,8 @@ export function formatReturnPaths(info) {
  *
  * Callbacks:
  *   onRun({ n, variableConfigs, mix, spending }) — fired when the Run button is clicked.
+ *   onStop() — fired when the same button is clicked while a batch runs (design 138 §5.3).
+ *   showProgress(msg, { stoppable }) — a stoppable batch turns Run into Stop.
  *   onRunGrid(getGridConfig())      — fired by Run Grid in Grid mode (design 100 §7).
  *   onResolveScenarioCenters()      — must return Map(paramKey → current scenario
  *                                     value); used to re-sync untouched centers.
@@ -114,6 +119,8 @@ export class McConfigPanel extends BaseComponent {
     this._pathsEl    = null;
     this._section    = null;
     this.onRun       = null;
+    this.onStop      = null;
+    this._running    = false;   // the batch button reads Stop while true (design 138)
     this.onRunGrid   = null;
     this.onCopyFromScenario = null;
     // Grid mode (design 100 §7).
@@ -128,14 +135,32 @@ export class McConfigPanel extends BaseComponent {
 
   // ── Public API ────────────────────────────────────────────────────────────────
 
-  showProgress(msg) {
+  /**
+   * @param {string} msg
+   * @param {object} [opts]
+   * @param {boolean} [opts.stoppable=false] - a batch that can be stopped: the Run button
+   *        becomes Stop and stays enabled (design 138 §5.3). Otherwise it is disabled.
+   */
+  showProgress(msg, { stoppable = false } = {}) {
     if (this._statusEl) this._statusEl.textContent = msg;
-    if (this._runBtn)   this._runBtn.disabled = true;
+    this._running = stoppable;
+    if (this._runBtn) {
+      this._runBtn.disabled = !stoppable;
+      // Not stoppable keeps the current label: "Run" before a batch, a disabled "Stop" while
+      // a stop is in progress.
+      if (stoppable) this._runBtn.textContent = '■ Stop';
+      this._runBtn.classList.toggle('mc-batch-run--stop', stoppable);
+    }
     if (this._gridRunBtn) this._gridRunBtn.disabled = true;
   }
 
   enableRun() {
-    if (this._runBtn) this._runBtn.disabled = false;
+    this._running = false;
+    if (this._runBtn) {
+      this._runBtn.disabled = false;
+      this._runBtn.textContent = RUN_LABEL;
+      this._runBtn.classList.remove('mc-batch-run--stop');
+    }
     if (this._gridRunBtn) this._gridRunBtn.disabled = false;
   }
 
@@ -457,7 +482,7 @@ export class McConfigPanel extends BaseComponent {
           <summary title="The return processes and the historical years every path samples. The same settings as Parameters → Economic Shocks.">Return processes &amp; history</summary>
           <div class="mc-return-settings"></div>
         </details>
-        <button class="btn btn-primary mc-batch-run" style="width:100%">▶ Run Monte Carlo</button>
+        <button class="btn btn-primary mc-batch-run" style="width:100%">${RUN_LABEL}</button>
         <div class="mc-grid-body" hidden></div>
       </div>
       <div class="mc-status-el"></div>
@@ -488,6 +513,7 @@ export class McConfigPanel extends BaseComponent {
     this._section  = shell.querySelector('.mc-var-section');
 
     this.listen(this._runBtn, 'click', () => {
+      if (this._running) { this.onStop?.(); return; }
       // Re-sync untouched centers from the live scenario FIRST, so what runs is
       // what the panel shows and both are the current plan (see syncScenarioCenters).
       this.syncScenarioCenters();

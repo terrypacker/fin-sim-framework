@@ -54,8 +54,10 @@ export class McWorkerPool extends WorkerPool {
    * @param {number[]} indices
    * @param {object}   [opts]
    * @param {Function} [opts.onSettled] (completed, total) as each path lands
+   * @param {Function} [opts.onResult]  (position, record) as each path lands
+   * @param {AbortSignal} [opts.signal] stop sending paths (see `WorkerPool.mapTasks`)
    */
-  map(indices, { onSettled } = {}) {
-    return this.mapTasks(indices, 'iteration', { onSettled });
+  map(indices, { onSettled, onResult, signal } = {}) {
+    return this.mapTasks(indices, 'iteration', { onSettled, onResult, signal });
   }
 }

@@ -179,6 +179,16 @@
 .mc-mix-wrap { height: 200px; flex-shrink: 0; }
 
 .mc-spend-banner,
+.mc-stream-banner {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-muted, inherit);
+  border: 1px dashed currentColor;
+  border-radius: var(--radius);
+  padding: 4px 6px;
+  margin-bottom: 6px;
+}
+
 .mc-ab-banner {
   font-size: 10px;
   font-family: var(--font-mono);

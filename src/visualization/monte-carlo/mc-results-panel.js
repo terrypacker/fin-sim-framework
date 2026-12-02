@@ -19,8 +19,9 @@ import { formatAxisValue } from './mc-grid-format.js';
 import { formatReturnPaths } from './mc-config-panel.js';
 import {
   runsToRows, failureByBand, failureDrivers, RETURN_BAND_EDGES,
-  pairingMismatches, pairedRescues, pairedMetric, failureRate, byStartYear,
+  pairingMismatches, pairedRescues, pairedMetric, failureRate, byStartYear, sharedSeedCount,
 } from '../../finance/monte-carlo/mc-analysis.js';
+import { pairedSequences } from '../../finance/monte-carlo/confidence-sequence.js';
 import { HISTORICAL_LAST_YEAR, ROLLING_SHADE_YEARS } from '../../finance/economic-regimes/bootstrap-window.js';
 import {
   GRID_METRICS, GRID_STATS, GRID_READINGS, FAILURE_RATE, GRID_CONSTRAINT_OPS,
@@ -223,10 +224,23 @@ export class McResultsPanel extends BaseComponent {
     this._renderIdle();
   }
 
-  showResults(summary, runs, { baseline = null } = {}) {
+  /**
+   * @param {object} summary
+   * @param {Array}  runs
+   * @param {object} [opts]
+   * @param {object} [opts.baseline]  `{ result, keptAt }`
+   * @param {object} [opts.partial]   `{ done, total }` while a batch is still streaming
+   *        (design 138 §5.3): a banner says so, the baseline button is hidden, and the
+   *        scroll position is kept across redraws.
+   */
+  showResults(summary, runs, { baseline = null, partial = null } = {}) {
+    const scrollTop = this._container?.scrollTop ?? 0;
+    const keepScroll = !!(partial || this._partial);
     this._destroyCharts();
     this._baseline = baseline;
+    this._partial  = partial;
     this._renderResults(summary, runs);
+    if (keepScroll && this._container) this._container.scrollTop = scrollTop;
   }
 
   destroy() {
@@ -348,9 +362,14 @@ export class McResultsPanel extends BaseComponent {
     const badge  = this._buildProvenanceBadge(summary?.provenance);
     const actions = document.createElement('div');
     actions.className = 'mc-results-header-actions';
-    actions.append(this._buildBaselineButton(runs), toggle);
+    // Only a finished or stopped batch can become the baseline (design 138 §5.3).
+    if (this._partial) actions.append(toggle);
+    else actions.append(this._buildBaselineButton(runs), toggle);
     headerRow.append(header, ...(badge ? [badge] : []), actions);
     wrapper.appendChild(headerRow);
+
+    const streamBanner = this._buildStreamBanner(summary);
+    if (streamBanner) wrapper.appendChild(streamBanner);
 
     const ranWith = this._buildRanWith(summary?.returnPaths);
     if (ranWith) wrapper.appendChild(ranWith);
@@ -1045,6 +1064,27 @@ export class McResultsPanel extends BaseComponent {
     return section;
   }
 
+  /**
+   * "Partial: k of n" while a batch streams, or "Stopped at k of n" on a stopped result
+   * (design 138). A stopped result is exactly a k-path run, because paths are seeded by
+   * index, and the banner says so: it is a result, not a fragment of one.
+   */
+  _buildStreamBanner(summary) {
+    let text = null;
+    if (this._partial) {
+      text = `Partial: ${this._partial.done} of ${this._partial.total} paths. `
+        + 'The bands refine as paths land; Stop keeps what has finished.';
+    } else if (summary?.stopped) {
+      text = `Stopped at ${summary.stopped.at} of ${summary.stopped.of} paths. Paths are seeded by index, `
+        + `so this is exactly a ${summary.stopped.at}-path run.`;
+    }
+    if (!text) return null;
+    const el = document.createElement('div');
+    el.className = 'mc-stream-banner';
+    el.textContent = text;
+    return el;
+  }
+
   /** "Keep as baseline", or — when this batch IS the baseline — a pressed "Baseline ✕". */
   _buildBaselineButton(runs) {
     const isBaseline = !!this._baseline && this._baseline.result?.runs === runs;
@@ -1085,7 +1125,11 @@ export class McResultsPanel extends BaseComponent {
     const label = document.createElement('div');
     label.className = 'mc-section-label';
     const kept = base.keptAt instanceof Date ? ` kept ${base.keptAt.toTimeString().slice(0, 5)}` : '';
-    label.textContent = `Against Baseline — ${base.result.runs.length} runs${kept}`;
+    // Design 138 §5.1: two different path counts pair on the seeds both have.
+    const shared = sharedSeedCount(bSummary?.pairing, summary?.pairing);
+    const paired = shared !== base.result.runs.length || shared !== runs.length
+      ? ` · paired on ${shared} path${shared === 1 ? '' : 's'}` : '';
+    label.textContent = `Against Baseline — ${base.result.runs.length} runs${kept}${paired}`;
     const clear = document.createElement('button');
     clear.className = 'mc-metric-btn mc-ab-clear';
     clear.textContent = 'Clear';
@@ -1101,11 +1145,46 @@ export class McResultsPanel extends BaseComponent {
         + 'a difference there mixes the change with sampling noise.';
       section.appendChild(banner);
     } else {
-      section.append(...this._buildPairedBlocks(aRows, bRows));
+      section.append(this._buildSettledBlock(aRows, bRows), ...this._buildPairedBlocks(aRows, bRows));
     }
 
     section.appendChild(this._buildSideBySideTable(bSummary, aRows, summary, bRows));
     return section;
+  }
+
+  /**
+   * How sure the paired answer is (design 138 §4): the change in failure rate, and worlds
+   * ahead minus worlds behind on after-tax net worth, each with a 95% confidence SEQUENCE.
+   * It stays valid however often it is looked at, so a run can be stopped the moment the
+   * answer it needs is settled. Settled = the interval excludes zero.
+   */
+  _buildSettledBlock(aRows, bRows) {
+    const { failure, ahead } = pairedSequences(aRows, bRows, { metric: 'afterTaxNW' });
+    const range = (s) => (s.n ? `[${fmtPp(s.lo)}, ${fmtPp(s.hi)}]` : '');
+    const verdict = (s, { better, worse, betterSign }) => {
+      if (!s.n) return { text: '—' };
+      if (!s.settled) return { text: 'not settled yet' };
+      const good = s.settled === betterSign;
+      return { text: `${good ? better : worse} — settled`, cls: good ? 'mc-badge-value--success' : 'mc-badge-value--failure' };
+    };
+    const fv = verdict(failure, { better: 'fewer failures', worse: 'more failures', betterSign: -1 });
+    const av = verdict(ahead,   { better: 'ahead',          worse: 'behind',        betterSign: 1 });
+    const block = document.createElement('div');
+    block.className = 'mc-ab-settled';
+    const grid = badgeGrid([
+      { label: 'Failure Rate Change', value: fmtPp(failure.mean),
+        title: `This run − the baseline, over ${failure.n} paired paths. 95% interval ${range(failure)}.` },
+      { label: 'Failure: 95% Interval', value: range(failure) || '—' },
+      { label: 'Failure Verdict', value: fv.text, cls: fv.cls },
+      { label: 'Ahead − Behind (after-tax NW)', value: fmtPp(ahead.mean),
+        title: `(worlds ahead − worlds behind) ÷ ${ahead.n} paired paths. 95% interval ${range(ahead)}.` },
+      { label: 'Ahead: 95% Interval', value: range(ahead) || '—' },
+      { label: 'Ahead Verdict', value: av.text, cls: av.cls },
+    ]);
+    block.append(grid, noteEl('95% intervals that stay valid however often you look, so you can stop the run once '
+      + 'the answer you need is settled (the interval excludes zero). A change that flips very few worlds may '
+      + 'never settle; that is the honest answer, not a shortfall in paths.'));
+    return block;
   }
 
   /**

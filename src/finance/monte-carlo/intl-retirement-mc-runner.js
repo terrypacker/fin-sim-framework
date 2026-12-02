@@ -211,11 +211,28 @@ export class IntlRetirementMcRunner extends McRunner {
    * @param {object}   [baseParams={}]  - Scenario params that override defaults.
    * @param {Function} [onProgress]     - Called with (completed, total) after each run.
    *        On the parallel path this counts COMPLETIONS, not indices.
+   * @param {object}   [opts]           - Streaming (design 138 §5.2).
+   * @param {AbortSignal} [opts.signal] - Stop the batch. The paths that finished come
+   *        back as an ordinary result with `summary.stopped = { at, of }`.
+   * @param {Function} [opts.onPartial] - (k, build) whenever the contiguous prefix of
+   *        finished paths grows to k. `build()` returns the result for that prefix, which
+   *        equals an n = k run, so a caller that throttles pays only for what it draws.
    * @returns {Promise<{ runs: Array, summary: object }>}
    */
-  async run(baseParams = {}, onProgress) {
+  async run(baseParams = {}, onProgress, { signal = null, onPartial = null } = {}) {
+    const onPrefix = onPartial ? (k, split) => onPartial(k, () => this._result(split())) : null;
     // A path that threw is excluded loudly (`_runAll`) and listed on `summary.erroredRuns`.
-    const { ctx, provenance, mcRuns, erroredRuns } = await this._runAll(baseParams, onProgress);
+    const all = await this._runAll(baseParams, onProgress, { signal, onPrefix });
+    const out = this._result(all);
+    if (all.stopped) out.summary.stopped = all.stopped;
+    return out;
+  }
+
+  /**
+   * The result for a set of finished paths: the batch's aggregation, shared by the final
+   * result and every partial one so the two cannot drift (design 138 §5.2).
+   */
+  _result({ ctx, provenance, mcRuns, erroredRuns }) {
 
     // `summarize` is stateless w.r.t. the two closures a ScenarioRunner is built from,
     // and on the parallel path this thread never builds one — so the aggregation gets

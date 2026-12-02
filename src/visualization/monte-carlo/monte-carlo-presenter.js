@@ -33,6 +33,14 @@ import { PARAM_EDITED_EVENT } from '../scenario/param-advisories.js';
 import { RETURN_SETTING_NAMES } from './mc-return-settings.js';
 
 /**
+ * Streaming redraws (design 138 §5.3): the first once this many paths have finished, then
+ * at most one per PARTIAL_REDRAW_MS. A redraw rebuilds the charts, so a faster cadence
+ * would cost the main thread more than it tells the user.
+ */
+export const PARTIAL_MIN_PATHS = 50;
+export const PARTIAL_REDRAW_MS = 1000;
+
+/**
  * MonteCarloPresenter — wires McConfigPanel callbacks to MonteCarloController
  * and drives McResultsPanel with results.
  *
@@ -69,6 +77,7 @@ export class MonteCarloPresenter {
     this._runsPanel    = new McRunsPanel(view.runsPane);
 
     this._configPanel.onRun              = (config)  => this._onRun(config);
+    this._configPanel.onStop             = ()        => this._onStop();
     this._configPanel.onCopyFromScenario = ()        => this._onCopyFromScenario();
     // An edit in the tab's own settings: announced like a Parameters edit, so the line here and
     // the Parameters list both redraw from the record.
@@ -130,6 +139,8 @@ export class MonteCarloPresenter {
   // ── Lifecycle ──────────────────────────────────────────────────────────────────
 
   destroy() {
+    // A batch still streaming must not redraw into torn-down panels (design 138).
+    this._abort?.abort();
     this._unsubSettings?.();
     this._pathsObserver?.disconnect();
     document.removeEventListener(PARAM_EDITED_EVENT, this._onParamEdited);
@@ -262,12 +273,42 @@ export class MonteCarloPresenter {
     this._configPanel.setStatus(`Copied ${count} scenario value${count === 1 ? '' : 's'} into variable centers.`);
   }
 
+  /** The redraw throttle's clock; a seam for tests. */
+  _now() { return performance.now(); }
+
+  /** Stop the running batch; its finished paths come back as a result (design 138). */
+  _onStop() {
+    if (!this._abort || this._abort.signal.aborted) return;
+    this._abort.abort();
+    this._configPanel.showProgress('Stopping: finishing the paths already running…');
+  }
+
+  /**
+   * A streamed partial result (design 138 §5.3), throttled: the first at PARTIAL_MIN_PATHS
+   * finished paths, then at most once per PARTIAL_REDRAW_MS. The final result draws itself,
+   * so the last prefix is never drawn here. `build` is only called for a redraw.
+   */
+  _onPartial(k, build, n, stream) {
+    if (k >= n || k < PARTIAL_MIN_PATHS || this._abort?.signal.aborted) return;
+    const now = this._now();
+    if (stream.lastDraw != null && now - stream.lastDraw < PARTIAL_REDRAW_MS) return;
+    stream.lastDraw = now;
+    const result = build();
+    this._showing = 'batch';
+    this._runsPanel.setContext(null);
+    this._resultsPanel.showResults(result.summary, result.runs,
+      { baseline: this._baseline, partial: { done: k, total: n } });
+  }
+
   _onRun(config) {
     this._refreshReturnPaths();
     const { n, variableConfigs, mix = false, spending = false } = config;
     const mcConfig = IntlRetirementMcConfig.fromVariableConfigs(variableConfigs);
     const started  = performance.now();
-    this._configPanel.showProgress(`Running 0 / ${n}…`);
+    const abort    = new AbortController();
+    this._abort    = abort;
+    const stream   = { lastDraw: null };
+    this._configPanel.showProgress(`Running 0 / ${n}…`, { stoppable: true });
 
     // rAF lets the browser paint the "Running" status before async work starts.
     requestAnimationFrame(() => {
@@ -279,22 +320,38 @@ export class MonteCarloPresenter {
         mix,
         spending,
         baseParams:     this._resolveBaseParams(),
+        signal:         abort.signal,
+        onPartial:      (k, build) => this._onPartial(k, build, n, stream),
         onProgress:     (done, total) => {
-          this._configPanel.showProgress(`Running ${done} / ${total}…`);
+          if (abort.signal.aborted) return;
+          this._configPanel.showProgress(`Running ${done} / ${total}…`, { stoppable: true });
         },
       }).then(result => {
+        if (this._abort === abort) this._abort = null;
+        const stopped = result.summary.stopped ?? null;
+        const ran     = stopped ? stopped.at : n;
+        // A stop before any path finished has nothing to show: keep the last result.
+        if (stopped && ran === 0) {
+          this._configPanel.showProgress('Stopped before any path finished; the previous result is kept.');
+          this._configPanel.enableRun();
+          if (this._lastResult) this._showResult(this._lastResult);
+          else this._resultsPanel.clearResults();
+          return;
+        }
         this._lastResult = result;
         // Spending costs extra (~1.3x since design 136; ~7.5x before) and a grid never
         // records it, so its rate would overstate a grid's cost.
-        if (!spending) this._recordPathRate(started, n);
+        if (!spending) this._recordPathRate(started, ran);
         const errored = result.summary.erroredRuns?.length ?? 0;
+        const done = stopped ? `Stopped at ${ran} of ${n} paths` : `Completed ${n} runs`;
         this._configPanel.showProgress(errored
-          ? `Completed ${n - errored} runs — ${errored} errored and excluded (see console)`
-          : `Completed ${n} runs`);
+          ? `${done} — ${errored} errored and excluded (see console)`
+          : done);
         this._configPanel.enableRun();
         this._showResult(result);
         this._runsPanel.showResults(result.summary, result.runs, this._resultsPanel._metric);
       }).catch(err => {
+        if (this._abort === abort) this._abort = null;
         this._configPanel.showProgress(`Error: ${err.message}`);
         this._configPanel.enableRun();
         console.error('[MonteCarloPresenter] run failed', err);

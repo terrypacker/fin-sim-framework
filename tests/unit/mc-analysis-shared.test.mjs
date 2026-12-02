@@ -87,9 +87,11 @@ test('MCA-5 identical pairing records are paired', () => {
 
 test('MCA-6 each fact that defines the stream is named when it differs', () => {
   const m = (over) => shared.pairingMismatches(rec(), rec(over));
-  assert.deepEqual(m({ n: 4, seeds: [1, 2, 3, 4] }), ['path count 3 vs 4'],
-    'a path-count mismatch is not also reported as a seed mismatch');
-  assert.deepEqual(m({ seeds: [1, 2, 9] }), ['seed lists differ']);
+  // Design 138 §5.1: a different n or seed list pairs on the shared seeds; none shared is a mismatch.
+  assert.deepEqual(m({ n: 4, seeds: [1, 2, 3, 4] }), []);
+  assert.deepEqual(m({ seeds: [1, 2, 9] }), []);
+  assert.deepEqual(m({ n: 2, seeds: [7, 8] }), ['no path in common']);
+  assert.equal(shared.sharedSeedCount(rec(), rec({ seeds: [2, 3, 4, 5] })), 2);
   assert.deepEqual(m({ mcSequenceRisk: false }), ['sequence risk on vs off']);
   assert.match(m({ sampled: [{ key: 'usEquityGrowthRate', draws: 2 }] })[0], /only in the baseline: inflationRate/);
   assert.match(m({ sampled: [...rec().sampled].reverse() })[0], /different order/);

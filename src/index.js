@@ -194,7 +194,8 @@ import { McConfig } from './finance/monte-carlo/mc-config.js';
 import { McRunner } from './finance/monte-carlo/mc-runner.js';
 import { FarmMcConfig, FarmMcRunner } from './finance/farm/farm-mc.js';
 import { CDC_2024, AU_2022, lookupLifeTable } from './finance/monte-carlo/life-tables.js';
-import { RETURN_BAND_EDGES, runsToRows, pairedRescues, pairedMetric, pairingMismatches, failureRate, failureByBand, failureDrivers } from './finance/monte-carlo/mc-analysis.js';
+import { RETURN_BAND_EDGES, runsToRows, pairedRescues, pairedMetric, pairingMismatches, sharedSeedCount, failureRate, failureByBand, failureDrivers } from './finance/monte-carlo/mc-analysis.js';
+import { BoundedMeanSequence, signedMeanSequence, pairedSequences } from './finance/monte-carlo/confidence-sequence.js';
 import { GRID_STATS, GRID_READINGS, FAILURE_RATE, GRID_METRICS, gridMetric, normalizeGridReading, GRID_CONSTRAINT_OPS, DEFAULT_GRID_COLUMNS, betterOp, normalizeGridConstraints, activeConstraints, normalizeGridColumns, constraintThreshold, gridConstraintCheck, gridCellMetric, rankCells } from './finance/monte-carlo/mc-grid-metrics.js';
 import { gridCellRuns, McGridRunner } from './finance/monte-carlo/mc-grid-runner.js';
 import { GRID_MODES, MAX_AXIS_VALUES, nearestIndex, cellIndexOf, referenceCellOf, percentile, summarizeGridCell } from './finance/monte-carlo/mc-grid.js';
@@ -1338,6 +1339,10 @@ export const Finance = {
   pairedRescues,
   pairedMetric,
   pairingMismatches,
+  sharedSeedCount,
+  BoundedMeanSequence,
+  signedMeanSequence,
+  pairedSequences,
   failureRate,
   failureByBand,
   failureDrivers,

@@ -10,6 +10,13 @@
 
 const MAX_POOL = 8;
 
+/**
+ * What a task cancelled before it was sent resolves to (design 138 §5.2). A marker rather
+ * than a rejection: a stop is not an error, and `Promise.all` must still settle with every
+ * result that did land.
+ */
+export const CANCELLED = Object.freeze({ cancelled: true });
+
 /** Pool size: one worker per core, capped, with a conservative fallback. */
 export function defaultPoolSize() {
   const c = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4;
@@ -84,21 +91,49 @@ export class WorkerPool {
    * @param {Function} [opts.onSettled]  called as each task lands, in COMPLETION
    *        order, with (completed, total). Progress is the one thing a caller cannot
    *        reconstruct from the input-ordered result array.
+   * @param {Function} [opts.onResult]   called as each task lands, BEFORE `onSettled`,
+   *        with (index, result): the input index, so a caller can stream results.
+   * @param {AbortSignal} [opts.signal]  on abort, this call's tasks still QUEUED resolve
+   *        to `CANCELLED` and are never sent (design 138 §5.2). Tasks already on a worker
+   *        finish: interrupting one would mean terminating a warm worker. The queue is
+   *        FIFO, so what still lands is a prefix of `payloads`. Neither callback fires
+   *        for a cancelled task, and the pool stays usable.
    */
-  mapTasks(payloads, kind, { opts, onSettled } = {}) {
+  mapTasks(payloads, kind, { opts, onSettled, onResult, signal } = {}) {
     this._start();
     const total = payloads.length;
     let done = 0;
-    return Promise.all(payloads.map(p => this._enqueue(p, kind, opts).then(
-      (r) => { if (onSettled) onSettled(++done, total); return r; },
+    const batch = {};
+    const all = Promise.all(payloads.map((p, i) => this._enqueue(p, kind, opts, batch).then(
+      (r) => {
+        if (r === CANCELLED) return r;
+        if (onResult) onResult(i, r);
+        if (onSettled) onSettled(++done, total);
+        return r;
+      },
       (e) => { if (onSettled) onSettled(++done, total); throw e; },
     )));
+    if (!signal) return all;
+    const abort = () => this._cancelBatch(batch);
+    if (signal.aborted) abort();
+    else signal.addEventListener('abort', abort, { once: true });
+    return all.finally(() => signal.removeEventListener('abort', abort));
   }
 
-  _enqueue(payload, kind, opts) {
+  /** Resolve one `mapTasks` call's still-queued tasks as `CANCELLED` and drop them. */
+  _cancelBatch(batch) {
+    const keep = [];
+    for (const job of this._queue) {
+      if (job.batch === batch) job.resolve(CANCELLED);
+      else keep.push(job);
+    }
+    this._queue = keep;
+  }
+
+  _enqueue(payload, kind, opts, batch = null) {
     if (this._fatal) return Promise.reject(this._fatal);
     return new Promise((resolve, reject) => {
-      this._queue.push({ payload, kind, opts, resolve, reject });
+      this._queue.push({ payload, kind, opts, batch, resolve, reject });
       this._pump();
     });
   }
