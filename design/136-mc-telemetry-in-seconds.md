@@ -391,6 +391,25 @@ runs, so compare within a row of measurements):
 This is the first change in design 136 that speeds up the **lean** MC path as well, which the
 optimizer and every grid also run.
 
+### 6.8 Derived metrics — measured, then one walk instead of three (2 Dec 2026)
+
+After §6.7 the derived metrics are **218 ms of a 1,379 ms `off` run (16%)**: 10,824 calls, one per
+event. Skipping a call when nothing changed would save at most ~95 ms: 43% of calls repeat the
+previous output. And a skip keyed on object references is not sound: 630 calls saw every top-level
+reference unchanged yet produced a different output, because declared reducers (§6.6) write records
+in place, and net liquidity also depends on the date (age gates). Not built.
+
+Built instead: `deriveNetWorth` walked the state three times (net worth, net worth including
+speculative assets, unfunded MSBS benefit). `_sumAll` walks it once and adds the same converted
+contributions in the same order to each total, so all three are bit-identical. Net liquidity and
+offset capacity are one walk each already (1–2% of the run apiece) and are left alone.
+
+`off` 1.27 → 1.20 s, `diffs` 1.90 → 1.76 s (same session). Hashes, goldens and MC arm files
+unchanged; `npm test` passes.
+
+What remains of a lean run is spread across the reducers themselves; `newState`'s whole-state
+spread alone is ~18% self time. That is step 2's subject (§10), not another phase-1 patch.
+
 ## 7. Phase 1c — the analysis folds during the run
 
 **Re-sized after 1b (2 Dec 2026).** On the reference plan, building the journal is now ~0.2 s of a
