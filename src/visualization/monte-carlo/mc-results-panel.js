@@ -22,6 +22,26 @@ import {
   pairingMismatches, pairedRescues, pairedMetric, failureRate, byStartYear, sharedSeedCount,
 } from '../../finance/monte-carlo/mc-analysis.js';
 import { pairedSequences } from '../../finance/monte-carlo/confidence-sequence.js';
+import { median, percentile } from '../../finance/monte-carlo/mc-runner.js';
+
+/**
+ * The side-by-side figures of a set of runs, by the same rules as the runner's summary:
+ * `ScenarioRunner.summarize`'s floor-index P10/P50/P90 of final net worth, and the
+ * `summary.pathShape` median CAGR and P10 liquidity trough. Used when a comparison is
+ * restricted to the seeds two batches share (design 138 §5.1), where the batches' own
+ * summaries cover different paths.
+ */
+function sideBySideFigures(runs) {
+  const nw = runs.map(r => r.finalNetWorthUsd).sort((x, y) => x - y);
+  const at = (q) => (nw.length ? nw[Math.floor(nw.length * q)] : null);
+  return {
+    p10: at(0.1), p50: at(0.5), p90: at(0.9),
+    pathShape: {
+      medianNetWorthCagr:        median(runs.map(r => r.pathShape?.netWorthCagr)),
+      p10TroughRealNetLiquidity: percentile(runs.map(r => r.pathShape?.troughRealNetLiquidity), 0.10),
+    },
+  };
+}
 import { HISTORICAL_LAST_YEAR, ROLLING_SHADE_YEARS } from '../../finance/economic-regimes/bootstrap-window.js';
 import {
   GRID_METRICS, GRID_STATS, GRID_READINGS, FAILURE_RATE, GRID_CONSTRAINT_OPS,
@@ -1148,7 +1168,18 @@ export class McResultsPanel extends BaseComponent {
       section.append(this._buildSettledBlock(aRows, bRows), ...this._buildPairedBlocks(aRows, bRows));
     }
 
-    section.appendChild(this._buildSideBySideTable(bSummary, aRows, summary, bRows));
+    if (mismatches.length || (shared === base.result.runs.length && shared === runs.length)) {
+      section.appendChild(this._buildSideBySideTable(bSummary, aRows, summary, bRows));
+    } else {
+      // Paired on a subset (design 138 §5.1): compare the levels on the same paths too, or
+      // the paths only one batch has read as a change.
+      const inA = new Set(base.result.runs.map(r => r.seed));
+      const inB = new Set(runs.map(r => r.seed));
+      const aRuns = base.result.runs.filter(r => inB.has(r.seed));
+      const bRuns = runs.filter(r => inA.has(r.seed));
+      section.appendChild(this._buildSideBySideTable(sideBySideFigures(aRuns), runsToRows(aRuns),
+        sideBySideFigures(bRuns), runsToRows(bRuns), { title: `Side by side, ${shared} shared paths` }));
+    }
     return section;
   }
 
@@ -1235,7 +1266,8 @@ export class McResultsPanel extends BaseComponent {
   }
 
   /** Both batches' headline numbers side by side, with the change. Shown paired or not. */
-  _buildSideBySideTable(aSummary, aRows, bSummary, bRows, { aName = 'Baseline', bName = 'This run' } = {}) {
+  _buildSideBySideTable(aSummary, aRows, bSummary, bRows,
+    { aName = 'Baseline', bName = 'This run', title = 'Side by side' } = {}) {
     const rows = [
       { name: 'Failure rate', a: failureRate(aRows), b: failureRate(bRows), pct: true, lowerIsBetter: true },
       { name: 'P10 Net Worth', a: aSummary?.p10, b: bSummary?.p10 },
@@ -1249,7 +1281,7 @@ export class McResultsPanel extends BaseComponent {
 
     const table = document.createElement('table');
     table.className = 'mc-shape-table mc-ab-table';
-    table.innerHTML = '<thead><tr><th class="mc-shape-name">Side by side</th>'
+    table.innerHTML = `<thead><tr><th class="mc-shape-name">${title}</th>`
       + `<th>${aName}</th><th>${bName}</th><th>Change</th></tr></thead>`;
     const body = document.createElement('tbody');
     for (const r of rows) {

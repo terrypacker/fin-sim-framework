@@ -85,6 +85,22 @@ describe('McResultsPanel — streaming (design 138)', () => {
     panel.destroy();
   });
 
+  test('paired on a subset, the side-by-side levels are over the shared paths too', () => {
+    // The baseline's two extra paths are far from the rest. Over the shared four, the two
+    // batches are identical, so the table must show no change, not the extra paths.
+    const panel = new McResultsPanel(div());
+    const base  = batch([...Array.from({ length: 4 }, (_, i) => run(i + 1, false, 100)),
+      run(5, false, 1e9), run(6, false, 1e9)]);
+    const short = batch(Array.from({ length: 4 }, (_, i) => run(i + 1, false, 100)));
+    panel.showResults(short.summary, short.runs, { baseline: { result: base, keptAt: null } });
+    const table = panel._container.querySelector('.mc-ab-table');
+    expect(table.querySelector('th').textContent).toBe('Side by side, 4 shared paths');
+    const row = (name) => [...table.querySelectorAll('tbody tr')].find(tr => tr.children[0].textContent === name);
+    expect(row('P90 Net Worth').children[1].textContent).toBe(row('P90 Net Worth').children[2].textContent);
+    expect(row('P90 Net Worth').children[3].textContent).toBe('+$0');
+    panel.destroy();
+  });
+
   test('a clear paired effect over enough worlds is marked settled, by direction', () => {
     const panel = new McResultsPanel(div());
     const n = 400;
