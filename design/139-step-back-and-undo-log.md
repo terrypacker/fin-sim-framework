@@ -458,10 +458,16 @@ plus an 8-path MC arm file with spending, mix and consumption.
 | `diffs` | 1.23–1.24 s, 182 MB | 1.23–1.24 s, 182 MB |
 | `metrics` | 1.08–1.09 s, 227 MB | 1.08–1.09 s, 227 MB |
 
-**Found, not fixed:** `reset()` restores the start checkpoint but leaves the previous
-run's execution-graph nodes in the graph, as it always has. A reset followed by a
-replay holds both runs' nodes. Step back no longer replays, so this now only happens on
-reset (before, every rewind doubled the graph).
+**Found, then fixed (#811):** `reset()` restored the start checkpoint but left the
+previous run's execution-graph nodes in the graph, as it always had, so a reset and
+replay held both runs' nodes (850 MB of heap where one run holds 500 MB). Now:
+- `rewindToStart()` clears the runtime layer and the recorder's open state.
+- `Graph.clearLayer` rebuilds its maps from what stays when the layer is most of the
+  graph, and marks the query indexes for their lazy rebuild, instead of deleting
+  entry by entry.
+- On the reference plan, a reset now takes ~31 ms. It took ~1 ms when it leaked, and
+  278 ms with one `removeNode` per node. Reset plus replay is unchanged within noise
+  (8.0–8.4 s against 8.1–8.3 s), and the heap after the replay is 500 MB, not 850 MB.
 
 ### 8.4 Phase 3 as built (3 Dec 2026)
 

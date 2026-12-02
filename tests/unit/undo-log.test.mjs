@@ -452,3 +452,19 @@ test('UNDO-15: a breakpoint earlier in the event does not stop a reducer step ba
   assert.equal(sim.control.breakpointHit.node.id, 'r-b', 'not r-a, which has a breakpoint');
   assert.deepEqual([sim.state.a, sim.state.b, sim.state.c], [1, 0, 0]);
 });
+
+// ─── #811: reset clears the execution graph ───────────────────────────────────
+
+test('#811: rewindToStart drops the run\'s execution graph, so a replay holds one run', () => {
+  const at = new Date(Date.UTC(2026, 9, 1));
+  const once = planSim({ undo: false });
+  once.stepTo(at);
+  const sim = planSim();
+  sim.stepTo(new Date(PLAN.simEnd));
+  sim.rewindToStart();
+  assert.equal(graphOf(sim).nodes.length, 0, 'no runtime nodes at the start');
+  assert.equal(graphOf(sim).pending.length, 0);
+  sim.stepTo(at);
+  const masked = x => JSON.stringify(graphOf(x)).replace(UUID, 'U');   // event ids are per build
+  assert.equal(masked(sim), masked(once));
+});

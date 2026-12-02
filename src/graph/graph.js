@@ -90,10 +90,44 @@ export class Graph {
     return this.getNodes().filter(n => n.layer === layer);
   }
 
+  /**
+   * Remove every node of `layer` and every edge touching one.
+   *
+   * When the layer is most of the graph — a run's execution layer is ~170k nodes and
+   * ~280k edges on the reference plan, beside a few hundred config nodes (#811) — the
+   * maps are rebuilt from what stays, and an index observer that can rebuild lazily
+   * (`rebuildIndexes`) is told to, instead of deleting entry by entry.
+   */
   clearLayer(layer) {
-    for (const node of [...this.nodes.values()]) {
-      if (node.layer === layer) this.removeNode(node.id);
+    let removed = 0;
+    for (const node of this.nodes.values()) if (node.layer === layer) removed++;
+    if (removed === 0) return;
+    if (removed * 2 < this.nodes.size) {
+      for (const node of [...this.nodes.values()]) if (node.layer === layer) this.removeNode(node.id);
+      return;
     }
+    // Most of the graph goes: keep the rest. Edges are tested against the kept nodes,
+    // the small map, not against the removed ones.
+    const nodes = new Map(), out = new Map(), inn = new Map(), edges = new Map();
+    for (const [id, node] of this.nodes) {
+      if (node.layer === layer) continue;
+      nodes.set(id, node);
+      out.set(id, new Set());
+      inn.set(id, new Set());
+    }
+    for (const [edgeId, edge] of this.edges) {
+      if (!nodes.has(edge.from) || !nodes.has(edge.to)) continue;
+      edges.set(edgeId, edge);
+      out.get(edge.from).add(edgeId);
+      inn.get(edge.to).add(edgeId);
+    }
+    const obs = this._indexObserver;
+    if (obs && 'rebuildIndexes' in obs) obs.rebuildIndexes = true;
+    else if (obs) for (const node of this.nodes.values()) if (node.layer === layer) obs._removeFromIndexes(node);
+    this.nodes = nodes;
+    this.edges = edges;
+    this.out   = out;
+    this.in    = inn;
   }
 
   // ─── Edges ───────────────────────────────────────────────────────────────

@@ -86,6 +86,9 @@ export class SimulationHistory {
   }
 
   rewindToStart() {
+    // The start checkpoint has no execution graph in it: the run's nodes go, or a replay
+    // adds a second run's beside them (#811).
+    this._sim._clearExecutionGraph();
     if (!this.snapshots[0]) {
       // No valid initial snapshot yet (stepTo has not been called, or was called
       // to a date before the first event).  Reset counters so the next stepTo

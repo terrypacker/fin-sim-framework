@@ -286,6 +286,39 @@ describe('GraphQueryApi incremental indexes', () => {
     assert.deepStrictEqual(q.getByLayer('execution'), []);
   });
 
+  test('clearLayer: the bulk rebuild (most of the graph goes) leaves what removeNode would (#811)', () => {
+    /** The config graph plus `extra` more execution nodes, each with an edge to config. */
+    const build = (extraExec, extraConfig) => {
+      const g = buildGraph();
+      for (let i = 0; i < extraConfig; i++) g.addNode(configNode(`c${i}`, 'handler'));
+      for (let i = 0; i < extraExec; i++) {
+        g.addNode(execNode(`x${i}`, 'reducer', 'r1'));
+        g.addEdge(new Edge({ from: `x${i}`, to: 'r1', type: EXECUTION_EDGE_TYPES.INSTANCE_OF }));
+      }
+      return g;
+    };
+    const shape = (g) => JSON.stringify({
+      nodes: [...g.nodes.keys()],
+      edges: [...g.edges.values()].map(e => `${e.from}>${e.to}:${e.type}`),
+      out:   [...g.out].map(([k, v]) => [k, [...v]]),
+      in:    [...g.in].map(([k, v]) => [k, [...v]]),
+    });
+    const bulk = build(50, 0);        // execution is most of the graph: rebuilt
+    const q = new GraphQueryApi(bulk);
+    assert.ok(q.getByLayer('execution').length > 50, 'indexes warm before the clear');
+    bulk.clearLayer('execution');
+    const oneByOne = build(50, 0);
+    for (const n of [...oneByOne.nodes.values()]) if (n.layer === 'execution') oneByOne.removeNode(n.id);
+    assert.equal(shape(bulk), shape(oneByOne));
+    assert.deepStrictEqual(q.getByLayer('execution'), []);
+    assert.equal(q.getById('x3'), null);
+    assert.equal(q.getById('r1')?.id, 'r1');
+    assert.deepStrictEqual(q.getByLayer('config').map(n => n.id).sort(), ['a1', 'ev1', 'h1', 'r1']);
+    // New nodes after the clear are indexed again.
+    bulk.addNode(execNode('y', 'event', 'ev1'));
+    assert.deepStrictEqual(q.getByLayer('execution').map(n => n.id), ['y']);
+  });
+
   test('_validateIndexes raises no warnings on consistent state', () => {
     const g = buildGraph();
     const q = new GraphQueryApi(g);
