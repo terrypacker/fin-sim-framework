@@ -32,6 +32,19 @@ export class HandlerEntry extends SimGraphNode {
   static type        = 'HandlerEntry';
   static category    = 'handler';
 
+  /**
+   * Does this handler write a top-level state record IN PLACE before it returns its
+   * actions (`accountService.replenishSavings`, `accountService.transaction`, …)? Design
+   * 139 §4.2: the undo log copies the scenario's records before a declared handler runs,
+   * as it does before a declared reducer (`Reducer.mutatesInPlace`). False by default;
+   * a handler that only returns actions needs nothing. A plain function registered with
+   * `sim.register` cannot declare, so it is treated as declared.
+   *
+   * A handler that writes in place WITHOUT declaring it leaves an undo log that cannot
+   * put the write back. `UNDO_VERIFY=on` names the event when it happens.
+   */
+  static mutatesInPlace = false;
+
   constructor(fn, name = 'anonymous') {
     super({id: null, kind: 'handler', layer: 'config', name})
     this.fn   = fn ?? this.defaultFunction;
@@ -140,4 +153,33 @@ export class HandlerRegistry {
       .sort((a, b) => b.count - a.count)
       .splice(0, n);
   }
+}
+
+/** Marks a plain-function handler that only schedules events and never writes state. */
+const QUEUE_ONLY = Symbol('queueOnly');
+
+/**
+ * Mark a plain-function handler as one that only schedules (the engine's recurring-event
+ * closures), so the undo log need not copy records before it runs (design 139 §4.2).
+ *
+ * @template {Function} F
+ * @param {F} fn
+ * @returns {F} the same function
+ */
+export function markQueueOnly(fn) {
+  fn[QUEUE_ONLY] = true;
+  return fn;
+}
+
+/**
+ * Whether the undo log must copy in-place records before `entry` runs (design 139 §4.2):
+ * a handler class that declares `mutatesInPlace`, or a plain function, which cannot
+ * declare, unless it was marked queue-only.
+ *
+ * @param {HandlerEntry} entry
+ * @returns {boolean}
+ */
+export function handlerMayWriteInPlace(entry) {
+  if (entry.constructor === HandlerEntry) return entry.fn?.[QUEUE_ONLY] !== true;
+  return entry.constructor.mutatesInPlace === true;
 }

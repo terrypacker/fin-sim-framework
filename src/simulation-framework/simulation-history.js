@@ -63,6 +63,8 @@ export class SimulationHistory {
     const snap = this.snapshots[index];
     if (!snap) return;
     const sim = this._sim;
+    // The undo log's records describe the run it leaves; they do not apply to this one.
+    sim._undo?.clear();
     sim.currentDate = new Date(snap.date);
     sim.state = cloneState(snap.state);
     sim.rngState = snap.rngState;

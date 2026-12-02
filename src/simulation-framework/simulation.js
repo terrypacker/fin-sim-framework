@@ -20,8 +20,8 @@
 import { IndexedMinHeap } from './indexed-min-heap.js';
 import { EventBus }  from './event-bus.js';
 import { JournalEntry, Journal } from './journal.js'
-import { ReducerPipeline, FieldReducer, AccountTransactionReducer, inPlacePredicateFor, swapEmitSink } from './reducers.js'
-import { HandlerRegistry } from './handlers.js'
+import { ReducerPipeline, FieldReducer, AccountTransactionReducer, inPlacePredicateFor, swapEmitSink, NO_IN_PLACE } from './reducers.js'
+import { HandlerRegistry, handlerMayWriteInPlace, markQueueOnly } from './handlers.js'
 import { DateUtils } from "./date-utils.js";
 import {
   ExecutionBusMessage, BreakpointHitMessage,
@@ -29,6 +29,7 @@ import {
 } from "./bus-messages.js";
 import { generateActionId } from "./actions.js";
 import { SimulationHistory } from "./simulation-history.js";
+import { UndoLog } from "./undo-log.js";
 import { SimulationState } from "./simulation-state.js";
 import { diffStates, MutationTracker, deepClone, cloneState, snapshotForDiff,
          captureForDiff, diffCaptured } from "./state-utils.js";
@@ -133,6 +134,17 @@ const _isoDay = d => new Date(d).toISOString().slice(0, 10);
  * itself, the first time any test runs it, instead of leaving a journal that looks
  * well-formed and under-reports. Off by default — it costs what the old path cost.
  */
+/**
+ * UNDO_VERIFY=on turns the undo log on for every sim and checks each event's record as it
+ * closes (design 139 §7). Off by default; the log observes, so it changes no output.
+ */
+const _UNDO_VERIFY = (() => {
+  try {
+    if (typeof process !== 'undefined' && process.env?.UNDO_VERIFY === 'on') return true;
+  } catch { /* no process (browser) */ }
+  return globalThis.__UNDO_VERIFY__ === true;
+})();
+
 const _VERIFY_DIFFS = (() => {
   try {
     if (typeof process !== 'undefined' && process.env?.SIM_VERIFY_DIFFS === 'on') return true;
@@ -368,6 +380,11 @@ export class Simulation {
     // so a silent MC run can still be asked; warned once per type when not silent.
     this.unreducedActionTypes = new Map();
 
+    // The event-level undo log (design 139). Off unless asked for (`opts.undo`, or
+    // `enableUndo()` before the run): every hook below is one null check when off.
+    this._undo = null;
+    if (opts.undo || _UNDO_VERIFY) this._undo = new UndoLog(this, { verify: _UNDO_VERIFY || opts.undo === 'verify' });
+
     // Hierarchical execution ID tracking — reset on rewind.
     // _executionCounts: configNodeId → number of times that node has executed this run.
     // _executionStack:  ancestry stack of full executionIds for the current call frame.
@@ -506,6 +523,7 @@ export class Simulation {
   }
 
   unschedule(type) {
+    if (this._undo) this._undo.noteRemoved(this.queue.data.filter(e => e.type === type));
     return this.queue.removeAllByType(type);
   }
 
@@ -538,21 +556,23 @@ export class Simulation {
         scheduledFor: event.date,
       });
     }
+    const instanceId = this.nextEventInstanceId++;
     this.queue.push({
       data: {},
       meta: {},
       ...event,
       id,
       name,
-      instanceId: this.nextEventInstanceId++,
+      instanceId,
       date: this.normalizeDate(event.date),
     });
+    if (this._undo) this._undo.noteScheduled(instanceId);
   }
 
   scheduleRecurring({startDate, type, intervalFn, ...eventFields}) {
-    this.register(type, ({ sim, date }) => {
+    this.register(type, markQueueOnly(({ sim, date }) => {
       sim.schedule({ type, ...eventFields, date: intervalFn(date) });
-    });
+    }));
 
     // Initial event
     this.schedule({ type, ...eventFields, date: startDate });
@@ -687,6 +707,7 @@ export class Simulation {
    * and return it.  Call _popExecutionId() when the node finishes.
    */
   _nextExecutionId(nodeId) {
+    if (this._undo) this._undo.noteExecCount(nodeId);
     const index = (this._executionCounts.get(nodeId) ?? 0) + 1;
     this._executionCounts.set(nodeId, index);
     const parentId   = this._executionStack.at(-1) ?? null;
@@ -711,6 +732,7 @@ export class Simulation {
    * @param {string} type
    */
   _noteUnreducedAction(type) {
+    if (this._undo) this._undo.noteUnreduced(type);
     const n = this.unreducedActionTypes.get(type) ?? 0;
     this.unreducedActionTypes.set(type, n + 1);
     if (n === 0 && !this.silent) {
@@ -728,6 +750,7 @@ export class Simulation {
    */
   _makeExecutionId(nodeId, parentId) {
     if (!nodeId) return null;
+    if (this._undo) this._undo.noteExecCount(nodeId);
     const index = (this._executionCounts.get(nodeId) ?? 0) + 1;
     this._executionCounts.set(nodeId, index);
     return buildExecutionId(parentId, nodeId, index);
@@ -865,6 +888,9 @@ export class Simulation {
       // pricing currency at a rate that never applied to it.
       const hObsTokens = this._reducerObservers && !this._reducerObservers.isEmpty
         ? this._reducerObservers.before(this.state) : null;
+      // The undo log copies the in-place records before a handler that may write them
+      // (the top-up above), as before a declared reducer (design 139 §4.2).
+      if (this._undo && handlerMayWriteInPlace(entry)) this._undo.beforeInPlace(this._inPlaceMutable);
 
       const actions = entry.call({
         sim: this,
@@ -914,6 +940,7 @@ export class Simulation {
     // *0* — not absent — in every silent run, a trap every batch caller had to
     // know to route around. They now run at every telemetry level.
     if (this._derivedMetrics) {
+      if (this._undo) this._undo.beforeMetrics();
       typeof this._derivedMetrics.run === 'function'
         ? this._derivedMetrics.run(this.state, this.currentDate)
         : this._derivedMetrics(this.state, this.currentDate);
@@ -986,6 +1013,7 @@ export class Simulation {
     }
 
     this.control.pendingExecution = null; // Completed cleanly
+    if (this._undo) this._undo.end();
   }
 
   /**
@@ -1217,8 +1245,10 @@ export class Simulation {
         r instanceof FieldReducer || r instanceof AccountTransactionReducer
       );
       if (useTracker) MutationTracker.begin();
+      const inPlace = inPlacePredicateFor(r, this._inPlaceMutable);
+      if (this._undo && inPlace !== NO_IN_PLACE) this._undo.beforeInPlace(inPlace);
       const prevCapture = (!this.silent && !useTracker)
-        ? captureForDiff(this.state, inPlacePredicateFor(r, this._inPlaceMutable)) : null;
+        ? captureForDiff(this.state, inPlace) : null;
       const prevVerify  = (prevCapture && _VERIFY_DIFFS) ? snapshotForDiff(this.state) : null;
       const reducerExecId = this._makeExecutionId(reducerWrapper.reducer?.id ?? null, actionExecId);
 
@@ -1508,6 +1538,59 @@ export class Simulation {
     }
   }
 
+  // ── Undo (design 139) ─────────────────────────────────────────────────────
+
+  /**
+   * Turn the undo log on from this point of the run. Events before it cannot be undone.
+   * @param {{ verify?: boolean }} [o] verify: check every record as it closes (§7)
+   * @returns {UndoLog}
+   */
+  enableUndo({ verify = false } = {}) {
+    if (!this._undo) this._undo = new UndoLog(this, { verify: verify || _UNDO_VERIFY });
+    return this._undo;
+  }
+
+  /** The undo log, or null when it is off. */
+  get undoLog() { return this._undo; }
+
+  /**
+   * Undo the newest event, or the event paused inside if a breakpoint stopped it.
+   * The state, the queue, the clock, the RNG cursor, the ids, the counters, the journal
+   * and the history checkpoints return to where they were before it.
+   * @returns {object|null} the undone event, or null when there is nothing to undo
+   */
+  undoEvent() {
+    if (!this._undo) throw new Error('undoEvent: the undo log is off (opts.undo or enableUndo())');
+    const rec = this._undo.undoOne();
+    if (!rec) return null;
+    const c = this.control;
+    c.pendingExecution = null;
+    c.paused           = false;
+    c.breakpointHit    = null;
+    c.resuming         = false;
+    return rec.event;
+  }
+
+  /**
+   * Undo back to a position: a date (the state a fresh `stepTo(date)` leaves, as far as
+   * the engine is concerned: every event dated after it is undone and the clock reads
+   * it), or `{ eventIndex }` (that many events remain done).
+   * @param {Date|{eventIndex: number}} target
+   * @returns {number} events undone
+   */
+  undoTo(target) {
+    if (!this._undo) throw new Error('undoTo: the undo log is off (opts.undo or enableUndo())');
+    let n = 0;
+    if (target && !(target instanceof Date) && typeof target === 'object' && 'eventIndex' in target) {
+      while (this._undo.length > target.eventIndex && this.undoEvent()) n++;
+      return n;
+    }
+    const t = this.normalizeDate(new Date(target));
+    while (this._undo.newestEvent() && this._undo.newestEvent().date > t && this.undoEvent()) n++;
+    if (this.currentDate < t) this.currentDate = t;
+    return n;
+  }
+
   /*  SNAPSHOT SUPPORT — delegated to SimulationHistory */
   takeSnapshot()            { return this.history.takeSnapshot(); }
   /**
@@ -1611,6 +1694,7 @@ export class Simulation {
       // Past the event-level check — clear resuming for the rest of this cycle.
       this.control.resuming = false;
 
+      if (this._undo) this._undo.begin(next);
       this.queue.pop();
       this.currentDate = next.date;
 
@@ -1677,6 +1761,7 @@ export class Simulation {
 
     const pending = [...earliest.values()].sort((a, b) => a.date - b.date);
     for (const node of pending) {
+      if (this._undo) this._undo.begin(node);
       this.queue.removeByKey(node.instanceId);
       this.currentDate = node.date;
       try {

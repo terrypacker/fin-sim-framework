@@ -11,10 +11,11 @@ stamps:
   panel:config-graph: 82a0c7
   panel:journal-report: b2eedb
   node:reducer: 445aa6
-  src/simulation-framework/reducers.js: 57da36
+  src/simulation-framework/reducers.js: e18603
 ---
 
-The only thing in the engine allowed to change a balance. A reducer registers against
+What changes a balance. (A few handlers also top an account up before they emit their
+actions, such as an FX transfer short of cash, and say so in code.) A reducer registers against
 an [action](action.md) type; when an action of that type is applied it updates the
 state, and the [journal](../concepts/event-sourcing.md) records what it changed.
 Balances are a consequence of that record, not a thing stored beside it.
