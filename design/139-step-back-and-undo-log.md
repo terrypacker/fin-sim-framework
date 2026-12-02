@@ -1,7 +1,7 @@
 # 139 — Step back without a replay: an event-level undo log
 
 **Status:** ACCEPTED 3 Dec 2026 (Q1–Q5 answered by the owner, §10). **Phase 0 BUILT 3 Dec 2026**
-(§8.1). **Phase 1 BUILT 3 Dec 2026** (§8.2). Phases 2 and 3 not started. §2's
+(§8.1). **Phase 1 BUILT 3 Dec 2026** (§8.2). **Phase 2 BUILT 3 Dec 2026** (§8.3). Phase 3 not started. §2's
 measurements were taken with throwaway probes on the reference plan, not with engine changes. The
 two bugs §2.1 and §2.2 found are #809 and #810.
 
@@ -384,6 +384,84 @@ same change that removes the checkpoints (~0.4 s and ~790 MB at `metrics` before
 now) and the per-day journal snapshots, so the workbench comes out ahead. Where the log's own
 time goes: the per-event key pass at the end (~60 ms, already positional), the first-write copies
 (68,592 taken, 4,736 kept), and GC.
+
+### 8.3 Phase 2 as built (3 Dec 2026)
+
+**The workbench runs with the log on** (`buildSim({ undo: true })`). Other callers keep it
+off unless they ask; a `full` run without the log is unchanged.
+
+**What the log replaced.**
+- **History checkpoints:** with the log on, only the start checkpoint is taken, because
+  `reset()` restores it. A sim without the log (the `metrics` level, scripts) keeps them.
+  So does a sim whose log was turned on only by `UNDO_VERIFY`: verify observes, and
+  must not change what else the run keeps. The first `test:undo` run caught this, in
+  seven checkpoint tests.
+- **Per-day journal snapshots:** retired at every level. `Journal.addSnapshot` and
+  `snapshotBefore` are gone; nothing read them.
+- **`rewindToDate`:** undoes when the log is on.
+- **`branch()`:** now copies the live state. It used to copy the latest checkpoint, which
+  could be up to `snapshotInterval` events old.
+
+**The engine record now also covers:**
+- **The sampler's position.** It is taken before stepTo files the year-boundary samples
+  due before an event (`markSamples`), so those samples are undone with the event. A
+  year-boundary rewrite only touches the last record, so the record keeps that one.
+  `undoTo(date)` ends with the sample a fresh `stepTo(date)` files where the clock
+  stops.
+- **The execution graph.** The pending SCHEDULES edges are restored per record. The
+  nodes the undone events created are the newest in the graph's insertion order, so
+  they are removed once per rewind (`trimObservers`).
+- **Bus history:** nothing to do. No bus is built with `keepHistory`.
+
+**SIM_REWOUND** (`SimRewoundMessage { date, seq, eventIndex }`) is published once per
+`undoEvent` or `undoTo`, and only when something moved. Its readers:
+
+| Reader | On SIM_REWOUND |
+|---|---|
+| chart | draws what is still queued, then `truncateTo(date)`: points and rate samples after the date go, the date's own point stays |
+| field-series store | `truncateTo(date)`; its backfill now reads the log (`UndoLog.seriesOf`), one point per event date, so it no longer shows the coarse badge |
+| exec history, lineage | re-render from the trimmed graph |
+| holdings, allocation, bonds, pools, paycheque, securities, field P&L, MPC cockpit, spending, watchlist | `onSimStateChange(bus, fn)`, which subscribes to EXECUTION_END(EVENT) and SIM_REWOUND together |
+| timeline, state panel, dashboard cards | driven by TimeControls: the timeline re-reads the shortened journal (its filters and expansion survive), and `onReset` repaints the other two |
+
+**TimeControls.**
+- Step back and the slider undo back, or run forward with breakpoints off.
+- They never go further back than the log reaches. An edit applied to the live sim
+  (`SimulationSync`) clears the log (Q4), so step back stops at the edit.
+- Step back without step history goes to the newest logged event before the clock.
+- A sim without the log keeps the old replay.
+
+**Gates.**
+- `tests/unit/undo-log.test.mjs` adds, on the default plan with a year-boundary sampler:
+  - samples and the execution graph in the UNDO-1/2 comparisons;
+  - UNDO-10: one SIM_REWOUND per rewind;
+  - UNDO-11: `seriesOf` equals a fresh run per date;
+  - UNDO-12: `rewindToDate` and `branch()`.
+- `tests/viz/step-back-undo.test.mjs` covers TimeControls with a real sim (no replay,
+  the edit floor, forward, the old path), `ChartView.truncateTo`, the field-series
+  store and `onSimStateChange`. The chart presenter test covers draw-then-truncate.
+- Checked in the browser: on the default scenario, stepping forward and back, and the
+  slider from 60% back to 25%. The result matched a reset and replay to 25% in net
+  worth, journal, log and samples, and the chart and field series ended at the date.
+
+**Outputs are byte-identical to phase 1:** the final state and ids at `off` and
+`full`, and the `full` journal (UUIDs masked), both with the log off and with it on;
+plus an 8-path MC arm file with spending, mix and consumption.
+
+**Cost** (reference plan, one path, phase 1 vs phase 2, run alternately):
+
+| | phase 1 | phase 2 |
+|---|---|---|
+| workbench `full` run (sampler, log on in phase 2) | 9.5–10.0 s, 1.04 GB | 8.3–8.8 s, 0.50 GB |
+| step back to the midpoint | 5.1–5.5 s (replay) | ~150 ms (undo) |
+| `off` (8 runs each) | mean 715.5 ms | mean 714.6 ms |
+| `diffs` | 1.23–1.24 s, 182 MB | 1.23–1.24 s, 182 MB |
+| `metrics` | 1.08–1.09 s, 227 MB | 1.08–1.09 s, 227 MB |
+
+**Found, not fixed:** `reset()` restores the start checkpoint but leaves the previous
+run's execution-graph nodes in the graph, as it always has. A reset followed by a
+replay holds both runs' nodes. Step back no longer replays, so this now only happens on
+reset (before, every rewind doubled the graph).
 
 **Phase 1: the log in the engine.** `opts.undo`, the per-event record, `undoEvent` and `undoTo`,
 `UNDO_VERIFY`, and the UNDO-1 to UNDO-3 gates, all headless. **`opts.undo` defaults to off and

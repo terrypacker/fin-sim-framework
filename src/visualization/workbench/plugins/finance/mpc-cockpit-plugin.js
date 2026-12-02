@@ -31,7 +31,7 @@ import {
   objectiveIsWindowable,
 } from '../../../../finance/optimization/optimization-objectives.js';
 import { DateUtils }          from '../../../../simulation-framework/date-utils.js';
-import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../../../simulation-framework/bus-messages.js';
+import { onSimStateChange } from '../../../../simulation-framework/bus-messages.js';
 
 // Curated cockpit goals: the grouped Die-With-Target family (running × scope ×
 // tax-basis sub-options) plus the standalone objectives that make sense as MPC
@@ -704,11 +704,7 @@ export class MpcCockpitPlugin extends WorkbenchComponent {
     this._closeHarvest();
 
     if (sim?.bus) {
-      this._unsubSimBus = sim.bus.subscribe(
-        `EXECUTION_${EXECUTION_PHASES.END}`,
-        { kind: EXECUTION_KINDS.EVENT },
-        () => this._scheduleStep(),
-      );
+      this._unsubSimBus = onSimStateChange(sim.bus, () => this._scheduleStep());
     }
     if (this._mounted) { this._clearCard(); this._syncLeverApplicability(); }
   }

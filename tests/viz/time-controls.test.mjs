@@ -272,15 +272,13 @@ test('rewindTo: calls sim.stepTo() with the correct target date', () => {
 test('rewindTo: clears the journal before replaying', () => {
   const { tc, scenario } = makeControls();
   scenario.sim.journal.addEntry({ type: 'STALE' });
-  scenario.sim.journal.addSnapshot(new Date(2025, 0, 1), { x: 1 });
 
   tc.rewindTo(0.3);
 
   assert.strictEqual(scenario.sim.journal.journal.length, 0,
     'journal should be cleared before replay');
-  // #810: the seq counter and per-day snapshots go too, so replayed entries are
-  // numbered as a fresh run numbers them.
-  assert.strictEqual(scenario.sim.journal.snapshots.size, 0, 'per-day snapshots cleared');
+  // #810: the seq counter goes too, so replayed entries are numbered as a fresh run
+  // numbers them.
   const e = {};
   scenario.sim.journal.addEntry(e);
   assert.strictEqual(e.seq, 0, 'seq restarts at 0 after a rewind');

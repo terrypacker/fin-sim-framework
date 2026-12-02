@@ -13,7 +13,7 @@ import { WorkbenchComponent } from '../../component.js';
 import { WB_EVENTS }          from '../../workbench-runtime.js';
 import { ServiceRegistry }    from '../../../../services/service-registry.js';
 import { withBom }            from '../../../../utils/csv.js';
-import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../../../simulation-framework/bus-messages.js';
+import { onSimStateChange } from '../../../../simulation-framework/bus-messages.js';
 import { countryForCurrency }         from '../../../../finance/country-codes.js';
 import { buildSpendingCube, checkClassificationTotal, spendingSummary }
   from '../../../../finance/spending-reporting/spending-cube.js';
@@ -198,11 +198,7 @@ export class SpendingPlugin extends WorkbenchComponent {
       // bus. One completed EVENT is one perceived step; coalesce the burst into one rAF
       // render, because the cube is a full journal walk (~9ms on a 45-year run) and doing
       // it per event during playback would be the whole frame budget.
-      this._unsubSimBus = sim.bus.subscribe(
-        `EXECUTION_${EXECUTION_PHASES.END}`,
-        { kind: EXECUTION_KINDS.EVENT },
-        () => this._scheduleRender(),
-      );
+      this._unsubSimBus = onSimStateChange(sim.bus, () => this._scheduleRender());
     }
 
     if (this._mounted) { this._syncControls(); this._render(); }

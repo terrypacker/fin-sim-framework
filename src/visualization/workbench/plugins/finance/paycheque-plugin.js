@@ -12,7 +12,7 @@ import { WorkbenchComponent } from '../../component.js';
 import { WB_EVENTS }          from '../../workbench-runtime.js';
 import { ServiceRegistry }    from '../../../../services/service-registry.js';
 import { withBom }            from '../../../../utils/csv.js';
-import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../../../simulation-framework/bus-messages.js';
+import { onSimStateChange } from '../../../../simulation-framework/bus-messages.js';
 import {
   listPaycheques, buildPaycheque, buildContributionsByYear, buildSuperCapRows, monthKeyOf,
 } from '../../../../finance/payroll/paycheque-report.js';
@@ -143,11 +143,7 @@ export class PaychequePlugin extends WorkbenchComponent {
     this._dataSig   = null;
 
     if (sim?.bus) {
-      this._unsubSimBus = sim.bus.subscribe(
-        `EXECUTION_${EXECUTION_PHASES.END}`,
-        { kind: EXECUTION_KINDS.EVENT },
-        () => this._scheduleRender(),
-      );
+      this._unsubSimBus = onSimStateChange(sim.bus, () => this._scheduleRender());
     }
     if (this._mounted) { this._syncControls(); this._render(); }
   }

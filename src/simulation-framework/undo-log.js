@@ -25,10 +25,12 @@ import { deepClone } from './state-utils.js';
  *   `metrics` is copied before derived metrics write it in place (trap 1).
  * - **engine**: the clock, the RNG cursor, `nextEventInstanceId`, the execution counters
  *   (first touch of each `_executionCounts` / `unreducedActionTypes` entry), the queue
- *   operations, and the journal and history positions.
+ *   operations, the journal and history positions, the sampler's position, and the
+ *   execution graph's (its pending SCHEDULES edges at once; its nodes once per rewind,
+ *   in `trimObservers`).
  *
- * The samples (`interval` / `year-boundary`), the execution graph and bus history are
- * observers: phase 2 cuts them back (design 139 §5).
+ * Stores outside the engine (chart, field series, watch capture, timeline) cut
+ * themselves back on the SIM_REWOUND message the sim publishes (design 139 §5).
  *
  * `verify` (UNDO_VERIFY=on) checks every record as it closes, without undoing anything:
  * it rebuilds the event-start state and queue from the record and compares them,
@@ -47,6 +49,10 @@ export class UndoLog {
     this.records = [];
     /** The record of the event in progress (open from the pop to the end of execute). */
     this.current = null;
+    /** Sampler position taken before stepTo's year-boundary sampling for `event`. */
+    this._preSample = null;
+    /** Execution-graph node count to trim back to, once per rewind. */
+    this._graphTo = Infinity;
   }
 
   /** Number of undoable events, counting one in progress. */
@@ -61,6 +67,23 @@ export class UndoLog {
   clear() {
     this.records.length = 0;
     this.current = null;
+    this._preSample = null;
+    this._graphTo = Infinity;
+  }
+
+  /**
+   * stepTo is about to file the year-boundary samples due before `event`. Take the
+   * sampler's position first, so the record undoes them with the event.
+   */
+  markSamples(event) {
+    if (this._preSample?.event !== event) this._preSample = { event, pos: this._samplePos() };
+  }
+
+  _samplePos() {
+    const sim = this._sim;
+    const n = sim._samples.length;
+    // A year-boundary upsert only ever rewrites the last record (years ascend).
+    return { len: n, last: n > 0 ? sim._samples[n - 1] : undefined, since: sim._eventsSinceSample };
   }
 
   // ── recording ──────────────────────────────────────────────────────────────
@@ -91,15 +114,19 @@ export class UndoLog {
       removed:     [],                 // queued items removed during the event (not the event itself)
       journalLen:  sim.journal.journal.length,
       journalSeq:  sim.journal._seq,
-      journalSnaps: sim.journal.snapshots.size,
       eventCounter: sim.history.eventCounter,
       checkpoints:  sim.history.snapshots.length,
+      samples:     this._preSample?.event === event ? this._preSample.pos : this._samplePos(),
+      graphNodes:  sim.executionGraph ? sim.executionGraph.graph.nodes.size : 0,
+      pending:     sim.graphRecorder?._pendingSchedules ?? null,
+      pendingLen:  sim.graphRecorder?._pendingSchedules.length ?? 0,
       // filled by end()
       before:      null,               // [key, value, fields|null, ...] triples
       keyOrder:    null,
       verifyState: this.verify ? JSON.stringify(state) : null,
       verifyQueue: this.verify ? _queueJson([...sim.queue.data]) : null,
     };
+    this._preSample = null;
   }
 
   /** A newly scheduled event's id. */
@@ -265,15 +292,75 @@ export class UndoLog {
     const j = sim.journal;
     j.journal.length = rec.journalLen;
     j._seq = rec.journalSeq;
-    if (j.snapshots.size > rec.journalSnaps) {
-      let n = 0;
-      for (const key of [...j.snapshots.keys()]) if (n++ >= rec.journalSnaps) j.snapshots.delete(key);
-    }
     sim.history.eventCounter = rec.eventCounter;
     if (sim.history.snapshots.length > rec.checkpoints) {
       sim.history.snapshots.length = rec.checkpoints;
       sim.history.snapshotCursor = rec.checkpoints - 1;
     }
+
+    // Sampler: drop what was filed since, and put back a year record rewritten since.
+    const sp = rec.samples;
+    const samples = sim._samples;
+    if (samples.length > sp.len) samples.length = sp.len;
+    if (sp.len > 0) samples[sp.len - 1] = sp.last;
+    for (const [year, i] of sim._sampleYearIndex) if (i >= sp.len) sim._sampleYearIndex.delete(year);
+    sim._eventsSinceSample = sp.since;
+    this._preSample = null;
+
+    // Execution graph: pending SCHEDULES edges now; nodes once, in trimObservers().
+    const rcd = sim.graphRecorder;
+    if (rcd) {
+      if (rec.pending) { rec.pending.length = rec.pendingLen; rcd._pendingSchedules = rec.pending; }
+      rcd._nodeStack = [];
+      if (rec.graphNodes < this._graphTo) this._graphTo = rec.graphNodes;
+    }
+  }
+
+  /**
+   * After a rewind: remove the execution-graph nodes the undone events created (they are
+   * the newest in the graph's insertion order), with their edges.
+   */
+  trimObservers() {
+    const to = this._graphTo;
+    this._graphTo = Infinity;
+    const g = this._sim.executionGraph?.graph;
+    if (!g || g.nodes.size <= to) return;
+    const ids = [...g.nodes.keys()];
+    for (let i = ids.length - 1; i >= to; i--) {
+      if (g.nodes.get(ids[i])?.layer === 'execution') g.removeNode(ids[i]);
+    }
+  }
+
+  // ── reading ────────────────────────────────────────────────────────────────
+
+  /**
+   * The value at `path` at the end of each date the log covers, oldest first, read from
+   * the before-images without undoing anything: the field-series backfill (design 139
+   * Q3), at one point per date rather than one per checkpoint.
+   *
+   * @param {string} path dotted state path
+   * @param {(obj: object, rest: string) => *} get reads the rest of the path under the
+   *   top-level value
+   * @returns {{ date: Date, value: * }[]}
+   */
+  seriesOf(path, get) {
+    const dot  = path.indexOf('.');
+    const top  = dot < 0 ? path : path.slice(0, dot);
+    const rest = dot < 0 ? null : path.slice(dot + 1);
+    const read = v => (rest === null ? v : (v == null ? undefined : get(v, rest)));
+    let cur = this._sim.state[top];
+    const out = [];
+    let day = null;
+    for (let r = this.records.length - 1; r >= 0; r--) {
+      const rec = this.records[r];
+      const t = +rec.event.date;
+      if (t !== day) { out.push({ date: new Date(t), value: read(cur) }); day = t; }
+      const b = rec.before;
+      for (let i = 0; i < b.length; i += 3) {
+        if (b[i] === top) { cur = b[i + 2] ?? b[i + 1]; break; }
+      }
+    }
+    return out.reverse();
   }
 
   // ── verification ───────────────────────────────────────────────────────────

@@ -12,7 +12,7 @@ import { WorkbenchComponent } from '../../component.js';
 import { WB_EVENTS }          from '../../workbench-runtime.js';
 import { ServiceRegistry }    from '../../../../services/service-registry.js';
 import { withBom }            from '../../../../utils/csv.js';
-import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../../../simulation-framework/bus-messages.js';
+import { onSimStateChange } from '../../../../simulation-framework/bus-messages.js';
 import { buildAllocationCube } from '../../../../finance/allocation-reporting/allocation-cube.js';
 import { rollupBySecurity, totalSecurityRollup }
   from '../../../../finance/allocation-reporting/security-rollup.js';
@@ -162,9 +162,7 @@ export class SecuritiesPlugin extends WorkbenchComponent {
     if (sim?.bus) {
       // One completed EVENT is one step the user perceives; coalesce the burst into a
       // single rAF-debounced render, exactly as the holdings panel does.
-      this._unsubSimBus = sim.bus.subscribe(
-        `EXECUTION_${EXECUTION_PHASES.END}`, { kind: EXECUTION_KINDS.EVENT },
-        () => this._scheduleRender());
+      this._unsubSimBus = onSimStateChange(sim.bus, () => this._scheduleRender());
     }
     if (this._mounted) this._render();
   }

@@ -34,6 +34,7 @@ export const EXECUTION_PHASES = {
 export const SIMULATION_BUS_MESSAGES = {
   SCENARIO_READY: 'SCENARIO_READY',
   BREAKPOINT_HIT: 'BREAKPOINT_HIT',
+  SIM_REWOUND:    'SIM_REWOUND',
 };
 
 // ─── Base ─────────────────────────────────────────────────────────────────────
@@ -123,6 +124,37 @@ export class BreakpointHitMessage extends BusMessage {
     this.kind   = kind;
     this.stage  = stage;
   }
+}
+
+/**
+ * Published once after the undo log steps the sim back (design 139 §5): `undoEvent`,
+ * or `undoTo` once for the whole rewind. Nothing is replayed, so no EXECUTION_END
+ * follows. A store that accumulates per event drops what it holds after `date` (and
+ * the journal entries from `seq` on); a panel that only reads `sim.state` re-renders.
+ *
+ * date       — the clock after the rewind
+ * seq        — the journal's next seq: entries numbered at or above it are gone
+ * eventIndex — events still done (the undo log's length)
+ */
+export class SimRewoundMessage extends BusMessage {
+  constructor({ date, seq, eventIndex }) {
+    super({ type: 'SIM_REWOUND', date });
+    this.seq        = seq;
+    this.eventIndex = eventIndex;
+  }
+}
+
+/**
+ * Call `fn` whenever the sim's state moves: after each event (EXECUTION_END of kind
+ * EVENT) and after a rewind (SIM_REWOUND). For a panel that only reads `sim.state`.
+ * @param {import('./event-bus.js').EventBus} bus the per-run sim bus
+ * @param {(msg: BusMessage) => void} fn
+ * @returns {() => void} unsubscribe from both
+ */
+export function onSimStateChange(bus, fn) {
+  const a = bus.subscribe(`EXECUTION_${EXECUTION_PHASES.END}`, { kind: EXECUTION_KINDS.EVENT }, fn);
+  const b = bus.subscribe(SIMULATION_BUS_MESSAGES.SIM_REWOUND, fn);
+  return () => { a(); b(); };
 }
 
 // ─── Service messages ─────────────────────────────────────────────────────────

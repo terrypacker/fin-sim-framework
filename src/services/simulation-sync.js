@@ -71,6 +71,9 @@ export class SimulationSync {
     } else if (actionType === 'DELETE') {
       this.adapter.onDelete(item);
     }
+    // The undo log records a run of the graph as it was; an edit applied to the live sim
+    // makes the events before it irreproducible, so step back stops here (design 139 Q4).
+    sim.undoLog?.clear();
   }
 
 }

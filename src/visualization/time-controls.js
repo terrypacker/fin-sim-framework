@@ -62,7 +62,8 @@ export class TimeControls extends BaseComponent {
   /**
    * Step back to exactly where the previous stepForward() landed.
    * If no stepForward() history exists (e.g. arrived here via play or the
-   * slider), scans the snapshot array to find the previous event's date.
+   * slider), steps back to the previous event's date: from the undo log when the sim
+   * keeps one, else by scanning the history checkpoints.
    */
   stepBack() {
     if (this._stepHistory.length > 0) {
@@ -72,16 +73,20 @@ export class TimeControls extends BaseComponent {
       return this._doRewindTo(prev);
     }
 
-    // No step-forward history — find the previous event date from snapshots.
+    // No step-forward history — find the previous event date.
     const currentDate = this.scenario.sim.currentDate;
-    const snapshots   = this.scenario.sim.history.snapshots;
+    const log         = this.scenario.sim.undoLog;
+    const marks       = log ? log.records.map(r => r.event) : this.scenario.sim.history.snapshots;
     let prevDate = null;
-    for (let i = snapshots.length - 1; i >= 0; i--) {
-      if (snapshots[i].date < currentDate) {
-        prevDate = snapshots[i].date;
+    for (let i = marks.length - 1; i >= 0; i--) {
+      if (marks[i].date < currentDate) {
+        prevDate = marks[i].date;
         break;
       }
     }
+    // With the log, the oldest record's start is as far back as it reaches (an edit
+    // clears it, design 139 Q4): step back stops there rather than replaying.
+    if (log && !prevDate) prevDate = log.records[0]?.date ?? currentDate;
 
     const pct = prevDate
       ? Math.max(0, (prevDate.getTime() - this.scenario.simStart.getTime()) /
@@ -157,6 +162,7 @@ export class TimeControls extends BaseComponent {
   }
 
   _doRewindTo(pct) {
+    if (this.scenario.sim.undoLog) return this._undoTo(pct);
     this.chartView?.resetHistory();
     // Journal entries are not part of the snapshot; clear them (and the seq counter
     // and per-day snapshots, #810) so replay doesn't accumulate duplicates on top of
@@ -180,6 +186,45 @@ export class TimeControls extends BaseComponent {
       ctrl.paused = false;
     }
     return t;
+  }
+
+  /**
+   * Move to `pct` by the undo log (design 139): back by undoing the events after it, or
+   * forward by running to it. No replay from the start, so a step back costs the
+   * re-render. The stores that accumulate per event (chart, field series, the execution
+   * graph's views) cut themselves back on the SIM_REWOUND the sim publishes; the
+   * timeline re-reads the shortened journal; `onReset` repaints the state panel and the
+   * dashboard cards.
+   *
+   * Never further back than the log reaches: an edit clears it (Q4), so the oldest
+   * record's start is a floor.
+   */
+  _undoTo(pct) {
+    const sim    = this.scenario.sim;
+    const log    = sim.undoLog;
+    const start  = this.scenario.simStart.getTime();
+    const span   = this.scenario.simEnd.getTime() - start;
+    let target   = new Date(start + pct * span);
+    const floor  = log.records[0]?.date ?? log.current?.date ?? sim.currentDate;
+    if (target < floor) target = new Date(floor);
+
+    if (target < sim.currentDate || sim.control?.pendingExecution) {
+      sim.undoTo(target);
+      this.timelineView?.update();
+      this.timeLabel.textContent = this.formatDate(target);
+      this.timeSlider.value = Math.round(((target.getTime() - start) / span) * 100);
+      this.onReset?.(target, sim.state);
+      return target;
+    }
+
+    // Forward: run to it, with breakpoints off as a replay had them.
+    const ctrl = sim.control;
+    if (ctrl) ctrl.breakpointsEnabled = false;
+    try {
+      return this.stepTo(pct);
+    } finally {
+      if (ctrl) { ctrl.breakpointsEnabled = true; ctrl.paused = false; }
+    }
   }
 
   /**

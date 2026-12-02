@@ -13,7 +13,7 @@ import { WorkbenchComponent } from '../../component.js';
 import { WB_EVENTS }          from '../../workbench-runtime.js';
 import { ServiceRegistry }    from '../../../../services/service-registry.js';
 import { withBom }            from '../../../../utils/csv.js';
-import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../../../simulation-framework/bus-messages.js';
+import { onSimStateChange } from '../../../../simulation-framework/bus-messages.js';
 import { colorForSeriesKey }  from '../../../../finance/allocation-reporting/allocation-palette.js';
 import { watchStarHtml, bindWatchStars } from '../../../watchlist/watch-star.js';
 import {
@@ -202,11 +202,7 @@ export class HoldingsPlugin extends WorkbenchComponent {
     if (sim?.bus) {
       // One completed EVENT = one step the user perceives; coalesce the burst
       // of per-event messages into a single rAF-debounced render.
-      this._unsubSimBus = sim.bus.subscribe(
-        `EXECUTION_${EXECUTION_PHASES.END}`,
-        { kind: EXECUTION_KINDS.EVENT },
-        () => this._scheduleRender(),
-      );
+      this._unsubSimBus = onSimStateChange(sim.bus, () => this._scheduleRender());
     }
 
     // A new sim is a new history: an account that had held lots in the PREVIOUS run has

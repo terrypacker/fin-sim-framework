@@ -17,7 +17,6 @@
  * limitations under the License.
  */
 
-import { cloneState } from './state-utils.js';
 
 /**
  * A single reducer execution recorded in the journal.
@@ -81,56 +80,25 @@ export class JournalEntry {
   }
 }
 
-function _dateKey(date) {
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
-}
-
 export class Journal {
   constructor({ enabled = false } = {}) {
     this.enabled   = enabled;
     this.journal   = [];
     this._seq      = 0;
-    this.snapshots = new Map(); // dateKey → { seq, state }
   }
 
   /**
-   * Empty the journal for a replay: the entries, the `seq` counter and the per-day
-   * snapshots together, so the replayed entries are numbered as a fresh run numbers
-   * them and no snapshot keeps a `seq` from the previous pass (#810).
+   * Empty the journal for a replay: the entries and the `seq` counter together, so the
+   * replayed entries are numbered as a fresh run numbers them (#810).
    */
   reset() {
     this.journal.length = 0;
     this._seq = 0;
-    this.snapshots.clear();
   }
 
   addEntry(entry) {
     entry.seq = this._seq++;
     this.journal.push(entry);
-  }
-
-  /**
-   * Record a full state snapshot keyed by simulation date.
-   * First write for a given date wins — call once per event after all
-   * reducers for that event have run.
-   */
-  addSnapshot(date, state) {
-    const key = _dateKey(date);
-    if (!this.snapshots.has(key)) {
-      this.snapshots.set(key, { seq: this._seq, state: cloneState(state) });
-    }
-  }
-
-  /**
-   * Return the nearest snapshot whose seq is ≤ the given seq, or null.
-   * Used to fast-forward replay: apply diffs from snapshot.seq onward.
-   */
-  snapshotBefore(seq) {
-    let best = null;
-    for (const snap of this.snapshots.values()) {
-      if (snap.seq <= seq && (!best || snap.seq > best.seq)) best = snap;
-    }
-    return best;
   }
 
   getActions(type) {

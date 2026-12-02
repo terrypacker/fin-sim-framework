@@ -494,3 +494,22 @@ test('activatePath: an empty rate track is backfilled from the store\'s snapshot
     { effectiveExchangeRates: { USD_AUD: 1.45 }, inflationAccumulator: { US: 1.03, AU: 1.04 } },
   ]);
 });
+
+// ─── SIM_REWOUND (design 139 §5) ─────────────────────────────────────────────────
+
+test('SIM_REWOUND: plots what is still queued, then cuts the view back to the date', () => {
+  const order = [];
+  const view = makeMockView();
+  view.addSnapshot  = (date, data) => order.push(['add', new Date(date).getTime()]);
+  view.truncateTo   = (date) => order.push(['truncate', new Date(date).getTime()]);
+  const { presenter } = makePresenter(view);
+  const bus = makeSimBus();
+  presenter.wireSimBus(bus);
+  presenter.activatePath('metrics.netWorth');
+  bus.publish(makeExecEndMsg(D2, { netWorth: 1 }));          // queued, not yet drawn
+  bus.publish({ type: 'SIM_REWOUND', date: D1, seq: 0, eventIndex: 0 });
+  assert.deepStrictEqual(order, [['add', D2.getTime()], ['truncate', D1.getTime()]],
+    'a point from an undone event cannot land after the cut');
+  presenter._doRender();
+  assert.equal(order.length, 2, 'nothing left queued');
+});

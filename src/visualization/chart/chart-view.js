@@ -252,6 +252,28 @@ export class ChartView extends BaseComponent {
     else this._rateTrack.push({ t, state });
   }
 
+  /**
+   * Drop every point, and every rate sample, after `date`: the sim was stepped back to it
+   * (design 139 §5). Points ON the date stay; they are the state the sim now stands on.
+   * @param {Date|number|string} date
+   */
+  truncateTo(date) {
+    const t = new Date(date).getTime();
+    let changed = false;
+    for (const s of this._seriesMap.values()) {
+      const a = s.dataArr;
+      if (a.length === 0 || a[a.length - 1][0] <= t) continue;
+      let w = 0;                                   // in place: the array is the series'
+      for (const p of a) if (p[0] <= t) a[w++] = p;
+      a.length = w;
+      changed = true;
+    }
+    let r = this._rateTrack.length;
+    while (r > 0 && this._rateTrack[r - 1].t > t) r--;
+    if (r !== this._rateTrack.length) { this._rateTrack.length = r; changed = true; }
+    if (changed && this._chart) this.scheduleRender(() => this._doChartUpdate());
+  }
+
   /** Whether any rate sample has been recorded (a backfill is needed when not). */
   get hasRateTrack() { return this._rateTrack.length > 0; }
 

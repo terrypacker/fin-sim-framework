@@ -9,7 +9,7 @@ stamps:
   panel:journal-report: b2eedb
   panel:action-detail: a26fb2
   panel:lineage: 75ef58
-  src/simulation-framework/journal.js: 774fad
+  src/simulation-framework/journal.js: 2bb7df
 ---
 
 Nothing in this simulation holds a balance that someone set. Every number is the
@@ -19,8 +19,7 @@ An **event** is a financial moment: a payday, a month boundary, a settle date. I
 carries no money of its own — it is a time at which something is due to happen. An
 **action** is the money movement or decision that a handler emits when an event
 fires: sell these units, pay this tax, convert this much. A **reducer** applies one
-action to the state and produces the next state; it is the only thing in the system
-allowed to change a balance.
+action to the state and produces the next state; it is what changes a balance.
 
 The **journal** is the ordered record of every one of those reducer executions, and
 it is the ledger in the accounting sense: the balances are a consequence of it, not
