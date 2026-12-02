@@ -277,11 +277,36 @@ identical; MC `spending` arm files are byte-identical on both plans. `npm test` 
 | after 1a | — | ~4.9 s | — |
 | after 1b | 1.59 s | **~2.9 s** | 12.0 s |
 
-`diffs` is now ~1.8 × `off`. What is left of the gap: the two 200-key loops per reducer (~0.5 s),
-the copies of ~25 records per reducer, journal-entry construction and `JOURNAL_STRICT` freezing of
-recorded leaves (on by default in Node, so in `mc-run` too). Phase 1c removes the journal's share.
+`diffs` is now ~1.8 × `off`. **What is left of the gap, measured** (differential profile of `diffs`
+against `off`, and runs with each piece switched off, reference plan):
+
+| | |
+|---|---|
+| `captureForDiff` + `diffCaptured` + `_walk` | ~930 ms of the ~1.2 s gap |
+| building the journal | ~0.2 s |
+| `JOURNAL_STRICT` freezing of recorded leaves | ~20 ms (negligible, though on in every Node process) |
+| sub-event bus messages | ~15 ms |
+
+Most of the ~930 ms is copying and re-walking the ~25 records on **every** untracked reducer run,
+while only ~9% of those runs (2,917 of 33,915) change a record in place.
+
+**Proposed, not built: reducers declare that they write in place (Q7).** A `static
+mutatesInPlace = true` on the ~13 reducer classes measured to do it (the cash and transaction
+appliers, `PoolFlowApplyReducer`, `ChangeResidencyApplyReducer`, …); every other reducer would be
+captured by reference only, with no record copies. Estimate: `diffs` ~2.9 s → ~2.3 s (~1.45 ×
+`off`). This changes the safety argument from "every record is always copied" to "declared classes
+are", so an undeclared in-place writer would be missed in production. The guards would catch it
+loudly in tests, at the reducer: `SIM_VERIFY_DIFFS`, SNAP-3 and the harness script. Plain-function
+reducers would default to declared. Unlike design 78's rejected plan it is one flag per class, not a
+seam per write.
 
 ## 7. Phase 1c — the analysis folds during the run
+
+**Re-sized after 1b (2 Dec 2026).** On the reference plan, building the journal is now ~0.2 s of a
+~2.9 s `diffs` path (§6.5), so 1c's speed win for MC is smaller than §9.4 assumed. Its other reasons
+stand: memory (the journal of one path is ~400 MB serialized), the per-path rows built only to be
+reduced, and the interface a step 3 engine can support (§7.4). After 1b, the larger remaining item
+is the record copying in §6.5 (Q7).
 
 ### 7.1 What MC keeps
 
@@ -566,3 +591,6 @@ Open:
   is it set by memory or by a latency target, and is it the same at `full` and for rollouts?
 - **Q6.** Does the execution graph's runtime layer get cut back (§8.2), or is it bounded first
   (design 78 §8.2 C) so that rebuilding it on step back is cheap?
+- **Q7.** Should reducer classes declare `mutatesInPlace` so that the rest skip the record copies
+  (§6.5)? ~0.6 s of the ~1.2 s left between `diffs` and `off` on the reference plan, at the price of
+  a per-class declaration whose omission only the test-time guards would catch.
