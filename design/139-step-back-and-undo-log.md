@@ -1,7 +1,8 @@
 # 139 — Step back without a replay: an event-level undo log
 
-**Status:** ACCEPTED 3 Dec 2026 (Q1–Q5 answered by the owner, §10). **Phase 0 BUILT 3 Dec 2026**
-(§8.1). **Phase 1 BUILT 3 Dec 2026** (§8.2). **Phase 2 BUILT 3 Dec 2026** (§8.3). **Phase 3 BUILT 3 Dec 2026** (§8.4). §2's
+**Status:** COMPLETE 3 Dec 2026. Accepted (Q1–Q5 answered by the owner, §10); phases 0–3 built
+(§8.1–8.4), and the reset leak phase 2 found is fixed (#811). Follow-ups are issues: interval-cadence
+samples doubling on reset (#816) and a help topic for the time controls (#817). §2's
 measurements were taken with throwaway probes on the reference plan, not with engine changes. The
 two bugs §2.1 and §2.2 found are #809 and #810.
 
@@ -468,6 +469,10 @@ replay held both runs' nodes (850 MB of heap where one run holds 500 MB). Now:
 - On the reference plan, a reset now takes ~31 ms. It took ~1 ms when it leaked, and
   278 ms with one `removeNode` per node. Reset plus replay is unchanged within noise
   (8.0–8.4 s against 8.1–8.3 s), and the heap after the replay is 500 MB, not 850 MB.
+
+**Found in the closing review, not fixed (#816):** `rewindToStart()` also leaves the sampler's
+records, so an `interval`-cadence sampler files every sample twice after a reset and replay (28 →
+56 on an 18-month run). The workbench's `year-boundary` sampler upserts by year and is unaffected.
 
 ### 8.4 Phase 3 as built (3 Dec 2026)
 

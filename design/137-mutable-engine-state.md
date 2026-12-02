@@ -4,8 +4,11 @@
 reference-plan path 1.20 → ~0.85–0.92 s, MC 8 paths 11 → 7 s lean and 15 → 13 s with spending,
 outputs byte-identical. **Phase 2b BUILT 2 Dec 2026** (§5.1): ~0.92 → ~0.80 s; MC 8 paths 6 s lean,
 10 s with spending. **Phase 2c BUILT 2 Dec 2026, as a different change than §6 proposed** (§6.1):
-~0.80 → **~0.70 s**; MC 8 paths 5 s lean. **§7.1 re-evaluation written; the next step is the owner's
-decision.**
+~0.80 → **~0.70 s**; MC 8 paths 5 s lean. **§7.1 re-evaluation written.**
+**Closed 3 Dec 2026 (owner):** §7.1's recommendation is accepted. Engine work stops here; the
+product-side step was taken as design 138 (paired, streaming MC). Phase 2d (the flat layout) and
+step 3 are not scheduled, and the earnings-cadence study is left for its own design if the loop is
+still too slow (§7.2).
 Owner decision 2 Dec 2026: do step 2, then re-evaluate before step 3.
 
 **Related:** design 136 (step 1, telemetry that costs what changed; §10.1 outlined this step, and
@@ -342,6 +345,13 @@ slow, take on 2d as step 3's foundation, with step 3 as its own design. The engi
 to ~9× (spending) faster than `main`, with every output byte-identical. The next 30× is not in the
 engine's bookkeeping any more.
 
+### 7.2 Outcome (3 Dec 2026)
+
+- **Taken:** paired runs and streaming bands, built as design 138.
+- **Not scheduled:** the earnings-cadence study (quarterly against monthly on the same seeds), phase
+  2d and step 3. Each needs its own design; none is started. The cadence study comes first if the
+  loop is judged too slow, because a coarser cadence would scale every later step.
+
 ## 8. Decisions and open questions
 
 **Decisions**
@@ -355,6 +365,7 @@ engine's bookkeeping any more.
    goldens are regolded, each change reported with its diff (§4.2).
 6. **Q2 (owner, 2 Dec 2026):** no "pure" mode; I1′ checks outcomes (§4.4).
 7. **Q3 (owner, 2 Dec 2026):** scripted reducers are left alone; returning a new object still works.
+8. **(owner, 3 Dec 2026):** stop after 2c, as §7.1 recommends (§7.2).
 
 **Open questions**
 
