@@ -14,9 +14,7 @@ import {EventBus} from "../simulation-framework/event-bus.js";
 import {DerivedMetricsRegistry} from "../simulation-framework/derived-metrics-registry.js";
 import {ReducerObserverRegistry} from "../simulation-framework/reducer-observer-registry.js";
 import {createCurrencyLotObserver} from "../finance/account-rules/currency-lot-observer.js";
-import {deriveNetWorth} from "../finance/derived-metrics/net-worth.js";
-import {deriveNetLiquidity} from "../finance/derived-metrics/net-liquidity.js";
-import {deriveOffsetCapacity} from "../finance/derived-metrics/offset-capacity.js";
+import {deriveHouseholdMetrics} from "../finance/derived-metrics/household-metrics.js";
 import {roundRecordField, DATE_RECORD_FIELDS} from "./params/record-field-rounding.js";
 import { migrateParamBag } from './year-date-migration.js';
 
@@ -336,12 +334,11 @@ export class BaseScenario extends SimGraphNode {
     const { simulationRegistry, simulationSync, graph } = this.context;
     simulationRegistry.unregister('primary');
 
+    // Net worth, net liquidity and offset capacity (design 86 G4: offset capital neither
+    // invested nor offsetting; 0 when the plan holds no offset account), from one walk
+    // over the state after each event (design 137 §6.1).
     const derivedMetrics = new DerivedMetricsRegistry();
-    derivedMetrics.register(deriveNetWorth);
-    derivedMetrics.register(deriveNetLiquidity);
-    // Design 86 G4 — offset capital that is neither invested nor offsetting. Both
-    // figures are 0 when the plan holds no offset account, so this is inert otherwise.
-    derivedMetrics.register(deriveOffsetCapacity);
+    derivedMetrics.register(deriveHouseholdMetrics);
 
     // Design 87 phase 3 — the §988 currency lot ledger. An observer rather than a call at
     // each of the ~20 sites that move a foreign cash balance, about half of which patch

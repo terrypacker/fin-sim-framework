@@ -3,7 +3,9 @@
 **Status:** ACCEPTED 2 Dec 2026 (Q1–Q3 answered, §8). **Phase 2a BUILT 2 Dec 2026** (§4.6): a lean
 reference-plan path 1.20 → ~0.85–0.92 s, MC 8 paths 11 → 7 s lean and 15 → 13 s with spending,
 outputs byte-identical. **Phase 2b BUILT 2 Dec 2026** (§5.1): ~0.92 → ~0.80 s; MC 8 paths 6 s lean,
-10 s with spending. 2c is next; 2d (flat layout) is decided after it is measured (§7).
+10 s with spending. **Phase 2c BUILT 2 Dec 2026, as a different change than §6 proposed** (§6.1):
+~0.80 → **~0.70 s**; MC 8 paths 5 s lean. **§7.1 re-evaluation written; the next step is the owner's
+decision.**
 Owner decision 2 Dec 2026: do step 2, then re-evaluate before step 3.
 
 **Related:** design 136 (step 1, telemetry that costs what changed; §10.1 outlined this step, and
@@ -237,6 +239,37 @@ Design 136 §6.8 measured, at `off`, that 43% of the calls repeat the previous o
 
 Expected: up to ~4%. Small. Built only if 2a–2b leave it worth having.
 
+### 6.1 As built (2 Dec 2026) — one walk, not a skip
+
+Measured on the reference plan before building:
+- Derived metrics were 153 ms of an 809 ms path: net worth 78, net liquidity 42, offset capacity 33.
+- Only 1,921 of 10,824 events (18%) changed no top-level reference **and** ran no declared in-place
+  reducer.
+- One of those still changed a metric: the date moved, and net liquidity reads the date. With "same
+  date" added, 1,412 events would be skippable, about 20 ms (2.5%).
+- A skip would also leave the metrics stale after anything that edits a record in place outside a
+  reducer (a workbench edit, say), and nothing would catch it. Not built.
+
+What was built instead is sound by construction:
+- Only 26 of the ~200 top-level values are records any metric reads.
+- `deriveHouseholdMetrics` (`src/finance/derived-metrics/household-metrics.js`) walks the state once.
+  `metricRecords` collects the entries with a numeric `balance`, a numeric `value` or an MSBS scheme,
+  which is the union of what the three metrics read, in state order.
+- Each metric then iterates that list (a new optional `values` argument on `deriveNetWorth`,
+  `deriveNetLiquidity`, `deriveOffsetCapacity` and their `compute*` functions). Every metric skips
+  anything outside the set, so the sums are bit-identical.
+- `BaseScenario` registers the one function instead of three. It writes the same `state.metrics` keys
+  in the same order.
+
+`tests/unit/household-metrics.test.mjs` (HHM-1 to HHM-4) runs a state that reaches every branch: an
+account, a loan and offset, property with a mortgage, a speculative collectible, company equity, a
+foreign account and an MSBS benefit. It runs before and after an age gate, and checks key order and
+values against the three separate metrics. HHM-4 (an MSBS record with no balance) is mutation-checked
+against dropping the MSBS clause.
+
+Gates: byte-identical against `main` as before; `npm test` passes. One path `off` ~0.80 → ~0.70 s;
+MC 8 paths 6 → 5 s lean (10 s with spending).
+
 ## 7. Phase 2d — the flat layout, and the re-evaluation
 
 After 2a–2c, the projection is **~0.75 s a path**: n = 1000 on 8 cores in ~95 s. What remains is
@@ -256,6 +289,58 @@ workbench views. It is specified only after 2a–2c are measured, with three que
    saving (batching months that nothing observes) would scale every later step.
 3. **How far do paired runs and streaming (design 136 §10.3) close the gap without any of this?**
    The goal is to see an edit's effect fast, not n = 1000 for its own sake.
+
+### 7.1 The re-evaluation (2 Dec 2026, after 2a–2c)
+
+**Where a path stands** (reference plan, single thread, same harness throughout):
+
+| | `main` | now | |
+|---|---|---|---|
+| one path, `off` | 1.59 s | **0.70 s** | 2.3× |
+| one path, `diffs` (spending telemetry) | 11.6 s | **1.24 s** | 9.4× |
+| one path, `full` | 14.2 s | 9.9 s | 1.4× |
+| `mc-run`, 8 paths, spending on (serial) | 96 s | **10 s** | |
+| `mc-run`, 8 paths, lean (serial) | 13 s | **5 s** | |
+
+n = 1000 lean on 8 workers is ~1–1.5 minutes; with spending, ~2.5 minutes. The goal is a few
+seconds: ~24 ms a path, still ~30× away.
+
+**Question 1: what is left.** The profile is flat. No function is above 4% self time:
+- holdings arithmetic (growth, patch, reprice, sync) ~22%;
+- engine bookkeeping (queueing, decorating actions, observers) ~11%;
+- derived metrics ~5%;
+- the rest is a long tail across ~100 reducer families.
+
+There is no further phase-1-style hotspot to remove.
+
+**Question 2: how much work a path is.** 10,824 events and 64,230 reducer runs. Twelve monthly
+streams make almost all of it: earnings per account type, expenses, rental, interest, SS, the loan,
+bond accretion and cash-sleeve interest, ~519 events each over 44 years (design 127's MONTHLY default).
+The costliest is Roth earnings, at 15% of a path, and it is not a bug: the two Roth accounts carry
+50–60 lots each, and every month every lot is grown and patched (~46k lot updates a path, ~1.5 µs
+each). The model's cost is **lots × months**.
+
+**Question 3: what each next step can buy.**
+
+- **2d, a flat lot layout.** It targets the ~22% of holdings arithmetic and part of the metrics. Even
+  a 3× speed-up there is ~20% of a path, so ~0.55 s. It is a rewrite of the holdings family and every
+  reader of `account.holdings`, including the workbench views. Worth it only as the foundation for
+  step 3.
+- **Step 3, Rust/WASM.** To reach ~24 ms, the whole reducer set has to run ~30× faster. That means
+  porting nearly everything, tax rules included, not only the hot families, because the profile is
+  flat. It needs 2d's layout first.
+- **Fewer events (a model choice, not an engine one).** A coarser earnings cadence for MC, quarterly
+  instead of monthly, would cut the dominant streams about 3×. It is a modelling decision (design 127
+  chose monthly for accuracy), and it would need its own study of how much results move.
+- **Fewer paths for the same answer** (design 136 §10.3). Paired runs: n = 200 paired paths is ~15 s
+  lean on 8 workers today. Streaming bands as paths finish. A warm worker pool.
+
+**Recommendation.** Stop engine work here. Take the remaining factor from the product side first:
+paired runs and streaming, which are cheap and already designed. Commission a cadence study (MC at
+quarterly earnings, against monthly on the same seeds) before 2d. Only if both leave the loop too
+slow, take on 2d as step 3's foundation, with step 3 as its own design. The engine is ~2.3× (lean)
+to ~9× (spending) faster than `main`, with every output byte-identical. The next 30× is not in the
+engine's bookkeeping any more.
 
 ## 8. Decisions and open questions
 
