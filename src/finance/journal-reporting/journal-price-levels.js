@@ -35,10 +35,15 @@
 
 import { JournalFxRates, USD_AUD_PATH } from './report-currency.js';
 
-/** The state paths this reads. One per country the sim inflates. */
+/**
+ * The state paths this reads. One per country the sim inflates, plus RESIDENCE: the
+ * chained residence index the household's expense figure is indexed by (a field tagged
+ * `priceIndex: 'RESIDENCE'` deflates by it, whatever currency is shown).
+ */
 export const PRICE_LEVEL_PATHS = Object.freeze({
   US: 'inflationAccumulator.US',
   AU: 'inflationAccumulator.AU',
+  RESIDENCE: 'inflationAccumulator.RESIDENCE',
 });
 
 export class JournalPriceLevels {

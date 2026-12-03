@@ -334,6 +334,7 @@
  "ftcPoolResourced": {},
  "inflationAccumulator": {
   "AU": 1.12550881,
+  "RESIDENCE": 1.12550881,
   "US": 1.12550881
  },
  "inflationRates": {

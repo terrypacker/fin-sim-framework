@@ -245,7 +245,7 @@ export const US_AU_CROSS_BORDER = {
         US: p.inflationRate    ?? 0.03,
         AU: p.auInflationRate  ?? 0.03,
       },
-      inflationAccumulator: { US: 1.0, AU: 1.0 },
+      inflationAccumulator: { US: 1.0, AU: 1.0, RESIDENCE: 1.0 },
       // Design 87 G6 — which of `§1.988-2(a)(2)(iii)(B)(1)`'s named methods the currency
       // lot ledger consumes by. Projected into STATE rather than read from the parameter
       // bag at the observer, because `base-scenario` builds the observer from the resolved

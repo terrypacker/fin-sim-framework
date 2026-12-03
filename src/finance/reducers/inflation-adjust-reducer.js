@@ -30,7 +30,9 @@ import { hasSpells }           from '../payroll/employment.js';
  *     state.monthlyExpenses once per year at the *residence* country's rate.
  *     Expenses are driven off the (always-annual) US advance rather than "the
  *     residence country's advance" so a mid-year US→AU move doesn't drop a year's
- *     expense increment at the US↔AU period handoff.
+ *     expense increment at the US↔AU period handoff. The same factor grows
+ *     state.inflationAccumulator.RESIDENCE, the index real displays of expense
+ *     figures deflate by.
  *
  * Runs at PRE_PROCESS + 1 so it executes after PeriodAdvanceReducer has
  * updated state.currentPeriods, but still in the pre-process phase.
@@ -229,6 +231,12 @@ export class InflationAdjustReducer extends Reducer {
                          ?? state.inflationRates?.[residenceCC] ?? 0;
       const expFactor     = 1 + residenceRate;
       if (expFactor !== 1) {
+        // The price level the expense figure is indexed by: the chain of residence
+        // rates applied here, which after a move is neither the US nor the AU
+        // accumulator. Real displays of expense figures divide by it, so a figure the
+        // household's spending rule never touched reads flat in real terms.
+        updates.inflationAccumulator.RESIDENCE =
+          (state.inflationAccumulator?.RESIDENCE ?? 1.0) * expFactor;
         if (state.expenses) {
           // Materialized-slice path (design/26): inflate both slices and keep the
           // scalar in sync as their sum.

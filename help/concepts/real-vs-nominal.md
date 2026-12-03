@@ -22,7 +22,7 @@ stamps:
   panel:mc-results: cc2f55
   panel:opt-results: 154951
   src/visualization/app-display-settings.js: ec6c02
-  src/finance/services/state-schema-registry.js: 4803be
+  src/finance/services/state-schema-registry.js: c28d9f
 ---
 
 Every balance the simulation books is **nominal**: money in the year it happens.
@@ -34,22 +34,23 @@ The **Real** option in the top bar changes the unit. It shows money in the purch
 power of the plan's first year, and that year is printed on the option (`Real (2026 $)`).
 Nothing is recalculated; switching back restores the exact nominal figures.
 
-**Which inflation.** The index belongs to the currency on screen. When you view USD,
-values are divided by US inflation, and when you view AUD, by AU inflation, each
-measured from the plan's start to the value's date. Every figure on one screen uses
-the same index, so totals still add up and a move between countries does not put a
-jump in the numbers. If the two countries' inflation differs while the exchange rate
+**Which inflation.** The index belongs to the currency on screen: US inflation for
+USD, AU for AUD, from the plan's start to the value's date. One index per screen keeps
+totals adding up and puts no jump at a move. If the two countries' inflation differs while the exchange rate
 is held (purchasing-power parity off), switching currency changes a real curve's *shape*, not just its scale. That
 is correct: the two currencies' purchasing power really does drift apart.
+
+**The expense figure is the exception.** Monthly Expenses and the amortized spending
+figures grow with prices where you *live*, so they are divided by that residence
+index whatever the currency, and converted at the fixed rate set on the move, not the
+day's. A spending level the plan never changed reads flat.
 
 **Each value at its own date.** A value is converted at *its* date's exchange rate
 and divided by *its* date's price level. The panels showing the current state
 (state tree, holdings, securities, watchlist) use the current date. The chart, the
 allocation and pool histories, a payslip, and state-panel diffs and history each use
 the date of the point, month or row. The journal report restates every row *before*
-summing, so a total over many years is a sum of real rows. Dividing a finished sum by
-one year's level would not give the same answer. Min, max and net change are likewise
-worked out from restated points. A series that cannot be restated at every point stays
+summing, and min, max and net change come from restated points. A series that cannot be restated at every point stays
 nominal.
 
 **Always nominal.** Tax documents, super contributions and cap tables are measured

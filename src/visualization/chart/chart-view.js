@@ -520,14 +520,16 @@ export class ChartView extends BaseComponent {
   _realSeriesData(key, dataArr) {
     if (this._rateTrack.length === 0 || dataArr.length === 0) return null;
     const reg = this._schemaRegistry;
-    const native = reg.resolve(key)?.currencyCode;
+    const vt = reg.resolve(key);
+    const native = vt?.currencyCode;
     if (!native) return null;
+    const typeOpts = vt.displayOpts?.() ?? {};
     const out = new Array(dataArr.length);
     let code = null;
     for (let i = 0; i < dataArr.length; i++) {
       const [t, v] = dataArr[i];
       const state = this._rateStateAt(t);
-      const p = reg.presentForDisplay(v, native, { state, priceLevel: state.inflationAccumulator });
+      const p = reg.presentForDisplay(v, native, { ...typeOpts, state, priceLevel: state.inflationAccumulator });
       if (p.basis !== 'real' || (code != null && p.code !== code)) return null;
       code = p.code;
       out[i] = [t, p.value];

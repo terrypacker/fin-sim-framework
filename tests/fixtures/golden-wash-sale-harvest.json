@@ -787,6 +787,7 @@
  },
  "inflationAccumulator": {
   "AU": 1.22987386542,
+  "RESIDENCE": 1.22987386542,
   "US": 1.22987386542
  },
  "inflationRates": {

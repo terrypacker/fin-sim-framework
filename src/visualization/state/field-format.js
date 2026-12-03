@@ -167,7 +167,7 @@ export class FieldFormatter {
       const vt = reg.resolve(path);
       if (vt.kind === 'currency') {
         const { value: v, symbol } = vt.currencyCode
-          ? reg.convertForDisplay(value, vt.currencyCode, { at, priceLevel })
+          ? reg.convertForDisplay(value, vt.currencyCode, { ...vt.displayOpts?.(), at, priceLevel })
           : { value, symbol: '' };
         return compactMoney(v, symbol);
       }
@@ -194,14 +194,15 @@ export class FieldFormatter {
     if (vt.kind === 'unknown') return 'No schema entry: shown as a plain number, which may not be what it is';
     if (vt.kind !== 'currency' || !vt.currencyCode) return null;
     const notes = [];
-    const unit  = reg.convertForDisplay(1, vt.currencyCode, { state });
+    const tOpts = vt.displayOpts?.() ?? {};
+    const unit  = reg.convertForDisplay(1, vt.currencyCode, { ...tOpts, state });
     if (unit.code !== vt.currencyCode) {
       const native = new Intl.NumberFormat('en-US', { style: 'currency', currency: vt.currencyCode }).format(value);
-      notes.push(`${native} native @ ${unit.value.toFixed(4)} ${vt.currencyCode}→${unit.code}`);
+      notes.push(`${native} native @ ${unit.value.toFixed(4)} ${vt.currencyCode}→${unit.code}${tOpts.fxAt === 'anchor' ? ' (anchor)' : ''}`);
     }
     if (at != null || priceLevel != null) {
-      const shown = reg.convertForDisplay(value, vt.currencyCode, { state });
-      const real  = reg.convertForDisplay(value, vt.currencyCode, { state, at, priceLevel });
+      const shown = reg.convertForDisplay(value, vt.currencyCode, { ...tOpts, state });
+      const real  = reg.convertForDisplay(value, vt.currencyCode, { ...tOpts, state, at, priceLevel });
       if (real.basis === 'real' && real.value !== 0) {
         const nominal = new Intl.NumberFormat('en-US', { style: 'currency', currency: shown.code }).format(shown.value);
         notes.push(`${nominal} nominal ÷ ${(shown.value / real.value).toFixed(4)} price level`);

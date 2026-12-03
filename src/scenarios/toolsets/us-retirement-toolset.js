@@ -608,7 +608,7 @@ export const US_RETIREMENT = {
         discretionary: monthlyExpenses * discretionarySharePct,
       },
       inflationRates:       { US: p.inflationRate },
-      inflationAccumulator: { US: 1.0 },
+      inflationAccumulator: { US: 1.0, RESIDENCE: 1.0 },
       // design 95 §10 phase 9 — 1.0 until the run passes the last published
       // contribution-limit year, then compounds the same effective inflation rate.
       limitIndexAccumulator: { US: 1.0 },

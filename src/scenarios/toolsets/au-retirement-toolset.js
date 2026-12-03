@@ -404,7 +404,7 @@ export const AU_RETIREMENT = {
 
     const patches = {
       inflationRates:          { AU: p.inflationRate },
-      inflationAccumulator:    { AU: 1.0 },
+      inflationAccumulator:    { AU: 1.0, RESIDENCE: 1.0 },
       // design 95 §10 phase 9 — 1.0 until the run passes the last published
       // contribution-limit year, then compounds the same effective inflation rate.
       limitIndexAccumulator:   { AU: 1.0 },

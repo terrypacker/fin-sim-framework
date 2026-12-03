@@ -99,6 +99,7 @@ import { validateBusinessIncome, validateBusinessIncomePaths, validateUsPriorRet
 import { validateMsbsAccounts } from '../finance/account-rules/au/msbs.js';
 import { JOB_DATE_PARAM_FIELDS, FARM_PARAM_TABLES } from './params/record-param-templates.js';
 import { bakeLiquidityAxes, isLiquidityAxisKey, LIQUIDITY_AXIS_TARGET_PARAMS } from '../finance/pools/liquidity-axis-bake.js';
+import { MonthlyExpensesHandler } from '../finance/handlers/monthly-expenses-handler.js';
 export { synthesizeWeightedPriorities } from './params/lever-weights.js';
 
 /**
@@ -250,8 +251,24 @@ export class ScenarioLoader {
       this._restoreFromGraph(cfg, services);
     }
 
+    this._stampExpenseFigure(services);
     this._seedIndexLevels(cfg, services);
     this._applyRandomSeed(cfg, services);
+  }
+
+  /**
+   * Tag the expense-figure state paths with the units the MonthlyExpensesHandler
+   * actually keeps them in: its base currency (USD, or AUD for an AU-only plan) under
+   * RESIDENCE, re-based at the anchor; the fixed currency under USD/AUD. Read off the
+   * built handler, not the Monthly Expenses param's currency, which the sim does not
+   * read. After the compile/restore fork, so it holds on both load paths.
+   * @private
+   */
+  _stampExpenseFigure(services) {
+    const reg = services.schemaRegistry;
+    const h = (services.handlerService?.getAll?.() ?? []).find(x => x instanceof MonthlyExpensesHandler);
+    if (!reg?.stampExpenseFigure || !h) return;
+    reg.stampExpenseFigure(h.baseCurrency ?? 'USD', h.expensesCurrency ?? 'RESIDENCE');
   }
 
   /**

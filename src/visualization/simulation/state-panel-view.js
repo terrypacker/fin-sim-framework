@@ -1726,7 +1726,7 @@ export class StatePanelView extends BaseComponent {
     const nominal = { values, fmt: (v) => this._fmtChange(field, v) };
     const vt = reg?.resolve?.(field);
     if (vt?.kind !== 'currency' || !vt.currencyCode || !reg.restateSeries) return nominal;
-    const r = reg.restateSeries(values, dates, vt.currencyCode);
+    const r = reg.restateSeries(values, dates, vt.currencyCode, vt.displayOpts?.() ?? {});
     if (r.basis !== 'real') return nominal;
     return { values: r.values, fmt: (v) => reg.formatAmount(v, r.code) ?? String(v) };
   }

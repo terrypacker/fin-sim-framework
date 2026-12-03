@@ -33,9 +33,35 @@ export class ParameterValueType {
     // current tax period). The State panel keeps these visible when it hides text rows
     // (design 101 §9.5); every other text leaf is identity or config.
     this.status       = options.status       ?? false;
+    // Money only. `priceIndex` names the accumulator a real display divides by when it
+    // is not the shown currency's country: 'RESIDENCE' for the household's expense
+    // figure, which is indexed at the residence country's rate. `fxAt: 'anchor'`
+    // converts at the expense re-basing (anchor) rate rather than spot, the rate a
+    // RESIDENCE expense figure was re-based at. Both null/'spot' for every other field.
+    this.priceIndex   = options.priceIndex   ?? null;
+    this.fxAt         = options.fxAt         ?? 'spot';
   }
 
-  static currency(code = null) { return new ParameterValueType('currency', { currencyCode: code }); }
+  /**
+   * @param {?string} [code]
+   * @param {{ priceIndex?: ?string, fxAt?: 'spot'|'anchor' }} [opts]  see the constructor
+   */
+  static currency(code = null, { priceIndex = null, fxAt = 'spot' } = {}) {
+    return new ParameterValueType('currency', { currencyCode: code, priceIndex, fxAt });
+  }
+
+  /** The household expense figure in the units RESIDENCE mode keeps it in (base USD at the anchor). */
+  static expenseFigure(code = 'USD', fxAt = 'anchor') {
+    return ParameterValueType.currency(code, { priceIndex: 'RESIDENCE', fxAt });
+  }
+
+  /** The display-hop options this type asks for (spread into presentForDisplay's opts). */
+  displayOpts() {
+    const o = {};
+    if (this.priceIndex)        o.priceIndex = this.priceIndex;
+    if (this.fxAt === 'anchor') o.fxAt = 'anchor';
+    return o;
+  }
   /** An annual rate or return as a fraction (0.0715); shown as a percentage. */
   static rate()                { return new ParameterValueType('rate'); }
   /** An FX multiplier (1.55 AUD per USD). Never a percentage (design 101 R-2). */
@@ -66,6 +92,18 @@ export const LOAN_MONEY_STAMPS = Object.freeze([
 ]);
 
 const NON_CHARTABLE_KINDS = new Set(['date', 'year']);
+
+/**
+ * The household expense figure and every state field held in its units: indexed at the
+ * residence country's rate (inflationAccumulator.RESIDENCE) and, under RESIDENCE
+ * denomination, re-based at the anchor rather than converted at spot.
+ * AmortizedSpendingReducer's `resources`, `targetMonthly` and `monthly` are converted
+ * into these units by usdToExpenseUnits, so they belong here too.
+ */
+export const EXPENSE_FIGURE_PATHS = Object.freeze([
+  'monthlyExpenses', 'expenses.essential', 'expenses.discretionary',
+  'amortizedSpending.resources', 'amortizedSpending.targetMonthly', 'amortizedSpending.monthly',
+]);
 
 /**
  * Canonicalise the State panel's id-addressed array segments (`holdings[id=h1]`,
@@ -363,21 +401,19 @@ export class StateSchemaRegistry {
     this.register('outOfFundsDate',              ParameterValueType.date());
     this.registerPattern('deceased.*.date',           ParameterValueType.date());
     this.registerPattern('deceased.*.taxJurisdiction', ParameterValueType.text());
-    this.register('monthlyExpenses',             ParameterValueType.currency('USD'));
-    this.register('expenses.essential',          ParameterValueType.currency('USD'));
-    this.register('expenses.discretionary',      ParameterValueType.currency('USD'));
+    // The household expense figure and everything in its units. Indexed at the
+    // residence rate (inflationAccumulator.RESIDENCE), re-based at the anchor, so a
+    // real or converted display must use those, not the shown currency's CPI and spot.
+    // The loader re-stamps the code and FX rule from the scenario (stampExpenseFigure).
+    for (const path of EXPENSE_FIGURE_PATHS) this.register(path, ParameterValueType.expenseFigure());
     this.register('ageBandSpending.appliedFactor', ParameterValueType.decimal(4));
     // AmortizedSpendingReducer's snapshot of its last yearly solve. `portfolio` and
     // `socialSecurityPv` are spot USD; `resources`, `targetMonthly` and `monthly` are in
-    // the expense figure's units (usdToExpenseUnits), the same convention as
-    // `monthlyExpenses` above, so they share its tag and chart on the same axis.
+    // the expense figure's units (usdToExpenseUnits), so they are EXPENSE_FIGURE_PATHS.
     this.register('amortizedSpending.date',            ParameterValueType.date());
     this.register('amortizedSpending.horizonYears',    ParameterValueType.decimal(2));
     this.register('amortizedSpending.portfolio',       ParameterValueType.currency('USD'));
     this.register('amortizedSpending.socialSecurityPv', ParameterValueType.currency('USD'));
-    this.register('amortizedSpending.resources',       ParameterValueType.currency('USD'));
-    this.register('amortizedSpending.targetMonthly',   ParameterValueType.currency('USD'));
-    this.register('amortizedSpending.monthly',         ParameterValueType.currency('USD'));
 
     // ── design 81 §5 / §6 — the fields a recorded MPC run stamps ─────────────────
     //
@@ -956,8 +992,27 @@ export class StateSchemaRegistry {
    */
   registerCurrencyPaths(paths, code) {
     if (!code || !Array.isArray(paths)) return;
-    const vt = ParameterValueType.currency(code);
-    for (const path of paths) this.register(path, vt);
+    for (const path of paths) {
+      const had = this._exact?.get?.(path);
+      this.register(path, had?.kind === 'currency'
+        ? ParameterValueType.currency(code, { priceIndex: had.priceIndex, fxAt: had.fxAt })
+        : ParameterValueType.currency(code));
+    }
+  }
+
+  /**
+   * Stamp EXPENSE_FIGURE_PATHS with the units MonthlyExpensesHandler keeps them in:
+   * `code` is its base currency, `mode` its expense denomination. Only RESIDENCE re-bases
+   * at the anchor; USD/AUD hold the figure in that currency and convert at spot. Every
+   * mode indexes at the residence rate (InflationAdjustReducer).
+   *
+   * @param {string} code  the handler's base currency, 'USD' | 'AUD'
+   * @param {string} [mode='RESIDENCE']  'RESIDENCE' | 'USD' | 'AUD'
+   */
+  stampExpenseFigure(code, mode = 'RESIDENCE') {
+    const fixed = mode === 'USD' || mode === 'AUD';
+    const vt = ParameterValueType.expenseFigure(fixed ? mode : (code ?? 'USD'), fixed ? 'spot' : 'anchor');
+    for (const path of EXPENSE_FIGURE_PATHS) this.register(path, vt);
   }
 
   // ─── Display names (design 70) ─────────────────────────────────────────────
@@ -1151,9 +1206,10 @@ export class StateSchemaRegistry {
       const display = this._toDisplayCurrency(vt, fieldPath, value, opts.state ?? this._datedRateState(opts.at));
       const shown   = display ?? { vt, value };
       // Deflate AFTER conversion, by the country of the currency now shown (design
-      // 79 §7). Not inside _toDisplayCurrency: that returns null for a value already
-      // in the display currency, and those need deflating too.
-      const level = this._realPriceLevel(shown.vt.currencyCode, opts);
+      // 79 §7), or by the field's own index when it names one (an expense figure).
+      // Not inside _toDisplayCurrency: that returns null for a value already in the
+      // display currency, and those need deflating too.
+      const level = this._realPriceLevel(shown.vt.currencyCode, { ...opts, ...vt.displayOpts() });
       return _fmt(shown.vt, level == null ? shown.value : shown.value / level);
     }
     return _fmt(vt, value);
@@ -1173,7 +1229,8 @@ export class StateSchemaRegistry {
     if (!native) { this._warnCodeless(fieldPath); return null; }
     if (native === display) return null;
     const src       = state ?? this._rateStateProvider?.() ?? null;
-    const converted = this._currencyConverter.convert(value, native, display, src);
+    const anchored  = vt.fxAt === 'anchor' ? this._atAnchor(value, native, display, src) : null;
+    const converted = anchored ?? this._currencyConverter.convert(value, native, display, src);
     if (converted == null) return null; // no recorded rate → render native
     return { vt: ParameterValueType.currency(display), value: converted };
   }
@@ -1216,6 +1273,10 @@ export class StateSchemaRegistry {
    *   price level off `opts.state` / the rate state; a timestamp reads the injected price-level source
    * @param {object} [opts.priceLevel]  an explicit `{ US, AU }` level map, e.g. a state's
    *   `inflationAccumulator`
+   * @param {string} [opts.priceIndex]  the accumulator to deflate by instead of the shown
+   *   currency's country ('RESIDENCE' for an expense figure; a type's displayOpts())
+   * @param {'spot'|'anchor'} [opts.fxAt]  'anchor' converts USD↔AUD at the expense
+   *   re-basing rate, which is one rate per run (see _atAnchor)
    * @returns {{ value: number, code: string, symbol: string, basis: 'real'|'nominal' }}
    *   `basis` is what was APPLIED: 'nominal' whenever no level was found, so a caller
    *   never labels an undeflated number real.
@@ -1223,10 +1284,14 @@ export class StateSchemaRegistry {
   presentForDisplay(value, nativeCode, opts = {}) {
     let code = nativeCode, amount = value;
     const display = this._displaySettings?.displayCurrency;
-    if (display && this._currencyConverter && display !== nativeCode) {
-      const state = opts.state ?? this._datedRateState(opts.at) ?? this._rateStateProvider?.() ?? null;
-      const conv  = this._currencyConverter.convert(value, nativeCode, display, state);
-      if (conv != null) { code = display; amount = conv; }
+    if (display && display !== nativeCode) {
+      const anchored = opts.fxAt === 'anchor' ? this._atAnchor(value, nativeCode, display, opts.state) : null;
+      if (anchored != null) { code = display; amount = anchored; }
+      else if (this._currencyConverter) {
+        const state = opts.state ?? this._datedRateState(opts.at) ?? this._rateStateProvider?.() ?? null;
+        const conv  = this._currencyConverter.convert(value, nativeCode, display, state);
+        if (conv != null) { code = display; amount = conv; }
+      }
     }
     const level = this._realPriceLevel(code, opts);
     if (level != null) amount /= level;
@@ -1291,11 +1356,12 @@ export class StateSchemaRegistry {
    * @param {Array<number|null>} values
    * @param {Array<Date|number>} dates   same length as `values`
    * @param {string} nativeCode
+   * @param {object} [typeOpts]  the field type's displayOpts() (price index, FX rule)
    * @returns {{ values: Array<number|null>, code: string, basis: 'real'|'nominal' }}
    *   `basis` 'real' only when every point was deflated; nominal otherwise, with the
    *   values exactly as given and `code` the native code.
    */
-  restateSeries(values, dates, nativeCode) {
+  restateSeries(values, dates, nativeCode, typeOpts = {}) {
     const nominal = { values, code: nativeCode, basis: 'nominal' };
     if (this.valueBasis() !== 'real' || !values?.length) return nominal;
     const out = new Array(values.length);
@@ -1303,7 +1369,7 @@ export class StateSchemaRegistry {
     for (let i = 0; i < values.length; i++) {
       const v = values[i];
       if (v == null) { out[i] = v; continue; }
-      const p = this.presentForDisplay(v, nativeCode, { at: dates[i] });
+      const p = this.presentForDisplay(v, nativeCode, { ...typeOpts, at: dates[i] });
       if (p.basis !== 'real' || (code != null && p.code !== code)) return nominal;
       code = p.code;
       out[i] = p.value;
@@ -1320,15 +1386,35 @@ export class StateSchemaRegistry {
    * or no positive level is recorded. Never an assumed 1.0 — a nominal number under a
    * real label is the defect design 79 exists to remove (`JournalPriceLevels.toReal`).
    */
-  _realPriceLevel(shownCode, { at, priceLevel, state } = {}) {
+  _realPriceLevel(shownCode, { at, priceLevel, state, priceIndex } = {}) {
     if (this.valueBasis() !== 'real') return null;
-    const cc = countryForCurrency(shownCode);
+    const cc = priceIndex ?? countryForCurrency(shownCode);
     if (!cc) return null;
-    let level = null;
-    if (priceLevel != null)  level = priceLevel[cc];
-    else if (at === 'live')  level = (state ?? this._rateStateProvider?.() ?? null)?.inflationAccumulator?.[cc];
+    let level = null, map = null;
+    if (priceLevel != null)  level = (map = priceLevel)[cc];
+    else if (at === 'live')  level = (map = (state ?? this._rateStateProvider?.() ?? null)?.inflationAccumulator)?.[cc];
     else if (at != null)     level = this._priceLevelSource?.levelAt?.(at instanceof Date ? at.getTime() : at, cc);
+    // The residence index is born at 1.0 and first written at the first yearly advance,
+    // so a recorded level map without it is a state from before that advance (or a
+    // scenario whose saved initial state predates the index): exactly 1, not unknown.
+    if (level == null && cc === 'RESIDENCE' && map != null && Object.keys(map).length > 0) level = 1;
     return typeof level === 'number' && level > 0 ? level : null;
+  }
+
+  /**
+   * Convert an expense-figure amount USD↔AUD at the anchor it was re-based at
+   * (MonthlyExpensesHandler, rebaseAtAnchor): the rate frozen at the move, else the
+   * authored anchor. One rate per run, read off `state` when it carries one, else the
+   * live rate state: a dated chart sample records only spot. Null when no anchor is
+   * known (a single-country plan), so the caller falls back to spot.
+   */
+  _atAnchor(value, fromCode, toCode, state) {
+    const src = (state?.expenseRebaseRates || state?.baseExchangeRates) ? state : this._rateStateProvider?.() ?? null;
+    const audPerUsd = src?.expenseRebaseRates?.USD_AUD ?? src?.baseExchangeRates?.USD_AUD;
+    if (!Number.isFinite(audPerUsd) || audPerUsd <= 0) return null;
+    if (fromCode === 'USD' && toCode === 'AUD') return value * audPerUsd;
+    if (fromCode === 'AUD' && toCode === 'USD') return value / audPerUsd;
+    return null;
   }
 
   /** Warn once per path when a currency value cannot be converted (no code). */
