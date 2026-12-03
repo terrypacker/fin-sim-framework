@@ -57,6 +57,10 @@ import { colorForSeriesKey } from '../../finance/allocation-reporting/allocation
 import {
   aggregateSpendingRuns, exceedanceRate, describeSpendingDistribution,
 } from '../../finance/spending-reporting/spending-distribution.js';
+import {
+  spendingSeriesFromRuns, spendBands, spendingQualitySummary, pathSpendingQuality, isAdaptiveSpending,
+  CE_SUBSISTENCE_ANNUAL, CE_GAMMA_CHOICES, DEFAULT_CRRA_GAMMA,
+} from '../../finance/spending-reporting/spending-over-time.js';
 
 const HIST_BUCKETS = 20;
 
@@ -73,6 +77,16 @@ const fmtK      = (v) => fmtCompact(v);
 const fmtDollar = (v) => fmtWhole(v);
 
 function fmtPct(v) { return v == null ? '—' : (v * 100).toFixed(1) + '%'; }
+
+// Real base-year USD in the consumption convention (design 140 §3). Never put through the
+// display-currency conversion: today's rate on a base-year basket is neither convention.
+function usdK(v) {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const a = Math.abs(v), sign = v < 0 ? '-' : '';
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`;
+  return `${sign}$${(a / 1000).toFixed(a < 10_000 ? 1 : 0)}k`;
+}
+function usdWhole(v) { return v == null || !Number.isFinite(v) ? '—' : `$${Math.round(v).toLocaleString('en-US')}`; }
 
 // Round-number share ceilings for the asset-mix y-axis, so a 3% class isn't drawn on 0–100%.
 const SHARE_AXIS_CEILINGS = [0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.8, 1];
@@ -181,8 +195,9 @@ const METRIC_LABELS = {
  *      and what separates a failing path (design 100 §3)
  *   5. Asset mix — per-class share bands, threshold probabilities, failed vs survived
  *      (only for a run made with `mix: true`; design 100 §4, design 82 §8)
- *   6. Spending — lifetime cost by category (only for a run made with `spending: true`;
- *      design 100 §4, design 89 §21)
+ *   6. Spending over time — CE and spending-quality badges, the living-spend fan and the
+ *      spend-vs-estate scatter, from every path's consumption series (design 140); plus the
+ *      lifetime cost by category for a run made with `spending: true` (design 89 §21)
  *   7. Against baseline — paired rescues and money delta against a kept batch, placed
  *      under the badges (design 100 §5)
  *
@@ -218,6 +233,17 @@ export class McResultsPanel extends BaseComponent {
     this._mixDiv          = null;
     this._mixData         = null;
     this._mixClass        = null;
+    // Spending over time (design 140): the series, γ and scatter axis. The γ and axis
+    // picks survive a redraw, so a streaming batch does not reset them.
+    this._spend           = null;
+    this._spendChart      = null;
+    this._spendChartRo    = null;
+    this._spendDiv        = null;
+    this._scatterChart    = null;
+    this._scatterChartRo  = null;
+    this._scatterDiv      = null;
+    this._spendSectionEl  = null;
+    this._spendBadgesEl   = null;
     this._baseline        = null;
     this._grid            = null;   // design 100 §7
     this._gridRef         = 0;      // reference cell index
@@ -233,6 +259,8 @@ export class McResultsPanel extends BaseComponent {
     this.onGridCellSelected = null;
     /** Rolling batch: onStartYearSelected(year) — a By Start Year tile was clicked (design 133). */
     this.onStartYearSelected = null;
+    /** Spend-vs-estate scatter: onSpendPathSelected(seed) — a dot was clicked (design 140 §4.4). */
+    this.onSpendPathSelected = null;
 
     this._renderIdle();
   }
@@ -277,6 +305,14 @@ export class McResultsPanel extends BaseComponent {
     if (this._histChart)   { this._histChart.dispose();      this._histChart   = null; }
     if (this._mixChartRo)  { this._mixChartRo.disconnect();  this._mixChartRo  = null; }
     if (this._mixChart)    { this._mixChart.dispose();       this._mixChart    = null; }
+    if (this._spendChartRo)   { this._spendChartRo.disconnect();   this._spendChartRo   = null; }
+    if (this._spendChart)     { this._spendChart.dispose();        this._spendChart     = null; }
+    if (this._scatterChartRo) { this._scatterChartRo.disconnect(); this._scatterChartRo = null; }
+    if (this._scatterChart)   { this._scatterChart.dispose();      this._scatterChart   = null; }
+    this._spendDiv       = null;
+    this._scatterDiv     = null;
+    this._spendSectionEl = null;
+    this._spendBadgesEl  = null;
     this._mixDiv  = null;
     this._mixData = null;
     this._grid    = null;
@@ -457,8 +493,32 @@ export class McResultsPanel extends BaseComponent {
     if (mixSection) wrapper.appendChild(mixSection);
     const spendSection = this._buildSpendingSection(summary, runs);
     if (spendSection) wrapper.appendChild(spendSection);
+    const pointer = this._buildAdaptivePointer(summary);
+    if (pointer) badgeGrid.after(pointer);
 
     this._container.appendChild(wrapper);
+
+    if (this._spendDiv) {
+      this._spendChartRo = initEChartWhenReady(this._spendDiv, () => {
+        this._spendChart = echarts.init(this._spendDiv, null, { renderer: 'canvas' });
+        this._spendChart.setOption(this._spendChartOption());
+        const ro = new ResizeObserver(() => this._spendChart?.resize());
+        ro.observe(this._spendDiv);
+        this._spendChartRo = ro;
+      });
+    }
+    if (this._scatterDiv) {
+      this._scatterChartRo = initEChartWhenReady(this._scatterDiv, () => {
+        this._scatterChart = echarts.init(this._scatterDiv, null, { renderer: 'canvas' });
+        this._scatterChart.setOption(this._scatterChartOption());
+        this._scatterChart.on('click', (e) => {
+          if (e?.data?.seed != null) this.onSpendPathSelected?.(e.data.seed);
+        });
+        const ro = new ResizeObserver(() => this._scatterChart?.resize());
+        ro.observe(this._scatterDiv);
+        this._scatterChartRo = ro;
+      });
+    }
 
     if (this._mixDiv) {
       this._mixChartRo = initEChartWhenReady(this._mixDiv, () => {
@@ -1765,26 +1825,289 @@ export class McResultsPanel extends BaseComponent {
   }
 
   /**
-   * Lifetime spending across paths (design 89 §21.4, design 100 §4). Present only for a run
-   * made with `spending: true`. A table rather than §21.4's stacked percentile bar — the same
-   * numbers, and the bar is a later option.
+   * Spending over time (design 140). Always present when the paths carry a consumption
+   * reading, which every batch run does at default telemetry. It judges a plan by what it lets
+   * the household spend, not only by whether the liquid book hit zero. That matters most under
+   * an adaptive rule, where the failure rate stops measuring plan quality (§1).
+   *
+   * Contents:
+   * - the badges, led by the CE spend
+   * - the annual living-spend fan
+   * - the spend-vs-estate scatter
+   * - with *Record spending*, the cube's lifetime table (design 89 §21.4)
+   *
+   * Living spend is in the consumption convention (anchor FX, residence index) and the cube
+   * in the USD-cost convention (spot FX, US index). They are never drawn on one axis (§3).
    */
   _buildSpendingSection(summary, runs) {
+    const ctx    = summary?.spendingContext ?? null;
+    const series = spendingSeriesFromRuns(runs, ctx);
     const records = (runs ?? []).map(r => r.spending ?? null);
-    if (!records.some(Boolean)) return null;
-    const agg = aggregateSpendingRuns(records);
+    const hasCube = records.some(Boolean);
+    if (!series && !hasCube) return null;
 
     const section = document.createElement('div');
     section.className = 'mc-shape-section mc-spend-section';
+    this._spendSectionEl = section;
     const label = document.createElement('div');
     label.className = 'mc-section-label';
-    label.textContent = 'Spending — lifetime, real base-year dollars';
+    label.textContent = series
+      ? `Spending over Time — real base-year USD, full years ${series.from}–${series.to}`
+      : 'Spending — lifetime, real base-year dollars';
     section.appendChild(label);
+
+    if (series) {
+      const scenarioGamma = ctx?.crraGamma ?? DEFAULT_CRRA_GAMMA;
+      this._spend = {
+        series,
+        scenarioGamma,
+        keepGamma: this._spend?.keepGamma ?? null,
+        gamma: this._spend?.keepGamma ?? scenarioGamma,
+        xMode: this._spend?.xMode ?? 'lifetime',
+        failRate: summary?.successRate != null ? 1 - summary.successRate : null,
+        bands: spendBands(series.paths),
+        failedBands: spendBands(series.paths.filter(p => p.failed), { ps: [0.5] }),
+        nFailed: series.paths.filter(p => p.failed).length,
+      };
+      section.appendChild(this._buildSpendControls());
+      const badges = document.createElement('div');
+      badges.className = 'mc-spend-badges';
+      this._spendBadgesEl = badges;
+      this._fillSpendBadges();
+      section.appendChild(badges);
+
+      const fanLabel = document.createElement('div');
+      fanLabel.className = 'mc-section-label mc-spend-sub';
+      fanLabel.textContent = 'Living spend per year — P10–P90, P50';
+      section.appendChild(fanLabel);
+      const wrap = document.createElement('div');
+      wrap.className = 'mc-mix-wrap mc-spend-fan-wrap';
+      const div = document.createElement('div');
+      div.className = 'mc-chart-fill';
+      this._spendDiv = div;
+      wrap.appendChild(div);
+      section.appendChild(wrap);
+      section.appendChild(noteEl('Living spend is the expense debits the household actually paid: AUD at the '
+        + 'base-year anchor rate, deflated by the residence country\'s index. Bands are per year and marginal: '
+        + 'the P10 in one year and the next come from different paths. '
+        + (this._spend.nFailed ? 'Dashed = median on paths that failed.' : '')));
+
+      if (this._scatterPoints().length) {
+        const scLabel = document.createElement('div');
+        scLabel.className = 'mc-section-label mc-spend-sub';
+        scLabel.textContent = 'Spend vs Estate — one dot per path';
+        section.appendChild(scLabel);
+        section.appendChild(this._buildScatterToggle());
+        const scWrap = document.createElement('div');
+        scWrap.className = 'mc-mix-wrap mc-spend-scatter-wrap';
+        const scDiv = document.createElement('div');
+        scDiv.className = 'mc-chart-fill';
+        this._scatterDiv = scDiv;
+        scWrap.appendChild(scDiv);
+        section.appendChild(scWrap);
+        section.appendChild(noteEl('y = terminal real net worth, the house included. A die-with-zero plan sits '
+          + 'low and right. Red = failed. Click a dot to find that path in MC Runs.'));
+      }
+    }
+
+    if (hasCube) section.appendChild(this._buildSpendingCubeBlock(summary, records, !series));
+    return section;
+  }
+
+  /** The γ picker: the scenario's `crraGamma` plus 1 / 2 / 3 / 5 (design 140 §9 Q1). */
+  _buildSpendControls() {
+    const row = document.createElement('div');
+    row.className = 'mc-spend-controls';
+    const lab = document.createElement('label');
+    lab.className = 'mc-spend-gamma-label';
+    lab.title = 'Risk aversion for the CE badge and the scatter\'s CE axis. It opens at the '
+      + 'scenario\'s crraGamma, the γ the optimizer scores.';
+    lab.textContent = 'Risk aversion γ ';
+    const sel = document.createElement('select');
+    sel.className = 'mc-spend-gamma';
+    const gammas = [...new Set([this._spend.scenarioGamma, ...CE_GAMMA_CHOICES])].sort((a, b) => a - b);
+    for (const g of gammas) {
+      const opt = document.createElement('option');
+      opt.value = String(g);
+      opt.textContent = g === this._spend.scenarioGamma ? `${g} (scenario)` : String(g);
+      sel.appendChild(opt);
+    }
+    sel.value = String(this._spend.gamma);
+    sel.addEventListener('change', () => {
+      this._spend.gamma = Number(sel.value);
+      this._spend.keepGamma = this._spend.gamma;
+      this._fillSpendBadges();
+      if (this._spend.xMode === 'ce') this._scatterChart?.setOption(this._scatterChartOption(), true);
+    });
+    lab.appendChild(sel);
+    row.appendChild(lab);
+    return row;
+  }
+
+  /** The §4.3 badge row at the picked γ. Amounts are per month, like the CE. */
+  _fillSpendBadges() {
+    const sp = this._spend;
+    const q  = spendingQualitySummary(sp.series, { gamma: sp.gamma, subsistence: CE_SUBSISTENCE_ANNUAL });
+    sp.quality = q;
+    const mo  = (v) => (v == null ? '—' : `${usdK(v / 12)}/mo`);
+    const cut = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
+    const clamp = usdWhole(CE_SUBSISTENCE_ANNUAL / 12);
+    const badges = [
+      { label: `CE Spend (γ ${sp.gamma})`, value: mo(q.ce), cls: 'mc-badge-value--success mc-spend-headline',
+        title: 'Certainty-equivalent spending: the steady real monthly spend for life that is as good as this '
+          + `whole spread of spending paths, at risk aversion γ. A year below ${clamp}/mo is scored at `
+          + `${clamp}/mo, so one broke year cannot decide everything. Wealth left at the end scores nothing.` },
+      { label: 'Floor Spend', value: mo(q.floorSpend),
+        title: 'P10 across paths of each path\'s worst full year: how low a bad world takes spending.' },
+      { label: 'Typical Spend', value: mo(q.typicalSpend),
+        title: 'P50 across paths of each path\'s mean annual spend.' },
+      { label: 'Deepest Cut', value: `${cut(q.deepestCutP50)} · ${cut(q.deepestCutP90)}`,
+        title: 'The largest year-over-year fall in spending on a path: P50 · P90 across paths.' },
+      { label: 'Short Before Final Year', value: fmtPct(q.shortBeforeFinalYear), cls: 'mc-badge-value--failure',
+        title: `Paths that ran out of funds before 1 Jan ${sp.series.to}. This is the failure rate with `
+          + 'the end-of-plan shortfall set aside: a rule that aims the portfolio at zero can come up '
+          + 'short in the final month without being ruined (#819).' },
+      { label: 'Failure Rate', value: fmtPct(sp.failRate), cls: 'mc-badge-value--failure',
+        title: 'From the run summary: paths whose liquid book ran out at any point. A gap with Short '
+          + 'Before Final Year is failures in the final year.' },
+    ];
+    this._spendBadgesEl.replaceChildren(badgeGrid(badges));
+  }
+
+  /** x: lifetime spend or the path's own CE; y: terminal real net worth. */
+  _buildScatterToggle() {
+    const chips = document.createElement('div');
+    chips.className = 'mc-mix-chips mc-spend-x';
+    for (const [mode, text] of [['lifetime', 'Lifetime spend'], ['ce', 'Path CE']]) {
+      const chip = document.createElement('button');
+      chip.className = 'mc-mix-chip' + (mode === this._spend.xMode ? ' mc-mix-chip--active' : '');
+      chip.dataset.mode = mode;
+      chip.textContent = text;
+      chip.addEventListener('click', () => {
+        this._spend.xMode = mode;
+        for (const c of chips.children) c.classList.toggle('mc-mix-chip--active', c.dataset.mode === mode);
+        this._scatterChart?.setOption(this._scatterChartOption(), true);
+      });
+      chips.appendChild(chip);
+    }
+    return chips;
+  }
+
+  /**
+   * One point per path with a real terminal net worth. A path from before design 79 has no
+   * rates to restate it and is left out rather than plotted nominal beside real ones.
+   */
+  _scatterPoints() {
+    const sp = this._spend;
+    const out = [];
+    for (const p of sp.series.paths) {
+      const y = realFromUsd(p.run.finalNetWorthUsd, p.run.terminalRates, 'USD');
+      if (y == null) continue;
+      const q = pathSpendingQuality(p.spend, { gamma: sp.gamma, subsistence: CE_SUBSISTENCE_ANNUAL });
+      const x = sp.xMode === 'ce' ? (q.ce == null ? null : q.ce / 12) : q.lifetime;
+      if (x == null) continue;
+      out.push({ seed: p.seed, failed: p.failed, x, y });
+    }
+    return out;
+  }
+
+  _scatterChartOption() {
+    const pts = this._scatterPoints();
+    const textDim = readThemeColor('--text-dim');
+    const border  = readThemeColor('--border');
+    const red     = readThemeColor('--red');
+    const blue    = readThemeColor('--blue-muted');
+    const ce      = this._spend.xMode === 'ce';
+    const xFmt    = (v) => (ce ? `${usdK(v)}/mo` : usdK(v));
+    const axisLabel = { color: textDim, fontSize: 10, fontFamily: 'monospace' };
+    const mk = (failed) => ({
+      id: failed ? 'failed' : 'survived', name: failed ? 'Failed' : 'Survived', type: 'scatter',
+      symbolSize: 6, itemStyle: { color: failed ? red : blue, opacity: 0.75 },
+      data: pts.filter(p => p.failed === failed).map(p => ({ value: [p.x, p.y], seed: p.seed })),
+    });
+    return {
+      backgroundColor: 'transparent',
+      animation: false,
+      grid: { top: 12, right: 16, bottom: 36, left: 16, containLabel: true },
+      xAxis: { type: 'value', scale: true, name: ce ? `path CE (γ ${this._spend.gamma})` : 'lifetime real spend',
+        nameLocation: 'middle', nameGap: 22, nameTextStyle: axisLabel,
+        axisLabel: { ...axisLabel, formatter: xFmt }, splitLine: { lineStyle: { color: border } } },
+      yAxis: { type: 'value', scale: true, axisLabel: { ...axisLabel, formatter: usdK },
+        splitLine: { lineStyle: { color: border } } },
+      tooltip: {
+        trigger: 'item',
+        formatter: (p) => `seed #${p.data.seed}<br>${ce ? 'CE' : 'spend'} ${xFmt(p.value[0])} · estate ${usdK(p.value[1])}`,
+      },
+      series: [mk(false), mk(true)],
+    };
+  }
+
+  /** eCharts option for the living-spend fan: P10–P90 band, P50 line, failed-path median. */
+  _spendChartOption() {
+    const { series, bands, failedBands, nFailed } = this._spend;
+    const years = series.years;
+    const p10 = bands[0.1], p50 = bands[0.5], p90 = bands[0.9];
+    const color   = readThemeColor('--blue-muted');
+    const textDim = readThemeColor('--text-dim');
+    const border  = readThemeColor('--border');
+    const red     = readThemeColor('--red');
+    const out = [
+      { id: 'lo', type: 'line', stack: 'band', data: p10, symbol: 'none', lineStyle: { opacity: 0 },
+        tooltip: { show: false }, emphasis: { disabled: true }, stackStrategy: 'all' },
+      { id: 'band', type: 'line', stack: 'band', data: p90.map((v, i) => (v == null || p10[i] == null ? null : v - p10[i])),
+        symbol: 'none', lineStyle: { opacity: 0 }, areaStyle: { color, opacity: 0.25 },
+        tooltip: { show: false }, emphasis: { disabled: true }, stackStrategy: 'all' },
+      { id: 'p50', name: 'P50', type: 'line', data: p50, symbol: 'none', lineStyle: { color, width: 2 } },
+    ];
+    if (nFailed > 0) {
+      out.push({ id: 'failed', name: 'Failed P50', type: 'line', data: failedBands[0.5],
+        symbol: 'none', lineStyle: { color: red, width: 1.5, type: 'dashed' } });
+    }
+    return {
+      backgroundColor: 'transparent',
+      animation: false,
+      grid: { top: 12, right: 16, bottom: 28, left: 16, containLabel: true },
+      xAxis: { type: 'category', data: years, axisLabel: { color: textDim, fontSize: 10, fontFamily: 'monospace' },
+        axisLine: { lineStyle: { color: border } } },
+      yAxis: { type: 'value', min: 0, axisLabel: { color: textDim, fontSize: 10, fontFamily: 'monospace', formatter: usdK },
+        splitLine: { lineStyle: { color: border } } },
+      tooltip: {
+        trigger: 'axis',
+        formatter: (params) => {
+          const i = params[0]?.dataIndex;
+          if (i == null) return '';
+          const lines = [`${years[i]} · living spend`,
+            `P10 ${usdK(p10[i])} · P50 ${usdK(p50[i])} · P90 ${usdK(p90[i])}`];
+          if (nFailed > 0) lines.push(`failed paths P50 ${usdK(failedBands[0.5][i])}`);
+          return lines.join('<br>');
+        },
+      },
+      series: out,
+    };
+  }
+
+  /**
+   * Lifetime spending across paths from the cube (design 89 §21.4, design 100 §4). Present
+   * only for a run made with `spending: true`. This is the USD-cost convention (spot FX, US
+   * index), so it sits apart from the living-spend views. `alone` is true when the paths
+   * carry no consumption series, so this block is all the section holds and keeps its own
+   * Failure Rate badge.
+   */
+  _buildSpendingCubeBlock(summary, records, alone) {
+    const agg = aggregateSpendingRuns(records);
+    const block = document.createElement('div');
+    block.className = 'mc-shape-block mc-spend-cube';
+    if (!alone) {
+      const label = document.createElement('div');
+      label.className = 'mc-section-label mc-spend-sub';
+      label.textContent = 'Lifetime Cost by Category — USD cost (Record spending)';
+      block.appendChild(label);
+    }
 
     const header = document.createElement('div');
     header.className = 'mc-shape-note';
     header.textContent = describeSpendingDistribution(agg);
-    section.appendChild(header);
+    block.appendChild(header);
 
     const failRate = summary?.successRate != null ? 1 - summary.successRate : null;
     const badges = [
@@ -1793,32 +2116,19 @@ export class McResultsPanel extends BaseComponent {
         title: 'Share of paths where tax was more than half of lifetime spending.' },
       { label: 'Went Short',           value: fmtPct(agg.wentShortRate), cls: 'mc-badge-value--failure',
         title: 'Paths that could not fund what they intended at some point. An independent check on the failure rate.' },
-      { label: 'Failure Rate',         value: fmtPct(failRate), cls: 'mc-badge-value--failure',
-        title: 'From the run summary. Should match Went Short; a gap is a real signal about one of the two.' },
     ];
-    const grid = document.createElement('div');
-    grid.className = 'mc-badge-grid';
-    for (const b of badges) {
-      const card = document.createElement('div');
-      card.className = 'mc-badge-card';
-      if (b.title) card.title = b.title;
-      const l = document.createElement('div');
-      l.className = 'mc-badge-label';
-      l.textContent = b.label;
-      const v = document.createElement('div');
-      v.className = `mc-badge-value ${b.cls ?? 'mc-badge-value--muted'}`;
-      v.textContent = b.value;
-      card.append(l, v);
-      grid.appendChild(card);
+    if (alone) {
+      badges.push({ label: 'Failure Rate', value: fmtPct(failRate), cls: 'mc-badge-value--failure',
+        title: 'From the run summary. Should match Went Short; a gap is a real signal about one of the two.' });
     }
-    section.appendChild(grid);
+    block.appendChild(badgeGrid(badges));
 
     if (agg.unclassifiedTypes?.length) {
       const banner = document.createElement('div');
       banner.className = 'mc-spend-banner';
       banner.textContent = '⚠ Unclassified spending — action types with no category: '
         + agg.unclassifiedTypes.map(t => `${t.actionType} (${t.paths} path${t.paths === 1 ? '' : 's'})`).join(', ');
-      section.appendChild(banner);
+      block.appendChild(banner);
     }
 
     const table = document.createElement('table');
@@ -1839,8 +2149,25 @@ export class McResultsPanel extends BaseComponent {
       body.appendChild(tr);
     }
     table.appendChild(body);
-    section.appendChild(table);
-    return section;
+    block.appendChild(table);
+    return block;
+  }
+
+  /**
+   * Under an adaptive spending rule the failure rate stops measuring plan quality (design
+   * 140 §1), so one line under the headline badges points to the spending section (§9 Q3).
+   * The layout itself stays fixed.
+   */
+  _buildAdaptivePointer(summary) {
+    const strategies = summary?.spendingContext?.strategies;
+    if (!isAdaptiveSpending(strategies) || !this._spendSectionEl) return null;
+    const rule = (Array.isArray(strategies) ? strategies : [strategies]).filter(s => isAdaptiveSpending([s])).join(' + ');
+    const el = document.createElement('button');
+    el.className = 'mc-spend-pointer';
+    el.textContent = `${rule} adjusts spending to the portfolio, so the success rate understates or `
+      + 'overstates this plan. See Spending over Time ↓';
+    el.addEventListener('click', () => this._spendSectionEl?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }));
+    return el;
   }
 
   _buildToggle() {

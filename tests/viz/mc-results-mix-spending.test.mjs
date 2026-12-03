@@ -14,7 +14,8 @@
  * The asset-mix and spending sections of the MC results panel. Each appears only for a run
  * made with its opt-in flag; these pin that, the one-class-at-a-time chips (bands are
  * marginal, never stacked), the threshold and failed-vs-survived tables, and the spending
- * cross-checks design 89 §21.4 asked for.
+ * cross-checks design 89 §21.4 asked for. Design 140's spending-over-time view needs no
+ * opt-in: it reads every path's consumption series.
  *
  * Run with: npm run test:viz
  */
@@ -157,6 +158,148 @@ describe('McResultsPanel — spending section', () => {
     const { panel, container } = makePanel();
     panel.showResults(summary, [run(1, false, spendRec({ unclassifiedTypes: ['MYSTERY_DEBIT'] }))]);
     expect(container.querySelector('.mc-spend-banner').textContent).toContain('MYSTERY_DEBIT (1 path)');
+    panel.destroy();
+  });
+});
+
+// ─── Spending over time (design 140) ─────────────────────────────────────────
+
+/**
+ * A path whose living spend is `spend[i]` in year 2026 + i, sampled the way the MC sampler
+ * stamps it: one point per calendar year carrying lifetime consumption so far. The last entry
+ * is the zero year a 1 January horizon reads.
+ */
+const spendPath = (seed, spend, { failed = false, oof = null, nw = 2e6 } = {}) => {
+  let cum = 0;
+  return {
+    seed, scenarioFailed: failed, outOfFundsDate: oof, finalNetWorthUsd: nw, finalNetLiquidity: nw / 2,
+    terminalRates: { priceLevels: { US: 2 }, usdAud: 1.5 },
+    timeSeries: spend.map((s, i) => {
+      cum += s;
+      return { date: new Date(Date.UTC(2026 + i, 0, 1)), netWorthUsd: nw, consumption: cum,
+        rates: { priceLevels: { US: 1 }, usdAud: 1.5 } };
+    }),
+  };
+};
+// simStart mid-2026 (a stub first year), simEnd 1 Jan 2031 (a zero year at 2031).
+const CTX = { simStart: new Date(Date.UTC(2026, 6, 1)), simEnd: new Date(Date.UTC(2031, 0, 1)),
+  crraGamma: 1.5, strategies: ['FIXED'] };
+const SPEND_RUNS = [
+  spendPath(1, [30_000, 60_000, 60_000, 60_000, 60_000, 0]),
+  spendPath(2, [30_000, 72_000, 66_000, 70_000, 72_000, 0], { nw: 3e6 }),
+  // Failed in the final month: not short before the final year.
+  spendPath(3, [30_000, 48_000, 48_000, 40_000, 36_000, 0], { failed: true, oof: new Date(Date.UTC(2030, 11, 1)), nw: 5e5 }),
+  // Failed early.
+  spendPath(4, [30_000, 60_000, 20_000, 12_000, 12_000, 0], { failed: true, oof: new Date(Date.UTC(2028, 3, 1)), nw: 1e5 }),
+];
+const spendSummary = (over = {}) => ({ ...summary, successRate: 0.5, spendingContext: { ...CTX, ...over } });
+const spendCards = (container) => Object.fromEntries([...container.querySelectorAll('.mc-spend-badges .mc-badge-card')]
+  .map(c => [c.querySelector('.mc-badge-label').textContent, c.querySelector('.mc-badge-value').textContent]));
+
+describe('McResultsPanel — spending over time (design 140)', () => {
+  test('present at default telemetry, over the full years only', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), SPEND_RUNS);
+    const section = container.querySelector('.mc-spend-section');
+    expect(section).not.toBeNull();
+    expect(section.querySelector('.mc-section-label').textContent).toContain('full years 2027–2030');
+    // The stub 2026 and the zero 2031 are both gone from the chart.
+    expect(panel._spendChartOption().xAxis.data).toEqual([2027, 2028, 2029, 2030]);
+    expect(container.querySelector('.mc-spend-table')).toBeNull();   // no cube without Record spending
+    panel.destroy();
+  });
+
+  test('leads with CE spend at the scenario γ, beside the other §4.3 badges', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), SPEND_RUNS);
+    expect(Object.keys(spendCards(container))).toEqual(['CE Spend (γ 1.5)', 'Floor Spend', 'Typical Spend',
+      'Deepest Cut', 'Short Before Final Year', 'Failure Rate']);
+    expect(container.querySelector('.mc-spend-headline')).not.toBeNull();
+    expect(spendCards(container)['CE Spend (γ 1.5)']).toMatch(/^\$\d+(\.\d)?k\/mo$/);
+    panel.destroy();
+  });
+
+  test('a final-month failure counts in the failure rate but not before the final year', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), SPEND_RUNS);
+    const cards = spendCards(container);
+    expect(cards['Failure Rate']).toBe('50.0%');
+    expect(cards['Short Before Final Year']).toBe('25.0%');
+    panel.destroy();
+  });
+
+  test('the γ picker opens at the scenario γ and moves the CE down as γ rises', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), SPEND_RUNS);
+    const sel = container.querySelector('.mc-spend-gamma');
+    expect([...sel.options].map(o => o.value)).toEqual(['1', '1.5', '2', '3', '5']);
+    expect(sel.value).toBe('1.5');
+    const ceAt = (g) => {
+      sel.value = g; sel.dispatchEvent(new Event('change'));
+      return panel._spend.quality.ce;
+    };
+    const c1 = ceAt('1'), c5 = ceAt('5');
+    expect(c5).toBeLessThan(c1);
+    expect(Object.keys(spendCards(container))[0]).toBe('CE Spend (γ 5)');
+    // A redraw (a streaming batch) keeps the pick.
+    panel.showResults(spendSummary(), SPEND_RUNS, { partial: { done: 4, total: 8 } });
+    expect(container.querySelector('.mc-spend-gamma').value).toBe('5');
+    panel.destroy();
+  });
+
+  test('the fan carries the failed-path median only when something failed', () => {
+    const { panel } = makePanel();
+    panel.showResults(spendSummary(), SPEND_RUNS);
+    expect(panel._spendChartOption().series.map(s => s.id)).toEqual(['lo', 'band', 'p50', 'failed']);
+    panel.destroy();
+    const b = makePanel();
+    b.panel.showResults(spendSummary(), SPEND_RUNS.filter(r => !r.scenarioFailed));
+    expect(b.panel._spendChartOption().series.map(s => s.id)).not.toContain('failed');
+    b.panel.destroy();
+  });
+
+  test('the scatter puts each path at (lifetime spend, real estate), and toggles to path CE', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), SPEND_RUNS);
+    const opt = panel._scatterChartOption();
+    const failed = opt.series.find(s => s.id === 'failed').data;
+    expect(failed.map(d => d.seed).sort()).toEqual([3, 4]);
+    const p1 = opt.series.find(s => s.id === 'survived').data.find(d => d.seed === 1);
+    expect(p1.value).toEqual([240_000, 1e6]);   // 4 full years × 60k; 2e6 / price level 2
+    container.querySelector('.mc-spend-x .mc-mix-chip[data-mode="ce"]').click();
+    const ce1 = panel._scatterChartOption().series.find(s => s.id === 'survived').data.find(d => d.seed === 1);
+    expect(ce1.value[0]).toBeCloseTo(5_000, 6);   // a constant 60k/yr path's CE, per month
+    panel.destroy();
+  });
+
+  test('an adaptive spending rule gets a pointer under the headline badges; FIXED does not', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary({ strategies: ['FIXED', 'AMORTIZED'] }), SPEND_RUNS);
+    const ptr = container.querySelector('.mc-spend-pointer');
+    expect(ptr.textContent).toContain('AMORTIZED');
+    expect(ptr.previousElementSibling.classList.contains('mc-badge-grid')).toBe(true);
+    panel.destroy();
+    const b = makePanel();
+    b.panel.showResults(spendSummary(), SPEND_RUNS);
+    expect(b.container.querySelector('.mc-spend-pointer')).toBeNull();
+    b.panel.destroy();
+  });
+
+  test('with Record spending, the cube block sits under it and Failure Rate shows once', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), SPEND_RUNS.map((r, i) => ({ ...r, spending: spendRec({ wentShort: i > 1 }) })));
+    expect(container.querySelector('.mc-spend-cube .mc-section-label').textContent).toContain('USD cost');
+    const labels = [...container.querySelectorAll('.mc-spend-section .mc-badge-label')].map(l => l.textContent);
+    expect(labels.filter(l => l === 'Failure Rate')).toHaveLength(1);
+    expect(labels).toContain('Went Short');
+    expect(container.querySelector('.mc-spend-table')).not.toBeNull();
+    panel.destroy();
+  });
+
+  test('no section without a consumption series or the cube (a lever-grid cell\'s runs)', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), [{ seed: 1, scenarioFailed: false, finalNetWorthUsd: 1, timeSeries: [] }]);
+    expect(container.querySelector('.mc-spend-section')).toBeNull();
     panel.destroy();
   });
 });

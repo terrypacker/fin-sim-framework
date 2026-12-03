@@ -1,6 +1,6 @@
 # 140 — Spending over time in MC Results: judging a plan by what it lets you spend
 
-**Status:** ACCEPTED 3 Dec 2026; no phase built yet. **Start at phase 1 (§7).** All six of
+**Status:** ACCEPTED 3 Dec 2026. **Phase 1 BUILT 3 Dec 2026** (§7); phase 2 is next. All six of
 the owner's answers are in (§9): spending is shown in **real** dollars; **living spend** is the
 default measure; there is **one headline number**, certainty-equivalent (CE) spending; and
 Q1–Q3 were taken as recommended. The owner's scope rule: build everything that works without
@@ -197,12 +197,24 @@ different definition from the success rate.
 
 | phase | contents | touches the sim? |
 |---|---|---|
-| **1** | `spending-over-time.js` + tests; fan chart (Living); badges except below-floor; short before final year; scatter | no |
+| **1** ✅ | `spending-over-time.js` + tests; fan chart (Living); badges except below-floor; short before final year; scatter | no |
 | **2** | `essentialReal` sample; floor line; path-years below floor | sampler only; run unchanged |
 | **3** | `byYearReal` in the cube summary; measure chips; composition; per-year tax | *Record spending* path only |
 | **4** | paired baseline deltas; Leanest spending representative | no |
 
 Each phase ships on its own. Phase 1 alone answers the owner's question for any spending rule.
+
+**Phase 1 as built.** These choices go beyond the text above:
+- All amounts are computed annually. CRRA is scale-invariant, so the CE is computed with a
+  clamp of 12,000 a year and shown per month. A test pins it to the study's monthly formula.
+- The panel learns the plan window, γ and the spending rule from a new
+  `summary.spendingContext`. Without dates, the window drops the first and last samples.
+- "Deepest cut" is a share of the year before, not a dollar fall, so it compares across
+  plans of different size.
+- The adaptive-rule pointer fires for GUARDRAIL, AMORTIZED and REGIME_AWARE.
+- Measure chips wait for phase 3: with only *Living* there is nothing to pick.
+- Clicking a scatter dot marks the path in MC Runs (`McRunsPanel.focusSeed`). Replay stays a
+  click on that row.
 
 ## 8. Not doing
 

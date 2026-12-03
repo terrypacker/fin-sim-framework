@@ -178,6 +178,30 @@
 .mc-mix-chip--active { border-color: var(--border-hi); color: var(--text-primary); }
 .mc-mix-wrap { height: 200px; flex-shrink: 0; }
 
+/* Spending over time (design 140) */
+.mc-spend-sub { margin-top: 8px; }
+.mc-spend-controls { display: flex; justify-content: flex-end; margin: 2px 0 4px; }
+.mc-spend-gamma-label { font-size: 10px; font-family: var(--font-mono); color: var(--text-dim); }
+.mc-spend-gamma { font-size: 10px; font-family: var(--font-mono); margin-left: 4px; }
+.mc-spend-headline { font-size: 1.15em; }
+.mc-spend-scatter-wrap { height: 220px; }
+.mc-spend-x { margin-bottom: 3px; }
+.mc-spend-pointer {
+  display: block;
+  width: 100%;
+  margin: 4px 0 2px;
+  padding: 3px 6px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  text-align: left;
+  color: var(--text-primary);
+  background: var(--bg-panel2);
+  border: 1px dashed var(--border-hi);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.mc-spend-pointer:hover { border-style: solid; }
+
 .mc-spend-banner,
 .mc-stream-banner {
   font-size: 10px;

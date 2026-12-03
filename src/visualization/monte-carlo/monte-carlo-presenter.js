@@ -91,6 +91,7 @@ export class MonteCarloPresenter {
     this._configPanel.onRunGrid          = (config)  => this._onRunGrid(config);
     this._resultsPanel.onGridCellSelected = (view)   => this._onGridCellSelected(view);
     this._resultsPanel.onStartYearSelected = (year) => this._runsPanel.focusStartYear(year);
+    this._resultsPanel.onSpendPathSelected = (seed) => this._runsPanel.focusSeed(seed);
     this._resultsPanel.onKeepBaseline  = () => this.keepBaseline();
     this._resultsPanel.onClearBaseline = () => this.clearBaseline();
     this._resultsPanel.onMetricChange = (metric) => {

@@ -270,3 +270,24 @@ describe('McRunsPanel — replay seed badge', () => {
     panel.destroy();
   });
 });
+
+describe('McRunsPanel — focus a seed (design 140 §4.4)', () => {
+  test('a scatter dot marks that run, even past the failed-only filter', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(SUMMARY, makeRuns());
+    container.querySelector('.mc-run-filter input').click();   // failed only: seed 3
+    panel.focusSeed(2);
+    const focused = container.querySelectorAll('.mc-run-line--focus');
+    expect(focused).toHaveLength(1);
+    expect(focused[0].textContent).toContain('#2');
+    panel.destroy();
+  });
+
+  test('an unknown seed changes nothing', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(SUMMARY, makeRuns());
+    panel.focusSeed(99);
+    expect(container.querySelector('.mc-run-line--focus')).toBeNull();
+    panel.destroy();
+  });
+});

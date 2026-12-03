@@ -316,6 +316,17 @@ export class IntlRetirementMcRunner extends McRunner {
     // reader having to assume it was their plan.
     summary.provenance = provenance;
 
+    // What the spending section needs to read the paths' consumption (design 140):
+    // - the plan's dates, so partial years drop out of the bands and the CE
+    // - the scenario's γ, so the CE badge opens at the γ the optimizer scores
+    // - the spending rule, so an adaptive one gets a pointer under the success rate
+    summary.spendingContext = {
+      simStart:   ctx.simStart ?? null,
+      simEnd:     ctx.simEnd ?? null,
+      crraGamma:  ctx.base.crraGamma ?? null,
+      strategies: ctx.base.spendingStrategy ?? null,
+    };
+
     // Paths that threw, with their seed and params so each can be replayed on its own.
     summary.erroredRuns = erroredRuns.map(r => ({ seed: r.seed, params: r.params, message: r.error.message }));
 

@@ -67,6 +67,7 @@ import { shockArrivalKeys, isRandomArrival, firstArrival } from '../../src/finan
 import { quietAsync, quiet } from './run.mjs';
 import { numericParams } from './variant.mjs';
 import { startYearFields } from '../../src/finance/monte-carlo/mc-analysis.js';
+import { consumptionByYear, consumptionYears } from '../../src/finance/spending-reporting/spending-over-time.js';
 
 /**
  * Combine an arms spec's `base` levers with one arm's, the way `mc-run.mjs` runs them.
@@ -251,25 +252,9 @@ export function buildArmPathSim({ cfg, mcConfig, shocks, seed, telemetry = 'jour
   return { sim, params, simStart, simEnd };
 }
 
-/**
- * Real spending per calendar year from a path's yearly samples. Each sample carries
- * lifetime real consumption up to that year's boundary, so year t's spending is the
- * difference from the previous sample; the first year is the (usually partial) stretch
- * from simStart. Rounded to whole base-year dollars. The entries sum to the path's
- * final `cumulativeConsumption`.
- * @param {Array<{consumption?: number}>} timeSeries
- * @returns {number[]}
- */
-export function consumptionByYear(timeSeries) {
-  const out = []; let prev = 0;
-  for (const p of timeSeries ?? []) { const c = p.consumption ?? prev; out.push(Math.round(c - prev)); prev = c; }
-  return out;
-}
-
-/** The calendar years `consumptionByYear` reports, in order. */
-export function consumptionYears(timeSeries) {
-  return (timeSeries ?? []).map(p => (p.date instanceof Date ? p.date : new Date(p.date)).getUTCFullYear());
-}
+// Moved to src (design 140 §5) so the panel and the CLI share one definition; re-exported
+// so `mc-run --consumption` and its tests are unchanged.
+export { consumptionByYear, consumptionYears };
 
 /**
  * Run one arm and reduce each iteration to a comparable row.

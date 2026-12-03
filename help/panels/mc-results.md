@@ -3,14 +3,19 @@ id: mc-results
 kind: panel
 title: MC Results
 panels: [mc-results]
-design: [100-mc-analysis-surface.md, 89-spending-over-time-reporting.md, 138-streaming-paired-mc.md]
+design: [100-mc-analysis-surface.md, 89-spending-over-time-reporting.md, 138-streaming-paired-mc.md, 140-mc-spending-over-time.md]
 stamps:
   panel:mc-results: cc2f55
 ---
 
 The batch as a distribution: badges, a fan chart of the bands over time, a histogram of
-terminal values, and the mix and spending sections when the run collected them. "Ran
+terminal values, spending over time, and the mix section when the run collected it. "Ran
 with" names the return processes and years the batch sampled.
+
+"Spending over time" judges the plan by what it let the household spend: CE spend, a
+fan of real spend per year, and spend against estate (click a dot to find the path in MC
+Runs). Under an adaptive rule a line under the badges points here; see [Judging a Plan
+by Its Spending](../concepts/judging-by-spending.md).
 
 The fan chart is what most questions want: its width at retirement usually decides.
 "Path shape" says *why* failures failed. "By start year" (rolling historical starts) is a

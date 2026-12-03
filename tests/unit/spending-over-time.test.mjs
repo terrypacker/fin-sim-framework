@@ -1,0 +1,160 @@
+/*
+ * Copyright (c) 2026 Terry Packer.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+/**
+ * spending-over-time.test.mjs — design 140 §5: the shared definitions behind MC Results'
+ * spending section.
+ *
+ * These tests pin:
+ * - the full-year window (a stub first year and the zero year after a 1 January horizon are dropped)
+ * - the CE score's properties: a constant path's CE is that constant; CE falls with γ on an
+ *   uneven path; the subsistence clamp binds
+ * - CE scale-invariance, which lets the panel compute on annual amounts and show monthly
+ * - the badge figures, including "short before final year", which sets aside #819's final-month failures
+ */
+
+import { test } from 'node:test';
+import assert   from 'node:assert/strict';
+
+import { loadScenarioSim } from '../helpers/scenario-harness.js';
+import { createMcSampler, extractYearlyTimeSeries } from '../../src/finance/monte-carlo/mc-sampling.js';
+import {
+  consumptionByYear, consumptionYears, fullYearWindow, spendingSeriesFromRuns, spendBands,
+  ceSpending, pathSpendingQuality, spendingQualitySummary, crraUtility, crraInverse,
+  CE_SUBSISTENCE_ANNUAL, isAdaptiveSpending,
+} from '../../src/finance/spending-reporting/spending-over-time.js';
+import * as mcLib from '../../scripts/lib/mc.mjs';
+
+const d = (y, m = 0, day = 1) => new Date(Date.UTC(y, m, day));
+
+test('SOT-1: the CLI and the panel share one consumptionByYear', () => {
+  assert.equal(mcLib.consumptionByYear, consumptionByYear);
+  assert.equal(mcLib.consumptionYears, consumptionYears);
+});
+
+test('SOT-2: the window is the full calendar years between simStart and simEnd', () => {
+  const ys = [2026, 2027, 2028, 2029, 2030];
+  // A 1 January start keeps its first year, and a 1 January horizon drops the zero year at it.
+  assert.deepEqual(fullYearWindow(ys, d(2026), d(2030)), { from: 2026, to: 2029, indices: [0, 1, 2, 3] });
+  // A mid-year start drops the stub year.
+  assert.deepEqual(fullYearWindow(ys, d(2026, 6), d(2030)).indices, [1, 2, 3]);
+  // A mid-year end drops the partial last year.
+  assert.deepEqual(fullYearWindow(ys, d(2026), d(2030, 6)).indices, [0, 1, 2, 3]);
+  assert.deepEqual(fullYearWindow([2026, 2027, 2028, 2029], d(2026), d(2029, 6)).indices, [0, 1, 2]);
+  // Without dates, both ends are dropped.
+  assert.deepEqual(fullYearWindow(ys, null, null).indices, [1, 2, 3]);
+});
+
+test('SOT-3: on a real mid-year path, the window drops the stub year and the zero year', () => {
+  const simStart = d(2026, 6), simEnd = d(2034);
+  const { sim } = loadScenarioSim({ simStart, simEnd, stepTo: simEnd, telemetry: 'off',
+    sampler: createMcSampler(), samplerCadence: 'year-boundary' });
+  const ts = extractYearlyTimeSeries(sim);
+  const raw = consumptionByYear(ts);
+  assert.equal(raw[raw.length - 1], 0, 'the year after a 1 January horizon reads zero');
+  assert.ok(raw[0] < raw[1] * 0.75, 'the first year is a stub');
+  const s = spendingSeriesFromRuns([{ seed: 1, timeSeries: ts }], { simStart, simEnd });
+  assert.deepEqual(s.years, [2027, 2028, 2029, 2030, 2031, 2032, 2033]);
+  assert.deepEqual(s.paths[0].spend, raw.slice(1, -1));
+  for (const c of s.paths[0].spend) assert.ok(c > 0);
+});
+
+test('SOT-4: a constant path\'s CE is that constant, at every γ', () => {
+  for (const g of [1, 1.5, 2, 3, 5]) {
+    const ce = ceSpending([[60_000, 60_000, 60_000], [60_000, 60_000]], { gamma: g });
+    assert.ok(Math.abs(ce - 60_000) < 1e-6, `γ=${g}: ${ce}`);
+  }
+});
+
+test('SOT-5: CE falls as γ rises on an uneven path, and stays under the mean', () => {
+  const paths = [[40_000, 80_000, 60_000], [90_000, 30_000, 70_000]];
+  const mean = 370_000 / 6;
+  let prev = Infinity;
+  for (const g of [1, 2, 3, 5]) {
+    const ce = ceSpending(paths, { gamma: g });
+    assert.ok(ce < prev, `γ=${g}: ${ce} should be below ${prev}`);
+    assert.ok(ce < mean);
+    prev = ce;
+  }
+});
+
+test('SOT-6: the subsistence clamp binds, so a broke year cannot send utility to −∞', () => {
+  const broke = [[60_000, 0, 60_000]];
+  const ce = ceSpending(broke, { gamma: 3 });
+  assert.ok(Number.isFinite(ce) && ce > 0);
+  // Scoring 0 as the clamp gives the same CE as scoring the clamp itself.
+  assert.equal(ce, ceSpending([[60_000, CE_SUBSISTENCE_ANNUAL, 60_000]], { gamma: 3 }));
+  // Without the clamp, the same path scores no better than the clamp.
+  assert.ok(ceSpending(broke, { gamma: 3, subsistence: 1 }) < ce);
+});
+
+test('SOT-7: an annual CE is 12× the study\'s monthly CE (CRRA is scale-invariant)', () => {
+  // The study formula from the floor-spending study: monthly c, clamp $1,000/mo.
+  const paths = [[48_000, 72_000, 66_000, 30_000], [96_000, 6_000, 84_000, 60_000]];
+  for (const g of [1, 2, 5]) {
+    const EU = paths.reduce((acc, p) => acc + p.reduce((a, c) => a + crraUtility(Math.max(c / 12, 1000), g), 0) / p.length, 0)
+      / paths.length;
+    const monthly = crraInverse(EU, g);
+    const annual = ceSpending(paths, { gamma: g });
+    assert.ok(Math.abs(annual / 12 - monthly) < 1e-6 * monthly, `γ=${g}: ${annual / 12} vs ${monthly}`);
+  }
+});
+
+test('SOT-8: a path\'s quality: mean, worst year, deepest cut, lifetime, own CE', () => {
+  const q = pathSpendingQuality([60_000, 45_000, 50_000, 25_000], { gamma: 2 });
+  assert.equal(q.mean, 45_000);
+  assert.equal(q.worst, 25_000);
+  assert.equal(q.lifetime, 180_000);
+  assert.equal(q.deepestCut, 0.5);   // 50k → 25k
+  assert.equal(pathSpendingQuality([10, 20, 30]).deepestCut, 0);
+  assert.ok(q.ce < q.mean && q.ce > q.worst);
+});
+
+test('SOT-9: bands are per-year percentiles across paths', () => {
+  const paths = [10, 20, 30, 40, 50].map(v => ({ spend: [v, v * 2] }));
+  const b = spendBands(paths, { ps: [0.1, 0.5, 0.9] });
+  assert.deepEqual(b[0.5], [30, 60]);
+  assert.equal(b[0.1][0], 14);
+  assert.equal(b[0.9][1], 92);
+});
+
+test('SOT-10: short before final year sets aside a failure in the final year', () => {
+  const series = {
+    to: 2069,
+    paths: [
+      { spend: [60_000], failed: true,  outOfFundsDate: d(2069, 11, 1) },  // final month: excluded
+      { spend: [60_000], failed: true,  outOfFundsDate: d(2050, 3, 1) },   // a real early failure
+      { spend: [60_000], failed: false, outOfFundsDate: null },
+      { spend: [60_000], failed: false, outOfFundsDate: null },
+    ],
+  };
+  const s = spendingQualitySummary(series, { gamma: 2 });
+  assert.equal(s.shortBeforeFinalYear, 0.25);
+  assert.equal(s.n, 4);
+  assert.ok(Math.abs(s.ce - 60_000) < 1e-6);
+});
+
+test('SOT-11: the badge figures are P10 worst year, P50 mean, P50/P90 deepest cut', () => {
+  const paths = [
+    [60_000, 30_000], [60_000, 60_000], [60_000, 54_000], [60_000, 48_000], [60_000, 42_000],
+  ].map(spend => ({ spend, failed: false, outOfFundsDate: null }));
+  const s = spendingQualitySummary({ to: 2030, paths });
+  assert.equal(s.typicalSpend, 54_000);
+  assert.equal(s.floorSpend, 30_000 + 0.4 * 12_000);   // interpolated P10 of [30,42,48,54,60]k
+  assert.ok(Math.abs(s.deepestCutP50 - 0.2) < 1e-12);
+  assert.equal(s.shortBeforeFinalYear, 0);
+});
+
+test('SOT-12: GUARDRAIL, AMORTIZED and REGIME_AWARE are the adaptive rules', () => {
+  assert.equal(isAdaptiveSpending(['FIXED']), false);
+  assert.equal(isAdaptiveSpending(['FIXED', 'AMORTIZED']), true);
+  assert.equal(isAdaptiveSpending('GUARDRAIL'), true);
+  assert.equal(isAdaptiveSpending(null), false);
+});

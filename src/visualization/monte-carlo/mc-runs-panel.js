@@ -133,6 +133,7 @@ export class McRunsPanel extends BaseComponent {
     this._replaySeed  = null;
     this._context     = null;
     this._focusYear   = null;
+    this._focusSeed   = null;   // a dot clicked in the spend-vs-estate scatter (design 140 §4.4)
 
     this._renderIdle();
   }
@@ -163,6 +164,20 @@ export class McRunsPanel extends BaseComponent {
     this._container.querySelector('.mc-run-line--focus')?.scrollIntoView?.({ block: 'nearest' });
   }
 
+  /**
+   * Show one run, picked by seed in MC Results' spend-vs-estate scatter (design 140 §4.4):
+   * clear the failed-only filter so it is listed, mark it, and scroll it into view. From
+   * there it can be replayed, and the Spending panel shows it over time.
+   */
+  focusSeed(seed) {
+    if (!this._runs.some(r => r.seed === seed)) return;
+    this._failsOnly = false;
+    this._focusYear = null;
+    this._focusSeed = seed;
+    this._render();
+    this._container.querySelector('.mc-run-line--focus')?.scrollIntoView?.({ block: 'nearest' });
+  }
+
   clearResults() {
     this._runs    = [];
     this._summary = null;
@@ -186,6 +201,7 @@ export class McRunsPanel extends BaseComponent {
     // reuses the stats, which are a property of the runs and not of the view.
     if (runs !== this._runs) {
       this._focusYear  = null;
+      this._focusSeed  = null;
       this._runs       = runs ?? [];
       this._paramStats = buildParamStats(this._runs);
     }
@@ -358,6 +374,7 @@ export class McRunsPanel extends BaseComponent {
 
     const year = this._rolling() ? startYearOf(run) : null;
     if (year != null && year === this._focusYear) row.classList.add('mc-run-line--focus');
+    if (this._focusSeed != null && run.seed === this._focusSeed) row.classList.add('mc-run-line--focus');
     row.append(toggle, seedEl, ...(year != null ? [this._startTag(year)] : []), valEl, statusEl, replayBtn);
 
     const wrap = document.createElement('div');
