@@ -21,6 +21,7 @@
  */
 
 import { McResultsPanel } from '../../src/visualization/monte-carlo/mc-results-panel.js';
+import { ServiceRegistry } from '../../src/services/service-registry.js';
 import { DEFAULT_MIX_THRESHOLDS } from '../../src/finance/allocation-reporting/mix-distribution.js';
 
 global.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -407,3 +408,47 @@ describe('McResultsPanel — the cube per year (design 140 phase 3)', () => {
   });
 });
 
+describe('McResultsPanel — spending and the display settings', () => {
+  /** Run `fn` with the schema registry's currency and basis stubbed, then put them back. */
+  function withDisplay({ currency, basis }, fn) {
+    const reg = ServiceRegistry.getInstance().schemaRegistry;
+    const saved = { c: reg.displayCurrencyCode, b: reg.valueBasis };
+    reg.displayCurrencyCode = () => currency;
+    reg.valueBasis = () => basis;
+    try { fn(); } finally { reg.displayCurrencyCode = saved.c; reg.valueBasis = saved.b; }
+  }
+
+  test('the section says it is always real, and says so again when the app is set to Nominal', () => {
+    withDisplay({ currency: 'USD', basis: 'nominal' }, () => {
+      const { panel, container } = makePanel();
+      panel.showResults(spendSummary(), SPEND_RUNS);
+      const sec = container.querySelector('.mc-spend-section');
+      expect(sec.querySelector('.mc-spend-real-tag').textContent).toBe('always real');
+      expect(sec.textContent).toContain('set to Nominal, but spending stays real');
+      panel.destroy();
+    });
+    withDisplay({ currency: 'USD', basis: 'real' }, () => {
+      const { panel, container } = makePanel();
+      panel.showResults(spendSummary(), SPEND_RUNS);
+      expect(container.querySelector('.mc-spend-section').textContent).not.toContain('set to Nominal');
+      panel.destroy();
+    });
+  });
+
+  test('AUD shows base-year AUD at each path\'s own anchor rate, and the clamp with it', () => {
+    // Path 1 carries its own sampled anchor; the rest take the batch's base value.
+    const runs = SPEND_RUNS.map(r => (r.seed === 1 ? { ...r, params: { exchangeRateUsdToAud: 1.6 } } : r));
+    withDisplay({ currency: 'AUD', basis: 'real' }, () => {
+      const { panel, container } = makePanel();
+      panel.showResults(spendSummary({ anchorUsdAud: 1.5 }), runs);
+      expect(container.querySelector('.mc-spend-section .mc-section-label').textContent).toContain('base-year AUD');
+      const p = panel._spend.series.paths;
+      expect(p[0].spend[0]).toBeCloseTo(60_000 * 1.6, 6);
+      expect(p[1].spend[0]).toBeCloseTo(72_000 * 1.5, 6);
+      expect(panel._spend.subsistence).toBeCloseTo(12_000 * 1.5, 6);
+      expect(spendCards(container)['CE Spend (γ 1.5)']).toMatch(/^A\$/);
+      // The cube's measures stay USD cost: AUD at spot would be neither convention.
+      panel.destroy();
+    });
+  });
+});

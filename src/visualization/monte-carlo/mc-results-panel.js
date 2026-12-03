@@ -59,7 +59,7 @@ import {
 } from '../../finance/spending-reporting/spending-distribution.js';
 import {
   spendingSeriesFromRuns, spendBands, spendingQualitySummary, pathSpendingQuality, isAdaptiveSpending, floorLine,
-  cubeSeriesFromRuns, meanComposition, CUBE_MEASURE,
+  cubeSeriesFromRuns, meanComposition, CUBE_MEASURE, anchorUsdAudOf,
   CE_SUBSISTENCE_ANNUAL, CE_GAMMA_CHOICES, DEFAULT_CRRA_GAMMA,
 } from '../../finance/spending-reporting/spending-over-time.js';
 import { colorForCategory } from '../../finance/spending-reporting/spending-palette.js';
@@ -82,12 +82,20 @@ function fmtPct(v) { return v == null ? '—' : (v * 100).toFixed(1) + '%'; }
 
 // Real base-year USD in the consumption convention (design 140 §3). Never put through the
 // display-currency conversion: today's rate on a base-year basket is neither convention.
-function usdK(v) {
+// Base-year AUD is the same basket at the path's anchor rate (`anchorUsdAudOf`), so it is
+// shown as A$ beside it, never converted at spot.
+const SPEND_SYMBOL = { USD: '$', AUD: 'A$' };
+function moneyK(v, ccy = 'USD') {
   if (v == null || !Number.isFinite(v)) return '—';
+  const sym = SPEND_SYMBOL[ccy] ?? '$';
   const a = Math.abs(v), sign = v < 0 ? '-' : '';
-  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`;
-  return `${sign}$${(a / 1000).toFixed(a < 10_000 ? 1 : 0)}k`;
+  if (a >= 1e6) return `${sign}${sym}${(a / 1e6).toFixed(1)}M`;
+  return `${sign}${sym}${(a / 1000).toFixed(a < 10_000 ? 1 : 0)}k`;
 }
+function moneyWhole(v, ccy = 'USD') {
+  return v == null || !Number.isFinite(v) ? '—' : `${SPEND_SYMBOL[ccy] ?? '$'}${Math.round(v).toLocaleString('en-US')}`;
+}
+const usdK = (v) => moneyK(v, 'USD');
 /** A fan measure's chip label: Living, Total cost, Tax, or the category in words. */
 const LIVING_MEASURE = 'LIVING_SPEND';
 function measureLabel(m) {
@@ -105,7 +113,6 @@ function measureColor(m, i, dark) {
   if (m === CUBE_MEASURE.TOTAL) return readThemeColor('--blue-muted');
   return colorForCategory(m === CUBE_MEASURE.TAX ? 'TAX_US_FEDERAL' : m, i, { dark });
 }
-function usdWhole(v) { return v == null || !Number.isFinite(v) ? '—' : `$${Math.round(v).toLocaleString('en-US')}`; }
 
 // Round-number share ceilings for the asset-mix y-axis, so a 3% class isn't drawn on 0–100%.
 const SHARE_AXIS_CEILINGS = [0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.8, 1];
@@ -1880,12 +1887,37 @@ export class McResultsPanel extends BaseComponent {
     const section = document.createElement('div');
     section.className = 'mc-shape-section mc-spend-section';
     this._spendSectionEl = section;
+
+    // Follow the display currency where it can be done exactly. Base-year AUD is base-year USD
+    // times the path's anchor rate, the rate consumption was converted at. Anything else in AUD
+    // (spot) would be neither convention, so USD and AUD are the two choices.
+    const reg = ServiceRegistry.getInstance?.()?.schemaRegistry;
+    const ccy = reg?.displayCurrencyCode?.() === 'AUD' ? 'AUD' : 'USD';
+    const baseAnchor = ctx?.anchorUsdAud ?? null;
+    const scaled = series && ccy === 'AUD'
+      ? spendingSeriesFromRuns(runs, ctx, { scale: (r) => anchorUsdAudOf(r, baseAnchor) })
+      : series;
+
     const label = document.createElement('div');
     label.className = 'mc-section-label';
     label.textContent = series
-      ? `Spending over Time — real base-year USD, full years ${series.from}–${series.to}`
+      ? `Spending over Time — base-year ${ccy}, full years ${series.from}–${series.to}`
       : 'Spending — lifetime, real base-year dollars';
+    if (series) {
+      const tag = document.createElement('span');
+      tag.className = 'mc-spend-real-tag';
+      tag.textContent = 'always real';
+      tag.title = 'Spending is recorded in real terms as the run goes, and every figure here '
+        + '(CE, cuts, the floor) only means something in real terms. The Real / Nominal switch '
+        + 'changes net worth, not this section.';
+      label.appendChild(tag);
+    }
     section.appendChild(label);
+    if (series && reg?.valueBasis?.() !== 'real') {
+      section.appendChild(noteEl('The app is set to Nominal, but spending stays real here. In nominal '
+        + 'dollars inflation alone would raise each year\'s spend: a real cut would hide and the CE '
+        + 'would reward inflation.'));
+    }
 
     if (series) {
       const scenarioGamma = ctx?.crraGamma ?? DEFAULT_CRRA_GAMMA;
@@ -1893,11 +1925,14 @@ export class McResultsPanel extends BaseComponent {
       const measures = [LIVING_MEASURE, ...(cube?.measures ?? [])];
       const keptMeasure = this._spend?.measure;
       this._spend = {
+        ccy,
+        // The subsistence clamp in the shown currency: $1,000/mo, or its base-year AUD.
+        subsistence: ccy === 'AUD' ? CE_SUBSISTENCE_ANNUAL * anchorUsdAudOf(null, baseAnchor) : CE_SUBSISTENCE_ANNUAL,
         cube,
         measures,
         measure: measures.includes(keptMeasure) ? keptMeasure : LIVING_MEASURE,
         compFilter: this._spend?.compFilter ?? 'all',
-        series,
+        series: scaled,
         scenarioGamma,
         keepGamma: this._spend?.keepGamma ?? null,
         gamma: this._spend?.keepGamma ?? scenarioGamma,
@@ -2020,7 +2055,8 @@ export class McResultsPanel extends BaseComponent {
       : `${measureLabel(m)} per year — USD cost, P10–P90, P50`;
     this._spendFanNoteEl.textContent = (living
       ? 'Living spend is the expense debits the household actually paid: AUD at the base-year anchor rate, '
-        + 'deflated by the residence country\'s index. '
+        + 'deflated by the residence country\'s index, so it measures the household\'s own basket. That is '
+        + 'not the same "real" as the net-worth chart, which uses the shown currency\'s index and spot FX. '
       : 'USD cost: every debit converted at that day\'s exchange rate and deflated by the US index, the '
         + 'cost in dollars. It is a different money from Living, so the floor is not drawn here. ')
       + 'Bands are per year and marginal: the P10 in one year and the next come from different paths. '
@@ -2147,11 +2183,11 @@ export class McResultsPanel extends BaseComponent {
   /** The §4.3 badge row at the picked γ. Amounts are per month, like the CE. */
   _fillSpendBadges() {
     const sp = this._spend;
-    const q  = spendingQualitySummary(sp.series, { gamma: sp.gamma, subsistence: CE_SUBSISTENCE_ANNUAL });
+    const q  = spendingQualitySummary(sp.series, { gamma: sp.gamma, subsistence: sp.subsistence });
     sp.quality = q;
-    const mo  = (v) => (v == null ? '—' : `${usdK(v / 12)}/mo`);
+    const mo  = (v) => (v == null ? '—' : `${moneyK(v / 12, sp.ccy)}/mo`);
     const cut = (v) => (v == null ? '—' : `${Math.round(v * 100)}%`);
-    const clamp = usdWhole(CE_SUBSISTENCE_ANNUAL / 12);
+    const clamp = moneyWhole(sp.subsistence / 12, sp.ccy);
     const badges = [
       { label: `CE Spend (γ ${sp.gamma})`, value: mo(q.ce), cls: 'mc-badge-value--success mc-spend-headline',
         title: 'Certainty-equivalent spending: the steady real monthly spend for life that is as good as this '
@@ -2211,9 +2247,11 @@ export class McResultsPanel extends BaseComponent {
     const sp = this._spend;
     const out = [];
     for (const p of sp.series.paths) {
-      const y = realFromUsd(p.run.finalNetWorthUsd, p.run.terminalRates, 'USD');
+      // The estate is net worth, so it is real by net worth's rule (design 79): the shown
+      // currency's own price index at the end, like the net-worth fan.
+      const y = realFromUsd(p.run.finalNetWorthUsd, p.run.terminalRates, sp.ccy);
       if (y == null) continue;
-      const q = pathSpendingQuality(p.spend, { gamma: sp.gamma, subsistence: CE_SUBSISTENCE_ANNUAL });
+      const q = pathSpendingQuality(p.spend, { gamma: sp.gamma, subsistence: sp.subsistence });
       const x = sp.xMode === 'ce' ? (q.ce == null ? null : q.ce / 12) : q.lifetime;
       if (x == null) continue;
       out.push({ seed: p.seed, failed: p.failed, x, y });
@@ -2228,7 +2266,8 @@ export class McResultsPanel extends BaseComponent {
     const red     = readThemeColor('--red');
     const blue    = readThemeColor('--blue-muted');
     const ce      = this._spend.xMode === 'ce';
-    const xFmt    = (v) => (ce ? `${usdK(v)}/mo` : usdK(v));
+    const fmt     = (v) => moneyK(v, this._spend.ccy);
+    const xFmt    = (v) => (ce ? `${fmt(v)}/mo` : fmt(v));
     const axisLabel = { color: textDim, fontSize: 10, fontFamily: 'monospace' };
     const mk = (failed) => ({
       id: failed ? 'failed' : 'survived', name: failed ? 'Failed' : 'Survived', type: 'scatter',
@@ -2242,11 +2281,11 @@ export class McResultsPanel extends BaseComponent {
       xAxis: { type: 'value', scale: true, name: ce ? `path CE (γ ${this._spend.gamma})` : 'lifetime real spend',
         nameLocation: 'middle', nameGap: 22, nameTextStyle: axisLabel,
         axisLabel: { ...axisLabel, formatter: xFmt }, splitLine: { lineStyle: { color: border } } },
-      yAxis: { type: 'value', scale: true, axisLabel: { ...axisLabel, formatter: usdK },
+      yAxis: { type: 'value', scale: true, axisLabel: { ...axisLabel, formatter: fmt },
         splitLine: { lineStyle: { color: border } } },
       tooltip: {
         trigger: 'item',
-        formatter: (p) => `seed #${p.data.seed}<br>${ce ? 'CE' : 'spend'} ${xFmt(p.value[0])} · estate ${usdK(p.value[1])}`,
+        formatter: (p) => `seed #${p.data.seed}<br>${ce ? 'CE' : 'spend'} ${xFmt(p.value[0])} · estate ${fmt(p.value[1])}`,
       },
       series: [mk(false), mk(true)],
     };
@@ -2256,6 +2295,8 @@ export class McResultsPanel extends BaseComponent {
   _spendChartOption() {
     const m = this._spend.measure;
     const { years, bands, failedBands, nFailed, floor } = this._spendMeasureData(m);
+    // Living spend is in the section's currency; a cube measure is USD cost (§3).
+    const fmt = m === LIVING_MEASURE ? (v) => moneyK(v, this._spend.ccy) : usdK;
     const p10 = bands[0.1], p50 = bands[0.5], p90 = bands[0.9];
     const color   = measureColor(m, Math.max(0, this._spend.measures.indexOf(m) - 1), isDarkTheme());
     const textDim = readThemeColor('--text-dim');
@@ -2286,7 +2327,7 @@ export class McResultsPanel extends BaseComponent {
       grid: { top: 12, right: 40, bottom: 28, left: 16, containLabel: true },
       xAxis: { type: 'category', data: years, axisLabel: { color: textDim, fontSize: 10, fontFamily: 'monospace' },
         axisLine: { lineStyle: { color: border } } },
-      yAxis: { type: 'value', min: 0, axisLabel: { color: textDim, fontSize: 10, fontFamily: 'monospace', formatter: usdK },
+      yAxis: { type: 'value', min: 0, axisLabel: { color: textDim, fontSize: 10, fontFamily: 'monospace', formatter: fmt },
         splitLine: { lineStyle: { color: border } } },
       tooltip: {
         trigger: 'axis',
@@ -2294,9 +2335,9 @@ export class McResultsPanel extends BaseComponent {
           const i = params[0]?.dataIndex;
           if (i == null) return '';
           const lines = [`${years[i]} · ${m === LIVING_MEASURE ? 'living spend' : `${measureLabel(m).toLowerCase()} (USD cost)`}`,
-            `P10 ${usdK(p10[i])} · P50 ${usdK(p50[i])} · P90 ${usdK(p90[i])}`];
-          if (nFailed > 0) lines.push(`failed paths P50 ${usdK(failedBands[0.5][i])}`);
-          if (floor) lines.push(`essential floor ${usdK(floor[i])}`);
+            `P10 ${fmt(p10[i])} · P50 ${fmt(p50[i])} · P90 ${fmt(p90[i])}`];
+          if (nFailed > 0) lines.push(`failed paths P50 ${fmt(failedBands[0.5][i])}`);
+          if (floor) lines.push(`essential floor ${fmt(floor[i])}`);
           return lines.join('<br>');
         },
       },

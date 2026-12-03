@@ -180,6 +180,15 @@
 
 /* Spending over time (design 140) */
 .mc-spend-sub { margin-top: 8px; }
+.mc-spend-real-tag {
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 9px;
+  text-transform: none;
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+}
 .mc-spend-controls { display: flex; justify-content: flex-end; margin: 2px 0 4px; }
 .mc-spend-gamma-label { font-size: 10px; font-family: var(--font-mono); color: var(--text-dim); }
 .mc-spend-gamma { font-size: 10px; font-family: var(--font-mono); margin-left: 4px; }

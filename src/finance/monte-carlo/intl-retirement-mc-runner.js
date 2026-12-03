@@ -325,6 +325,9 @@ export class IntlRetirementMcRunner extends McRunner {
       simEnd:     ctx.simEnd ?? null,
       crraGamma:  ctx.base.crraGamma ?? null,
       strategies: ctx.base.spendingStrategy ?? null,
+      // The anchor AUD-per-USD rate consumption is converted at, for a path that does not
+      // carry its own (`anchorUsdAudOf`): base-year AUD is base-year USD times it.
+      anchorUsdAud: ctx.base.exchangeRateUsdToAud ?? null,
     };
 
     // Paths that threw, with their seed and params so each can be replayed on its own.

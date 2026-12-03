@@ -29,7 +29,7 @@ import {
   consumptionByYear, consumptionYears, fullYearWindow, spendingSeriesFromRuns, spendBands,
   ceSpending, pathSpendingQuality, spendingQualitySummary, crraUtility, crraInverse,
   CE_SUBSISTENCE_ANNUAL, isAdaptiveSpending, floorLine, yearsBelowFloor, FLOOR_TOLERANCE,
-  cubeSeriesFromRuns, meanComposition, deepestCutOf,
+  cubeSeriesFromRuns, meanComposition, deepestCutOf, anchorUsdAudOf,
 } from '../../src/finance/spending-reporting/spending-over-time.js';
 import * as mcLib from '../../scripts/lib/mc.mjs';
 
@@ -274,5 +274,11 @@ test('SOT-18: with Record spending the cut is read on living spend, so a repair 
 test('SOT-19: deepestCutOf is peak to trough', () => {
   assert.equal(deepestCutOf([]), null);
   assert.equal(deepestCutOf([50, 100, 80, 120, 60]), 0.5);
+});
+
+test('SOT-20: a path\'s anchor is its own sampled rate, else the batch base, else 1.55', () => {
+  assert.equal(anchorUsdAudOf({ params: { exchangeRateUsdToAud: 1.62 } }, 1.5), 1.62);
+  assert.equal(anchorUsdAudOf({ params: {} }, 1.5), 1.5);
+  assert.equal(anchorUsdAudOf(null, null), 1.55);
 });
 

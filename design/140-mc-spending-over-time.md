@@ -255,6 +255,16 @@ Each phase ships on its own. Phase 1 alone answers the owner's question for any 
   cuts are visibly deeper. The rule's own cuts remain the larger part. Excluding the trim
   would need a per-person normalization; that is an owner decision.
 
+**Between phases 3 and 4** (owner, 3 Dec): the section was always real and always USD, which
+looked like a broken switch. Now:
+- An "always real" tag on the header. Under Nominal, a note says spending stays real and why.
+- The fan note names the basket (residence index, anchor FX), so it is not taken for net
+  worth's "real".
+- With AUD chosen, Living spend, the floor, the badges and the clamp show base-year AUD: each
+  path's base-year USD × its own anchor (`anchorUsdAudOf`, the rate the reducer divided by).
+  That is exact and stays in the consumption convention. The cube measures stay USD cost.
+  The scatter's estate is net worth, so it is real by net worth's rule in the shown currency.
+
 ## 8. Not doing
 
 - **Stacked percentile bands.** They are wrong for the reason in §4.1.

@@ -114,12 +114,17 @@ export function fullYearWindow(years, simStart, simEnd) {
  *   spending cube (phase 3). Null without *Record spending*. A spending cut is measured on
  *   it when present, because `spend` also moves with one-off costs and repairs.
  *
+ * `scale(run)` multiplies a path's spend, floor and living by a per-path factor. MC Results
+ * uses it to show base-year AUD: each path's own anchor rate (`anchorUsdAudOf`). That stays in
+ * the consumption convention, which converts AUD at that same anchor.
+ *
  * @param {Array<{seed?: number, scenarioFailed?: boolean, outOfFundsDate?: Date|null, timeSeries?: Array}>} runs
  * @param {{ simStart?: Date|string, simEnd?: Date|string }|null} [window]
+ * @param {{ scale?: (run: object) => number }} [opts]
  * @returns {{ years: number[], from: number, to: number, hasFloor: boolean, hasLiving: boolean,
  *   paths: Array<{ seed, failed, outOfFundsDate, run, spend: number[], floor: Array<number|null>, living: Array<number>|null }> }|null}
  */
-export function spendingSeriesFromRuns(runs, window = null) {
+export function spendingSeriesFromRuns(runs, window = null, { scale = null } = {}) {
   const withSeries = (runs ?? []).filter(r => r?.timeSeries?.length && r.timeSeries.some(p => p.consumption != null));
   if (!withSeries.length) return null;
   // The longest series names the years: every path is sampled on the same boundaries.
@@ -136,14 +141,17 @@ export function spendingSeriesFromRuns(runs, window = null) {
     r.timeSeries.forEach((p, i) => {
       if (typeof p.essentialReal === 'number' && Number.isFinite(p.essentialReal)) floorByYear.set(ys[i], p.essentialReal * 12);
     });
+    const k = scale ? scale(r) : 1;
+    const by = (v) => (v == null ? null : v * k);
+    const living = livingSeries(r, years);
     return {
       seed: r.seed ?? null,
       failed: !!r.scenarioFailed,
       outOfFundsDate: r.outOfFundsDate ?? null,
       run: r,
-      spend: years.map(y => byYear.get(y) ?? null),
-      floor: years.map(y => floorByYear.get(y) ?? null),
-      living: livingSeries(r, years),
+      spend: years.map(y => by(byYear.get(y) ?? null)),
+      floor: years.map(y => by(floorByYear.get(y) ?? null)),
+      living: living ? living.map(by) : null,
     };
   });
   const hasFloor = paths.some(p => p.floor.some(f => f != null));
@@ -343,6 +351,20 @@ export function spendingQualitySummary(series, { gamma = DEFAULT_CRRA_GAMMA, sub
     shortBeforeFinalYear: shortEarly == null || !paths.length ? null : shortEarly / paths.length,
     perPath: q,
   };
+}
+
+/**
+ * The anchor AUD-per-USD rate a path's consumption was converted at: its own
+ * `exchangeRateUsdToAud`, which MC can sample, else `fallback` (the batch's base value),
+ * else the framework default 1.55. Multiplying the path's base-year USD by it gives base-year
+ * AUD exactly: the consumption reducer divided by that same rate.
+ *
+ * @param {{ params?: object }} run
+ * @param {number|null} [fallback]
+ */
+export function anchorUsdAudOf(run, fallback = null) {
+  const v = run?.params?.exchangeRateUsdToAud ?? fallback;
+  return Number.isFinite(v) && v > 0 ? v : 1.55;
 }
 
 /** True when any active strategy moves spending with the portfolio (§9 Q3's pointer). */
