@@ -169,7 +169,7 @@ describe('McResultsPanel — spending section', () => {
  * stamps it: one point per calendar year carrying lifetime consumption so far. The last entry
  * is the zero year a 1 January horizon reads.
  */
-const spendPath = (seed, spend, { failed = false, oof = null, nw = 2e6 } = {}) => {
+const spendPath = (seed, spend, { failed = false, oof = null, nw = 2e6, floorMo = null } = {}) => {
   let cum = 0;
   return {
     seed, scenarioFailed: failed, outOfFundsDate: oof, finalNetWorthUsd: nw, finalNetLiquidity: nw / 2,
@@ -177,7 +177,7 @@ const spendPath = (seed, spend, { failed = false, oof = null, nw = 2e6 } = {}) =
     timeSeries: spend.map((s, i) => {
       cum += s;
       return { date: new Date(Date.UTC(2026 + i, 0, 1)), netWorthUsd: nw, consumption: cum,
-        rates: { priceLevels: { US: 1 }, usdAud: 1.5 } };
+        rates: { priceLevels: { US: 1 }, usdAud: 1.5 }, ...(floorMo != null ? { essentialReal: floorMo } : {}) };
     }),
   };
 };
@@ -303,3 +303,29 @@ describe('McResultsPanel — spending over time (design 140)', () => {
     panel.destroy();
   });
 });
+
+describe('McResultsPanel — the essential floor (design 140 phase 2)', () => {
+  // A 4,000/mo floor = 48k/yr. Path 4 spends 20k and 12k in two full years: below it.
+  const WITH_FLOOR = SPEND_RUNS.map(r => spendPath(r.seed,
+    [30_000, ...(r.seed === 4 ? [60_000, 20_000, 12_000, 12_000] : [60_000, 60_000, 60_000, 60_000]), 0],
+    { failed: r.scenarioFailed, oof: r.outOfFundsDate, nw: r.finalNetWorthUsd, floorMo: 4_000 }));
+
+  test('a floor line on the fan and a Below Floor badge, when the paths carry the floor', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), WITH_FLOOR);
+    const floor = panel._spendChartOption().series.find(s => s.id === 'floor');
+    expect(floor.data).toEqual([48_000, 48_000, 48_000, 48_000]);
+    // 3 of path 4's 4 full years are below 48k (60k is not): 3 of 16 path-years.
+    expect(spendCards(container)['Below Floor']).toBe('18.8%');
+    panel.destroy();
+  });
+
+  test('runs from before phase 2 get neither, rather than a 0%', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), SPEND_RUNS);
+    expect(panel._spendChartOption().series.map(s => s.id)).not.toContain('floor');
+    expect(Object.keys(spendCards(container))).not.toContain('Below Floor');
+    panel.destroy();
+  });
+});
+

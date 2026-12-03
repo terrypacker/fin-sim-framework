@@ -2667,11 +2667,11 @@ what the in-app panel keys on.
 | [Interest Rates and the Yield Curve](concepts/interest-rates.md) | concept | 350 | 2 panels · 23 params · design 56, 67 |
 | [Job](nodes/job.md) | node | 230 | 2 panels · design 116, 50, 73, 119 |
 | [Journal Report](panels/journal-report.md) | panel | 193 | 1 panel · design 16 |
-| [Judging a Plan by Its Spending](concepts/judging-by-spending.md) | concept | 364 | 1 panel · 1 param · design 140, 89, 39 |
+| [Judging a Plan by Its Spending](concepts/judging-by-spending.md) | concept | 418 | 1 panel · 1 param · design 140, 89, 39 |
 | [Lineage](panels/lineage.md) | panel | 196 | 1 panel · design 30 |
 | [Liquidity Pools](concepts/liquidity-pools.md) | concept | 397 | 1 panel · 7 params · design 97 |
 | [Monte Carlo](panels/mc-config.md) | panel | 241 | 1 panel · design 100, 138 |
-| [MC Results](panels/mc-results.md) | panel | 279 | 1 panel · design 100, 89, 138, 140 |
+| [MC Results](panels/mc-results.md) | panel | 247 | 1 panel · design 100, 89, 138, 140 |
 | [MC Runs](panels/mc-runs.md) | panel | 234 | 1 panel · design 100 |
 | [Mortality and Survivorship](concepts/mortality.md) | concept | 263 | 2 panels · 5 params |
 | [MPC Cockpit](panels/mpc-cockpit.md) | panel | 244 | 1 panel · design 39, 80 |

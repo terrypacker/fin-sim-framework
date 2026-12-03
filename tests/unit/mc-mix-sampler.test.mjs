@@ -87,9 +87,11 @@ test('MCMIX-4: without `mix` the record is unchanged — an ordinary run pays no
   // can restate each path in either currency: two numbers and one rate per point).
   // `consumption` (Nov 2026) is one number read off state — lifetime real consumption,
   // differenced into per-year spending by `mc-run --consumption`.
+  // `essentialReal` (design 140 phase 2, Dec 2026) is one more number: the essential floor in
+  // the same unit, so the Spending over Time section can say when a year fell below it.
   // The assertion stays EXACT rather than becoming a subset check: its job is to catch a
   // field creeping into the per-sample record, which is the one place in MC where a cost
   // is paid ~45 times per path per arm.
   assert.deepEqual(Object.keys(sample).sort(),
-    ['consumption', 'date', 'houseValueUsd', 'netLiquidity', 'netWorthUsd', 'priceLevel', 'rates']);
+    ['consumption', 'date', 'essentialReal', 'houseValueUsd', 'netLiquidity', 'netWorthUsd', 'priceLevel', 'rates']);
 });

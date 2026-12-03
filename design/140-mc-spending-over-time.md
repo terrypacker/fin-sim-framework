@@ -1,6 +1,6 @@
 # 140 — Spending over time in MC Results: judging a plan by what it lets you spend
 
-**Status:** ACCEPTED 3 Dec 2026. **Phase 1 BUILT 3 Dec 2026** (§7); phase 2 is next. All six of
+**Status:** ACCEPTED 3 Dec 2026. **Phases 1 and 2 BUILT 3 Dec 2026** (§7); phase 3 is next. All six of
 the owner's answers are in (§9): spending is shown in **real** dollars; **living spend** is the
 default measure; there is **one headline number**, certainty-equivalent (CE) spending; and
 Q1–Q3 were taken as recommended. The owner's scope rule: build everything that works without
@@ -198,7 +198,7 @@ different definition from the success rate.
 | phase | contents | touches the sim? |
 |---|---|---|
 | **1** ✅ | `spending-over-time.js` + tests; fan chart (Living); badges except below-floor; short before final year; scatter | no |
-| **2** | `essentialReal` sample; floor line; path-years below floor | sampler only; run unchanged |
+| **2** ✅ | `essentialReal` sample; floor line; path-years below floor | sampler only; run unchanged |
 | **3** | `byYearReal` in the cube summary; measure chips; composition; per-year tax | *Record spending* path only |
 | **4** | paired baseline deltas; Leanest spending representative | no |
 
@@ -215,6 +215,20 @@ Each phase ships on its own. Phase 1 alone answers the owner's question for any 
 - Measure chips wait for phase 3: with only *Living* there is nothing to pick.
 - Clicking a scatter dot marks the path in MC Runs (`McRunsPanel.focusSeed`). Replay stays a
   click on that row.
+
+**Phase 2 as built.**
+- `essentialReal` is real base-year USD **per month**: `src/finance/spending/essential-floor.js`
+  applied to `state.expenses.essential`.
+- It reuses the living debit's own steps: the anchor re-base (now exported from `expense-fx.js`)
+  and the reducer's to-real step (`realBaseYearUsd`, which the reducer itself now calls). A test
+  drives the real handler and reducer across all three denominations and both residencies, and
+  pins the floor to the booked consumption.
+- The mortality handler already trims `expenses.essential` for a survivor. "Below floor"
+  therefore compares each path with its own floor, with no extra 0.85 factor. The slack is
+  0.5%, because a floor read at year end can sit a hair off a year that met it exactly.
+- The floor line is the median across paths. The badge is hidden for runs that predate the
+  field, rather than showing 0%.
+- The worker passes `monthlyExpensesCurrency` from the base params to the sampler.
 
 ## 8. Not doing
 

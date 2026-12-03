@@ -9,7 +9,7 @@ sources: [src/finance/spending-reporting/spending-over-time.js]
 stamps:
   param:crraGamma: af8fb9
   panel:mc-results: cc2f55
-  src/finance/spending-reporting/spending-over-time.js: 2177d2
+  src/finance/spending-reporting/spending-over-time.js: 32eb0c
 ---
 
 The success rate counts paths whose liquid book never hit zero. Under a fixed spending
@@ -38,12 +38,13 @@ forty good ones. Money left at the end scores nothing. The scatter shows that tr
 instead: each dot is one path, placed by what it spent and what it left.
 
 **Floor spend** is how low a bad world takes you: the P10 of each path's worst year.
-**Deepest cut** is how hard the rule brakes.
+**Deepest cut** is how hard the rule brakes. The grey line is the essential floor, in
+the same money as living spend. **Below floor** counts path-years short of the path's own
+floor (a survivor's is trimmed): the badge that says the household went without.
 
 **Short before final year** is the failure rate with the final year's shortfalls set
 aside. When it sits far below the failure rate, the "failures" are the end-of-plan
 artefact, not ruin.
 
-The *Record spending* box adds a per-category breakdown, in a different money: spot FX
-and the US index, the cost in dollars. The two are never drawn on one axis. They agree
-only when exchange rates track prices exactly.
+*Record spending* adds a per-category breakdown in a different money (spot FX, US
+index), so the two are never drawn on one axis.

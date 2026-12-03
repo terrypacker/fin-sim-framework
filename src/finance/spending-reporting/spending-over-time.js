@@ -33,6 +33,14 @@
 /** Spending is clamped here before utility, so a broke year cannot send u to −∞: $1,000/mo. */
 export const CE_SUBSISTENCE_ANNUAL = 12_000;
 
+/**
+ * Slack before a year counts as below the essential floor: 0.5%. The floor is read at the
+ * year-end boundary, while the year's spend accrued over twelve months. A floor that is only
+ * re-indexed once a year can therefore sit a hair off the spend that met it exactly. That is
+ * an artefact of the sampling, not a missed meal.
+ */
+export const FLOOR_TOLERANCE = 0.005;
+
 /** The γ values the panel offers beside the scenario's own `crraGamma` (design 140 §9 Q1). */
 export const CE_GAMMA_CHOICES = [1, 2, 3, 5];
 
@@ -100,7 +108,11 @@ export function fullYearWindow(years, simStart, simEnd) {
  *
  * @param {Array<{seed?: number, scenarioFailed?: boolean, outOfFundsDate?: Date|null, timeSeries?: Array}>} runs
  * @param {{ simStart?: Date|string, simEnd?: Date|string }|null} [window]
- * @returns {{ years: number[], from: number, to: number, paths: Array<{ seed, failed, outOfFundsDate, run, spend: number[] }> }|null}
+ * Each path also carries `floor`: the essential floor per year, as an annual amount (12 × the
+ * year-end `essentialReal`; design 140 phase 2). It is null for a year, or a whole path,
+ * recorded before the sampler read the floor.
+ *
+ * @returns {{ years: number[], from: number, to: number, hasFloor: boolean, paths: Array<{ seed, failed, outOfFundsDate, run, spend: number[], floor: Array<number|null> }> }|null}
  */
 export function spendingSeriesFromRuns(runs, window = null) {
   const withSeries = (runs ?? []).filter(r => r?.timeSeries?.length && r.timeSeries.some(p => p.consumption != null));
@@ -113,17 +125,23 @@ export function spendingSeriesFromRuns(runs, window = null) {
   const years = w.indices.map(i => allYears[i]);
   const paths = withSeries.map((r) => {
     const byYear = new Map();
+    const floorByYear = new Map();
     const ys = consumptionYears(r.timeSeries);
     consumptionByYear(r.timeSeries).forEach((v, i) => byYear.set(ys[i], v));
+    r.timeSeries.forEach((p, i) => {
+      if (typeof p.essentialReal === 'number' && Number.isFinite(p.essentialReal)) floorByYear.set(ys[i], p.essentialReal * 12);
+    });
     return {
       seed: r.seed ?? null,
       failed: !!r.scenarioFailed,
       outOfFundsDate: r.outOfFundsDate ?? null,
       run: r,
       spend: years.map(y => byYear.get(y) ?? null),
+      floor: years.map(y => floorByYear.get(y) ?? null),
     };
   });
-  return { years, from: w.from, to: w.to, paths };
+  const hasFloor = paths.some(p => p.floor.some(f => f != null));
+  return { years, from: w.from, to: w.to, hasFloor, paths };
 }
 
 /** Linear-interpolated percentile of the finite values; null when there are none. */
@@ -151,6 +169,40 @@ export function spendBands(paths, { ps = [0.1, 0.5, 0.9] } = {}) {
     for (const p of ps) out[p].push(percentileOf(col, p));
   }
   return out;
+}
+
+/**
+ * The floor line: the median essential floor across paths, per year. The floor differs by
+ * path after a death trims it for the survivor, so this is a reference line, not a
+ * threshold. The below-floor count uses each path's own floor.
+ *
+ * @param {Array<{floor?: Array<number|null>}>} paths
+ * @returns {Array<number|null>}
+ */
+export function floorLine(paths) {
+  const n = Math.max(0, ...(paths ?? []).map(p => p.floor?.length ?? 0));
+  const out = [];
+  for (let t = 0; t < n; t++) out.push(percentileOf(paths.map(p => p.floor?.[t]), 0.5));
+  return out;
+}
+
+/**
+ * Years in which a path spent less than its own essential floor, less `FLOOR_TOLERANCE`.
+ * The floor is the path's own, so a survivor's trimmed floor already counts.
+ *
+ * @param {Array<number|null>} spend
+ * @param {Array<number|null>} floor
+ * @returns {{ below: number, years: number }}  `years` counts only years with both readings
+ */
+export function yearsBelowFloor(spend, floor) {
+  let below = 0, years = 0;
+  for (let t = 0; t < (spend?.length ?? 0); t++) {
+    const c = spend[t], f = floor?.[t];
+    if (c == null || f == null || !Number.isFinite(c) || !Number.isFinite(f)) continue;
+    years++;
+    if (c < f * (1 - FLOOR_TOLERANCE)) below++;
+  }
+  return { below, years };
 }
 
 /** CRRA utility: ln c at γ = 1, else c^(1−γ)/(1−γ). */
@@ -241,9 +293,19 @@ export function spendingQualitySummary(series, { gamma = DEFAULT_CRRA_GAMMA, sub
     if (!p.failed || !p.outOfFundsDate) return false;
     return new Date(p.outOfFundsDate).getTime() < finalYearStart;
   }).length;
+  // Path-years below the floor (design 140 §4.3). Null without floor readings, so the panel
+  // shows a dash rather than a confident 0%.
+  let below = 0, floorYears = 0, pathsBelow = 0;
+  for (const p of paths) {
+    const b = yearsBelowFloor(p.spend, p.floor);
+    below += b.below; floorYears += b.years;
+    if (b.below > 0) pathsBelow++;
+  }
   return {
     n: paths.length,
     gamma,
+    pathYearsBelowFloor: floorYears ? below / floorYears : null,
+    pathsBelowFloor: floorYears ? pathsBelow / paths.length : null,
     subsistence,
     ce: ceSpending(paths.map(p => p.spend), { gamma, subsistence }),
     floorSpend: percentileOf(q.map(x => x.worst), 0.1),

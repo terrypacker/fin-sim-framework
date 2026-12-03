@@ -15,6 +15,7 @@ import { buildAllocationCube }        from '../allocation-reporting/allocation-c
 import { mixPoint, MIX_CLASSES }      from '../allocation-reporting/mix-distribution.js';
 import { residencePriceLevel }        from '../spending/expense-price-level.js';
 import { realRatesOf }                from '../fx/real-basis.js';
+import { essentialRealMonthly }       from '../spending/essential-floor.js';
 
 /**
  * What an MC path RECORDS, separated from what runs it.
@@ -76,7 +77,7 @@ export function computeHouseValueUsd(state, baseCurrency = 'USD') {
  */
 export const MC_SAMPLER_CADENCE = 'year-boundary';
 
-export function createMcSampler({ mix = false, baseCurrency = 'USD' } = {}) {
+export function createMcSampler({ mix = false, baseCurrency = 'USD', expensesCurrency = 'RESIDENCE' } = {}) {
   return function sampleTimeSeriesPoint(state, date) {
     const point = {
       date:          new Date(date),
@@ -102,6 +103,11 @@ export function createMcSampler({ mix = false, baseCurrency = 'USD' } = {}) {
       // scorecard needs per path; a lifetime total cannot tell a smooth path from a
       // feast-then-famine one. A plain number read off state, so the sampler stays inert.
       consumption:   state.cumulativeConsumption ?? 0,
+      // The essential floor at this boundary, real base-year USD per month (design 140 §3).
+      // Converted by the living debit's own steps (essentialRealMonthly), so it sits on the
+      // same axis as `consumption` and a year can be read as "below the floor". It is a
+      // plain read of state, so the sampler stays inert.
+      essentialReal: essentialRealMonthly(state, { expensesCurrency, baseCurrency }),
     };
     if (!mix) return point;
 
@@ -145,6 +151,7 @@ export function extractYearlyTimeSeries(sim) {
       priceLevel:    sample.priceLevel,
       rates:         sample.rates,
       consumption:   sample.consumption,
+      essentialReal: sample.essentialReal ?? null,
       ...(sample.mix ? { grossAssetsUsd: sample.grossAssetsUsd, mix: sample.mix } : {}),
     }));
 }

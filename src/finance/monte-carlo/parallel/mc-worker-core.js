@@ -92,7 +92,10 @@ export const MC_SCENARIOS = {
     // choice, because the start years are the window the path's bootstrap actually samples.
     paths:     (p, i) => applyRollingStart(applyMcPaths(p), i),
     telemetry: (ctx) => (ctx.spending ? 'diffs' : 'off'),
-    sampler:   (ctx) => createMcSampler({ mix: !!ctx.mix }),
+    // The expense denomination tells the essential floor how the living debit is converted
+    // (design 140 §5).
+    sampler:   (ctx) => createMcSampler({ mix: !!ctx.mix,
+      expensesCurrency: ctx.base?.monthlyExpensesCurrency ?? 'RESIDENCE' }),
     evaluate:  retirementEvaluate,
   },
   'us-farm': FARM_MC_SCENARIO,

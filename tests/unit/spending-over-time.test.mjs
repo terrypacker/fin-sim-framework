@@ -28,7 +28,7 @@ import { createMcSampler, extractYearlyTimeSeries } from '../../src/finance/mont
 import {
   consumptionByYear, consumptionYears, fullYearWindow, spendingSeriesFromRuns, spendBands,
   ceSpending, pathSpendingQuality, spendingQualitySummary, crraUtility, crraInverse,
-  CE_SUBSISTENCE_ANNUAL, isAdaptiveSpending,
+  CE_SUBSISTENCE_ANNUAL, isAdaptiveSpending, floorLine, yearsBelowFloor, FLOOR_TOLERANCE,
 } from '../../src/finance/spending-reporting/spending-over-time.js';
 import * as mcLib from '../../scripts/lib/mc.mjs';
 
@@ -158,3 +158,47 @@ test('SOT-12: GUARDRAIL, AMORTIZED and REGIME_AWARE are the adaptive rules', () 
   assert.equal(isAdaptiveSpending('GUARDRAIL'), true);
   assert.equal(isAdaptiveSpending(null), false);
 });
+
+// ─── Phase 2: the essential floor ────────────────────────────────────────────
+
+/** A run whose year i spends spend[i] against a monthly essential floor of floorMo[i]. */
+function floorRun(seed, spend, floorMo) {
+  let cum = 0;
+  return { seed, timeSeries: spend.map((s, i) => {
+    cum += s;
+    return { date: d(2026 + i), consumption: cum, essentialReal: floorMo[i] };
+  }) };
+}
+
+test('SOT-13: each path carries its own annual floor, and the line is their median', () => {
+  const runs = [
+    floorRun(1, [60_000, 60_000, 0], [4_000, 4_000, 4_000]),
+    floorRun(2, [60_000, 60_000, 0], [4_000, 3_400, 3_400]),   // a survivor's trimmed floor
+    floorRun(3, [60_000, 60_000, 0], [5_000, 5_000, 5_000]),
+  ];
+  const s = spendingSeriesFromRuns(runs, { simStart: d(2026), simEnd: d(2028) });
+  assert.equal(s.hasFloor, true);
+  assert.deepEqual(s.paths[1].floor, [48_000, 40_800]);
+  assert.deepEqual(floorLine(s.paths), [48_000, 48_000]);
+});
+
+test('SOT-14: below the floor means below the path\'s own floor, past the tolerance', () => {
+  assert.deepEqual(yearsBelowFloor([48_000, 47_900, 40_000, null], [48_000, 48_000, 48_000, 48_000]),
+    { below: 1, years: 3 });   // 47,900 is inside the 0.5% slack; 40,000 is not
+  assert.equal(FLOOR_TOLERANCE, 0.005);
+  assert.deepEqual(yearsBelowFloor([10_000], [null]), { below: 0, years: 0 });
+});
+
+test('SOT-15: path-years below the floor, and paths with any such year', () => {
+  const series = { to: 2027, paths: [
+    { spend: [60_000, 30_000], floor: [48_000, 48_000], failed: true, outOfFundsDate: d(2027, 3) },
+    { spend: [60_000, 60_000], floor: [48_000, 48_000], failed: false, outOfFundsDate: null },
+  ] };
+  const q = spendingQualitySummary(series);
+  assert.equal(q.pathYearsBelowFloor, 0.25);
+  assert.equal(q.pathsBelowFloor, 0.5);
+  // Without floor readings (runs from before phase 2) it says nothing rather than 0%.
+  const old = spendingQualitySummary({ to: 2027, paths: [{ spend: [1, 2], floor: [null, null] }] });
+  assert.equal(old.pathYearsBelowFloor, null);
+});
+

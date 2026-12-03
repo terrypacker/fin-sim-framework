@@ -42,3 +42,29 @@ export function convertExpenseToAccount(amount, fromCode, account, state) {
   const converted = _converter.convert(amount, fromCode, toCode, state);
   return converted == null ? amount : converted;
 }
+
+/**
+ * Re-base an amount between USD and AUD at the scenario's ANCHOR rate.
+ *
+ * `state.baseExchangeRates.USD_AUD` is AUD per USD, written once from the authored
+ * `exchangeRateUsdToAud` and never mutated — so this conversion carries no exchange-rate
+ * noise. That is the whole point: it re-denominates a standard of living without importing
+ * exchange-rate risk into the LEVEL of it. Under PPP (design 122) the move freezes a rate
+ * scaled by the AU/US price ratio — a price-level fact, not a spot draw, so the point holds.
+ *
+ * Used by `MonthlyExpensesHandler` for a RESIDENCE-denominated expense line, and by the MC
+ * sampler's essential floor (design 140 §5) so the floor is converted exactly as the debit is.
+ *
+ * Falls back to the amount unchanged when the pair is absent (a single-currency
+ * scenario has no anchor and needs no re-basing) rather than guessing a rate.
+ */
+export function rebaseAtAnchor(amount, fromCode, toCode, state) {
+  if (amount == null || fromCode === toCode) return amount;
+  // Design 122 §3.3: the rate frozen at the move (authored × the AU/US price ratio then)
+  // when PPP has moved it; otherwise the authored anchor.
+  const audPerUsd = state?.expenseRebaseRates?.USD_AUD ?? state?.baseExchangeRates?.USD_AUD;
+  if (!Number.isFinite(audPerUsd) || audPerUsd <= 0) return amount;
+  if (fromCode === 'USD' && toCode === 'AUD') return amount * audPerUsd;
+  if (fromCode === 'AUD' && toCode === 'USD') return amount / audPerUsd;
+  return amount;
+}

@@ -58,7 +58,7 @@ import {
   aggregateSpendingRuns, exceedanceRate, describeSpendingDistribution,
 } from '../../finance/spending-reporting/spending-distribution.js';
 import {
-  spendingSeriesFromRuns, spendBands, spendingQualitySummary, pathSpendingQuality, isAdaptiveSpending,
+  spendingSeriesFromRuns, spendBands, spendingQualitySummary, pathSpendingQuality, isAdaptiveSpending, floorLine,
   CE_SUBSISTENCE_ANNUAL, CE_GAMMA_CHOICES, DEFAULT_CRRA_GAMMA,
 } from '../../finance/spending-reporting/spending-over-time.js';
 
@@ -1868,6 +1868,7 @@ export class McResultsPanel extends BaseComponent {
         bands: spendBands(series.paths),
         failedBands: spendBands(series.paths.filter(p => p.failed), { ps: [0.5] }),
         nFailed: series.paths.filter(p => p.failed).length,
+        floor: series.hasFloor ? floorLine(series.paths) : null,
       };
       section.appendChild(this._buildSpendControls());
       const badges = document.createElement('div');
@@ -1890,7 +1891,8 @@ export class McResultsPanel extends BaseComponent {
       section.appendChild(noteEl('Living spend is the expense debits the household actually paid: AUD at the '
         + 'base-year anchor rate, deflated by the residence country\'s index. Bands are per year and marginal: '
         + 'the P10 in one year and the next come from different paths. '
-        + (this._spend.nFailed ? 'Dashed = median on paths that failed.' : '')));
+        + (this._spend.nFailed ? 'Dashed = median on paths that failed. ' : '')
+        + (this._spend.floor ? 'Grey "floor" = the essential floor (median across paths).' : '')));
 
       if (this._scatterPoints().length) {
         const scLabel = document.createElement('div');
@@ -1963,6 +1965,10 @@ export class McResultsPanel extends BaseComponent {
         title: 'P50 across paths of each path\'s mean annual spend.' },
       { label: 'Deepest Cut', value: `${cut(q.deepestCutP50)} · ${cut(q.deepestCutP90)}`,
         title: 'The largest year-over-year fall in spending on a path: P50 · P90 across paths.' },
+      ...(sp.series.hasFloor ? [{ label: 'Below Floor', value: fmtPct(q.pathYearsBelowFloor), cls: 'mc-badge-value--warning',
+        title: 'Share of path-years whose spending fell short of that path\'s own essential floor (a '
+          + 'survivor\'s trimmed floor counts). ' + (q.pathsBelowFloor == null ? ''
+          : `${fmtPct(q.pathsBelowFloor)} of paths had at least one such year.`) }] : []),
       { label: 'Short Before Final Year', value: fmtPct(q.shortBeforeFinalYear), cls: 'mc-badge-value--failure',
         title: `Paths that ran out of funds before 1 Jan ${sp.series.to}. This is the failure rate with `
           + 'the end-of-plan shortfall set aside: a rule that aims the portfolio at zero can come up '
@@ -2044,7 +2050,7 @@ export class McResultsPanel extends BaseComponent {
 
   /** eCharts option for the living-spend fan: P10–P90 band, P50 line, failed-path median. */
   _spendChartOption() {
-    const { series, bands, failedBands, nFailed } = this._spend;
+    const { series, bands, failedBands, nFailed, floor } = this._spend;
     const years = series.years;
     const p10 = bands[0.1], p50 = bands[0.5], p90 = bands[0.9];
     const color   = readThemeColor('--blue-muted');
@@ -2063,10 +2069,17 @@ export class McResultsPanel extends BaseComponent {
       out.push({ id: 'failed', name: 'Failed P50', type: 'line', data: failedBands[0.5],
         symbol: 'none', lineStyle: { color: red, width: 1.5, type: 'dashed' } });
     }
+    if (floor) {
+      // Solid and labelled: under a wide P90 the floor sits near the axis, and a faint line
+      // there reads as the axis itself.
+      out.push({ id: 'floor', name: 'Essential floor', type: 'line', data: floor, symbol: 'none',
+        lineStyle: { color: readThemeColor('--text-muted'), width: 1.5 },
+        endLabel: { show: true, formatter: 'floor', color: textDim, fontSize: 10, fontFamily: 'monospace' } });
+    }
     return {
       backgroundColor: 'transparent',
       animation: false,
-      grid: { top: 12, right: 16, bottom: 28, left: 16, containLabel: true },
+      grid: { top: 12, right: 40, bottom: 28, left: 16, containLabel: true },
       xAxis: { type: 'category', data: years, axisLabel: { color: textDim, fontSize: 10, fontFamily: 'monospace' },
         axisLine: { lineStyle: { color: border } } },
       yAxis: { type: 'value', min: 0, axisLabel: { color: textDim, fontSize: 10, fontFamily: 'monospace', formatter: usdK },
@@ -2079,6 +2092,7 @@ export class McResultsPanel extends BaseComponent {
           const lines = [`${years[i]} · living spend`,
             `P10 ${usdK(p10[i])} · P50 ${usdK(p50[i])} · P90 ${usdK(p90[i])}`];
           if (nFailed > 0) lines.push(`failed paths P50 ${usdK(failedBands[0.5][i])}`);
+          if (floor) lines.push(`essential floor ${usdK(floor[i])}`);
           return lines.join('<br>');
         },
       },

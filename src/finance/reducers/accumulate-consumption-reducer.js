@@ -39,6 +39,28 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
  * no per-step objective callback, readable at the end and windowable via a
  * snapshot delta.
  */
+/**
+ * A nominal amount in `currency`, incurred at `priceLevel`, as real base-year USD: the unit
+ * `cumulativeConsumption` is kept in. AUD converts at the BASE-YEAR anchor rate, never spot
+ * (see the reducer below for why). Exported so the MC sampler's essential floor (design 140
+ * §5) is converted by the same arithmetic as the debits it is compared with.
+ *
+ * @param {number} amount
+ * @param {string} currency   'USD' or 'AUD'
+ * @param {number} priceLevel the residence accumulator the money was spent at
+ * @param {object} state      carries `baseExchangeRates` (or `effectiveExchangeRates`)
+ * @returns {number}
+ */
+export function realBaseYearUsd(amount, currency, priceLevel, state) {
+  let usd = amount;
+  if (currency === 'AUD') {
+    const rate = state.baseExchangeRates?.['USD_AUD']
+      ?? state.effectiveExchangeRates?.['USD_AUD'] ?? 1;
+    usd = amount / rate;
+  }
+  return usd / (priceLevel || 1);
+}
+
 export class AccumulateConsumptionReducer extends Reducer {
   static description = 'Accumulates cumulativeConsumption as lifetime real (base-year USD) spending from EXPENSE_DEBIT actions.';
   static type        = 'AccumulateConsumptionReducer';
@@ -75,13 +97,6 @@ export class AccumulateConsumptionReducer extends Reducer {
     // index; that is what `spending-cube.js` does for REPORTING (§9.b.1, one deflator for
     // the whole cube). The two agree only under exact PPP and are deliberately different:
     // an objective wants the household's real basket, a report wants its USD cost.
-    let usd = amount;
-    if (currency === 'AUD') {
-      const rate = state.baseExchangeRates?.['USD_AUD']
-        ?? state.effectiveExchangeRates?.['USD_AUD'] ?? 1;
-      usd = amount / rate;
-    }
-
     // Design 89 §5.6 — the price level is STAMPED by the emitter, never inferred here.
     // CURRENCY is still read off the account (that IS the account's axis: `amount` is
     // denominated in it), but the price INDEX is a different axis entirely, and one
@@ -89,7 +104,7 @@ export class AccumulateConsumptionReducer extends Reducer {
     // The `?? currency-derived` fallback keeps a hand-dispatched EXPENSE_DEBIT working.
     const cc         = currency === 'AUD' ? 'AU' : 'US';
     const priceLevel = action.priceLevel ?? state.inflationAccumulator?.[cc] ?? 1;
-    const real       = usd / (priceLevel || 1);
+    const real       = realBaseYearUsd(amount, currency, priceLevel, state);
 
     return this.newState({
       ...state,
