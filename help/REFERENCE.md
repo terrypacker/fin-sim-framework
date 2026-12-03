@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 104 tools · 370 state field types · 86 topics · 148 design docs
+253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 104 tools · 377 state field types · 86 topics · 148 design docs
 
 ---
 
@@ -2229,7 +2229,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (370)
+## State field types (377)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2334,6 +2334,13 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `activeRegimes.*.yieldCurveTwist.*.*.spread` | rate |
 | `activeRegimes.*.yieldCurveTwist.*.*.tenor` | decimal |
 | `ageBandSpending.appliedFactor` | decimal |
+| `amortizedSpending.date` | date |
+| `amortizedSpending.horizonYears` | decimal |
+| `amortizedSpending.monthly` | currency(USD) |
+| `amortizedSpending.portfolio` | currency(USD) |
+| `amortizedSpending.resources` | currency(USD) |
+| `amortizedSpending.socialSecurityPv` | currency(USD) |
+| `amortizedSpending.targetMonthly` | currency(USD) |
 | `auCapitalGainsYTD` | currency(AUD) |
 | `auCgtEffectiveRate` | percentage |
 | `auDeductibleSuperYTD` | currency(AUD) |

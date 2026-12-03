@@ -367,6 +367,17 @@ export class StateSchemaRegistry {
     this.register('expenses.essential',          ParameterValueType.currency('USD'));
     this.register('expenses.discretionary',      ParameterValueType.currency('USD'));
     this.register('ageBandSpending.appliedFactor', ParameterValueType.decimal(4));
+    // AmortizedSpendingReducer's snapshot of its last yearly solve. `portfolio` and
+    // `socialSecurityPv` are spot USD; `resources`, `targetMonthly` and `monthly` are in
+    // the expense figure's units (usdToExpenseUnits), the same convention as
+    // `monthlyExpenses` above, so they share its tag and chart on the same axis.
+    this.register('amortizedSpending.date',            ParameterValueType.date());
+    this.register('amortizedSpending.horizonYears',    ParameterValueType.decimal(2));
+    this.register('amortizedSpending.portfolio',       ParameterValueType.currency('USD'));
+    this.register('amortizedSpending.socialSecurityPv', ParameterValueType.currency('USD'));
+    this.register('amortizedSpending.resources',       ParameterValueType.currency('USD'));
+    this.register('amortizedSpending.targetMonthly',   ParameterValueType.currency('USD'));
+    this.register('amortizedSpending.monthly',         ParameterValueType.currency('USD'));
 
     // ── design 81 §5 / §6 — the fields a recorded MPC run stamps ─────────────────
     //

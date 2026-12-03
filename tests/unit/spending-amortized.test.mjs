@@ -21,6 +21,8 @@
  * AMORT-7  no horizon, a past horizon, or no tick date: state unchanged.
  * AMORT-8  registry wires the params and the sim end as the horizon.
  * AMORT-9  end to end, zero returns and zero inflation: the account runs down to ~0 at the end.
+ * AMORT-10 every numeric leaf of the solve snapshot is typed in the state schema. No golden runs
+ *          AMORTIZED, so state-schema-coverage never sees these fields; this is their gate.
  */
 
 import { test, beforeEach } from 'node:test';
@@ -33,6 +35,7 @@ import { SPENDING_STRATEGY_REGISTRY } from '../../src/finance/spending/spending-
 import { ServiceRegistry } from '../../src/services/service-registry.js';
 import { ScenarioLoader }  from '../../src/scenarios/scenario-loader.js';
 import { BaseScenario }    from '../../src/index.js';
+import { StateSchemaRegistry } from '../../src/finance/services/state-schema-registry.js';
 
 const DAY = 24 * 3600 * 1000, YEAR = 365.25 * DAY;
 const NOW = Date.UTC(2030, 0, 1);
@@ -171,4 +174,21 @@ test('AMORT-9: zero returns, zero inflation: spending runs the account down to ~
   const left = sim.state.usSavingsAccount.balance;
   assert.ok(left >= 0 && left < 0.03 * 600_000, `left at the end: ${left}`);
   assert.ok(!sim.state.scenarioFailed, 'never ran out');
+});
+
+test('AMORT-10: every numeric leaf of amortizedSpending is typed, money tagged like monthlyExpenses', () => {
+  const people = { primary: { birthDate: '1970-01-15T00:00:00.000Z', socialSecurityMonthly: 2000, ssClaimAge: 67 } };
+  const snap = stateOf(run(reducer(), makeState({ people }))).amortizedSpending;
+  const reg  = new StateSchemaRegistry();
+  const money = ['portfolio', 'socialSecurityPv', 'resources', 'targetMonthly', 'monthly'];
+  for (const [k, v] of Object.entries(snap)) {
+    if (typeof v !== 'number') continue;
+    const vt = reg.resolve(`amortizedSpending.${k}`);
+    assert.notEqual(vt.kind, 'unknown', `amortizedSpending.${k} is untyped`);
+    if (money.includes(k)) {
+      assert.equal(vt.kind, 'currency', k);
+      assert.equal(vt.currencyCode, reg.resolve('monthlyExpenses').currencyCode, k);
+    }
+  }
+  assert.equal(reg.resolve('amortizedSpending.date').kind, 'date');
 });
