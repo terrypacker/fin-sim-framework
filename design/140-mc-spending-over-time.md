@@ -1,6 +1,6 @@
 # 140 — Spending over time in MC Results: judging a plan by what it lets you spend
 
-**Status:** ACCEPTED 3 Dec 2026. **Phases 1 and 2 BUILT 3 Dec 2026** (§7); phase 3 is next. All six of
+**Status:** ACCEPTED 3 Dec 2026. **Phases 1–3 BUILT 3 Dec 2026** (§7); phase 4 is next. All six of
 the owner's answers are in (§9): spending is shown in **real** dollars; **living spend** is the
 default measure; there is **one headline number**, certainty-equivalent (CE) spending; and
 Q1–Q3 were taken as recommended. The owner's scope rule: build everything that works without
@@ -110,7 +110,7 @@ A badge row in the spending section. **CE spend is the headline.**
 | **CE spend** (headline) | CRRA certainty-equivalent real monthly spend over the window, at γ (§9 Q1). Per path: mean utility over the years. Across paths: the mean of those. Then invert u. Spending is clamped at a subsistence level so one broke year cannot send u to −∞. The clamp is stated on the badge. | — |
 | Floor spend | P10 across paths of each path's **worst** full year | — |
 | Typical spend | P50 across paths of each path's mean annual spend | — |
-| Deepest cut | P50 / P90 across paths of the largest year-over-year fall | — |
+| Deepest cut | P50 / P90 across paths of the largest fall from an earlier high (peak to trough; phase 3). Read on living spend alone with the cube | — |
 | Short before final year | Share of paths with an OOF date before the plan's last full year: the failure rate with the horizon artefact removed (§6) | — |
 | Path-years below floor | Share of path-years below the survivor-adjusted floor | phase 2 |
 | Tax > 50% of spending, Went short | Unchanged (design 89 §21.4) | cube |
@@ -199,7 +199,7 @@ different definition from the success rate.
 |---|---|---|
 | **1** ✅ | `spending-over-time.js` + tests; fan chart (Living); badges except below-floor; short before final year; scatter | no |
 | **2** ✅ | `essentialReal` sample; floor line; path-years below floor | sampler only; run unchanged |
-| **3** | `byYearReal` in the cube summary; measure chips; composition; per-year tax | *Record spending* path only |
+| **3** ✅ | `byYearReal` in the cube summary; measure chips; composition; per-year tax | *Record spending* path only |
 | **4** | paired baseline deltas; Leanest spending representative | no |
 
 Each phase ships on its own. Phase 1 alone answers the owner's question for any spending rule.
@@ -229,6 +229,31 @@ Each phase ships on its own. Phase 1 alone answers the owner's question for any 
 - The floor line is the median across paths. The badge is hidden for runs that predate the
   field, rather than showing 0%.
 - The worker passes `monthlyExpensesCurrency` from the base params to the sampler.
+
+**Phase 3 as built,** with the owner's Deepest Cut changes (3 Dec):
+- **Deepest Cut** shows "P50 x% · P90 y%". It is the fall from an earlier high, not a one-year
+  drop: three 10% cuts in a row are one 27% cut.
+- With the cube, Deepest Cut is read on the LIVING category alone, in the consumption
+  convention. Every expense-debit row of the cube now carries `consumptionReal`, from the
+  reducer's own `realBaseYearUsd` and the debit's stamped price level. A cut read on a
+  spot-converted series would count exchange-rate moves as cuts.
+- Tests pin the cube's `consumptionReal` total to `cumulativeConsumption`, on a USD-only
+  plan and across a US→AU move.
+- Without the cube, Deepest Cut reads all debits, and the card's hover text says what that
+  includes.
+- `byYearReal` = `{ years, categories, tax, total, shortfall, livingConsumption }`, on the
+  `intentVsRealized` year axis.
+- Fan chips: *Living spend* (consumption convention, with the floor), then *Total cost*,
+  *Tax* and each non-tax category (USD cost, no floor). The cube's LIVING chip is labelled
+  *Living cost* so the two livings are not confused.
+- The composition stacks the non-tax categories plus TAX, which sum to the mean total, with
+  All / Failed / Survived chips.
+- Per-year tax is the *Tax* chip; there is no separate view.
+- **Finding, not acted on.** The survivor trim (essential 0.85, discretionary 0.5) is a
+  modelled fall in need, not deprivation, yet it reads as a cut. On an AMORTIZED plan with a
+  two-person household, the deepest cut spans a death on a large minority of paths, and those
+  cuts are visibly deeper. The rule's own cuts remain the larger part. Excluding the trim
+  would need a per-person normalization; that is an owner decision.
 
 ## 8. Not doing
 

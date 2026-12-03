@@ -67,6 +67,7 @@ import { JournalDataSource }    from '../journal-data-source.js';
 import { JournalQueryApi }      from '../journal-query-api.js';
 import { JournalPriceLevels }   from '../journal-reporting/journal-price-levels.js';
 import { classifyDebit, REPORT_CATEGORY, CATEGORY_TIER, SPEND_TIER } from './spending-classification.js';
+import { realBaseYearUsd } from '../reducers/accumulate-consumption-reducer.js';
 
 /**
  * The `<key>.balance` paths of accounts whose balance is a LIABILITY (design 54): a
@@ -178,6 +179,18 @@ export function buildSpendingCube({ journal, state = null, services = null,
         ? data.amount : null;
       const intentRatio = intentLocal != null && local > 0 ? intentLocal / local : null;
 
+      // Design 140 §3: the SAME debit in the consumption convention, beside the cube's own.
+      // The cube converts at spot and deflates by one index, which is a USD cost. A ratio of
+      // two years of that moves with the exchange rate, so a household on a fixed AUD basket
+      // would show "cuts" that are only FX. An EXPENSE_DEBIT carries the residence price
+      // level it was spent at. Restated as the consumption reducer restates it (anchor rate,
+      // stamped level), it gives a per-category series a spending CUT can be read from.
+      // Null on every other row: only expense debits are consumption.
+      const consumptionReal = actionType === 'EXPENSE_DEBIT' && code
+        ? realBaseYearUsd(local, code, data?.priceLevel ?? state?.inflationAccumulator?.[code === 'AUD' ? 'AU' : 'US'] ?? 1,
+          state ?? {})
+        : null;
+
       const reducerName = entry.reducer?.name ?? null;
       for (const share of classifyDebit({ actionType, stateKey, data, loanKeys, reducerName })) {
         const value = amount * share.fraction;
@@ -195,6 +208,7 @@ export function buildSpendingCube({ journal, state = null, services = null,
           // comparable band-for-band rather than only in total.
           intent:     intentRatio == null ? null : value * intentRatio,
           intentReal: intentRatio == null ? null : real  * share.fraction * intentRatio,
+          consumptionReal: consumptionReal == null ? null : consumptionReal * share.fraction,
           category:   share.category,
           tier:       share.tier,
           instanceId: entry.action?.instanceId ?? null,

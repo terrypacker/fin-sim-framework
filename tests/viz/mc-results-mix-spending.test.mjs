@@ -329,3 +329,81 @@ describe('McResultsPanel — the essential floor (design 140 phase 2)', () => {
   });
 });
 
+describe('McResultsPanel — the cube per year (design 140 phase 3)', () => {
+  // SPEND_RUNS plus a cube summary on 2026–2031: living, a repair on path 1, and tax.
+  const byYear = (r) => {
+    const years = [2026, 2027, 2028, 2029, 2030, 2031];
+    const living = r.timeSeries.map((p, i) => p.consumption - (r.timeSeries[i - 1]?.consumption ?? 0));
+    const repair = years.map((y) => (r.seed === 1 && y === 2028 ? 40_000 : 0));
+    const tax = years.map(() => (r.scenarioFailed ? 20_000 : 10_000));
+    return { years, categories: { LIVING: living, HOUSING_REPAIR: repair, TAX_AU: tax },
+      tax, total: years.map((_, i) => living[i] + repair[i] + tax[i]), shortfall: years.map(() => 0),
+      livingConsumption: living };
+  };
+  const CUBE_RUNS = SPEND_RUNS.map(r => ({ ...r, spending: { ...spendRec(), byYearReal: byYear(r) } }));
+
+  test('measure chips: Living spend first, then Total cost, Tax and each category', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), CUBE_RUNS);
+    const chips = [...container.querySelectorAll('.mc-spend-measures .mc-mix-chip')].map(c => c.textContent);
+    expect(chips).toEqual(['Living spend', 'Total cost', 'Tax', 'Living cost', 'Housing repair']);
+    expect(container.querySelector('.mc-spend-measures .mc-mix-chip--active').textContent).toBe('Living spend');
+    panel.destroy();
+  });
+
+  test('a cube measure is labelled USD cost and drops the floor, which is in the other money', () => {
+    const { panel, container } = makePanel();
+    const withFloor = CUBE_RUNS.map(r => ({ ...r, timeSeries: r.timeSeries.map(p => ({ ...p, essentialReal: 4_000 })) }));
+    panel.showResults(spendSummary(), withFloor);
+    expect(panel._spendChartOption().series.map(s => s.id)).toContain('floor');
+    container.querySelector('.mc-spend-measures .mc-mix-chip[data-measure="TAX"]').click();
+    expect(container.querySelector('.mc-spend-section').textContent).toContain('Tax per year — USD cost');
+    const opt = panel._spendChartOption();
+    expect(opt.series.map(s => s.id)).not.toContain('floor');
+    // Two paths at 10k and two failed paths at 20k: the P50 interpolates to 15k.
+    expect(opt.series.find(s => s.id === 'p50').data).toEqual([15_000, 15_000, 15_000, 15_000]);
+    expect(opt.series.find(s => s.id === 'failed').data).toEqual([20_000, 20_000, 20_000, 20_000]);
+    panel.destroy();
+  });
+
+  test('the composition stacks means that sum to the mean total, split by outcome', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), CUBE_RUNS);
+    const opt = panel._compChartOption();
+    expect(opt.series.map(s => s.id)).toEqual(['LIVING', 'HOUSING_REPAIR', 'TAX']);
+    expect(opt.series.every(s => s.stack === 'cost')).toBe(true);
+    // 2028: living 60+66+48+20 = 194k/4, repair 40k/4, tax (10+10+20+20)k/4
+    const t = 1;
+    const sum = opt.series.reduce((a, s) => a + s.data[t], 0);
+    expect(sum).toBeCloseTo((194_000 + 40_000 + 60_000) / 4, 6);
+    container.querySelector('.mc-spend-comp-filter .mc-mix-chip[data-filter="failed"]').click();
+    expect(panel._compChartOption().series.find(s => s.id === 'TAX').data[t]).toBe(20_000);
+    panel.destroy();
+  });
+
+  test('Deepest Cut names its two percentiles, and with the cube is read on living spend', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), CUBE_RUNS);
+    const card = [...container.querySelectorAll('.mc-spend-badges .mc-badge-card')]
+      .find(c => c.querySelector('.mc-badge-label').textContent === 'Deepest Cut');
+    expect(card.querySelector('.mc-badge-value').textContent).toMatch(/^P50 \d+% · P90 \d+%$/);
+    expect(card.title).toContain('living spend alone');
+    panel.destroy();
+    const b = makePanel();
+    b.panel.showResults(spendSummary(), SPEND_RUNS);
+    const card2 = [...b.container.querySelectorAll('.mc-spend-badges .mc-badge-card')]
+      .find(c => c.querySelector('.mc-badge-label').textContent === 'Deepest Cut');
+    expect(card2.title).toContain('Tick Record spending');
+    b.panel.destroy();
+  });
+
+  test('the measure pick survives a redraw from a streaming batch', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), CUBE_RUNS);
+    container.querySelector('.mc-spend-measures .mc-mix-chip[data-measure="TOTAL"]').click();
+    panel.showResults(spendSummary(), CUBE_RUNS, { partial: { done: 4, total: 8 } });
+    expect(container.querySelector('.mc-spend-measures .mc-mix-chip--active').dataset.measure).toBe('TOTAL');
+    panel.destroy();
+  });
+});
+

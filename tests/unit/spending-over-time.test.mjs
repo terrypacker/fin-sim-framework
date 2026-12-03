@@ -29,6 +29,7 @@ import {
   consumptionByYear, consumptionYears, fullYearWindow, spendingSeriesFromRuns, spendBands,
   ceSpending, pathSpendingQuality, spendingQualitySummary, crraUtility, crraInverse,
   CE_SUBSISTENCE_ANNUAL, isAdaptiveSpending, floorLine, yearsBelowFloor, FLOOR_TOLERANCE,
+  cubeSeriesFromRuns, meanComposition, deepestCutOf,
 } from '../../src/finance/spending-reporting/spending-over-time.js';
 import * as mcLib from '../../scripts/lib/mc.mjs';
 
@@ -112,8 +113,12 @@ test('SOT-8: a path\'s quality: mean, worst year, deepest cut, lifetime, own CE'
   assert.equal(q.mean, 45_000);
   assert.equal(q.worst, 25_000);
   assert.equal(q.lifetime, 180_000);
-  assert.equal(q.deepestCut, 0.5);   // 50k → 25k
+  assert.ok(Math.abs(q.deepestCut - 35 / 60) < 1e-12);   // from the 60k high to 25k, not 50k → 25k
   assert.equal(pathSpendingQuality([10, 20, 30]).deepestCut, 0);
+  // Three 10% cuts in a row are one 27.1% cut: what the household lived through.
+  assert.ok(Math.abs(pathSpendingQuality([100, 90, 81, 72.9]).deepestCut - 0.271) < 1e-12);
+  // With a cut series (living spend alone), the cut is read there, not on the spend.
+  assert.equal(pathSpendingQuality([60, 30, 60], { cutSeries: [40, 40, 40] }).deepestCut, 0);
   assert.ok(q.ce < q.mean && q.ce > q.worst);
 });
 
@@ -200,5 +205,74 @@ test('SOT-15: path-years below the floor, and paths with any such year', () => {
   // Without floor readings (runs from before phase 2) it says nothing rather than 0%.
   const old = spendingQualitySummary({ to: 2027, paths: [{ spend: [1, 2], floor: [null, null] }] });
   assert.equal(old.pathYearsBelowFloor, null);
+});
+
+// ─── Phase 3: the cube per year ───────────────────────────────────────────────
+
+/** A run with a consumption series and a cube summary over 2026–2029 (2026 a stub). */
+function cubeRun(seed, failed, { living, repair, tax, livingConsumption }) {
+  const years = [2026, 2027, 2028, 2029];
+  let cum = 0;
+  const spend = years.map((_, i) => living[i] + repair[i]);
+  return {
+    seed, scenarioFailed: failed,
+    timeSeries: [...years, 2030].map((y, i) => { cum += spend[i] ?? 0; return { date: d(y), consumption: cum }; }),
+    spending: { byYearReal: {
+      years,
+      categories: { LIVING: living, HOUSING_REPAIR: repair, TAX_AU: tax },
+      tax, total: years.map((_, i) => living[i] + repair[i] + tax[i]),
+      shortfall: years.map(() => 0), livingConsumption,
+    } },
+  };
+}
+const WIN = { simStart: d(2026, 6), simEnd: d(2030) };
+const CUBE_RUNS = [
+  cubeRun(1, false, { living: [30, 60, 60, 60], repair: [0, 0, 40, 0], tax: [5, 10, 10, 10], livingConsumption: [30, 60, 60, 60] }),
+  cubeRun(2, true,  { living: [30, 60, 45, 30], repair: [0, 0, 0, 0],  tax: [5, 20, 20, 20], livingConsumption: [30, 60, 45, 30] }),
+];
+
+test('SOT-16: the cube series is windowed, carries TOTAL, TAX and each non-tax category', () => {
+  const cs = cubeSeriesFromRuns(CUBE_RUNS, WIN);
+  assert.deepEqual(cs.years, [2027, 2028, 2029]);
+  assert.deepEqual(cs.measures, ['TOTAL', 'TAX', 'LIVING', 'HOUSING_REPAIR']);
+  assert.deepEqual(cs.paths[0].values.TOTAL, [70, 110, 70]);
+  assert.deepEqual(cs.paths[1].values.HOUSING_REPAIR, [0, 0, 0]);
+  assert.equal(cubeSeriesFromRuns([{ seed: 1 }], WIN), null);
+});
+
+test('SOT-17: the composition is stacked MEANS, and the layers sum to the mean total', () => {
+  const cs = cubeSeriesFromRuns(CUBE_RUNS, WIN);
+  const all = meanComposition(cs);
+  assert.deepEqual(all.layers, ['LIVING', 'HOUSING_REPAIR', 'TAX']);
+  cs.years.forEach((_, t) => {
+    const sum = all.layers.reduce((a, k) => a + all.means[k][t], 0);
+    const meanTotal = cs.paths.reduce((a, p) => a + p.values.TOTAL[t], 0) / cs.paths.length;
+    assert.equal(sum, meanTotal);
+  });
+  const failed = meanComposition(cs, { filter: p => p.failed });
+  assert.equal(failed.n, 1);
+  assert.deepEqual(failed.means.TAX, [20, 20, 20]);
+});
+
+test('SOT-18: with Record spending the cut is read on living spend, so a repair is not a cut', () => {
+  // Path 1: a 40 repair in 2028 makes all-debit spend 60 → 100 → 60, a 40% "cut".
+  // Its living spend never moves.
+  const s = spendingSeriesFromRuns(CUBE_RUNS, WIN);
+  assert.equal(s.hasLiving, true);
+  assert.deepEqual(s.paths[0].living, [60, 60, 60]);
+  const q = spendingQualitySummary(s);
+  assert.equal(q.cutBasis, 'living');
+  assert.equal(q.perPath[0].deepestCut, 0);
+  assert.equal(q.perPath[1].deepestCut, 0.5);   // 60 → 30
+  // Without the cube the same paths are read on all debits, and the repair reads as a cut.
+  const bare = spendingSeriesFromRuns(CUBE_RUNS.map(r => ({ ...r, spending: null })), WIN);
+  const q2 = spendingQualitySummary(bare);
+  assert.equal(q2.cutBasis, 'all');
+  assert.equal(q2.perPath[0].deepestCut, 0.4);
+});
+
+test('SOT-19: deepestCutOf is peak to trough', () => {
+  assert.equal(deepestCutOf([]), null);
+  assert.equal(deepestCutOf([50, 100, 80, 120, 60]), 0.5);
 });
 

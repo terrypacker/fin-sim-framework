@@ -59,8 +59,10 @@ import {
 } from '../../finance/spending-reporting/spending-distribution.js';
 import {
   spendingSeriesFromRuns, spendBands, spendingQualitySummary, pathSpendingQuality, isAdaptiveSpending, floorLine,
+  cubeSeriesFromRuns, meanComposition, CUBE_MEASURE,
   CE_SUBSISTENCE_ANNUAL, CE_GAMMA_CHOICES, DEFAULT_CRRA_GAMMA,
 } from '../../finance/spending-reporting/spending-over-time.js';
+import { colorForCategory } from '../../finance/spending-reporting/spending-palette.js';
 
 const HIST_BUCKETS = 20;
 
@@ -85,6 +87,23 @@ function usdK(v) {
   const a = Math.abs(v), sign = v < 0 ? '-' : '';
   if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`;
   return `${sign}$${(a / 1000).toFixed(a < 10_000 ? 1 : 0)}k`;
+}
+/** A fan measure's chip label: Living, Total cost, Tax, or the category in words. */
+const LIVING_MEASURE = 'LIVING_SPEND';
+function measureLabel(m) {
+  // The two livings are two monies (§3): what the household's basket was, and what it cost in USD.
+  if (m === LIVING_MEASURE) return 'Living spend';
+  if (m === 'LIVING') return 'Living cost';
+  if (m === CUBE_MEASURE.TOTAL) return 'Total cost';
+  if (m === CUBE_MEASURE.TAX) return 'Tax';
+  const s = String(m).toLowerCase().replace(/_/g, ' ');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+/** The palette colour of a measure or composition layer; TAX borrows the federal-tax gold. */
+function measureColor(m, i, dark) {
+  if (m === LIVING_MEASURE) return readThemeColor('--blue-muted');
+  if (m === CUBE_MEASURE.TOTAL) return readThemeColor('--blue-muted');
+  return colorForCategory(m === CUBE_MEASURE.TAX ? 'TAX_US_FEDERAL' : m, i, { dark });
 }
 function usdWhole(v) { return v == null || !Number.isFinite(v) ? '—' : `$${Math.round(v).toLocaleString('en-US')}`; }
 
@@ -309,6 +328,9 @@ export class McResultsPanel extends BaseComponent {
     if (this._spendChart)     { this._spendChart.dispose();        this._spendChart     = null; }
     if (this._scatterChartRo) { this._scatterChartRo.disconnect(); this._scatterChartRo = null; }
     if (this._scatterChart)   { this._scatterChart.dispose();      this._scatterChart   = null; }
+    if (this._compChartRo)    { this._compChartRo.disconnect();    this._compChartRo    = null; }
+    if (this._compChart)      { this._compChart.dispose();         this._compChart      = null; }
+    this._compDiv        = null;
     this._spendDiv       = null;
     this._scatterDiv     = null;
     this._spendSectionEl = null;
@@ -505,6 +527,15 @@ export class McResultsPanel extends BaseComponent {
         const ro = new ResizeObserver(() => this._spendChart?.resize());
         ro.observe(this._spendDiv);
         this._spendChartRo = ro;
+      });
+    }
+    if (this._compDiv) {
+      this._compChartRo = initEChartWhenReady(this._compDiv, () => {
+        this._compChart = echarts.init(this._compDiv, null, { renderer: 'canvas' });
+        this._compChart.setOption(this._compChartOption());
+        const ro = new ResizeObserver(() => this._compChart?.resize());
+        ro.observe(this._compDiv);
+        this._compChartRo = ro;
       });
     }
     if (this._scatterDiv) {
@@ -1858,17 +1889,20 @@ export class McResultsPanel extends BaseComponent {
 
     if (series) {
       const scenarioGamma = ctx?.crraGamma ?? DEFAULT_CRRA_GAMMA;
+      const cube = cubeSeriesFromRuns(runs, ctx);
+      const measures = [LIVING_MEASURE, ...(cube?.measures ?? [])];
+      const keptMeasure = this._spend?.measure;
       this._spend = {
+        cube,
+        measures,
+        measure: measures.includes(keptMeasure) ? keptMeasure : LIVING_MEASURE,
+        compFilter: this._spend?.compFilter ?? 'all',
         series,
         scenarioGamma,
         keepGamma: this._spend?.keepGamma ?? null,
         gamma: this._spend?.keepGamma ?? scenarioGamma,
         xMode: this._spend?.xMode ?? 'lifetime',
         failRate: summary?.successRate != null ? 1 - summary.successRate : null,
-        bands: spendBands(series.paths),
-        failedBands: spendBands(series.paths.filter(p => p.failed), { ps: [0.5] }),
-        nFailed: series.paths.filter(p => p.failed).length,
-        floor: series.hasFloor ? floorLine(series.paths) : null,
       };
       section.appendChild(this._buildSpendControls());
       const badges = document.createElement('div');
@@ -1879,8 +1913,9 @@ export class McResultsPanel extends BaseComponent {
 
       const fanLabel = document.createElement('div');
       fanLabel.className = 'mc-section-label mc-spend-sub';
-      fanLabel.textContent = 'Living spend per year — P10–P90, P50';
+      this._spendFanLabelEl = fanLabel;
       section.appendChild(fanLabel);
+      if (measures.length > 1) section.appendChild(this._buildMeasureChips());
       const wrap = document.createElement('div');
       wrap.className = 'mc-mix-wrap mc-spend-fan-wrap';
       const div = document.createElement('div');
@@ -1888,11 +1923,12 @@ export class McResultsPanel extends BaseComponent {
       this._spendDiv = div;
       wrap.appendChild(div);
       section.appendChild(wrap);
-      section.appendChild(noteEl('Living spend is the expense debits the household actually paid: AUD at the '
-        + 'base-year anchor rate, deflated by the residence country\'s index. Bands are per year and marginal: '
-        + 'the P10 in one year and the next come from different paths. '
-        + (this._spend.nFailed ? 'Dashed = median on paths that failed. ' : '')
-        + (this._spend.floor ? 'Grey "floor" = the essential floor (median across paths).' : '')));
+      const fanNote = noteEl('');
+      this._spendFanNoteEl = fanNote;
+      section.appendChild(fanNote);
+      this._labelSpendFan();
+
+      if (cube) section.appendChild(this._buildCompositionBlock());
 
       if (this._scatterPoints().length) {
         const scLabel = document.createElement('div');
@@ -1914,6 +1950,168 @@ export class McResultsPanel extends BaseComponent {
 
     if (hasCube) section.appendChild(this._buildSpendingCubeBlock(summary, records, !series));
     return section;
+  }
+
+  /**
+   * One measure at a time on the fan (design 140 §4.1): Living, then with *Record spending*
+   * Total cost, Tax and each category. Per-category percentiles are marginal, so they are
+   * never stacked; the composition below stacks MEANS instead.
+   */
+  _buildMeasureChips() {
+    const chips = document.createElement('div');
+    chips.className = 'mc-mix-chips mc-spend-measures';
+    const dark = isDarkTheme();
+    this._spend.measures.forEach((m, i) => {
+      const chip = document.createElement('button');
+      chip.className = 'mc-mix-chip' + (m === this._spend.measure ? ' mc-mix-chip--active' : '');
+      chip.dataset.measure = m;
+      const swatch = document.createElement('i');
+      swatch.style.background = measureColor(m, i, dark);
+      chip.append(swatch, document.createTextNode(measureLabel(m)));
+      chip.addEventListener('click', () => {
+        this._spend.measure = m;
+        for (const c of chips.children) c.classList.toggle('mc-mix-chip--active', c.dataset.measure === m);
+        this._labelSpendFan();
+        this._spendChart?.setOption(this._spendChartOption(), true);
+      });
+      chips.appendChild(chip);
+    });
+    return chips;
+  }
+
+  /**
+   * The fan's data for a measure. Living comes from every path's consumption series, in the
+   * consumption convention, with the floor. A cube measure comes from the spending cube, in
+   * the USD-cost convention, and has no floor: the floor is in the other money (§3).
+   */
+  _spendMeasureData(measure) {
+    const sp = this._spend;
+    if (measure === LIVING_MEASURE) {
+      sp._living ??= {
+        years: sp.series.years,
+        bands: spendBands(sp.series.paths),
+        failedBands: spendBands(sp.series.paths.filter(p => p.failed), { ps: [0.5] }),
+        nFailed: sp.series.paths.filter(p => p.failed).length,
+        floor: sp.series.hasFloor ? floorLine(sp.series.paths) : null,
+      };
+      return sp._living;
+    }
+    sp._byMeasure ??= {};
+    if (!sp._byMeasure[measure]) {
+      const paths = sp.cube.paths.map(p => ({ spend: p.values[measure], failed: p.failed }));
+      sp._byMeasure[measure] = {
+        years: sp.cube.years,
+        bands: spendBands(paths),
+        failedBands: spendBands(paths.filter(p => p.failed), { ps: [0.5] }),
+        nFailed: paths.filter(p => p.failed).length,
+        floor: null,
+      };
+    }
+    return sp._byMeasure[measure];
+  }
+
+  /** The fan's heading and note name the measure and the money it is in. */
+  _labelSpendFan() {
+    const m = this._spend.measure;
+    const d = this._spendMeasureData(m);
+    const living = m === LIVING_MEASURE;
+    this._spendFanLabelEl.textContent = living
+      ? 'Living spend per year — P10–P90, P50'
+      : `${measureLabel(m)} per year — USD cost, P10–P90, P50`;
+    this._spendFanNoteEl.textContent = (living
+      ? 'Living spend is the expense debits the household actually paid: AUD at the base-year anchor rate, '
+        + 'deflated by the residence country\'s index. '
+      : 'USD cost: every debit converted at that day\'s exchange rate and deflated by the US index, the '
+        + 'cost in dollars. It is a different money from Living, so the floor is not drawn here. ')
+      + 'Bands are per year and marginal: the P10 in one year and the next come from different paths. '
+      + (d.nFailed ? 'Dashed = median on paths that failed. ' : '')
+      + (d.floor ? 'Grey "floor" = the essential floor (median across paths).' : '');
+  }
+
+  /**
+   * What the cost is made of (design 140 §4.2): the MEAN of each category per year, stacked.
+   * Means add up and percentiles do not. A toggle splits the paths by outcome, to show whether
+   * the failure mechanism is tax, housing or living.
+   */
+  _buildCompositionBlock() {
+    const block = document.createElement('div');
+    block.className = 'mc-shape-block mc-spend-comp';
+    const label = document.createElement('div');
+    label.className = 'mc-section-label mc-spend-sub';
+    label.textContent = 'What the Cost Is Made Of — mean per year, USD cost';
+    block.appendChild(label);
+
+    const nFailed = this._spend.cube.paths.filter(p => p.failed).length;
+    const nAll = this._spend.cube.paths.length;
+    if (nFailed > 0 && nFailed < nAll) {
+      const chips = document.createElement('div');
+      chips.className = 'mc-mix-chips mc-spend-comp-filter';
+      for (const [f, text] of [['all', `All (${nAll})`], ['failed', `Failed (${nFailed})`], ['survived', `Survived (${nAll - nFailed})`]]) {
+        const chip = document.createElement('button');
+        chip.className = 'mc-mix-chip' + (f === this._spend.compFilter ? ' mc-mix-chip--active' : '');
+        chip.dataset.filter = f;
+        chip.textContent = text;
+        chip.addEventListener('click', () => {
+          this._spend.compFilter = f;
+          for (const c of chips.children) c.classList.toggle('mc-mix-chip--active', c.dataset.filter === f);
+          this._compChart?.setOption(this._compChartOption(), true);
+        });
+        chips.appendChild(chip);
+      }
+      block.appendChild(chips);
+    } else {
+      this._spend.compFilter = 'all';
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'mc-mix-wrap mc-spend-comp-wrap';
+    const div = document.createElement('div');
+    div.className = 'mc-chart-fill';
+    this._compDiv = div;
+    wrap.appendChild(div);
+    block.appendChild(wrap);
+    block.appendChild(noteEl('Means, not percentiles: the mean of each category adds up to the mean total, '
+      + 'and percentiles would not. Hover for each category\'s share of that year.'));
+    return block;
+  }
+
+  _compChartOption() {
+    const { cube, compFilter } = this._spend;
+    const filter = compFilter === 'failed' ? (p => p.failed)
+      : compFilter === 'survived' ? (p => !p.failed) : (() => true);
+    const comp = meanComposition(cube, { filter });
+    const dark = isDarkTheme();
+    const textDim = readThemeColor('--text-dim');
+    const border  = readThemeColor('--border');
+    const series = comp.layers.map((k, i) => ({
+      id: k, name: measureLabel(k), type: 'line', stack: 'cost', symbol: 'none',
+      data: comp.means[k], lineStyle: { width: 0 },
+      areaStyle: { color: measureColor(k, i, dark), opacity: 0.85 }, itemStyle: { color: measureColor(k, i, dark) },
+    }));
+    return {
+      backgroundColor: 'transparent',
+      animation: false,
+      grid: { top: 12, right: 16, bottom: 28, left: 16, containLabel: true },
+      xAxis: { type: 'category', data: cube.years, axisLabel: { color: textDim, fontSize: 10, fontFamily: 'monospace' },
+        axisLine: { lineStyle: { color: border } } },
+      yAxis: { type: 'value', min: 0, axisLabel: { color: textDim, fontSize: 10, fontFamily: 'monospace', formatter: usdK },
+        splitLine: { lineStyle: { color: border } } },
+      tooltip: {
+        trigger: 'axis',
+        formatter: (params) => {
+          const t = params[0]?.dataIndex;
+          if (t == null) return '';
+          const total = comp.layers.reduce((a, k) => a + (comp.means[k][t] ?? 0), 0);
+          const lines = [`${cube.years[t]} · mean ${usdK(total)} (${comp.n} paths)`];
+          for (const k of [...comp.layers].reverse()) {
+            const v = comp.means[k][t] ?? 0;
+            lines.push(`${measureLabel(k)} ${usdK(v)} · ${total > 0 ? Math.round(100 * v / total) : 0}%`);
+          }
+          return lines.join('<br>');
+        },
+      },
+      series,
+    };
   }
 
   /** The γ picker: the scenario's `crraGamma` plus 1 / 2 / 3 / 5 (design 140 §9 Q1). */
@@ -1963,8 +2161,14 @@ export class McResultsPanel extends BaseComponent {
         title: 'P10 across paths of each path\'s worst full year: how low a bad world takes spending.' },
       { label: 'Typical Spend', value: mo(q.typicalSpend),
         title: 'P50 across paths of each path\'s mean annual spend.' },
-      { label: 'Deepest Cut', value: `${cut(q.deepestCutP50)} · ${cut(q.deepestCutP90)}`,
-        title: 'The largest year-over-year fall in spending on a path: P50 · P90 across paths.' },
+      { label: 'Deepest Cut', value: `P50 ${cut(q.deepestCutP50)} · P90 ${cut(q.deepestCutP90)}`,
+        title: 'Each path\'s largest fall in spending from an earlier high (peak to trough), as a share of '
+          + 'that high. Three 10% cuts in a row count as one 27% cut. P50 and P90 across paths. '
+          + (q.cutBasis === 'living'
+            ? 'Measured on living spend alone, so a one-off cost or repair is not read as a cut. A death '
+              + 'still shows, because the survivor\'s spending is trimmed.'
+            : 'Measured on all expense debits, so a year after a one-off cost or repair reads as a cut, '
+              + 'and so does a death. Tick Record spending to measure living spend alone.') },
       ...(sp.series.hasFloor ? [{ label: 'Below Floor', value: fmtPct(q.pathYearsBelowFloor), cls: 'mc-badge-value--warning',
         title: 'Share of path-years whose spending fell short of that path\'s own essential floor (a '
           + 'survivor\'s trimmed floor counts). ' + (q.pathsBelowFloor == null ? ''
@@ -2050,10 +2254,10 @@ export class McResultsPanel extends BaseComponent {
 
   /** eCharts option for the living-spend fan: P10–P90 band, P50 line, failed-path median. */
   _spendChartOption() {
-    const { series, bands, failedBands, nFailed, floor } = this._spend;
-    const years = series.years;
+    const m = this._spend.measure;
+    const { years, bands, failedBands, nFailed, floor } = this._spendMeasureData(m);
     const p10 = bands[0.1], p50 = bands[0.5], p90 = bands[0.9];
-    const color   = readThemeColor('--blue-muted');
+    const color   = measureColor(m, Math.max(0, this._spend.measures.indexOf(m) - 1), isDarkTheme());
     const textDim = readThemeColor('--text-dim');
     const border  = readThemeColor('--border');
     const red     = readThemeColor('--red');
@@ -2089,7 +2293,7 @@ export class McResultsPanel extends BaseComponent {
         formatter: (params) => {
           const i = params[0]?.dataIndex;
           if (i == null) return '';
-          const lines = [`${years[i]} · living spend`,
+          const lines = [`${years[i]} · ${m === LIVING_MEASURE ? 'living spend' : `${measureLabel(m).toLowerCase()} (USD cost)`}`,
             `P10 ${usdK(p10[i])} · P50 ${usdK(p50[i])} · P90 ${usdK(p90[i])}`];
           if (nFailed > 0) lines.push(`failed paths P50 ${usdK(failedBands[0.5][i])}`);
           if (floor) lines.push(`essential floor ${usdK(floor[i])}`);

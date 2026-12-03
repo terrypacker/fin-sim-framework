@@ -95,6 +95,7 @@ export function summarizeSpendingForRun(cube) {
   // without it a path that ran dry reports as CHEAP.
   const intent = intentVsRealized(cube.rows, { value: 'amountReal' });
   const shortfallReal = intent.shortfall.reduce((a, v) => a + v, 0);
+  const byYearReal = spendingByYear(cube.rows, intent);
 
   return {
     years: intent.years.length,
@@ -112,6 +113,7 @@ export function summarizeSpendingForRun(cube) {
     /** True when the plan could not fund what it intended, at any point. */
     wentShort: shortfallReal > 1,
     byCategoryReal, byCategoryNominal,
+    byYearReal,
     unclassifiedReal: byCategoryReal[REPORT_CATEGORY.UNCLASSIFIED] ?? 0,
     // The action types behind that band, not just its size. An MC sweep perturbs a plan
     // into corners the reference path never reaches, so this is where §8.0's "types that
@@ -121,6 +123,42 @@ export function summarizeSpendingForRun(cube) {
       .filter(r => r.category === REPORT_CATEGORY.UNCLASSIFIED)
       .map(r => r.actionType))].sort(),
   };
+}
+
+/**
+ * One run's spending per calendar year (design 140 §5, phase 3), on the years
+ * `intentVsRealized` reports (tier-1 years, gaps filled). Every series is real.
+ * - `categories`: each tier-1 category that moved money, USD-cost convention (spot FX, US index)
+ * - `tax`: the three tax categories summed
+ * - `total`: every tier-1 category summed, the plan's whole cost that year
+ * - `shortfall`: intent minus realized, where the plan went short
+ * - `livingConsumption`: the LIVING category restated in the CONSUMPTION convention (anchor FX,
+ *   residence index). It is on the same axis as the MC sampler's consumption and essential floor.
+ *   A spending cut is read from it, because a ratio of spot-converted years moves with FX.
+ *
+ * About 45 years × a dozen series: two orders of magnitude under the cube itself, which
+ * design 89 §20 declined to keep per path. Each category's years sum to its lifetime total.
+ *
+ * @param {Array<object>} rows  the cube's rows
+ * @param {{ years: number[], shortfall: number[] }} intent  `intentVsRealized` of those rows
+ */
+export function spendingByYear(rows, intent) {
+  const years = intent.years;
+  const index = new Map(years.map((y, i) => [y, i]));
+  const zeros = () => new Array(years.length).fill(0);
+  const categories = {};
+  const total = zeros(), tax = zeros(), livingConsumption = zeros();
+  const taxSet = new Set(TAX_CATEGORIES);
+  for (const r of rows) {
+    if (r.tier !== SPEND_TIER.SPENDING) continue;
+    const i = index.get(Number(r.year));
+    if (i === undefined || !Number.isFinite(r.amountReal)) continue;
+    (categories[r.category] ??= zeros())[i] += r.amountReal;
+    total[i] += r.amountReal;
+    if (taxSet.has(r.category)) tax[i] += r.amountReal;
+    if (r.category === REPORT_CATEGORY.LIVING && Number.isFinite(r.consumptionReal)) livingConsumption[i] += r.consumptionReal;
+  }
+  return { years: [...years], categories, tax, total, shortfall: [...intent.shortfall], livingConsumption };
 }
 
 /**

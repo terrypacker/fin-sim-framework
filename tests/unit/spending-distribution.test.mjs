@@ -30,6 +30,7 @@ import { test, describe } from 'node:test';
 import assert             from 'node:assert/strict';
 
 import { ServiceRegistry } from '../../src/services/service-registry.js';
+import { loadScenarioSim } from '../helpers/scenario-harness.js';
 import { BaseScenario }    from '../../src/scenarios/base-scenario.js';
 import { ScenarioLoader }  from '../../src/scenarios/scenario-loader.js';
 import { buildSpendingCube } from '../../src/finance/spending-reporting/spending-cube.js';
@@ -69,6 +70,7 @@ function planConfig() {
 }
 
 let _cube = null;
+let _state = null;
 function cube() {
   if (!_cube) {
     const config = planConfig();
@@ -85,6 +87,7 @@ function cube() {
     _cube = buildSpendingCube({
       journal: scenario.sim.journal, state: scenario.sim.state, services,
     });
+    _state = scenario.sim.state;
   }
   return _cube;
 }
@@ -316,3 +319,47 @@ describe('the earnings family (found by the phase 6 sweep)', () => {
     assert.deepEqual([...TAX_CATEGORIES].sort(), taxes.sort());
   });
 });
+
+// ─── per-year spending (design 140 phase 3) ───────────────────────────────────
+
+describe('summarizeSpendingForRun — byYearReal', () => {
+  const close = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
+
+  test('BYR-1 each category\'s years sum to its lifetime total; total and tax are their sums', () => {
+    const s = summarizeSpendingForRun(cube());
+    const b = s.byYearReal;
+    assert.ok(b.years.length >= 5);
+    for (const [cat, arr] of Object.entries(b.categories)) {
+      assert.equal(arr.length, b.years.length);
+      assert.ok(close(arr.reduce((x, y) => x + y, 0), s.byCategoryReal[cat]), cat);
+    }
+    assert.ok(close(b.total.reduce((x, y) => x + y, 0), s.spendingReal));
+    assert.ok(close(b.tax.reduce((x, y) => x + y, 0), s.taxReal));
+    assert.ok(s.taxReal > 0, 'the fixture has tax, so the tax series is not vacuous');
+    assert.ok(!('INTERNAL' in b.categories), 'tier 2 is not spending');
+  });
+
+  test('BYR-2 every expense debit, restated the consumption way, sums to cumulativeConsumption', () => {
+    const c = cube();
+    const total = c.rows.reduce((a, r) => a + (r.consumptionReal ?? 0), 0);
+    assert.ok(total > 0);
+    assert.ok(close(total, _state.cumulativeConsumption, 1e-9), `${total} vs ${_state.cumulativeConsumption}`);
+    assert.ok(c.rows.filter(r => r.actionType !== 'EXPENSE_DEBIT').every(r => r.consumptionReal == null));
+  });
+
+  test('BYR-4 the same holds across a US→AU move, with AUD debits at the anchor rate', () => {
+    const end = new Date(Date.UTC(2040, 0, 1));
+    const { sim } = loadScenarioSim({ simStart: new Date(Date.UTC(2026, 0, 1)), simEnd: end, stepTo: end, telemetry: 'diffs' });
+    const c = buildSpendingCube({ journal: sim.journal, state: sim.state, services: ServiceRegistry.getInstance() });
+    const ex = c.rows.filter(r => r.actionType === 'EXPENSE_DEBIT');
+    assert.ok(ex.some(r => r.currency === 'AUD') && ex.some(r => r.currency === 'USD'), 'both currencies debited');
+    const total = c.rows.reduce((a, r) => a + (r.consumptionReal ?? 0), 0);
+    assert.ok(close(total, sim.state.cumulativeConsumption, 1e-9), `${total} vs ${sim.state.cumulativeConsumption}`);
+  });
+
+  test('BYR-3 on a USD-only plan the two real conventions agree (design 140 §3)', () => {
+    const b = summarizeSpendingForRun(cube()).byYearReal;
+    b.years.forEach((y, i) => assert.ok(close(b.livingConsumption[i], b.categories.LIVING[i]), `${y}`));
+  });
+});
+

@@ -106,13 +106,18 @@ export function fullYearWindow(years, simStart, simEnd) {
  * consumption reading (a lever-grid cell's runs carry no series) are skipped. Null when no path
  * has one.
  *
+ * Each path also carries:
+ * - `floor`: the essential floor per year, as an annual amount (12 × the year-end
+ *   `essentialReal`; phase 2). Null for a year, or a whole path, recorded before the sampler
+ *   read the floor.
+ * - `living`: the LIVING category alone, in the same consumption convention, from the
+ *   spending cube (phase 3). Null without *Record spending*. A spending cut is measured on
+ *   it when present, because `spend` also moves with one-off costs and repairs.
+ *
  * @param {Array<{seed?: number, scenarioFailed?: boolean, outOfFundsDate?: Date|null, timeSeries?: Array}>} runs
  * @param {{ simStart?: Date|string, simEnd?: Date|string }|null} [window]
- * Each path also carries `floor`: the essential floor per year, as an annual amount (12 × the
- * year-end `essentialReal`; design 140 phase 2). It is null for a year, or a whole path,
- * recorded before the sampler read the floor.
- *
- * @returns {{ years: number[], from: number, to: number, hasFloor: boolean, paths: Array<{ seed, failed, outOfFundsDate, run, spend: number[], floor: Array<number|null> }> }|null}
+ * @returns {{ years: number[], from: number, to: number, hasFloor: boolean, hasLiving: boolean,
+ *   paths: Array<{ seed, failed, outOfFundsDate, run, spend: number[], floor: Array<number|null>, living: Array<number>|null }> }|null}
  */
 export function spendingSeriesFromRuns(runs, window = null) {
   const withSeries = (runs ?? []).filter(r => r?.timeSeries?.length && r.timeSeries.some(p => p.consumption != null));
@@ -138,10 +143,12 @@ export function spendingSeriesFromRuns(runs, window = null) {
       run: r,
       spend: years.map(y => byYear.get(y) ?? null),
       floor: years.map(y => floorByYear.get(y) ?? null),
+      living: livingSeries(r, years),
     };
   });
   const hasFloor = paths.some(p => p.floor.some(f => f != null));
-  return { years, from: w.from, to: w.to, hasFloor, paths };
+  const hasLiving = paths.some(p => p.living != null);
+  return { years, from: w.from, to: w.to, hasFloor, hasLiving, paths };
 }
 
 /** Linear-interpolated percentile of the finite values; null when there are none. */
@@ -249,29 +256,45 @@ export function ceSpending(spends, { gamma = DEFAULT_CRRA_GAMMA, subsistence = C
 }
 
 /**
+ * The deepest cut on a series: the largest fall from an earlier high, as a share of that high
+ * (peak to trough). A rule that cuts 10% a year for three years cut about 27%, not 10%. A
+ * year-over-year measure would say 10% and miss it. 0 when the series never falls below an
+ * earlier year.
+ *
+ * @param {Array<number|null>} series
+ * @returns {number|null}  null for an empty series
+ */
+export function deepestCutOf(series) {
+  const v = (series ?? []).filter(c => c != null && Number.isFinite(c));
+  if (!v.length) return null;
+  let peak = v[0], cut = 0;
+  for (const c of v) {
+    if (c > peak) peak = c;
+    else if (peak > 0) cut = Math.max(cut, (peak - c) / peak);
+  }
+  return cut;
+}
+
+/**
  * One path's spending quality over the window:
  * - `mean`: its mean annual spend
  * - `worst`: its worst full year
- * - `deepestCut`: the largest year-over-year fall, as a share of the year before; 0 if it never fell
+ * - `deepestCut`: `deepestCutOf` the `cutSeries` if given (living spend alone), else of the spend
  * - `lifetime`: the sum of its years
  * - `ce`: its own certainty equivalent (§4.4's scatter, §4.5's Leanest spending)
  *
  * @param {number[]} spend
- * @param {{ gamma?: number, subsistence?: number }} [opts]
+ * @param {{ gamma?: number, subsistence?: number, cutSeries?: Array<number|null>|null }} [opts]
  */
-export function pathSpendingQuality(spend, { gamma = DEFAULT_CRRA_GAMMA, subsistence = CE_SUBSISTENCE_ANNUAL } = {}) {
+export function pathSpendingQuality(spend, { gamma = DEFAULT_CRRA_GAMMA, subsistence = CE_SUBSISTENCE_ANNUAL, cutSeries = null } = {}) {
   const v = (spend ?? []).filter(c => c != null && Number.isFinite(c));
   if (!v.length) return { mean: null, worst: null, deepestCut: null, lifetime: null, ce: null };
   const lifetime = v.reduce((a, b) => a + b, 0);
-  let deepestCut = 0;
-  for (let t = 1; t < v.length; t++) {
-    if (v[t - 1] > 0) deepestCut = Math.max(deepestCut, (v[t - 1] - v[t]) / v[t - 1]);
-  }
   const u = pathMeanUtility(v, gamma, subsistence);
   return {
     mean: lifetime / v.length,
     worst: Math.min(...v),
-    deepestCut,
+    deepestCut: deepestCutOf(cutSeries ?? v),
     lifetime,
     ce: u == null ? null : crraInverse(u, gamma),
   };
@@ -287,7 +310,11 @@ export function pathSpendingQuality(spend, { gamma = DEFAULT_CRRA_GAMMA, subsist
  */
 export function spendingQualitySummary(series, { gamma = DEFAULT_CRRA_GAMMA, subsistence = CE_SUBSISTENCE_ANNUAL } = {}) {
   const paths = series?.paths ?? [];
-  const q = paths.map(p => pathSpendingQuality(p.spend, { gamma, subsistence }));
+  // The cut is read on living spend alone when every path has it (Record spending). Mixing
+  // bases across paths would make the percentile a blend of two measures.
+  const cutOnLiving = paths.length > 0 && paths.every(p => p.living != null);
+  const q = paths.map(p => pathSpendingQuality(p.spend,
+    { gamma, subsistence, cutSeries: cutOnLiving ? p.living : null }));
   const finalYearStart = series?.to != null ? Date.UTC(series.to, 0, 1) : null;
   const shortEarly = finalYearStart == null ? null : paths.filter(p => {
     if (!p.failed || !p.outOfFundsDate) return false;
@@ -304,6 +331,7 @@ export function spendingQualitySummary(series, { gamma = DEFAULT_CRRA_GAMMA, sub
   return {
     n: paths.length,
     gamma,
+    cutBasis: cutOnLiving ? 'living' : 'all',
     pathYearsBelowFloor: floorYears ? below / floorYears : null,
     pathsBelowFloor: floorYears ? pathsBelow / paths.length : null,
     subsistence,
@@ -322,3 +350,86 @@ export function isAdaptiveSpending(strategies) {
   const list = Array.isArray(strategies) ? strategies : strategies ? [strategies] : [];
   return list.some(s => ADAPTIVE_SPENDING_STRATEGIES.includes(s));
 }
+
+// ─── Phase 3: the spending cube per year (Record spending) ─────────────────────
+
+/** The measures a cube-backed fan can show besides Living, in chip order. */
+export const CUBE_MEASURE = Object.freeze({ TOTAL: 'TOTAL', TAX: 'TAX' });
+
+const TAX_KEYS = new Set(['TAX_US_FEDERAL', 'TAX_US_STATE', 'TAX_AU']);
+
+/** A run's cube series `field` (an array on `byYearReal.years`), re-indexed onto `years`. */
+function onYears(byYearReal, arr, years) {
+  if (!byYearReal?.years?.length || !Array.isArray(arr)) return null;
+  const at = new Map(byYearReal.years.map((y, i) => [y, arr[i]]));
+  return years.map(y => at.get(y) ?? 0);
+}
+
+/** The LIVING consumption-convention series of one run on `years`, or null without a cube. */
+function livingSeries(run, years) {
+  const b = run?.spending?.byYearReal;
+  return b ? onYears(b, b.livingConsumption, years) : null;
+}
+
+/**
+ * Each path's per-year cube measures over the full-year window (design 140 §4.1/§4.2). Every
+ * value is the USD-cost convention (spot FX, US index), so it never shares an axis with Living
+ * (§3). Null when no run carries `spending.byYearReal`.
+ *
+ * Measures: `TOTAL` (all tier-1 cost), `TAX` (the three tax categories), and each non-tax
+ * category that moved money on some path. The composition stacks the non-tax categories and
+ * TAX, which sum to TOTAL.
+ *
+ * @param {Array<object>} runs
+ * @param {{ simStart?: Date|string, simEnd?: Date|string }|null} [window]
+ * @returns {{ years: number[], measures: string[], categories: string[], paths: Array<{ seed, failed, values: Object<string, number[]> }> }|null}
+ */
+export function cubeSeriesFromRuns(runs, window = null) {
+  const withCube = (runs ?? []).filter(r => r?.spending?.byYearReal?.years?.length);
+  if (!withCube.length) return null;
+  const allYears = [...new Set(withCube.flatMap(r => r.spending.byYearReal.years))].sort((a, b) => a - b);
+  const w = fullYearWindow(allYears, window?.simStart ?? null, window?.simEnd ?? null);
+  if (!w.indices.length) return null;
+  const years = w.indices.map(i => allYears[i]);
+  const lifetime = new Map();
+  const paths = withCube.map((r) => {
+    const b = r.spending.byYearReal;
+    const values = {
+      [CUBE_MEASURE.TOTAL]: onYears(b, b.total, years),
+      [CUBE_MEASURE.TAX]:   onYears(b, b.tax, years),
+    };
+    for (const [cat, arr] of Object.entries(b.categories ?? {})) {
+      if (TAX_KEYS.has(cat)) continue;
+      values[cat] = onYears(b, arr, years);
+      lifetime.set(cat, (lifetime.get(cat) ?? 0) + values[cat].reduce((a, v) => a + v, 0));
+    }
+    return { seed: r.seed ?? null, failed: !!r.scenarioFailed, values };
+  });
+  const categories = [...lifetime].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  // A path that never fired a category holds a real zero there, not a gap.
+  for (const p of paths) for (const c of categories) p.values[c] ??= years.map(() => 0);
+  return { years, measures: [CUBE_MEASURE.TOTAL, CUBE_MEASURE.TAX, ...categories], categories, paths };
+}
+
+/**
+ * The composition (design 140 §4.2): the MEAN of each category per year, over the paths
+ * `filter` keeps. Means add up and percentiles do not, so this is the one stacked view that
+ * is honest about what the cost is made of. The layers are the non-tax categories plus TAX,
+ * and they sum to the mean TOTAL.
+ *
+ * @param {ReturnType<typeof cubeSeriesFromRuns>} cs
+ * @param {{ filter?: (path) => boolean }} [opts]
+ * @returns {{ layers: string[], means: Object<string, number[]>, n: number }}
+ */
+export function meanComposition(cs, { filter = () => true } = {}) {
+  const kept = (cs?.paths ?? []).filter(filter);
+  const layers = [...(cs?.categories ?? []), CUBE_MEASURE.TAX];
+  const means = {};
+  for (const k of layers) {
+    means[k] = (cs?.years ?? []).map((_, t) => (kept.length
+      ? kept.reduce((a, p) => a + (p.values[k]?.[t] ?? 0), 0) / kept.length
+      : null));
+  }
+  return { layers, means, n: kept.length };
+}
+
