@@ -9,7 +9,7 @@ sources: [src/finance/spending-reporting/spending-over-time.js]
 stamps:
   param:crraGamma: af8fb9
   panel:mc-results: cc2f55
-  src/finance/spending-reporting/spending-over-time.js: 389bfb
+  src/finance/spending-reporting/spending-over-time.js: eb1ecd
 ---
 
 The success rate counts paths whose liquid book never hit zero: the right question under
@@ -39,6 +39,10 @@ floor (a survivor's is trimmed): the badge that says the household went without.
 
 **Short before final year** sets the final year's shortfalls aside. Far below the
 failure rate, the "failures" are an end-of-plan artefact, not ruin.
+
+Against a kept baseline, each world is paired with itself: the CE and floor changes, and
+whether more worlds' worst year (and own CE) rose than fell, settled by design 138's
+intervals. MC Runs adds *Leanest spending*, the lowest-CE path, to replay.
 
 *Record spending* adds the cost per year by category (Total cost, Tax, …), as chips on
 the fan and as stacked means of what each year cost, by outcome. That is a different money

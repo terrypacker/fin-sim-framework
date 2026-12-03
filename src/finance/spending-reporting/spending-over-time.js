@@ -8,6 +8,8 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { signedMeanSequence } from '../monte-carlo/confidence-sequence.js';
+
 /**
  * Spending over time across Monte Carlo paths (design 140).
  *
@@ -350,6 +352,73 @@ export function spendingQualitySummary(series, { gamma = DEFAULT_CRRA_GAMMA, sub
     deepestCutP90: percentileOf(q.map(x => x.deepestCut), 0.9),
     shortBeforeFinalYear: shortEarly == null || !paths.length ? null : shortEarly / paths.length,
     perPath: q,
+  };
+}
+
+/**
+ * A paired per-path change smaller than this share of the larger side is a tie. Paired arms on
+ * the same seeds give bit-identical spending on worlds a change does not touch; this only
+ * absorbs rounding, so it is far tighter than the floor's slack.
+ */
+export const PAIRED_TIE = 0.001;
+
+/**
+ * Spending against a kept baseline on the same worlds (design 140 §4.6), over the seeds both
+ * series have, in seed order.
+ *
+ * - `ce` and `floor`: each arm's CE and floor spend over the shared paths, and the change
+ *   (this − baseline). These are point readings: a CE is the inverse of a mean utility and the
+ *   floor is a P10, neither a mean of bounded per-path values, so design 138's sequences do
+ *   not cover them.
+ * - `worstYear` and `pathCe`: the per-world sign of the change in that path's worst full year
+ *   and in its own CE. The mean sign, (better − worse) / n, gets design 138's anytime-valid
+ *   interval. `settled` = +1 means more worlds improved than got worse, with 95% confidence
+ *   however often it is looked at.
+ *
+ * `sameYears` is false when the two arms' full-year windows differ; a worst year over
+ * different years is not like for like, and the panel says so.
+ *
+ * @param {ReturnType<typeof spendingSeriesFromRuns>} aSeries  the baseline
+ * @param {ReturnType<typeof spendingSeriesFromRuns>} bSeries  this run
+ * @param {{ gamma?: number, subsistence?: number, tie?: number }} [opts]
+ */
+export function pairedSpendingDeltas(aSeries, bSeries,
+  { gamma = DEFAULT_CRRA_GAMMA, subsistence = CE_SUBSISTENCE_ANNUAL, tie = PAIRED_TIE } = {}) {
+  const byA = new Map((aSeries?.paths ?? []).map(p => [p.seed, p]));
+  const shared = (bSeries?.paths ?? []).filter(p => byA.has(p.seed)).sort((x, y) => x.seed - y.seed);
+  const aPaths = shared.map(p => byA.get(p.seed));
+  const sign = (a, b) => {
+    if (a == null || b == null) return null;
+    const d = b - a;
+    return Math.abs(d) <= tie * Math.max(Math.abs(a), Math.abs(b)) ? 0 : Math.sign(d);
+  };
+  const counts = (signs) => ({
+    better: signs.filter(x => x > 0).length,
+    worse:  signs.filter(x => x < 0).length,
+    ties:   signs.filter(x => x === 0).length,
+    ...signedMeanSequence(signs),
+  });
+  const worst = [], own = [];
+  for (let i = 0; i < shared.length; i++) {
+    const qa = pathSpendingQuality(aPaths[i].spend, { gamma, subsistence });
+    const qb = pathSpendingQuality(shared[i].spend, { gamma, subsistence });
+    const w = sign(qa.worst, qb.worst);
+    const c = sign(qa.ce, qb.ce);
+    if (w != null) worst.push(w);
+    if (c != null) own.push(c);
+  }
+  const qa = spendingQualitySummary({ ...aSeries, paths: aPaths }, { gamma, subsistence });
+  const qb = spendingQualitySummary({ ...bSeries, paths: shared }, { gamma, subsistence });
+  const delta = (a, b) => (a == null || b == null ? null : b - a);
+  const ay = aSeries?.years ?? [], by = bSeries?.years ?? [];
+  return {
+    n: shared.length,
+    gamma,
+    sameYears: ay.length === by.length && ay.every((y, i) => y === by[i]),
+    ce:    { a: qa.ce,         b: qb.ce,         delta: delta(qa.ce, qb.ce) },
+    floor: { a: qa.floorSpend, b: qb.floorSpend, delta: delta(qa.floorSpend, qb.floorSpend) },
+    worstYear: counts(worst),
+    pathCe:    counts(own),
   };
 }
 

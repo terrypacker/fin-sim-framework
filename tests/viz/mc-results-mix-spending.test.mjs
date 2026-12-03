@@ -452,3 +452,38 @@ describe('McResultsPanel — spending and the display settings', () => {
     });
   });
 });
+
+describe('McResultsPanel — spending against a kept baseline (design 140 phase 4)', () => {
+  const PAIRING = { equityStart: null };
+  const baseRuns = SPEND_RUNS;
+  // Every world spends 10% more in every year.
+  const thisRuns = SPEND_RUNS.map(r => ({ ...r, timeSeries: r.timeSeries.map(p => ({ ...p, consumption: p.consumption * 1.1 })) }));
+  const pairedCards = (container) => Object.fromEntries([...container.querySelectorAll('.mc-spend-paired .mc-badge-card')]
+    .map(c => [c.querySelector('.mc-badge-label').textContent, c.querySelector('.mc-badge-value').textContent]));
+
+  test('with a paired baseline it shows the CE and floor changes and counts the worlds that improved', () => {
+    const { panel, container } = makePanel();
+    const baseline = { result: { summary: spendSummary({}), runs: baseRuns } };
+    baseline.result.summary.pairing = PAIRING;
+    panel.showResults({ ...spendSummary(), pairing: PAIRING }, thisRuns, { baseline });
+    const cards = pairedCards(container);
+    expect(container.querySelector('.mc-spend-paired').textContent).toContain('same 4 worlds');
+    expect(cards['CE Spend Change (γ 1.5)']).toMatch(/^\+\$\d/);
+    expect(cards['Floor Spend Change']).toMatch(/^\+\$\d/);
+    expect(cards['Worst Year Better']).toBe('4 of 4');
+    // Four worlds cannot settle anything: the honest answer.
+    expect(cards['Worst Year Verdict']).toBe('not settled yet');
+    panel.destroy();
+  });
+
+  test('no block without a baseline, or when the baseline is not paired', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), thisRuns);
+    expect(container.querySelector('.mc-spend-paired').children.length).toBe(0);
+    const baseline = { result: { summary: { ...spendSummary(), pairing: { equityStart: 'ROLLING' } }, runs: baseRuns } };
+    panel.showResults({ ...spendSummary(), pairing: PAIRING }, thisRuns, { baseline });
+    expect(container.querySelector('.mc-spend-paired').children.length).toBe(0);
+    panel.destroy();
+  });
+});
+

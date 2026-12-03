@@ -22,7 +22,7 @@
  * Run with: npm run test:viz
  */
 
-import { McRunsPanel } from '../../src/visualization/monte-carlo/mc-runs-panel.js';
+import { McRunsPanel, leanestSpendingRun } from '../../src/visualization/monte-carlo/mc-runs-panel.js';
 import { buildParamStats, paramRowsForRun, flattenParams, fmtParamValue }
   from '../../src/visualization/monte-carlo/mc-run-params.js';
 
@@ -291,3 +291,61 @@ describe('McRunsPanel — focus a seed (design 140 §4.4)', () => {
     panel.destroy();
   });
 });
+
+// ─── Leanest spending (design 140 §4.5) ──────────────────────────────────────
+
+describe('McRunsPanel — Leanest Spending', () => {
+  /** Yearly lifetime-consumption samples over 2026..2031, from per-year spend. */
+  const withSpend = (run, spend) => {
+    let cum = 0;
+    return { ...run, timeSeries: spend.map((v, i) => {
+      cum += v;
+      return { date: new Date(Date.UTC(2026 + i, 0, 1)), netWorthUsd: run.finalNetWorthUsd, consumption: cum };
+    }) };
+  };
+  const CTX = { spendingContext: { simStart: new Date(Date.UTC(2026, 0, 1)), simEnd: new Date(Date.UTC(2031, 0, 1)), crraGamma: 2 } };
+  const runs = () => {
+    const [a, b, c, d] = makeRuns();
+    return [
+      withSpend(a, [60e3, 60e3, 60e3, 60e3, 60e3, 0]),
+      // The leanest: a world that kept its net worth by cutting hard.
+      withSpend(b, [60e3, 30e3, 25e3, 30e3, 30e3, 0]),
+      withSpend(c, [60e3, 55e3, 50e3, 50e3, 50e3, 0]),
+      withSpend(d, [60e3, 70e3, 70e3, 70e3, 70e3, 0]),
+    ];
+  };
+
+  test('picks the path with the lowest CE at the scenario γ', () => {
+    const lean = leanestSpendingRun(runs(), { ...SUMMARY, ...CTX });
+    expect(lean.run.seed).toBe(2);
+    expect(lean.gamma).toBe(2);
+  });
+
+  test('gets its own card, with its CE, when it is not already a net-worth pick', () => {
+    const { container, panel } = makePanel();
+    panel.showResults({ ...SUMMARY, ...CTX }, runs());
+    const cards = [...container.querySelectorAll('.mc-run-card')];
+    const lean = cards.find(c => c.querySelector('.mc-run-label').textContent === 'Leanest Spending');
+    expect(lean).toBeDefined();
+    expect(lean.textContent).toContain('seed 2');
+    expect(lean.querySelector('.mc-run-note').textContent).toMatch(/^CE \$\d+\.\dk\/mo real \(γ 2\)$/);
+  });
+
+  test('joins the card it shares a seed with instead of vanishing', () => {
+    const r = runs();
+    // Make the failed outlier (Worst) also the leanest.
+    r[2] = withSpend(r[2], [60e3, 10e3, 10e3, 10e3, 10e3, 0]);
+    const { container, panel } = makePanel();
+    panel.showResults({ ...SUMMARY, ...CTX }, r);
+    const labels = [...container.querySelectorAll('.mc-run-label')].map(e => e.textContent);
+    expect(labels).toContain('Worst · Leanest Spending');
+    expect(labels).not.toContain('Leanest Spending');
+  });
+
+  test('absent when no path recorded consumption', () => {
+    const { container, panel } = makePanel();
+    panel.showResults(SUMMARY, makeRuns());
+    expect([...container.querySelectorAll('.mc-run-label')].map(e => e.textContent).join()).not.toContain('Leanest');
+  });
+});
+

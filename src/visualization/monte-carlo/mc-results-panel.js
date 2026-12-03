@@ -59,7 +59,7 @@ import {
 } from '../../finance/spending-reporting/spending-distribution.js';
 import {
   spendingSeriesFromRuns, spendBands, spendingQualitySummary, pathSpendingQuality, isAdaptiveSpending, floorLine,
-  cubeSeriesFromRuns, meanComposition, CUBE_MEASURE, anchorUsdAudOf,
+  cubeSeriesFromRuns, meanComposition, CUBE_MEASURE, anchorUsdAudOf, pairedSpendingDeltas,
   CE_SUBSISTENCE_ANNUAL, CE_GAMMA_CHOICES, DEFAULT_CRRA_GAMMA,
 } from '../../finance/spending-reporting/spending-over-time.js';
 import { colorForCategory } from '../../finance/spending-reporting/spending-palette.js';
@@ -1897,6 +1897,7 @@ export class McResultsPanel extends BaseComponent {
     const scaled = series && ccy === 'AUD'
       ? spendingSeriesFromRuns(runs, ctx, { scale: (r) => anchorUsdAudOf(r, baseAnchor) })
       : series;
+    const baseSeries = series ? this._baselineSpendSeries(summary, runs, ccy) : null;
 
     const label = document.createElement('div');
     label.className = 'mc-section-label';
@@ -1933,6 +1934,7 @@ export class McResultsPanel extends BaseComponent {
         measure: measures.includes(keptMeasure) ? keptMeasure : LIVING_MEASURE,
         compFilter: this._spend?.compFilter ?? 'all',
         series: scaled,
+        baseSeries,
         scenarioGamma,
         keepGamma: this._spend?.keepGamma ?? null,
         gamma: this._spend?.keepGamma ?? scenarioGamma,
@@ -1943,8 +1945,11 @@ export class McResultsPanel extends BaseComponent {
       const badges = document.createElement('div');
       badges.className = 'mc-spend-badges';
       this._spendBadgesEl = badges;
+      const paired = document.createElement('div');
+      paired.className = 'mc-spend-paired';
+      this._spendPairEl = paired;
       this._fillSpendBadges();
-      section.appendChild(badges);
+      section.append(badges, paired);
 
       const fanLabel = document.createElement('div');
       fanLabel.className = 'mc-section-label mc-spend-sub';
@@ -2218,6 +2223,69 @@ export class McResultsPanel extends BaseComponent {
           + 'Before Final Year is failures in the final year.' },
     ];
     this._spendBadgesEl.replaceChildren(badgeGrid(badges));
+    this._fillSpendPaired();
+  }
+
+  /**
+   * The kept baseline's spending series in the section's currency, or null when there is no
+   * baseline, it is this batch, it is not paired with this batch (the baseline section says
+   * why), or it recorded no consumption.
+   */
+  _baselineSpendSeries(summary, runs, ccy) {
+    const base = this._baseline;
+    if (!base?.result?.runs || base.result.runs === runs) return null;
+    if (pairingMismatches(base.result.summary?.pairing, summary?.pairing).length) return null;
+    const bctx = base.result.summary?.spendingContext ?? summary?.spendingContext ?? null;
+    const anchor = bctx?.anchorUsdAud ?? null;
+    return spendingSeriesFromRuns(base.result.runs, bctx,
+      ccy === 'AUD' ? { scale: (r) => anchorUsdAudOf(r, anchor) } : {});
+  }
+
+  /**
+   * Spending against the kept baseline on the same worlds (design 140 §4.6), at the picked γ.
+   * The CE and floor changes are point readings; the verdicts come from the per-world signs,
+   * which design 138's anytime-valid intervals cover.
+   */
+  _fillSpendPaired() {
+    const sp = this._spend, el = this._spendPairEl;
+    if (!el) return;
+    const d = sp.baseSeries ? pairedSpendingDeltas(sp.baseSeries, sp.series, { gamma: sp.gamma, subsistence: sp.subsistence }) : null;
+    if (!d?.n) { el.replaceChildren(); return; }
+    const mo = (v) => (v == null ? '—' : `${moneyK(v / 12, sp.ccy)}/mo`);
+    const signedMo = (v) => (v == null ? '—' : `${v >= 0 ? '+' : '−'}${mo(Math.abs(v))}`);
+    const range = (s) => (s.n ? `[${fmtPp(s.lo)}, ${fmtPp(s.hi)}]` : '—');
+    const verdict = (s) => {
+      if (!s.n) return { text: '—' };
+      if (!s.settled) return { text: 'not settled yet' };
+      return s.settled > 0
+        ? { text: 'more improved — settled', cls: 'mc-badge-value--success' }
+        : { text: 'more got worse — settled', cls: 'mc-badge-value--failure' };
+    };
+    const w = d.worstYear, c = d.pathCe;
+    const wv = verdict(w), cv = verdict(c);
+    const label = document.createElement('div');
+    label.className = 'mc-section-label mc-spend-sub';
+    label.textContent = `Against Baseline — spending on the same ${d.n} worlds`;
+    const grid = badgeGrid([
+      { label: `CE Spend Change (γ ${sp.gamma})`, value: signedMo(d.ce.delta),
+        title: `The baseline ${mo(d.ce.a)} → this run ${mo(d.ce.b)}, over the ${d.n} paths both have.` },
+      { label: 'Floor Spend Change', value: signedMo(d.floor.delta),
+        title: `P10 of each path's worst full year: the baseline ${mo(d.floor.a)} → this run ${mo(d.floor.b)}.` },
+      { label: 'Worst Year Better', value: `${w.better} of ${w.n}`,
+        title: `Worlds whose worst full year rose. ${w.worse} fell; ${w.ties} were unchanged.` },
+      { label: 'Worst Year: Better − Worse', value: fmtPp(w.mean),
+        title: `(better − worse) ÷ ${w.n} worlds. 95% interval ${range(w)}.` },
+      { label: 'Worst Year Verdict', value: wv.text, cls: wv.cls },
+      { label: 'Own CE: Better − Worse', value: fmtPp(c.mean),
+        title: `Worlds whose own CE rose (${c.better}) minus those whose CE fell (${c.worse}), ÷ ${c.n}; `
+          + `${c.ties} unchanged. 95% interval ${range(c)}.` },
+      { label: 'Own CE Verdict', value: cv.text, cls: cv.cls },
+    ]);
+    const parts = [label, grid, noteEl('The two changes are point readings: a CE and a P10 are not averages of '
+      + 'per-world amounts, so they carry no interval. The verdicts count worlds that got better against '
+      + 'worlds that got worse, with intervals that stay valid however often you look (design 138).'
+      + (d.sameYears ? '' : ' The two batches cover different years, so a worst year is not like for like.'))];
+    el.replaceChildren(...parts);
   }
 
   /** x: lifetime spend or the path's own CE; y: terminal real net worth. */

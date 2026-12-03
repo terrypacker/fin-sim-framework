@@ -13,6 +13,9 @@ import { fmtCompact } from '../money-format.js';
 import { realFromUsd } from '../../finance/fx/real-basis.js';
 import { ServiceRegistry } from '../../services/service-registry.js';
 import { buildParamStats, paramRowsForRun, fmtParamValue, fmtParamDelta } from './mc-run-params.js';
+import {
+  spendingSeriesFromRuns, pathSpendingQuality, DEFAULT_CRRA_GAMMA,
+} from '../../finance/spending-reporting/spending-over-time.js';
 
 function stddev(values) {
   if (values.length < 2) return 0;
@@ -53,6 +56,24 @@ function startYearOf(run) {
  * Deduplicates by seed so the same run doesn't appear twice.
  * Representatives are chosen relative to the active metric.
  */
+/**
+ * The path with the lowest certainty-equivalent spending at the scenario's γ (design 140 §4.5),
+ * with that CE (annual real base-year USD). Every other pick is by net worth; under an adaptive
+ * rule this is the world worth replaying. Null when no path recorded consumption.
+ */
+export function leanestSpendingRun(runs, summary) {
+  const ctx = summary?.spendingContext ?? null;
+  const series = spendingSeriesFromRuns(runs, ctx);
+  if (!series) return null;
+  const gamma = ctx?.crraGamma ?? DEFAULT_CRRA_GAMMA;
+  let best = null;
+  for (const p of series.paths) {
+    const ce = pathSpendingQuality(p.spend, { gamma }).ce;
+    if (ce != null && (!best || ce < best.ce)) best = { run: p.run, ce, gamma };
+  }
+  return best;
+}
+
 function selectRepresentativeRuns(runs, summary, metric, val, real = false) {
   if (!runs.length) return [];
 
@@ -87,11 +108,22 @@ function selectRepresentativeRuns(runs, summary, metric, val, real = false) {
   if (earlyFail) candidates.push({ label: 'Early Failure', run: earlyFail });
 
   const seen = new Set();
-  return candidates.filter(({ run }) => {
+  const picks = candidates.filter(({ run }) => {
     if (!run || seen.has(run.seed)) return false;
     seen.add(run.seed);
     return true;
   });
+  // Leanest spending joins a card it shares a seed with rather than vanish: "Worst" alone
+  // would hide that the same world is also the leanest to live in.
+  const lean = leanestSpendingRun(runs, summary);
+  if (lean) {
+    const label = 'Leanest Spending';
+    const note = `CE $${(lean.ce / 12 / 1000).toFixed(1)}k/mo real (γ ${lean.gamma})`;
+    const same = picks.find(c => c.run.seed === lean.run.seed);
+    if (same) { same.label = `${same.label} · ${label}`; same.note = note; }
+    else picks.push({ label, run: lean.run, note });
+  }
+  return picks;
 }
 
 /**
@@ -245,7 +277,7 @@ export class McRunsPanel extends BaseComponent {
       empty.textContent = 'No runs to display.';
       wrapper.appendChild(empty);
     } else {
-      for (const { label, run } of reps) wrapper.appendChild(this._buildRow(label, run));
+      for (const { label, run, note } of reps) wrapper.appendChild(this._buildRow(label, run, note));
     }
 
     if (runs.length) wrapper.appendChild(this._buildAllRunsSection(runs));
@@ -448,7 +480,7 @@ export class McRunsPanel extends BaseComponent {
 
   // ── Representative cards ──────────────────────────────────────────────────────
 
-  _buildRow(label, run) {
+  _buildRow(label, run, note = null) {
     const card = document.createElement('div');
     card.className = 'mc-run-card';
 
@@ -490,6 +522,13 @@ export class McRunsPanel extends BaseComponent {
     }
 
     card.appendChild(metricsRow);
+    if (note) {
+      const noteRow = document.createElement('div');
+      noteRow.className = 'mc-run-note';
+      noteRow.textContent = note;
+      noteRow.title = 'This path\'s own certainty-equivalent spending (base-year USD), the lowest of the batch.';
+      card.appendChild(noteRow);
+    }
 
     const btnRow = document.createElement('div');
     btnRow.className = 'mc-run-btn-row';

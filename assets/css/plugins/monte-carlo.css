@@ -180,6 +180,11 @@
 
 /* Spending over time (design 140) */
 .mc-spend-sub { margin-top: 8px; }
+.mc-run-note {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
 .mc-spend-real-tag {
   margin-left: 6px;
   padding: 0 4px;

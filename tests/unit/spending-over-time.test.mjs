@@ -29,7 +29,7 @@ import {
   consumptionByYear, consumptionYears, fullYearWindow, spendingSeriesFromRuns, spendBands,
   ceSpending, pathSpendingQuality, spendingQualitySummary, crraUtility, crraInverse,
   CE_SUBSISTENCE_ANNUAL, isAdaptiveSpending, floorLine, yearsBelowFloor, FLOOR_TOLERANCE,
-  cubeSeriesFromRuns, meanComposition, deepestCutOf, anchorUsdAudOf,
+  cubeSeriesFromRuns, meanComposition, deepestCutOf, anchorUsdAudOf, pairedSpendingDeltas,
 } from '../../src/finance/spending-reporting/spending-over-time.js';
 import * as mcLib from '../../scripts/lib/mc.mjs';
 
@@ -280,5 +280,49 @@ test('SOT-20: a path\'s anchor is its own sampled rate, else the batch base, els
   assert.equal(anchorUsdAudOf({ params: { exchangeRateUsdToAud: 1.62 } }, 1.5), 1.62);
   assert.equal(anchorUsdAudOf({ params: {} }, 1.5), 1.5);
   assert.equal(anchorUsdAudOf(null, null), 1.55);
+});
+
+// ─── Phase 4: against a kept baseline ─────────────────────────────────────────
+const pairSeries = (rows) => ({ years: [2027, 2028, 2029], from: 2027, to: 2029, hasFloor: false, hasLiving: false,
+  paths: rows.map(([seed, spend]) => ({ seed, failed: false, outOfFundsDate: null, spend, floor: spend.map(() => null), living: null })) });
+
+test('SOT-21: identical arms pair as all ties, zero change, nothing settled', () => {
+  const a = pairSeries([[1, [60e3, 60e3, 60e3]], [2, [50e3, 40e3, 45e3]]]);
+  const d = pairedSpendingDeltas(a, a, { gamma: 2 });
+  assert.equal(d.n, 2);
+  assert.equal(d.ce.delta, 0);
+  assert.equal(d.floor.delta, 0);
+  assert.deepEqual([d.worstYear.better, d.worstYear.worse, d.worstYear.ties], [0, 0, 2]);
+  assert.equal(d.worstYear.settled, 0);
+  assert.equal(d.sameYears, true);
+});
+
+test('SOT-22: pairs by seed, only on shared seeds, and counts the worlds whose worst year rose', () => {
+  const a = pairSeries([[1, [60e3, 50e3, 60e3]], [2, [60e3, 40e3, 60e3]], [3, [60e3, 60e3, 60e3]], [9, [1, 1, 1]]]);
+  // Seed 1 better, seed 2 worse, seed 3 tied within PAIRED_TIE; seed 9 has no partner.
+  const b = pairSeries([[3, [60e3, 60_030, 60e3]], [2, [60e3, 30e3, 60e3]], [1, [60e3, 55e3, 60e3]]]);
+  const d = pairedSpendingDeltas(a, b);
+  assert.equal(d.n, 3);
+  assert.deepEqual([d.worstYear.better, d.worstYear.worse, d.worstYear.ties], [1, 1, 1]);
+  assert.equal(d.worstYear.mean, 0);
+});
+
+test('SOT-23: a change that lifts every world settles as improved, and the CE change is b − a', () => {
+  const rows = Array.from({ length: 200 }, (_, i) => [i + 1, [50e3 + i, 40e3 + i, 45e3 + i]]);
+  const a = pairSeries(rows);
+  const b = pairSeries(rows.map(([seed, s]) => [seed, s.map(v => v * 1.05)]));
+  const d = pairedSpendingDeltas(a, b, { gamma: 2 });
+  assert.equal(d.worstYear.better, 200);
+  assert.equal(d.worstYear.settled, 1);
+  assert.equal(d.pathCe.settled, 1);
+  // CRRA CE scales with spending when no year hits the clamp.
+  assert.ok(Math.abs(d.ce.delta - 0.05 * d.ce.a) < 1e-6 * d.ce.a);
+  assert.ok(Math.abs(d.floor.delta - 0.05 * d.floor.a) < 1e-6 * d.floor.a);
+});
+
+test('SOT-24: different windows are flagged as not like for like', () => {
+  const a = pairSeries([[1, [60e3, 60e3, 60e3]]]);
+  const b = { ...pairSeries([[1, [60e3, 60e3, 60e3]]]), years: [2028, 2029, 2030] };
+  assert.equal(pairedSpendingDeltas(a, b).sameYears, false);
 });
 

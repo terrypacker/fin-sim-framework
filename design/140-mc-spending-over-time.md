@@ -1,6 +1,6 @@
 # 140 — Spending over time in MC Results: judging a plan by what it lets you spend
 
-**Status:** ACCEPTED 3 Dec 2026. **Phases 1–3 BUILT 3 Dec 2026** (§7); phase 4 is next. All six of
+**Status:** ACCEPTED 3 Dec 2026. **All four phases BUILT 3 Dec 2026** (§7). All six of
 the owner's answers are in (§9): spending is shown in **real** dollars; **living spend** is the
 default measure; there is **one headline number**, certainty-equivalent (CE) spending; and
 Q1–Q3 were taken as recommended. The owner's scope rule: build everything that works without
@@ -200,7 +200,7 @@ different definition from the success rate.
 | **1** ✅ | `spending-over-time.js` + tests; fan chart (Living); badges except below-floor; short before final year; scatter | no |
 | **2** ✅ | `essentialReal` sample; floor line; path-years below floor | sampler only; run unchanged |
 | **3** ✅ | `byYearReal` in the cube summary; measure chips; composition; per-year tax | *Record spending* path only |
-| **4** | paired baseline deltas; Leanest spending representative | no |
+| **4** ✅ | paired baseline deltas; Leanest spending representative | no |
 
 Each phase ships on its own. Phase 1 alone answers the owner's question for any spending rule.
 
@@ -264,6 +264,21 @@ looked like a broken switch. Now:
   path's base-year USD × its own anchor (`anchorUsdAudOf`, the rate the reducer divided by).
   That is exact and stays in the consumption convention. The cube measures stay USD cost.
   The scatter's estate is net worth, so it is real by net worth's rule in the shown currency.
+
+**Phase 4 as built:**
+- `pairedSpendingDeltas(a, b)` pairs by seed over the shared seeds. It returns each arm's CE
+  and floor spend on those paths, and the change.
+- **Deviation from §4.6:** the CE and floor changes are point readings with no interval. A CE
+  inverts a mean utility and a floor is a P10, so neither is a mean of bounded per-path
+  values, and design 138's sequences do not apply.
+- What does get the anytime-valid interval is the per-world sign: did this world's worst full
+  year (and, separately, its own CE) rise or fall? (better − worse)/n settles once its
+  interval excludes zero. A change within 0.1% of the larger side is a tie (`PAIRED_TIE`).
+- The block sits under the spending badges, follows γ and the currency, and is absent when the
+  baseline section says the batches are not paired. It warns when the windows differ.
+- **Leanest Spending** in MC Runs is the lowest own-CE path at the scenario γ, with that CE
+  on its card. When it is already a net-worth pick (often Worst), the labels merge rather than
+  hide it.
 
 ## 8. Not doing
 
