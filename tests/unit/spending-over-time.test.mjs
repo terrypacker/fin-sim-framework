@@ -30,6 +30,7 @@ import {
   ceSpending, pathSpendingQuality, spendingQualitySummary, crraUtility, crraInverse,
   CE_SUBSISTENCE_ANNUAL, isAdaptiveSpending, floorLine, yearsBelowFloor, FLOOR_TOLERANCE,
   cubeSeriesFromRuns, meanComposition, deepestCutOf, anchorUsdAudOf, pairedSpendingDeltas,
+  deepestCutAcrossDeaths, survivorStepOf,
 } from '../../src/finance/spending-reporting/spending-over-time.js';
 import * as mcLib from '../../scripts/lib/mc.mjs';
 
@@ -324,5 +325,44 @@ test('SOT-24: different windows are flagged as not like for like', () => {
   const a = pairSeries([[1, [60e3, 60e3, 60e3]]]);
   const b = { ...pairSeries([[1, [60e3, 60e3, 60e3]]]), years: [2028, 2029, 2030] };
   assert.equal(pairedSpendingDeltas(a, b).sameYears, false);
+});
+
+// ─── The survivor trim is a statistic, not a cut (owner, 3 Dec) ────────────────
+
+test('SOT-25: a death year is set aside and the cut is measured on each side of it', () => {
+  // A 10% rule cut before the death, the survivor trim across it, a 20% cut after.
+  const s = [100, 90, 70, 50, 50, 40];
+  assert.ok(Math.abs(deepestCutOf(s) - 0.6) < 1e-12);               // across the death
+  assert.ok(Math.abs(deepestCutAcrossDeaths(s, [2]) - 0.2) < 1e-12); // 50 → 40 after it
+  assert.ok(Math.abs(deepestCutAcrossDeaths(s, []) - 0.6) < 1e-12);  // no death: unchanged
+  assert.ok(Math.abs(survivorStepOf(s, [2]) - (90 - 50) / 90) < 1e-12);
+  assert.equal(survivorStepOf(s, [0]), null);   // no full year before
+  assert.equal(survivorStepOf(s, [5]), null);   // no full year after
+  assert.equal(survivorStepOf(s, []), null);
+});
+
+test('SOT-26: deaths from the samples drive the summary; an older run without them reads as before', () => {
+  let cum = 0;
+  const mk = (seed, spend, deaths) => {
+    cum = 0;
+    return { seed, timeSeries: spend.map((v, i) => {
+      cum += v;
+      return { date: new Date(Date.UTC(2026 + i, 0, 1)), consumption: cum, ...(deaths ? { deaths: deaths[i] } : {}) };
+    }) };
+  };
+  const win = { simStart: new Date(Date.UTC(2026, 0, 1)), simEnd: new Date(Date.UTC(2032, 0, 1)) };
+  // Full years 2026..2031 (2032 is the zero year). Death during 2028.
+  const spend = [100e3, 90e3, 70e3, 50e3, 50e3, 40e3, 0];
+  const withDeaths = spendingSeriesFromRuns([mk(1, spend, [0, 0, 1, 1, 1, 1, 1])], win);
+  assert.equal(withDeaths.hasDeaths, true);
+  assert.deepEqual(withDeaths.paths[0].deathIdx, [2]);
+  const q = spendingQualitySummary(withDeaths);
+  assert.ok(Math.abs(q.deepestCutP50 - 0.2) < 1e-9);
+  assert.ok(Math.abs(q.survivorStepP50 - 4 / 9) < 1e-9);
+  assert.equal(q.survivorPaths, 1);
+  const old = spendingQualitySummary(spendingSeriesFromRuns([mk(1, spend, null)], win));
+  assert.equal(old.deathsRecorded, false);
+  assert.ok(Math.abs(old.deepestCutP50 - 0.6) < 1e-9);
+  assert.equal(old.survivorStepP50, null);
 });
 

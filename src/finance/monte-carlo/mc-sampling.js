@@ -108,6 +108,9 @@ export function createMcSampler({ mix = false, baseCurrency = 'USD', expensesCur
       // same axis as `consumption` and a year can be read as "below the floor". It is a
       // plain read of state, so the sampler stays inert.
       essentialReal: essentialRealMonthly(state, { expensesCurrency, baseCurrency }),
+      // People dead by this boundary (design 140): a step up marks the year of a death, so
+      // the survivor's trimmed spending is not read as a spending cut. A plain read of state.
+      deaths:        Object.keys(state.deceased ?? {}).length,
     };
     if (!mix) return point;
 
@@ -152,6 +155,7 @@ export function extractYearlyTimeSeries(sim) {
       rates:         sample.rates,
       consumption:   sample.consumption,
       essentialReal: sample.essentialReal ?? null,
+      deaths:        sample.deaths ?? null,
       ...(sample.mix ? { grossAssetsUsd: sample.grossAssetsUsd, mix: sample.mix } : {}),
     }));
 }

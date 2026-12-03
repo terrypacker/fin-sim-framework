@@ -140,9 +140,14 @@ export function spendingSeriesFromRuns(runs, window = null, { scale = null } = {
     const floorByYear = new Map();
     const ys = consumptionYears(r.timeSeries);
     consumptionByYear(r.timeSeries).forEach((v, i) => byYear.set(ys[i], v));
+    // A year of death: deaths by its end exceed deaths by the end of the year before.
+    const deathYears = new Set();
     r.timeSeries.forEach((p, i) => {
       if (typeof p.essentialReal === 'number' && Number.isFinite(p.essentialReal)) floorByYear.set(ys[i], p.essentialReal * 12);
+      const prev = i > 0 ? r.timeSeries[i - 1].deaths : 0;
+      if (Number.isFinite(p.deaths) && p.deaths > (prev ?? 0)) deathYears.add(ys[i]);
     });
+    const recordsDeaths = r.timeSeries.some(p => Number.isFinite(p.deaths));
     const k = scale ? scale(r) : 1;
     const by = (v) => (v == null ? null : v * k);
     const living = livingSeries(r, years);
@@ -154,11 +159,15 @@ export function spendingSeriesFromRuns(runs, window = null, { scale = null } = {
       spend: years.map(y => by(byYear.get(y) ?? null)),
       floor: years.map(y => by(floorByYear.get(y) ?? null)),
       living: living ? living.map(by) : null,
+      // Indices into `years` of the years a death happened in; null when the sampler did not
+      // record deaths (an older run), so a cut there is read as before.
+      deathIdx: recordsDeaths ? years.flatMap((y, t) => (deathYears.has(y) ? [t] : [])) : null,
     };
   });
   const hasFloor = paths.some(p => p.floor.some(f => f != null));
   const hasLiving = paths.some(p => p.living != null);
-  return { years, from: w.from, to: w.to, hasFloor, hasLiving, paths };
+  const hasDeaths = paths.length > 0 && paths.every(p => p.deathIdx != null);
+  return { years, from: w.from, to: w.to, hasFloor, hasLiving, hasDeaths, paths };
 }
 
 /** Linear-interpolated percentile of the finite values; null when there are none. */
@@ -286,25 +295,68 @@ export function deepestCutOf(series) {
 }
 
 /**
+ * The deepest cut with each year of a death set aside (design 140, owner 3 Dec). The survivor
+ * trim is a modelled fall in need, not a cut the household lived through, so the cut is
+ * measured peak to trough within each stretch between deaths and the largest is kept. The
+ * year of the death itself is part couple and part survivor, so it belongs to neither side.
+ *
+ * @param {Array<number|null>} series  aligned with the window's years
+ * @param {number[]|null} deathIdx
+ */
+export function deepestCutAcrossDeaths(series, deathIdx) {
+  if (!deathIdx?.length) return deepestCutOf(series);
+  const cuts = [];
+  let start = 0;
+  for (const d of [...deathIdx, series.length]) {
+    const seg = series.slice(start, d);
+    if (seg.some(v => v != null)) cuts.push(deepestCutOf(seg));
+    start = d + 1;
+  }
+  return cuts.length ? Math.max(...cuts) : null;
+}
+
+/**
+ * The survivor step on one path: the fall from the last full year before its first death in
+ * the window to the first full year after, as a share of the year before. Null without such a
+ * death, or with no year on either side. It also holds whatever the spending rule did across
+ * those two years, so it reads as "how much lower a survivor's spending sat", not as the
+ * trim multipliers alone.
+ *
+ * @param {Array<number|null>} series
+ * @param {number[]|null} deathIdx
+ */
+export function survivorStepOf(series, deathIdx) {
+  const d = deathIdx?.[0];
+  if (d == null || d < 1 || d + 1 >= series.length) return null;
+  const before = series[d - 1], after = series[d + 1];
+  if (!(before > 0) || after == null) return null;
+  return (before - after) / before;
+}
+
+/**
  * One path's spending quality over the window:
  * - `mean`: its mean annual spend
  * - `worst`: its worst full year
- * - `deepestCut`: `deepestCutOf` the `cutSeries` if given (living spend alone), else of the spend
+ * - `deepestCut`: the deepest cut of the `cutSeries` if given (living spend alone), else of the
+ *   spend; with `deathIdx`, measured within each side of a death (`deepestCutAcrossDeaths`)
+ * - `survivorStep`: `survivorStepOf` that same series, when `deathIdx` is given
  * - `lifetime`: the sum of its years
  * - `ce`: its own certainty equivalent (§4.4's scatter, §4.5's Leanest spending)
  *
  * @param {number[]} spend
  * @param {{ gamma?: number, subsistence?: number, cutSeries?: Array<number|null>|null }} [opts]
  */
-export function pathSpendingQuality(spend, { gamma = DEFAULT_CRRA_GAMMA, subsistence = CE_SUBSISTENCE_ANNUAL, cutSeries = null } = {}) {
+export function pathSpendingQuality(spend, { gamma = DEFAULT_CRRA_GAMMA, subsistence = CE_SUBSISTENCE_ANNUAL, cutSeries = null, deathIdx = null } = {}) {
   const v = (spend ?? []).filter(c => c != null && Number.isFinite(c));
-  if (!v.length) return { mean: null, worst: null, deepestCut: null, lifetime: null, ce: null };
+  if (!v.length) return { mean: null, worst: null, deepestCut: null, survivorStep: null, lifetime: null, ce: null };
+  const cutOn = cutSeries ?? spend;
   const lifetime = v.reduce((a, b) => a + b, 0);
   const u = pathMeanUtility(v, gamma, subsistence);
   return {
     mean: lifetime / v.length,
     worst: Math.min(...v),
-    deepestCut: deepestCutOf(cutSeries ?? v),
+    deepestCut: deathIdx ? deepestCutAcrossDeaths(cutOn, deathIdx) : deepestCutOf(cutOn),
+    survivorStep: deathIdx ? survivorStepOf(cutOn, deathIdx) : null,
     lifetime,
     ce: u == null ? null : crraInverse(u, gamma),
   };
@@ -324,7 +376,8 @@ export function spendingQualitySummary(series, { gamma = DEFAULT_CRRA_GAMMA, sub
   // bases across paths would make the percentile a blend of two measures.
   const cutOnLiving = paths.length > 0 && paths.every(p => p.living != null);
   const q = paths.map(p => pathSpendingQuality(p.spend,
-    { gamma, subsistence, cutSeries: cutOnLiving ? p.living : null }));
+    { gamma, subsistence, cutSeries: cutOnLiving ? p.living : null, deathIdx: p.deathIdx ?? null }));
+  const steps = q.map(x => x.survivorStep).filter(x => x != null);
   const finalYearStart = series?.to != null ? Date.UTC(series.to, 0, 1) : null;
   const shortEarly = finalYearStart == null ? null : paths.filter(p => {
     if (!p.failed || !p.outOfFundsDate) return false;
@@ -350,6 +403,10 @@ export function spendingQualitySummary(series, { gamma = DEFAULT_CRRA_GAMMA, sub
     typicalSpend: percentileOf(q.map(x => x.mean), 0.5),
     deepestCutP50: percentileOf(q.map(x => x.deepestCut), 0.5),
     deepestCutP90: percentileOf(q.map(x => x.deepestCut), 0.9),
+    // Null when the run recorded no deaths; 0 paths when it did and none had one in the window.
+    deathsRecorded: !!series?.hasDeaths,
+    survivorPaths: series?.hasDeaths && paths.length ? steps.length / paths.length : null,
+    survivorStepP50: percentileOf(steps, 0.5),
     shortBeforeFinalYear: shortEarly == null || !paths.length ? null : shortEarly / paths.length,
     perPath: q,
   };

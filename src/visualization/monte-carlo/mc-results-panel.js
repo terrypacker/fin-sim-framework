@@ -2206,10 +2206,19 @@ export class McResultsPanel extends BaseComponent {
         title: 'Each path\'s largest fall in spending from an earlier high (peak to trough), as a share of '
           + 'that high. Three 10% cuts in a row count as one 27% cut. P50 and P90 across paths. '
           + (q.cutBasis === 'living'
-            ? 'Measured on living spend alone, so a one-off cost or repair is not read as a cut. A death '
-              + 'still shows, because the survivor\'s spending is trimmed.'
-            : 'Measured on all expense debits, so a year after a one-off cost or repair reads as a cut, '
-              + 'and so does a death. Tick Record spending to measure living spend alone.') },
+            ? 'Measured on living spend alone, so a one-off cost or repair is not read as a cut. '
+            : 'Measured on all expense debits, so a year after a one-off cost or repair reads as a cut. '
+              + 'Tick Record spending to measure living spend alone. ')
+          + (q.deathsRecorded
+            ? 'A death is not read as a cut: the year of a death is set aside and the cut is measured on '
+              + 'each side of it. Survivor Step shows that fall on its own.'
+            : 'A death still shows, because the survivor\'s spending is trimmed.') },
+      ...(q.deathsRecorded ? [{ label: 'Survivor Step',
+        value: q.survivorStepP50 == null ? '—' : `P50 ${cut(q.survivorStepP50)} · ${fmtPct(q.survivorPaths)} of paths`,
+        title: 'On paths with a death inside the plan: how much lower spending sat in the first full year '
+          + 'after it than in the last full year before. The plan trims a survivor\'s spending (essentials '
+          + 'and discretionary by their own multipliers), so this is mostly a modelled fall in need, plus '
+          + 'whatever the spending rule did across those two years. The share is of all paths.' }] : []),
       ...(sp.series.hasFloor ? [{ label: 'Below Floor', value: fmtPct(q.pathYearsBelowFloor), cls: 'mc-badge-value--warning',
         title: 'Share of path-years whose spending fell short of that path\'s own essential floor (a '
           + 'survivor\'s trimmed floor counts). ' + (q.pathsBelowFloor == null ? ''

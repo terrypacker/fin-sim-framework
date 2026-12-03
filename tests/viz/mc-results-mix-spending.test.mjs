@@ -487,3 +487,20 @@ describe('McResultsPanel — spending against a kept baseline (design 140 phase 
   });
 });
 
+describe('McResultsPanel — the survivor trim is a statistic, not a cut', () => {
+  // Path 1's second person dies during 2028; a run that records deaths has the field everywhere.
+  const withDeaths = SPEND_RUNS.map(r => ({ ...r, timeSeries: r.timeSeries.map((p, i) => ({
+    ...p, deaths: r.seed === 1 && i >= 2 ? 1 : 0 })) }));
+
+  test('Survivor Step appears when deaths are recorded, and not for an older run', () => {
+    const { panel, container } = makePanel();
+    panel.showResults(spendSummary(), withDeaths);
+    const cards = spendCards(container);
+    expect(cards['Survivor Step']).toMatch(/^P50 \d+% · 25\.0% of paths$/);
+    expect(panel._spend.quality.deathsRecorded).toBe(true);
+    panel.showResults(spendSummary(), SPEND_RUNS);
+    expect(spendCards(container)['Survivor Step']).toBeUndefined();
+    panel.destroy();
+  });
+});
+

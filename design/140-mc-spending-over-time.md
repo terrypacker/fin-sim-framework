@@ -254,6 +254,14 @@ Each phase ships on its own. Phase 1 alone answers the owner's question for any 
   two-person household, the deepest cut spans a death on a large minority of paths, and those
   cuts are visibly deeper. The rule's own cuts remain the larger part. Excluding the trim
   would need a per-person normalization; that is an owner decision.
+- **Decided (owner, 3 Dec), built:** the trim is a statistic, not a cut. The sampler records
+  `deaths` (a count of `state.deceased`, read only). The year of a death is part couple and
+  part survivor, so it is set aside, and Deepest Cut is measured peak to trough on each side
+  of it (`deepestCutAcrossDeaths`). A **Survivor Step** card shows P50 of each path's fall
+  from the last full year before its first death to the first full year after, and the share
+  of paths with such a death. That fall also holds what the rule did across those two years.
+  A run recorded before this change has no death counts: its cut reads as before and the card
+  is hidden.
 
 **Between phases 3 and 4** (owner, 3 Dec): the section was always real and always USD, which
 looked like a broken switch. Now:

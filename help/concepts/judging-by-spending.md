@@ -9,7 +9,7 @@ sources: [src/finance/spending-reporting/spending-over-time.js]
 stamps:
   param:crraGamma: af8fb9
   panel:mc-results: cc2f55
-  src/finance/spending-reporting/spending-over-time.js: eb1ecd
+  src/finance/spending-reporting/spending-over-time.js: 3a0545
 ---
 
 The success rate counts paths whose liquid book never hit zero: the right question under
@@ -28,17 +28,18 @@ whatever the Real / Nominal switch says; in AUD it is the same basket at the anc
 
 **CE spend** is the headline: the steady monthly spend for life that is as good as the
 whole spread of spending paths. Bad worlds and lurching years lower it, more as γ rises. A year below \$1,000 a
-month scores as \$1,000, so one broke year cannot outweigh forty good ones. Money left at
+month scores as \$1,000. Money left at
 the end scores nothing; the scatter shows that trade.
 
 **Floor spend** is the P10 of each path's worst year. **Deepest cut** is how hard the
 rule brakes: the largest fall from an earlier high. Without *Record spending* it reads all
-debits, so a one-off cost reads as a cut. The grey line is the essential floor, in
+debits, so a one-off cost reads as a cut. A death's year is set aside; **Survivor step**
+shows that fall on its own. The grey line is the essential floor, in
 the same money as living spend. **Below floor** counts path-years short of the path's own
 floor (a survivor's is trimmed): the badge that says the household went without.
 
 **Short before final year** sets the final year's shortfalls aside. Far below the
-failure rate, the "failures" are an end-of-plan artefact, not ruin.
+failure rate, the "failures" are an end-of-plan artefact.
 
 Against a kept baseline, each world is paired with itself: the CE and floor changes, and
 whether more worlds' worst year (and own CE) rose than fell, settled by design 138's
