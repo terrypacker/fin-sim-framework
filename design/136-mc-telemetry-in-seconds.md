@@ -2,7 +2,7 @@
 
 **Status:** ACCEPTED AS BUILT 3 Dec 2026 (owner; §11). Closed. What remains is tracked as issues:
 phase 1a part 2 (§5.3) was #814 and is built (3 Dec 2026), phase 1c (§7) was #813 and is built (4 Dec 2026, §7.5), and the probe and work-count gates (§9.1–9.2)
-are #815. Phase 1d and the undo-log outline (§8.2–8.3) were superseded by design 139, and step 2
+were #815 and are built (4 Dec 2026, §9.5). Phase 1d and the undo-log outline (§8.2–8.3) were superseded by design 139, and step 2
 (§10.1) by design 137; step 3 (§10.2) is not scheduled (design 137 §7.1).
 
 Phase 1a part 1 (§5.2), phase 1b (§6, as built in §6.5) and Q7
@@ -663,7 +663,7 @@ log, and the step 3 kernel can keep the same log.
 
 ### 9.1 A perf probe
 
-**§9.1 and §9.2 not built; tracked as #815** (3 Dec 2026).
+**§9.1 and §9.2 BUILT 4 Dec 2026 (#815); see §9.5.**
 
 `scripts/lab/perf-path.mjs --scenario <file> [--telemetry off|diffs|stream] [--profile]`: runs one
 path headless, reports ms a path, events, reducer runs, ns per reducer run, and with `--profile` the
@@ -712,7 +712,29 @@ replay from the start at `full`); after 1d, one checkpoint restore plus at most 
 Step 1 succeeds when full telemetry costs at most 30% more than none. After step 1, the time to n =
 1000 is set by the engine, not by observing it, and that is step 2's work.
 
-## 10. Steps 2 and 3, outlined
+### 9.5 As built (4 Dec 2026, #815)
+
+- **Counters.** `work-counters.js` holds the counts: `cloneState`, `snapshotForDiff`,
+  `diffStates`, reducer and event diffs, and the top-level keys the reducer diffs could
+  have walked and did walk. `state-utils.js` bumps them only while `work.on` is set, and
+  recounts a diff after its walk rather than inside it, so the walk loops are unchanged.
+  The `SIM_VERIFY_DIFFS` checks call through `uncounted`, so a gate measures the engine
+  and not its checker. With counting off, `--ab` against the tree before the counters
+  measured `off` +1.5%, `stream` −0.1% and `full` +0.1% on the reference plan (median of
+  4, 4 and 3 alternating rounds). The fastest runs match, so that is noise.
+- **Gates** (`tests/unit/work-count-gates.test.mjs`, the standard scenario over ten years):
+  `diffs` and `stream` make no whole-state copy, no two-level snapshot, no full diff and no
+  event diff. A reducer diff walks at most 5% of the top-level keys (2.3% measured; a full
+  walk is 100%). `stream` does exactly the work of `diffs`. At `full` and `metrics` the only
+  whole-state copies are the history snapshots, one each, and `full` takes one event diff
+  per event. The silent levels count zero everywhere.
+- **Probe.** `scripts/lab/perf-path.mjs` as §9.1, plus `--undo`, `--reps`, and `--ab DIR`,
+  which runs the same plan in this tree and another checkout in alternating child
+  processes. Paths are timed with the counters off, and the counts come from one more,
+  untimed path. `--profile` charges state-utils time to the engine *function* that called
+  it; V8 does not give the line of the call.
+
+
 
 Not specified here. Recorded so the step 1 interfaces can be checked against where they lead.
 

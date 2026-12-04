@@ -28,6 +28,7 @@ import {
   EXECUTION_KINDS, EXECUTION_PHASES,
 } from "./bus-messages.js";
 import { generateActionId } from "./actions.js";
+import { uncounted } from "./work-counters.js";
 import { SimulationHistory } from "./simulation-history.js";
 import { UndoLog } from "./undo-log.js";
 import { SimulationState } from "./simulation-state.js";
@@ -807,7 +808,7 @@ export class Simulation {
       stateBefore = savedStateBefore;
       if (!stateBefore) {
         stateBefore = captureForEventDiff(this.state, this._inPlaceMutable);
-        if (_VERIFY_DIFFS) stateBefore.verifyClone = cloneState(this.state);
+        if (_VERIFY_DIFFS) stateBefore.verifyClone = uncounted(() => cloneState(this.state));
       }
     }
 
@@ -997,7 +998,7 @@ export class Simulation {
       if (stateBefore) {
         stateDiff = diffCaptured(stateBefore, this.state, true);
         if (stateBefore.verifyClone) {
-          _verifyCapturedDiff(stateDiff, diffStates(stateBefore.verifyClone, cloneState(this.state)),
+          _verifyCapturedDiff(stateDiff, uncounted(() => diffStates(stateBefore.verifyClone, cloneState(this.state))),
             null, `event ${event.type}`);
         }
       }
@@ -1276,7 +1277,7 @@ export class Simulation {
       if (this._undo && inPlace !== NO_IN_PLACE) this._undo.beforeInPlace(inPlace);
       const prevCapture = (!this.silent && !useTracker)
         ? captureForDiff(this.state, inPlace) : null;
-      const prevVerify  = (prevCapture && _VERIFY_DIFFS) ? snapshotForDiff(this.state) : null;
+      const prevVerify  = (prevCapture && _VERIFY_DIFFS) ? uncounted(() => snapshotForDiff(this.state)) : null;
       const reducerExecId = this._makeExecutionId(reducerWrapper.reducer?.id ?? null, actionExecId);
 
       let reducerNodeId = null;
@@ -1427,7 +1428,7 @@ export class Simulation {
       let sd = null;
       if (!this.silent) {
         sd = useTracker ? MutationTracker.flush() : diffCaptured(prevCapture, this.state);
-        if (prevVerify) _verifyCapturedDiff(sd, diffStates(prevVerify, this.state), r ?? reducerWrapper);
+        if (prevVerify) _verifyCapturedDiff(sd, uncounted(() => diffStates(prevVerify, this.state)), r ?? reducerWrapper);
         if (reducerExecId) {
           this.bus.publish(new ExecutionBusMessage({
             phase:       EXECUTION_PHASES.END,

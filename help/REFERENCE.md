@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 105 tools · 377 state field types · 86 topics · 148 design docs
+253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 106 tools · 377 state field types · 86 topics · 148 design docs
 
 ---
 
@@ -1312,11 +1312,11 @@ Explained in [`help/nodes`](nodes/reducer.md). 0 field(s) described by a record 
 
 ---
 
-## Headless tools (105)
+## Headless tools (106)
 
 Command-line entry points under `scripts/`. **Purpose** is harvested from each script's
 docblock, not re-authored here. Arguments come from each script's declarative
-`parseFlags` spec: 89 of 89 entry points carry one (design 108 D6 — all of them).
+`parseFlags` spec: 90 of 90 entry points carry one (design 108 D6 — all of them).
 6 scripts carry no docblock naming themselves and show `(undocumented)`.
 
 ### scripts/config-converters/
@@ -1515,6 +1515,18 @@ docblock, not re-authored here. Arguments come from each script's declarative
     - `--results` (string) — what `variant-grid --out` wrote
     - `--pair` (string) — axis name to pair on
     - `--metric` (string, default `afterTaxNW`) — metric to difference
+- **`scripts/lab/perf-path.mjs`**
+  what one path costs, headless
+    - `--scenario` (string) — plan to run (default: the built-in synthetic plan)
+    - `--index` (number, default `0`) — which scenario inside that file
+    - `--telemetry` (string, default `off`)
+    - `--undo` (flag) — keep the undo log (design 139), as the workbench does
+    - `--reps` (number, default `5`) — paths to time; the first warms the JIT and is dropped when reps > 1
+    - `--profile` (flag) — profile one more path: top functions, and state-utils time by the engine function that called it
+    - `--ab` (string) — another checkout to compare against, alternating child processes
+    - `--rounds` (number, default `3`) — with --ab: how many times to alternate the two trees
+    - `--tree` (string) — (internal) the tree whose src/ runs the path
+    - `--json` (flag) — (internal) print one JSON result line
 - **`scripts/lab/replay-vs-bake.mjs`**
   did the RUN go broke, or did the HARVEST of it? (design/80 F6)
     - `--decisions` (string, default `scenarios/fin-sim-decisions.json`) — decision record file
