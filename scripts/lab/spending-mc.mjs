@@ -20,7 +20,7 @@
  *
  * ─── read this before choosing an n ──────────────────────────────────────────
  *
- * **Recording spending forces a non-silent run (`telemetry: 'diffs'`)**, which was 7.5x
+ * **Recording spending forces a non-silent run (`telemetry: 'stream'`)**, which was 7.5x
  * an ordinary MC iteration before design 136 and is ~1.3x after it. A spending cube is built from `stateDiff`, and `stateDiff` is
  * skipped entirely in silent mode — a `journal`-level run yields a perfectly well-formed
  * journal whose cube totals **zero**, which is the quiet kind of wrong. Measured on the
@@ -75,7 +75,7 @@ const cfg    = source.cfg;
 const { mcConfig, shocks, recentred } = buildMcConfig(cfg, { shock, recentre });
 
 console.log(`\n${describeSource(source)}`);
-console.log(`n=${n} paths · recording classified spending (telemetry FULL — ~4 s/path)`);
+console.log(`n=${n} paths · recording classified spending (telemetry stream)`);
 if (shock) console.log('risk model: manufactured crash enabled');
 if (!recentre) console.log('** CENTER CHECK SKIPPED **');
 console.log(`estimated wall clock: ~${Math.round(n * 4 / 60)} min\n`);

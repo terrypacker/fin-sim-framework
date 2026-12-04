@@ -63,9 +63,8 @@
  * can be capped: taxes escalate rather than shrink, and a transfer moves what it moves.
  */
 
-import { JournalDataSource }    from '../journal-data-source.js';
-import { JournalQueryApi }      from '../journal-query-api.js';
-import { JournalPriceLevels }   from '../journal-reporting/journal-price-levels.js';
+import { JournalPriceLevels, PriceLevelPoints } from '../journal-reporting/journal-price-levels.js';
+import { JournalFxRates, FxRatePoints, USD_AUD_PATH } from '../journal-reporting/report-currency.js';
 import { classifyDebit, REPORT_CATEGORY, CATEGORY_TIER, SPEND_TIER } from './spending-classification.js';
 import { realBaseYearUsd } from '../reducers/accumulate-consumption-reducer.js';
 
@@ -101,7 +100,11 @@ const DERIVED_BALANCE_PREFIXES = ['liquidityPools.'];
 const _isDerivedBalance = (stateKey) => DERIVED_BALANCE_PREFIXES.some(p => stateKey.startsWith(p));
 
 /**
- * Build the cube.
+ * Build the cube from a finished journal.
+ *
+ * A walk of the journal through `SpendingCubeBuilder`, the same builder a Monte Carlo
+ * path feeds as a journal sink while it runs (design 136 §7), so the post-hoc cube and the
+ * streamed one are one computation.
  *
  * @param {object} opts
  * @param {import('../../simulation-framework/journal.js').Journal} opts.journal
@@ -118,38 +121,104 @@ const _isDerivedBalance = (stateKey) => DERIVED_BALANCE_PREFIXES.some(p => state
  */
 export function buildSpendingCube({ journal, state = null, services = null,
                                     currency = 'USD', priceLevelCc = 'US' } = {}) {
-  const schemaRegistry = services?.schemaRegistry ?? null;
-  const api  = new JournalQueryApi(
-    new JournalDataSource(journal, { perDiff: true }),
-    services?.typeRegistry ?? null, services?.periodService ?? null, schemaRegistry,
-  );
-  const fx       = api.fxRates();
-  const loanKeys = loanBalanceKeys(state);
-  // One denominator for the whole cube (§9.b.1). The live accumulator is the fallback for
-  // a run that never diffed one — inflation switched off, where the level is a flat 1.
-  const prices = new JournalPriceLevels(journal, {
-    fallbackLevel: cc => state?.inflationAccumulator?.[cc] ?? null,
-  });
+  const builder = new SpendingCubeBuilder();
+  for (const entry of journal?.journal ?? []) builder.add(entry);
+  return builder.finish({ state, services, currency, priceLevelCc });
+}
 
-  const registered = new Set(api.accountBalanceKeys() ?? []);
-  const outOfScope = new Map();   // stateKey → converted amount the shipped reports cannot see
+/**
+ * The cube, built one journal entry at a time — a journal sink (design 136 §7).
+ *
+ * **What it keeps, and why not the summary itself.** Per entry it keeps the run's FX and
+ * price-level histories (dates and rates, `FxRatePoints` / `PriceLevelPoints`) and one small
+ * record per debit (a negative delta on a `.balance`). Converting and deflating wait for
+ * `finish()`, for two reasons that are both about exactness (design 136 decision 5):
+ *
+ *  1. The cube reads a rate back from the WHOLE history. A debit on a date whose rate moves
+ *     later that same date converts at the later rate, and a debit before the first recorded
+ *     move reads that move's `before` — neither is known when the debit is written.
+ *  2. `state` is the FINAL state: loan identity, the currency fallback, the price-level
+ *     fallback of a run with inflation off, and the anchor rate of `consumptionReal`.
+ *
+ * So `finish()` runs the post-hoc arithmetic over the same records in the same order, and
+ * the streamed cube equals the post-hoc one bit for bit by construction rather than by
+ * proof. What it saves is the journal: a few thousand debit records on a 45-year plan,
+ * against ~64k entries and their diffs.
+ */
+export class SpendingCubeBuilder {
+  constructor() { this.reset(); }
 
-  const rows        = [];
-  const byCategory  = new Map();
-  const byTier      = new Map();
-  let total = 0, totalReal = 0, rawTotal = 0, unconverted = 0, undeflated = 0;
+  /** Forget everything — a replayed run feeds a fresh builder (Journal.reset). */
+  reset() {
+    this._fx     = new FxRatePoints();
+    this._prices = new PriceLevelPoints();
+    this._debits = [];
+  }
 
-  for (const entry of journal?.journal ?? []) {
-    const actionType = entry.action?.type ?? null;
-    const data       = entry.action?.data ?? null;
-    const ts         = (entry.date instanceof Date ? entry.date : new Date(entry.date)).getTime();
+  /**
+   * Does this entry need its action payload? A debit is classified from it (and carries
+   * its intent and price level), and a tax settlement carries the FX rate of a static-FX
+   * run. Nothing else is read.
+   */
+  wantsPayload(entry) {
+    if (FxRatePoints.wantsPayload(entry)) return true;
+    for (const diff of entry.stateDiff ?? []) if (_isDebit(diff)) return true;
+    return false;
+  }
 
+  add(entry) {
+    this._fx.add(entry);
+    this._prices.add(entry);
+    let ts;
     for (const diff of entry.stateDiff ?? []) {
-      const stateKey = diff.field ?? '';
-      if (!stateKey.endsWith('.balance')) continue;
-      if (_isDerivedBalance(stateKey)) continue;
-      const delta = diff.delta ?? 0;
-      if (!(delta < 0)) continue;
+      if (!_isDebit(diff)) continue;
+      ts ??= (entry.date instanceof Date ? entry.date : new Date(entry.date)).getTime();
+      this._debits.push({
+        ts,
+        date:        entry.date,
+        actionType:  entry.action?.type ?? null,
+        data:        entry.action?.data ?? null,
+        reducerName: entry.reducer?.name ?? null,
+        instanceId:  entry.action?.instanceId ?? null,
+        stateKey:    diff.field,
+        delta:       diff.delta,
+      });
+    }
+  }
+
+  /**
+   * The cube, as `buildSpendingCube` documents it.
+   *
+   * @param {{ state?: object, services?: object, currency?: string, priceLevelCc?: string }} [opts]
+   */
+  finish({ state = null, services = null, currency = 'USD', priceLevelCc = 'US' } = {}) {
+    const schemaRegistry = services?.schemaRegistry ?? null;
+    // The rate the schema registry's live state carries, when the journal recorded none —
+    // `JournalQueryApi.fxRates()`'s fallback.
+    const fx = new JournalFxRates(null, {
+      points: this._fx.points(),
+      fallbackRate: () => schemaRegistry?.currentStateValue?.(USD_AUD_PATH) ?? null,
+    });
+    const loanKeys = loanBalanceKeys(state);
+    // One denominator for the whole cube (§9.b.1). The live accumulator is the fallback for
+    // a run that never diffed one — inflation switched off, where the level is a flat 1.
+    const prices = new JournalPriceLevels(null, {
+      points: this._prices.points(),
+      fallbackLevel: cc => state?.inflationAccumulator?.[cc] ?? null,
+    });
+
+    const registeredKeys = schemaRegistry?.accountBalanceKeys?.() ?? null;
+    const registered = new Set(registeredKeys?.length > 0 ? registeredKeys : []);
+    const outOfScope = new Map();   // stateKey → converted amount the shipped reports cannot see
+
+    const rows        = [];
+    const byCategory  = new Map();
+    const byTier      = new Map();
+    let total = 0, totalReal = 0, rawTotal = 0, unconverted = 0, undeflated = 0;
+
+    for (const debit of this._debits) {
+      const { ts, actionType, data, stateKey } = debit;
+      const delta = debit.delta ?? 0;
 
       const local = -delta;
       rawTotal += local;
@@ -191,12 +260,12 @@ export function buildSpendingCube({ journal, state = null, services = null,
           state ?? {})
         : null;
 
-      const reducerName = entry.reducer?.name ?? null;
+      const reducerName = debit.reducerName;
       for (const share of classifyDebit({ actionType, stateKey, data, loanKeys, reducerName })) {
         const value = amount * share.fraction;
         rows.push({
           ts,
-          date:       entry.date,
+          date:       debit.date,
           year:       new Date(ts).getUTCFullYear(),
           actionType,
           stateKey,
@@ -211,7 +280,7 @@ export function buildSpendingCube({ journal, state = null, services = null,
           consumptionReal: consumptionReal == null ? null : consumptionReal * share.fraction,
           category:   share.category,
           tier:       share.tier,
-          instanceId: entry.action?.instanceId ?? null,
+          instanceId: debit.instanceId,
         });
         total     += value;
         totalReal += real * share.fraction;
@@ -219,18 +288,24 @@ export function buildSpendingCube({ journal, state = null, services = null,
         byTier.set(share.tier, (byTier.get(share.tier) ?? 0) + value);
       }
     }
-  }
 
-  return {
-    rows, byCategory, byTier, total, totalReal, rawTotal, unconverted, undeflated, currency,
-    priceLevelCc,
-    terminalPriceLevel: prices.terminalLevel(priceLevelCc),
-    coverage: {
-      registeredKeys: registered.size,
-      outOfScope:     [...outOfScope].map(([stateKey, amount]) => ({ stateKey, amount }))
-        .sort((a, b) => b.amount - a.amount),
-    },
-  };
+    return {
+      rows, byCategory, byTier, total, totalReal, rawTotal, unconverted, undeflated, currency,
+      priceLevelCc,
+      terminalPriceLevel: prices.terminalLevel(priceLevelCc),
+      coverage: {
+        registeredKeys: registered.size,
+        outOfScope:     [...outOfScope].map(([stateKey, amount]) => ({ stateKey, amount }))
+          .sort((a, b) => b.amount - a.amount),
+      },
+    };
+  }
+}
+
+/** A diff the cube counts: a fall in an account's `.balance` that is not a derived readout. */
+function _isDebit(diff) {
+  const stateKey = diff.field ?? '';
+  return stateKey.endsWith('.balance') && !_isDerivedBalance(stateKey) && (diff.delta ?? 0) < 0;
 }
 
 /**

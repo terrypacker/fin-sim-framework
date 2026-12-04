@@ -80,10 +80,12 @@ test('TELEMETRY-2: derived metrics are computed even at the cheapest level', () 
 
 test('TELEMETRY-3: each level produces exactly the artefacts it promises', () => {
   for (const level of LEVELS) {
-    const { journal, snapshots } = TELEMETRY_LEVELS[level];
+    const { journal, retain, snapshots } = TELEMETRY_LEVELS[level];
     const got = runAt(level);
-    assert.equal(got.journalEntries > 0, journal,
-      `${level}: journal entries ${journal ? 'expected' : 'must be absent'}`);
+    assert.equal(got.sim.journal.enabled, journal, `${level}: journal ${journal ? 'on' : 'off'}`);
+    // `stream` writes entries but keeps none: they go to the journal's sinks (TELEMETRY-10).
+    assert.equal(got.journalEntries > 0, journal && retain,
+      `${level}: retained journal entries ${journal && retain ? 'expected' : 'must be absent'}`);
     assert.equal(got.snapshots > 0, snapshots,
       `${level}: history snapshots ${snapshots ? 'expected' : 'must be absent'}`);
   }
@@ -240,4 +242,43 @@ test('TELEMETRY-9: SIM_VERIFY_DIFFS names an event write the capture does not co
   assert.throws(() => eventDiffSim((sim) => {
     sim.register('TICK', ({ state }) => { state.acct.deep ??= { x: 0 }; state.acct.deep.x++; return []; });
   }), /event TICK: the dirty-key diff disagrees/);
+});
+
+// ─── Design 136 §7: the `stream` level ──────────────────────────────────────────
+
+/** Run the standard scenario at `stream` with `sink` on the journal. */
+function streamWith(sink) {
+  const { sim } = loadScenarioSim({ simStart: SIM_START, simEnd: SIM_END, telemetry: 'stream' });
+  sim.journal.addSink(sink);
+  sim.stepTo(new Date(SIM_END));
+  return { sim, journalEntries: sim.journal.journal.length };
+}
+
+/** A sink that keeps what it is handed, and asks for every payload or for none. */
+const recordingSink = (wants) => {
+  const seen = [];
+  return { seen, add: (e) => seen.push(e), wantsPayload: () => wants };
+};
+
+test("TELEMETRY-10: 'stream' hands its sinks every entry 'diffs' keeps, and keeps none", () => {
+  const diffs = runAt('diffs');
+  const sink  = recordingSink(true);
+  const stream = streamWith(sink);
+
+  assert.equal(stream.journalEntries, 0, "'stream' keeps no entries");
+  assert.equal(sink.seen.length, diffs.journalEntries, 'the sink sees every entry diffs keeps');
+  assert.deepEqual(sink.seen.map(e => e.seq), diffs.sim.journal.journal.map(e => e.seq), 'in seq order');
+  assert.deepEqual(sink.seen.map(e => e.stateDiff), diffs.sim.journal.journal.map(e => e.stateDiff),
+    'every stateDiff matches diffs exactly');
+  // A payload the sink asks for is the same pick a retained entry gets.
+  assert.deepEqual(sink.seen.map(e => e.action.data), diffs.sim.journal.journal.map(e => e.action.data));
+  assert.ok(sink.seen.every(e => e.id === null), "no entry UUID at 'stream'");
+  assert.ok(diffs.sim.journal.journal.every(e => typeof e.id === 'string'), "'diffs' still gives every entry a UUID");
+});
+
+test("TELEMETRY-11: 'stream' picks no payload unless a sink asks for one", () => {
+  const sink = recordingSink(false);
+  streamWith(sink);
+  assert.ok(sink.seen.length > 0);
+  assert.ok(sink.seen.every(e => e.action.data === null), 'no sink asked, so no payload was picked');
 });

@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 104 tools · 377 state field types · 86 topics · 148 design docs
+253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 105 tools · 377 state field types · 86 topics · 148 design docs
 
 ---
 
@@ -1312,11 +1312,11 @@ Explained in [`help/nodes`](nodes/reducer.md). 0 field(s) described by a record 
 
 ---
 
-## Headless tools (104)
+## Headless tools (105)
 
 Command-line entry points under `scripts/`. **Purpose** is harvested from each script's
 docblock, not re-authored here. Arguments come from each script's declarative
-`parseFlags` spec: 88 of 88 entry points carry one (design 108 D6 — all of them).
+`parseFlags` spec: 89 of 89 entry points carry one (design 108 D6 — all of them).
 6 scripts carry no docblock naming themselves and show `(undocumented)`.
 
 ### scripts/config-converters/
@@ -1671,6 +1671,12 @@ docblock, not re-authored here. Arguments come from each script's declarative
 - **`scripts/lab/verify-mpc-lever.mjs`**
   Headless verification harness for the design-58 MPC / online-control levers
     - `<lever>` (string, default `all`) — which lever to verify
+- **`scripts/lab/verify-spending-stream.mjs`**
+  the gate of design 136 decision 5 (#813)
+    - `--scenario` (string) — plan to run MC paths of (default: the built-in synthetic scenario)
+    - `--index` (number, default `0`) — which scenario inside that file
+    - `--seeds` (list, default `1,2,3,4,5`) — MC path seeds (1-based) to compare
+    - `--no-goldens` (flag) — skip the goldens
 - **`scripts/lab/votv.mjs`** — `npm run votv`
   is time-variation actually worth anything? (design/39 §13.13.3)
     - `<levers>` (list, default `SPENDING`) — lever keys to price
@@ -2657,7 +2663,7 @@ what the in-app panel keys on.
 | [Economic Shocks](concepts/economic-shocks.md) | concept | 390 | 2 panels · 3 params |
 | [Editing Liquidity Pools](workflows/editing-liquidity-pools.md) | workflow | 570 | 1 panel · 3 params · design 114, 110, 109, 123 |
 | [Event](nodes/event.md) | node | 220 | 2 panels · design 2 |
-| [Event Sourcing](concepts/event-sourcing.md) | concept | 374 | 3 panels · design 2, 16, 91 |
+| [Event Sourcing](concepts/event-sourcing.md) | concept | 399 | 3 panels · design 2, 16, 91 |
 | [Node History](panels/exec-history.md) | panel | 191 | 1 panel |
 | [Farm MC](panels/farm-mc.md) | panel | 197 | 1 panel · design 134 |
 | [Farm MC Results](panels/farm-mc-results.md) | panel | 227 | 1 panel · design 134 |

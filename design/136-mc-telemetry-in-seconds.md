@@ -1,7 +1,7 @@
 # 136 — Monte Carlo with full telemetry in seconds, step 1: telemetry that costs what changed
 
 **Status:** ACCEPTED AS BUILT 3 Dec 2026 (owner; §11). Closed. What remains is tracked as issues:
-phase 1a part 2 (§5.3) was #814 and is built (3 Dec 2026), phase 1c (§7) is #813, and the probe and work-count gates (§9.1–9.2)
+phase 1a part 2 (§5.3) was #814 and is built (3 Dec 2026), phase 1c (§7) was #813 and is built (4 Dec 2026, §7.5), and the probe and work-count gates (§9.1–9.2)
 are #815. Phase 1d and the undo-log outline (§8.2–8.3) were superseded by design 139, and step 2
 (§10.1) by design 137; step 3 (§10.2) is not scheduled (design 137 §7.1).
 
@@ -447,7 +447,7 @@ spread alone is ~18% self time. That is step 2's subject (§10), not another pha
 
 ## 7. Phase 1c — the analysis folds during the run
 
-**Not built; tracked as #813** (3 Dec 2026), with Q1–Q3.
+**BUILT 4 Dec 2026 (#813); see §7.5.** Q1–Q3 are answered there.
 
 **Re-sized after 1b (2 Dec 2026).** On the reference plan, building the journal is now ~0.2 s of a
 ~2.9 s `diffs` path (§6.5), so 1c's speed win for MC is smaller than §9.4 assumed. Its other reasons
@@ -495,6 +495,52 @@ assumption:
 A Rust or WASM engine can cheaply emit "here are the changes this reducer made" to a fold that keeps
 aggregates. It cannot cheaply build a JS journal of 64k objects for JS code to walk afterwards.
 Phase 1c puts MC's analyses on the interface a fast engine can support.
+
+### 7.5 As built (4 Dec 2026, #813)
+
+- **Journal sinks.** `Journal` takes `sinks` (and `addSink`). `addEntry` numbers the entry,
+  keeps it if `retain`, and hands it to every sink. A sink may declare
+  `wantsPayload(entry)` (asked with `stateDiff` set and `data` still null) and `reset()`
+  (called by `Journal.reset`). `Journal.truncate`, which the undo log now calls, refuses
+  a journal with sinks: a fold cannot take back what it has folded.
+- **The `stream` level** is `diffs` with `retain: false`. Its entries get no UUID, and
+  the payload is picked only when a sink asks for it. Every other level is unchanged
+  (`retain: true`).
+- **The fold is the cube itself, not a second summarizer.** `buildSpendingCube` is now a
+  walk of the journal through `SpendingCubeBuilder`, and an MC `spending` path attaches
+  the same builder as a sink (`buildIteration`; the worker reads it through
+  `spendingCubeOf`). Per entry, the builder keeps the FX and price-level histories
+  (`FxRatePoints`, `PriceLevelPoints`, now also what `JournalFxRates` and
+  `JournalPriceLevels` are built from) and one small record per debit. Conversion,
+  deflation and classification wait for `finish()`, which runs the post-hoc arithmetic
+  over the same records in the same order. This departs from §7.2's "no intermediate
+  rows" on purpose. §7.3's question has a real answer, and the answer is no: the
+  rate a debit is converted at is not always known when the debit is written. A debit
+  on a date whose rate moves later that day converts at the later rate. A debit before
+  the first recorded move reads that move's `before`. A static-FX run takes its rate
+  from tax settlements, which are known only at the end. The cube also reads the
+  *final* state (loan identity, the currency fallback, the anchor rate of
+  `consumptionReal`). Folding straight into the summary would need a second
+  implementation of all of this, held bit-identical to the first forever. Deferring to
+  `finish()` makes the two equal by construction. The cost is a few thousand debit
+  records per path, against ~64k entries and their diffs.
+- **The gate (decision 5)** is `tests/unit/spending-stream.test.mjs` (two goldens, three
+  MC seeds of the default scenario) and `scripts/lab/verify-spending-stream.mjs` (every
+  golden, and any plan at any seeds). On 4 Dec it showed every golden and eight seeds
+  of the reference plan equal, as JSON and field for field.
+- **Measured on the reference plan** (one path, median of 7, `JOURNAL_STRICT=off`): an MC
+  spending path ~1.15 s → ~0.98 s. The heap the finished path holds is ~55 MB at
+  `diffs` and ~4 MB at `stream`. `off`, `diffs` and `full` are unchanged within noise.
+
+**Q1–Q3, answered as built:**
+
+- **Q1.** A new `stream` level. `diffs` keeps its retained journal, because `mc-trace`,
+  `spending-report` and the tests read it.
+- **Q2.** Recommended, not enforced: a new per-path MC analysis ships as a journal sink,
+  or reads live state, and never as a walk of a retained journal. Nothing else needs the
+  journal today.
+- **Q3.** No. `full` keeps the per-entry UUID: `JournalDataSource` exposes it as the
+  row `id`, and `full`'s cost is its snapshots and graph, not the ids.
 
 ## 8. Stepping back without replaying from the start
 
@@ -743,7 +789,7 @@ Decisions (accepted as built by the owner, 3 Dec 2026):
 Questions (closed 3 Dec 2026):
 
 - **Q1–Q3** (the `stream` level; analyses as sinks; dropping the per-entry UUID at `full`) go with
-  phase 1c: carried to #813.
+  phase 1c: carried to #813, answered as built in §7.5.
 - **Q4.** Phase 1a part 2 is its own piece, after 1b and 1c: #814. Phase 1d no longer needs it
   (design 139 cuts the chart back by date).
 - **Q5.** Answered by design 139 (Q3 there): the workbench takes no periodic checkpoints; the undo

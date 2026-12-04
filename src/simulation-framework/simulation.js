@@ -191,6 +191,11 @@ const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
  *            records those two (and, before design 139 retired them, per-day journal
  *            snapshots); on the reference plan they were ~470 MB of a ~540 MB run that
  *            nobody reads, and eight pool workers holding that at once crashed the tab.
+ *   stream   `diffs`, but the journal keeps nothing (design 136 §7): each entry goes to
+ *            the journal's sinks as it is written and is then dropped. No entry gets a
+ *            UUID (nothing stores it to look it up by), and its action payload is
+ *            picked only when a sink asks for it. Monte Carlo's `spending` telemetry:
+ *            the spending fold is a sink, so a path never holds its journal.
  *   journal  journal only, no bus/clones/diffs — ScenarioCompareRunner, which
  *            diffs journal entries between two scenarios.
  *   metrics  history snapshots only — for callers that need to look back at
@@ -210,17 +215,20 @@ const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
  * `graph` and `eventDiffs` only mean anything when `silent`
  * is false, so on the silent levels they are moot — and left `true`, so a caller that
  * overrides `opts.silent: false` on one of them keeps exactly the behaviour it had
- * before these switches existed. Only `diffs` turns them off.
+ * before these switches existed. Only `diffs` and `stream` turn them off.
  *
- * @type {Object<string, {silent: boolean, journal: boolean, snapshots: boolean,
+ * `retain` says whether the journal keeps its entries; only `stream` turns it off.
+ *
+ * @type {Object<string, {silent: boolean, journal: boolean, retain: boolean, snapshots: boolean,
  *   graph: boolean, eventDiffs: boolean}>}
  */
 export const TELEMETRY_LEVELS = {
-  full:    { silent: false, journal: true,  snapshots: true,  graph: true,  eventDiffs: true  },
-  diffs:   { silent: false, journal: true,  snapshots: false, graph: false, eventDiffs: false },
-  journal: { silent: true,  journal: true,  snapshots: false, graph: true,  eventDiffs: true  },
-  metrics: { silent: true,  journal: false, snapshots: true,  graph: true,  eventDiffs: true  },
-  off:     { silent: true,  journal: false, snapshots: false, graph: true,  eventDiffs: true  },
+  full:    { silent: false, journal: true,  retain: true,  snapshots: true,  graph: true,  eventDiffs: true  },
+  diffs:   { silent: false, journal: true,  retain: true,  snapshots: false, graph: false, eventDiffs: false },
+  stream:  { silent: false, journal: true,  retain: false, snapshots: false, graph: false, eventDiffs: false },
+  journal: { silent: true,  journal: true,  retain: true,  snapshots: false, graph: true,  eventDiffs: true  },
+  metrics: { silent: true,  journal: false, retain: true,  snapshots: true,  graph: true,  eventDiffs: true  },
+  off:     { silent: true,  journal: false, retain: true,  snapshots: false, graph: true,  eventDiffs: true  },
 };
 
 /**
@@ -315,7 +323,11 @@ export class Simulation {
     // Runs at EVERY telemetry level, for the same reason derived metrics do.
     this._reducerObservers = opts.reducerObservers ?? null;
     this.silent = opts.silent ?? level.silent; // when true: skip bus, clones, diffs
-    this.journal = new Journal({ enabled: opts.enableJournal ?? level.journal });
+    this.journal = new Journal({
+      enabled: opts.enableJournal ?? level.journal,
+      retain:  opts.retainJournal ?? level.retain,
+      sinks:   opts.journalSinks  ?? [],
+    });
     // The event-level diff on EXECUTION_END(EVENT). Off at 'diffs' (design 136 §5.2):
     // nothing on an MC worker's bus reads it.
     this._eventDiffs = opts.eventDiffs ?? level.eventDiffs;
@@ -1438,8 +1450,11 @@ export class Simulation {
       // (e.g. ScenarioCompareRunner) can still read journal entries. stateDiff is
       // null in silent mode (state cloning is skipped for performance).
       if (this.journal.enabled) {
-        this.journal.addEntry(new JournalEntry({
-          id:          crypto.randomUUID(),
+        // A journal that keeps nothing (`stream`) gives no entry a UUID, and picks the
+        // payload only when a sink asks for it (design 136 §7.2).
+        const retain = this.journal.retain;
+        const entry = new JournalEntry({
+          id:          retain ? crypto.randomUUID() : null,
           date:        new Date(this.currentDate),
           executionId: reducerExecId ?? null,
           event: {
@@ -1456,7 +1471,7 @@ export class Simulation {
             nodeId:       action._actionId         ?? null,
             type:         action.type,
             name:         action.name              ?? action.type,
-            data:         this._pickPayload(action),
+            data:         retain ? this._pickPayload(action) : null,
           },
           reducer: {
             nodeId: reducerWrapper.reducer?.id   ?? null,
@@ -1465,7 +1480,9 @@ export class Simulation {
           stateDiff:          sd,
           emittedInstanceIds: emitted.map(a => a._instanceId),
           emittedTypes:       emitted.map(a => a.type),
-        }));
+        });
+        if (!retain && this.journal.needsPayload(entry)) entry.action.data = this._pickPayload(action);
+        this.journal.addEntry(entry);
       }
     }
   }

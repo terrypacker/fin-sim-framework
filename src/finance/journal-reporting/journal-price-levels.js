@@ -52,12 +52,10 @@ export class JournalPriceLevels {
    * @param {{ fallbackLevel?: (cc: string) => number|null }} [opts]
    *   Consulted only when the journal recorded no movement at all for that country —
    *   a run with inflation switched off, where the accumulator never diffs.
+   *   `points`: a history already collected (`PriceLevelPoints`), used instead of `journal`.
    */
-  constructor(journal, { fallbackLevel = null } = {}) {
-    this._points = new Map();      // cc → [{ts, level}] ascending
-    for (const [cc, path] of Object.entries(PRICE_LEVEL_PATHS)) {
-      this._points.set(cc, _buildPoints(journal, path));
-    }
+  constructor(journal, { fallbackLevel = null, points = null } = {}) {
+    this._points = points ?? _buildPoints(journal);   // cc → [{ts, level}] ascending
     this._fallbackLevel = fallbackLevel;
   }
 
@@ -134,7 +132,7 @@ export class JournalPriceLevels {
 }
 
 /**
- * Build the ascending [{ts, level}] history for one state path.
+ * Build the ascending [{ts, level}] history of every country in `PRICE_LEVEL_PATHS`.
  *
  * The `before` seed matters more here than it does for FX: the accumulator starts at
  * exactly 1.0 and every debit before the first diff belongs at that level, so without
@@ -142,19 +140,44 @@ export class JournalPriceLevels {
  * level of the *first increment* instead.
  * @private
  */
-function _buildPoints(journal, path) {
-  const points = [];
-  for (const entry of journal?.journal ?? []) {
-    const diff = entry.stateDiff?.find(d => d.field === path);
-    if (!diff) continue;
-    if (points.length === 0 && typeof diff.before === 'number' && diff.before > 0) {
-      points.push({ ts: -Infinity, level: diff.before });
-    }
-    if (typeof diff.after === 'number' && diff.after > 0) {
-      points.push({ ts: _tsOf(entry.date), level: diff.after });
+function _buildPoints(journal) {
+  const collector = new PriceLevelPoints();
+  for (const entry of journal?.journal ?? []) collector.add(entry);
+  return collector.points();
+}
+
+/**
+ * The price-level histories of `JournalPriceLevels`, collected one entry at a time: from
+ * a finished journal, or from a journal sink while the run is still going (design 136
+ * §7.3). One collector for both, so a streamed history is the post-hoc one by construction.
+ */
+export class PriceLevelPoints {
+  constructor() { this.reset(); }
+
+  reset() {
+    this._byPath = Object.entries(PRICE_LEVEL_PATHS).map(([cc, path]) => ({ cc, path, points: [] }));
+  }
+
+  add(entry) {
+    const diffs = entry.stateDiff;
+    if (!diffs) return;
+    for (const h of this._byPath) {
+      const diff = diffs.find(d => d.field === h.path);
+      if (!diff) continue;
+      const points = h.points;
+      if (points.length === 0 && typeof diff.before === 'number' && diff.before > 0) {
+        points.push({ ts: -Infinity, level: diff.before });
+      }
+      if (typeof diff.after === 'number' && diff.after > 0) {
+        points.push({ ts: _tsOf(entry.date), level: diff.after });
+      }
     }
   }
-  return points.sort((a, b) => a.ts - b.ts);
+
+  /** cc → the sorted [{ts, level}] history. */
+  points() {
+    return new Map(this._byPath.map(h => [h.cc, [...h.points].sort((a, b) => a.ts - b.ts)]));
+  }
 }
 
 function _tsOf(date) {

@@ -81,10 +81,11 @@ const STATE_VALUED_FIELDS = new Set(['stateDelta', 'absStateDelta', 'stateBefore
 export class JournalFxRates {
   /**
    * @param {import('../../simulation-framework/journal.js').Journal} journal
-   * @param {{ fallbackRate?: () => number|null }} [opts]
+   * @param {{ fallbackRate?: () => number|null, points?: Array<{ts: number, rate: number}> }} [opts]
+   *   `points`: a history already collected (`FxRatePoints`), used instead of `journal`.
    */
-  constructor(journal, { fallbackRate = null } = {}) {
-    this._points       = _buildRatePoints(journal);
+  constructor(journal, { fallbackRate = null, points = null } = {}) {
+    this._points       = points ?? _buildRatePoints(journal);
     this._fallbackRate = fallbackRate;
   }
 
@@ -330,28 +331,49 @@ function _defaultRowCurrency(row, field, defaultCurrency, schemaRegistry) {
 
 /** Build the sorted [{ts, rate}] history — see JournalFxRates for the sources. */
 function _buildRatePoints(journal) {
-  const entries = journal?.journal ?? [];
-  const points  = [];
+  const collector = new FxRatePoints();
+  for (const e of journal?.journal ?? []) collector.add(e);
+  return collector.points();
+}
 
-  for (const e of entries) {
+/**
+ * The rate history of `JournalFxRates`, collected one entry at a time: from a finished
+ * journal, or from a journal sink while the run is still going (design 136 §7.3). One
+ * collector for both, so a streamed history is the post-hoc one by construction.
+ */
+export class FxRatePoints {
+  constructor() { this.reset(); }
+
+  reset() {
+    this._diffPoints   = [];   // source 1, in entry order
+    this._settlePoints = [];   // source 2, only read when source 1 stays empty
+  }
+
+  /** Whether `entry` carries something only its payload says (a settlement's `fxRate`). */
+  static wantsPayload(entry) { return SETTLE_TYPES.has(entry.action?.type); }
+
+  add(e) {
     const diff = e.stateDiff?.find(d => d.field === USD_AUD_PATH);
-    if (!diff) continue;
-    if (points.length === 0 && typeof diff.before === 'number' && diff.before > 0) {
-      // Seed the opening rate: everything before the first move ran on it.
-      points.push({ ts: -Infinity, rate: diff.before });
+    if (diff) {
+      const points = this._diffPoints;
+      if (points.length === 0 && typeof diff.before === 'number' && diff.before > 0) {
+        // Seed the opening rate: everything before the first move ran on it.
+        points.push({ ts: -Infinity, rate: diff.before });
+      }
+      if (typeof diff.after === 'number' && diff.after > 0) {
+        points.push({ ts: _tsOf(e.date), rate: diff.after });
+      }
     }
-    if (typeof diff.after === 'number' && diff.after > 0) {
-      points.push({ ts: _tsOf(e.date), rate: diff.after });
+    if (SETTLE_TYPES.has(e.action?.type)) {
+      const rate = e.action?.data?.fxRate;
+      if (typeof rate === 'number' && rate > 0) this._settlePoints.push({ ts: _tsOf(e.date), rate });
     }
   }
-  if (points.length > 0) return _sortByTs(points);
 
-  for (const e of entries) {
-    if (!SETTLE_TYPES.has(e.action?.type)) continue;
-    const rate = e.action?.data?.fxRate;
-    if (typeof rate === 'number' && rate > 0) points.push({ ts: _tsOf(e.date), rate });
+  /** The sorted history: the diffs when there are any, else the settlements. */
+  points() {
+    return _sortByTs(this._diffPoints.length > 0 ? [...this._diffPoints] : [...this._settlePoints]);
   }
-  return _sortByTs(points);
 }
 
 function _sortByTs(points) {
