@@ -16,7 +16,7 @@ import { scenarioParamValues } from '../param-schema-utils.js';
 import { ScenarioParamGenerator } from '../../scenarios/params/scenario-param-generator.js';
 import { McConfig, variablesMissingCenter } from '../monte-carlo/mc-config.js';
 import { McRunner, summarizeProvenance, median, percentile } from '../monte-carlo/mc-runner.js';
-import { samplingSignature }   from '../monte-carlo/parallel/mc-worker-core.js';
+import { samplingSignature, MC_PARAM_STREAM } from '../monte-carlo/parallel/mc-worker-core.js';
 import { FARM_CALIBRATION }    from './farm-calibration.js';
 import { yieldYearPool }       from './farm-yield-history.js';
 
@@ -243,7 +243,8 @@ export class FarmMcRunner extends McRunner {
         erroredRuns: erroredRuns.map(r => ({ seed: r.seed, params: r.params, message: r.error.message })),
         // Design 100 §5–6: the facts that define the random stream, so a later batch can be
         // checked for pairing against this one instead of assumed paired.
-        pairing: { n: runs.length, seeds: runs.map(r => r.seed), sampled: samplingSignature(ctx.variables) },
+        pairing: { n: runs.length, seeds: runs.map(r => r.seed), sampled: samplingSignature(ctx.variables),
+          paramStream: MC_PARAM_STREAM },
       },
     };
   }

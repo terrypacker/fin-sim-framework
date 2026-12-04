@@ -16,7 +16,7 @@ import { withLiquidityAxisCenters } from '../pools/pool-target-scale.js';
 import { IntlRetirementMcConfig, variablesMissingCenter } from './intl-retirement-mc-config.js';
 import { McRunner, summarizeProvenance, median, percentile } from './mc-runner.js';
 import { scenarioParamValues, paramSchemaDefaults } from '../param-schema-utils.js';
-import { samplingSignature, mcEquityModel, mcEquityWindow, mcEquityStart, mcInflationModel, mcPrimeModel, applyMcPaths, mcReturnPaths } from './parallel/mc-worker-core.js';
+import { samplingSignature, mcEquityModel, mcEquityWindow, mcEquityStart, mcInflationModel, mcPrimeModel, applyMcPaths, mcReturnPaths, MC_PARAM_STREAM } from './parallel/mc-worker-core.js';
 import { stockBondCorrelationWarnings } from '../economic-regimes/stock-bond-correlation.js';
 import { migrateYearFieldsToDates, migrateParamBag } from '../../scenarios/year-date-migration.js';
 
@@ -341,6 +341,9 @@ export class IntlRetirementMcRunner extends McRunner {
       n:              runs.length,
       seeds:          runs.map(r => r.seed),
       sampled:        samplingSignature(ctx.variables),
+      // The stream the sampled parameters are drawn from (#824). A record without it ran the
+      // old sampler, which shared the in-run cursor's sequence: same seed, different params.
+      paramStream:    MC_PARAM_STREAM,
       mcSequenceRisk: ctx.base.mcSequenceRisk !== false,
       // Which equity process the paths ran (design 102 §7 Q3); null when the path is off.
       equityModel:    mcEquityModel(ctx.base),

@@ -10,7 +10,7 @@ design: [134-farm-job-costing.md]
 sources: [src/finance/farm/farm-mc.js]
 stamps:
   panel:farm-mc: 7bf9f3
-  src/finance/farm/farm-mc.js: bb4555
+  src/finance/farm/farm-mc.js: fe495f
 ---
 
 Sets up and runs the farm season many times with its uncertain inputs drawn at random. It

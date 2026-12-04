@@ -200,7 +200,7 @@ import { GRID_STATS, GRID_READINGS, FAILURE_RATE, GRID_METRICS, gridMetric, norm
 import { gridCellRuns, McGridRunner } from './finance/monte-carlo/mc-grid-runner.js';
 import { GRID_MODES, MAX_AXIS_VALUES, nearestIndex, cellIndexOf, referenceCellOf, percentile, summarizeGridCell } from './finance/monte-carlo/mc-grid.js';
 import { get, set } from './finance/monte-carlo/mc-param-paths.js';
-import { computeNetWorthUsd, computeHouseValueUsd, MC_SAMPLER_CADENCE, createMcSampler, extractYearlyTimeSeries, makeMcSeededRng, computePathShape } from './finance/monte-carlo/mc-sampling.js';
+import { computeNetWorthUsd, computeHouseValueUsd, MC_SAMPLER_CADENCE, createMcSampler, extractYearlyTimeSeries, computePathShape } from './finance/monte-carlo/mc-sampling.js';
 import { perturbParams, mcPrimeModel, mcInflationModel, mcEquityModel, samplingSignature, buildIterationRunner, initMcContext, runMcIteration, gridCellParams, runGridTask, MC_SCENARIOS, mcScenarioFor } from './finance/monte-carlo/parallel/mc-worker-core.js';
 import { browserMcSpawn, McWorkerPool } from './finance/monte-carlo/parallel/mc-worker-pool.js';
 import { adviceSignals } from './finance/mpc/advice-signals.js';
@@ -1373,7 +1373,6 @@ export const Finance = {
   summarizeGridCell,
   get,
   set,
-  makeMcSeededRng,
   perturbParams,
   mcPrimeModel,
   mcInflationModel,
