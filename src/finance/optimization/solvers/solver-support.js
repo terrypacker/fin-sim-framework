@@ -8,22 +8,15 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { mulberry32 } from '../../../simulation-framework/prng.js';
+
 /**
- * Standalone seeded PRNG — same algorithm as Simulation.createRNG /
- * IntlRetirementMcRunner.makeSeededRng. Every solver draws from this (never
- * Math.random) so a run is fully reproducible from its seed — the project's
- * reproducibility ethos and a hard requirement for design 39's warm-started
- * replans.
+ * Standalone seeded PRNG: the shared Mulberry32 (prng.js). Every solver draws from
+ * this (never Math.random) so a run is fully reproducible from its seed — the
+ * project's reproducibility ethos and a hard requirement for design 39's
+ * warm-started replans.
  */
-export function makeSeededRng(seed) {
-  let s = seed;
-  return () => {
-    s = Math.trunc(s + 0x6D2B79F5);
-    let t = Math.imul(s ^ s >>> 15, 1 | s);
-    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
+export const makeSeededRng = mulberry32;
 
 /**
  * entry → the same entry with its candidate in param space (`problem.paramCandidate`).

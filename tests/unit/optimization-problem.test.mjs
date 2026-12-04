@@ -16,17 +16,10 @@ import { OPT_PARAM_TYPES, OPTIMIZATION_OBJECTIVES }
   from '../../src/finance/optimization/optimization-objectives.js';
 import { computeNetWorth } from '../../src/finance/derived-metrics/net-worth.js';
 import { ServiceRegistry } from '../../src/services/service-registry.js';
+import { mulberry32 } from '../../src/simulation-framework/prng.js';
 
-/** Same algorithm as Simulation.createRNG / makeSeededRng. */
-function makeRng(seed) {
-  let s = seed;
-  return () => {
-    s = Math.trunc(s + 0x6D2B79F5);
-    let t = Math.imul(s ^ s >>> 15, 1 | s);
-    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
+// The project's one generator (#825).
+const makeRng = mulberry32;
 
 // Mixed search space: ENUM (array-valued + scalar), INTEGER, CONTINUOUS.
 const VARIABLES = [

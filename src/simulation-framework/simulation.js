@@ -30,6 +30,7 @@ import {
 import { generateActionId } from "./actions.js";
 import { uncounted } from "./work-counters.js";
 import { SimulationHistory } from "./simulation-history.js";
+import { mulberry32, mulberry32Cursor } from "./prng.js";
 import { UndoLog } from "./undo-log.js";
 import { SimulationState } from "./simulation-state.js";
 import { diffStates, MutationTracker, deepClone, cloneState, snapshotForDiff, captureForEventDiff,
@@ -77,15 +78,7 @@ export function keyedRng(seed, label, year) {
     h ^= ch.charCodeAt(0);
     h = Math.imul(h, 0x01000193);
   }
-  let st = h | 0;
-  return () => {
-    let s = Math.trunc(st);
-    s = Math.trunc(s + 0x6D2B79F5);
-    let t = Math.imul(s ^ s >>> 15, 1 | s);
-    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
-    st = s;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
+  return mulberry32(h);
 }
 
 export class BreakpointSignal extends Error {
@@ -685,16 +678,9 @@ export class Simulation {
     // derivable from something that does not move.
     this.rngSeed  = seed;
 
-    return () => {
-      let s = Math.trunc(this.rngState);
-      s = Math.trunc(s + 0x6D2B79F5);
-      let t = Math.imul(s ^ s >>> 15, 1 | s);
-      t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
-
-      this.rngState = s;
-
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
+    // The state lives on the sim, not in a closure: snapshot/restore, the undo log and
+    // clone() rewind and replay by writing `rngState` (prng.js).
+    return mulberry32Cursor(this);
   }
 
   register(type, handlerOrEntry) {
