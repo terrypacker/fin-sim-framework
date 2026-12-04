@@ -327,6 +327,15 @@ export function pairingMismatches(a, b) {
 
   const aKeys = (a.sampled ?? []).map(s => s.key);
   const bKeys = (b.sampled ?? []).map(s => s.key);
+  // #824 — the parameter sampler's stream. Unlike the process fields above, an absent value is
+  // NOT unknown: every record written before the field existed drew its params from the old
+  // cursor-seeded sampler, so path s carries different params and the two cannot pair.
+  // Only matters when something is sampled.
+  const streamOf = (x) => x.paramStream ?? 'cursor';
+  if ((aKeys.length || bKeys.length) && streamOf(a) !== streamOf(b)) {
+    out.push(`sampled parameters come from a different random stream (${streamOf(a)} vs ${streamOf(b)}; `
+      + 'a result from before #824 draws different values on every path)');
+  }
   const onlyA = aKeys.filter(k => !bKeys.includes(k));
   const onlyB = bKeys.filter(k => !aKeys.includes(k));
   if (onlyA.length || onlyB.length) {

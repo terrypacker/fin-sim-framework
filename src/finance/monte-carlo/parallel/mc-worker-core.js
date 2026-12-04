@@ -20,8 +20,9 @@ import { computeAfterTaxNetWorth, afterTaxOptionsFromParams, warnAfterTaxRate } 
 import { computeNetLiquidity }   from '../../derived-metrics/net-liquidity.js';
 import { buildSpendingCube, SpendingCubeBuilder } from '../../spending-reporting/spending-cube.js';
 import { summarizeSpendingForRun } from '../../spending-reporting/spending-distribution.js';
-import { createMcSampler, extractYearlyTimeSeries, MC_SAMPLER_CADENCE, computeNetWorthUsd, makeMcSeededRng }
+import { createMcSampler, extractYearlyTimeSeries, MC_SAMPLER_CADENCE, computeNetWorthUsd }
   from '../mc-sampling.js';
+import { keyedRng }              from '../../../simulation-framework/simulation.js';
 import { get, set }              from '../mc-param-paths.js';
 import { computePathShape }      from '../mc-sampling.js';
 import { runsToRows }            from '../mc-analysis.js';
@@ -39,7 +40,7 @@ import { FARM_MC_SCENARIO }      from '../../farm/farm-mc-scenario.js';
  * `IntlRetirementMcRunner`, then travel here as a plain `ctx`. What lives here is
  * only "given that world, run iteration i", which is exactly the unit that
  * parallelizes: iterations are independent and index-seeded (`seed = i + 1` for the
- * in-loop stochastic path, `makeSeededRng(i + 1)` for the scalar draws), so sharding
+ * in-loop stochastic path, `keyedRng(i + 1, MC_PARAM_STREAM, 0)` for the scalar draws), so sharding
  * by index is BIT-IDENTICAL to running them in order, not merely equivalent in
  * distribution. `tests/unit/mc-worker-pool.test.mjs` asserts exactly that.
  *
@@ -116,7 +117,22 @@ export function mcScenarioFor(kind = DEFAULT_MC_SCENARIO_KIND) {
 }
 
 /**
+ * The `keyedRng` label of the MC parameter sampler's stream (#824). Year 0 keeps it apart
+ * from every in-run keyed stream, which is keyed by calendar year.
+ */
+export const MC_PARAM_STREAM = 'mc-params';
+
+/**
  * Produce a perturbed parameter object for iteration i.
+ *
+ * The draws come from path i's OWN keyed stream, `keyedRng(i + 1, MC_PARAM_STREAM, 0)`,
+ * not from a cursor seeded `i + 1` (#824). The path's sim is also seeded `i + 1`, and its
+ * in-run cursor is the same Mulberry32: a sampler seeded the same way drew the identical
+ * uniforms, so in-run draw k WAS sampler draw k. Each normal parameter's z then came back
+ * exactly as one of the path's first FX innovations. Measured: corr(sampled param, year-1
+ * FX move) 0.27–0.74 between assumptions meant to be independent. The keyed stream starts
+ * from a hash of (seed, label, year), so it shares no position with the cursor by
+ * construction. Pairing is unchanged: path i still gets the same params in every arm.
  *
  * Deep-clones baseParams so nested writes (e.g. shocks[N].severity) never
  * leak back into the live scenario or adjacent iterations.
@@ -133,7 +149,7 @@ export function mcScenarioFor(kind = DEFAULT_MC_SCENARIO_KIND) {
  *     key in the bag that means nothing.
  */
 export function perturbParams(baseParams, i, variables, scenarioKind = DEFAULT_MC_SCENARIO_KIND) {
-  const rng       = makeMcSeededRng(i + 1);
+  const rng       = keyedRng(i + 1, MC_PARAM_STREAM, 0);
   const perturbed = structuredClone(baseParams);
 
   for (const cfg of variables) {
@@ -362,8 +378,8 @@ export function buildIteration(ctx, params, seed, { sampler = null, telemetry = 
   // ran at the default seed 1 — so with a stochastic path ON, all iterations
   // drew the IDENTICAL return sequence and sequence-of-returns risk collapsed to
   // a single ordering. The seed is the ScenarioRunner iteration index (i + 1),
-  // so a run is reproducible and the scalar-param sampling rng (makeSeededRng,
-  // same index) and the in-loop path share the iteration.
+  // so a run is reproducible. The scalar-param sampler shares the INDEX but not the
+  // stream: it draws from `keyedRng(i + 1, MC_PARAM_STREAM, 0)`, never this cursor (#824).
   // telemetry 'off' + a sampler: MC needs no bus, journal or full-state
   // history snapshots — only the yearly series, which the sampler collects
   // directly (design 78 §4.5).

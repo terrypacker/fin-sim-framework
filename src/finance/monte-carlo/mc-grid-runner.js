@@ -9,7 +9,7 @@
  */
 
 import { IntlRetirementMcRunner } from './intl-retirement-mc-runner.js';
-import { buildIterationRunner, runGridTask, samplingSignature, gridCellParams, mcEquityModel, mcEquityWindow, mcEquityStart, mcInflationModel, mcPrimeModel } from './parallel/mc-worker-core.js';
+import { buildIterationRunner, runGridTask, samplingSignature, gridCellParams, mcEquityModel, mcEquityWindow, mcEquityStart, mcInflationModel, mcPrimeModel, MC_PARAM_STREAM } from './parallel/mc-worker-core.js';
 import { cartesianProduct } from '../optimization/opt-values.js';
 import { get, set } from './mc-param-paths.js';
 import { GRID_MODES, referenceCellOf, summarizeGridCell } from './mc-grid.js';
@@ -131,6 +131,7 @@ export class McGridRunner extends IntlRetirementMcRunner {
 
     const pairingFacts = {
       sampled:        samplingSignature(gctx.variables),
+      paramStream:    MC_PARAM_STREAM,   // #824
       mcSequenceRisk: gctx.base.mcSequenceRisk !== false,
       equityModel:    mcEquityModel(gctx.base),
       inflationModel: mcInflationModel(gctx.base),

@@ -160,27 +160,6 @@ export function extractYearlyTimeSeries(sim) {
     }));
 }
 /**
- * Standalone seeded PRNG — same algorithm as Simulation.createRNG().
- * Used to produce per-iteration reproducible samples from distributions.
- *
- * Named for MC rather than `makeSeededRng` because `optimization/solvers/
- * solver-support.js` already exports that name (the same algorithm, a different
- * consumer) and the generated `src/index.js` flattens both into one namespace: two
- * modules declaring one name means `Finance.makeSeededRng` silently changes meaning
- * with import order. This was module-private before the split and stays effectively
- * so — nothing outside the MC path should reach for it.
- */
-export function makeMcSeededRng(seed) {
-  let s = seed;
-  return () => {
-    s = Math.trunc(s + 0x6D2B79F5);
-    let t = Math.imul(s ^ s >>> 15, 1 | s);
-    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-
-/**
  * Path-shape diagnostics for one MC iteration (design 74 §5.2). Computed from the
  * yearly net-worth series so it characterizes the *shape* of the path, not just its
  * endpoint — the readout sequence-of-returns risk needs. Robust to short/degenerate

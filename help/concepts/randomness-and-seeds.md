@@ -35,5 +35,12 @@ Matching seeds across arms is *not* the same thing and is a common way to get th
 wrong: the same seed gives you the same numbers, but a shifted draw order hands them
 out on different dates, which is a different path wearing the right label.
 
+In Monte Carlo, each path's sampled assumptions (its return anchor, rates, inflation)
+come from a stream of their own, apart from the numbers the path draws while it runs.
+Until December 2026 the two shared one sequence, which made a path's early FX moves
+echo its sampled assumptions. A batch saved before that fix draws different
+assumptions on every path, so comparing it with a newer batch is reported as not
+paired. Re-run the baseline.
+
 A single run with randomness enabled is one sample, not a result. Use
 [Monte Carlo](../panels/mc-config.md) when the question is about the distribution.
