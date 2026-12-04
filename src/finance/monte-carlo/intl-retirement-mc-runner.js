@@ -86,7 +86,7 @@ export class IntlRetirementMcRunner extends McRunner {
    *        SPENDING summary on every path (design 89 §11.1 phase 6). Off by default for
    *        the same reason as `mix`, but the price is far higher and worth stating: a
    *        spending cube is built from `stateDiff`, which only exists on a non-silent
-   *        run (`telemetry: 'diffs'`). That once took an iteration from ~530 ms to
+   *        run (`telemetry: 'stream'`, design 136 §7). That once took an iteration from ~530 ms to
    *        ~3,960 ms (**7.5x**); design 136 brought it to ~1.3x. A `journal`-level run
    *        is NOT a cheaper middle: it produces entries whose `stateDiff` is null, and
    *        the cube silently computes zero. See spending-distribution.js.

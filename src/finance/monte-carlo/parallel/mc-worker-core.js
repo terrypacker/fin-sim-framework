@@ -18,7 +18,7 @@ import { computeNetWorth, computeNetWorthInclSpeculative }
   from '../../derived-metrics/net-worth.js';
 import { computeAfterTaxNetWorth, afterTaxOptionsFromParams, warnAfterTaxRate } from '../../derived-metrics/after-tax.js';
 import { computeNetLiquidity }   from '../../derived-metrics/net-liquidity.js';
-import { buildSpendingCube }     from '../../spending-reporting/spending-cube.js';
+import { buildSpendingCube, SpendingCubeBuilder } from '../../spending-reporting/spending-cube.js';
 import { summarizeSpendingForRun } from '../../spending-reporting/spending-distribution.js';
 import { createMcSampler, extractYearlyTimeSeries, MC_SAMPLER_CADENCE, computeNetWorthUsd, makeMcSeededRng }
   from '../mc-sampling.js';
@@ -91,7 +91,7 @@ export const MC_SCENARIOS = {
     // Design 133 §4.3 — under ROLLING, path i replays its own start year. After the process
     // choice, because the start years are the window the path's bootstrap actually samples.
     paths:     (p, i) => applyRollingStart(applyMcPaths(p), i),
-    telemetry: (ctx) => (ctx.spending ? 'diffs' : 'off'),
+    telemetry: (ctx) => (ctx.spending ? 'stream' : 'off'),
     // The expense denomination tells the essential floor how the living debit is converted
     // (design 140 §5).
     sampler:   (ctx) => createMcSampler({ mix: !!ctx.mix,
@@ -328,7 +328,7 @@ export function samplingSignature(variables) {
  * @param {object} params - the iteration's params (`perturbParams(ctx.base, seed - 1, …)`)
  * @param {number} seed   - the ScenarioRunner iteration index, i + 1
  * @param {{ sampler?: object|null, telemetry?: string|null }} [opts] - telemetry defaults to
- *   the batch's own ('diffs' when recording spending, else 'off')
+ *   the batch's own ('stream' when recording spending, else 'off')
  */
 export function createIterationSimulation(ctx, params, seed, opts = {}) {
   return buildIteration(ctx, params, seed, opts).sim;
@@ -389,16 +389,20 @@ export function buildIteration(ctx, params, seed, { sampler = null, telemetry = 
   // silent, but with a null diff). A 'journal'-level run therefore yields a
   // well-formed journal whose cube totals zero — the quiet kind of wrong.
   //
-  // 'diffs', NOT 'full'. 'full' also keeps ~2,000 whole-state history snapshots,
-  // an ~85k-node execution graph and a state clone per event day — ~470 MB of a
-  // ~540 MB iteration on the reference plan, none of it read here. With eight pool
-  // workers each holding one iteration, that crashed the tab. 'diffs' is ~70 MB and
-  // the result is bit-identical. Still ~7x an 'off' run (design 89 §20), which is
-  // why this stays opt-in.
+  // 'stream', NOT 'full' or 'diffs'. 'full' also keeps ~2,000 whole-state history
+  // snapshots and an ~85k-node execution graph — ~470 MB of a ~540 MB iteration on the
+  // reference plan, none of it read here; eight pool workers holding that at once crashed
+  // the tab. 'diffs' dropped those but still kept the whole journal (~64k entries) only for
+  // the cube to walk it once at the end. 'stream' keeps no journal at all: each entry goes
+  // to a SpendingCubeBuilder sink as it is written (design 136 §7), with no entry UUID and
+  // a payload picked only for the entries the cube reads. The result is bit-identical.
   scenario.buildSim({
     seed, telemetry: telemetry ?? descriptor.telemetry(ctx), sampler,
     samplerCadence: MC_SAMPLER_CADENCE,
   });
+  // The spending fold rides every journal-keeping level, so a path traced at a richer
+  // level (mc-trace) reports the batch's own spending through the same code.
+  if (ctx.spending && scenario.sim.journal.enabled) scenario.sim.journal.addSink(new SpendingCubeBuilder());
 
   const cfg = structuredClone(cfgTemplate);
   // Both param stores, alias-aware — shared with the workbench's Replay button so a
@@ -497,16 +501,26 @@ function retirementEvaluate(ctx) {
     // ~3,900 rows x n paths is hundreds of megabytes, and the whole reason an MC
     // iteration records metrics instead of state (design 78 §4.5).
     ...(ctx.spending
-      // `services: null` deliberately. The per-iteration registry is scoped to
-      // createSimulation and, on the compiler path, registers no accounts anyway — so
-      // the cube resolves each balance's unit from the account's own `currency.code`
-      // in live state, the fallback phase 2 added when the loan balances turned out to
-      // declare a currency KIND with a null CODE. Verified to give identical totals.
-      ? { spending: summarizeSpendingForRun(buildSpendingCube({
-          journal: sim.journal, state: sim.state, services: null, currency: 'USD',
-        })) }
+      ? { spending: summarizeSpendingForRun(spendingCubeOf(sim)) }
       : {}),
   });
+}
+
+/**
+ * A path's spending cube: from the `SpendingCubeBuilder` sink `buildIteration` attached,
+ * else (a sim built without one) by walking its retained journal. One builder either way,
+ * so the two agree exactly.
+ *
+ * `services: null` deliberately. The per-iteration registry is scoped to createSimulation
+ * and, on the compiler path, registers no accounts anyway — so the cube resolves each
+ * balance's unit from the account's own `currency.code` in live state.
+ *
+ * @param {object} sim
+ */
+export function spendingCubeOf(sim) {
+  const opts = { state: sim.state, services: null, currency: 'USD' };
+  const sink = sim.journal?.sinks?.find(s => s instanceof SpendingCubeBuilder);
+  return sink ? sink.finish(opts) : buildSpendingCube({ journal: sim.journal, ...opts });
 }
 
 // ── Worker-side entry points ───────────────────────────────────────────────────

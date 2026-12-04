@@ -289,8 +289,7 @@ export class UndoLog {
 
     // Journal and history positions.
     const j = sim.journal;
-    j.journal.length = rec.journalLen;
-    j._seq = rec.journalSeq;
+    j.truncate(rec.journalLen, rec.journalSeq);
     sim.history.eventCounter = rec.eventCounter;
     if (sim.history.snapshots.length > rec.checkpoints) {
       sim.history.snapshots.length = rec.checkpoints;

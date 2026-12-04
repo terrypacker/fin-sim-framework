@@ -9,7 +9,7 @@ stamps:
   panel:journal-report: b2eedb
   panel:action-detail: a26fb2
   panel:lineage: 75ef58
-  src/simulation-framework/journal.js: 2bb7df
+  src/simulation-framework/journal.js: 6fe089
 ---
 
 Nothing in this simulation holds a balance that someone set. Every number is the
@@ -25,6 +25,9 @@ The **journal** is the ordered record of every one of those reducer executions, 
 it is the ledger in the accounting sense: the balances are a consequence of it, not
 a thing stored beside it. That is what makes the questions this tool exists to answer
 askable at all. "Where did this $40,000 come from" is a query, not a reconstruction.
+
+A Monte Carlo path that records spending keeps no journal: each entry goes to the
+spending report as it is written, with the same result.
 
 The **graph** is the other half. The journal answers *what changed*, in a durable,
 state-centric order. The execution graph answers *why* — which action emitted which,

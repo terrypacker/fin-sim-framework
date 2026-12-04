@@ -80,25 +80,72 @@ export class JournalEntry {
   }
 }
 
+/**
+ * The run's journal, and the entries it hands on as they are written (design 136 §7).
+ *
+ * **Sinks.** A sink is an object with `add(entry)`, called once per entry, in `seq`
+ * order, as `addEntry` records it. It may also declare:
+ *   - `wantsPayload(entry)` — asked before the action payload is picked, with `data`
+ *     still null and `stateDiff` set. The payload pick is skipped on a non-retaining
+ *     journal unless some sink says yes (`needsPayload`).
+ *   - `reset()` — called by `reset()`, so a replay feeds a fresh fold.
+ * Sinks see the run forward only: `truncate()` (the undo log's rewind) refuses a
+ * journal that has any, because a fold cannot un-add what it has already folded in.
+ *
+ * **retain.** `false` is the `stream` telemetry level: entries go to the sinks and are
+ * not kept, so `journal` stays empty and the query methods below answer over nothing.
+ */
 export class Journal {
-  constructor({ enabled = false } = {}) {
+  constructor({ enabled = false, retain = true, sinks = [] } = {}) {
     this.enabled   = enabled;
+    this.retain    = retain;
+    this.sinks     = [...sinks];
     this.journal   = [];
     this._seq      = 0;
   }
 
+  /** Hand every later entry to `sink` too. */
+  addSink(sink) {
+    this.sinks.push(sink);
+    return sink;
+  }
+
+  /**
+   * Whether an entry needs its action payload. A retaining journal keeps every entry, so
+   * every entry needs one; a streaming one only when a sink asks.
+   */
+  needsPayload(entry) {
+    if (this.retain) return true;
+    for (const sink of this.sinks) if (sink.wantsPayload?.(entry)) return true;
+    return false;
+  }
+
   /**
    * Empty the journal for a replay: the entries and the `seq` counter together, so the
-   * replayed entries are numbered as a fresh run numbers them (#810).
+   * replayed entries are numbered as a fresh run numbers them (#810). Sinks reset too.
    */
   reset() {
     this.journal.length = 0;
     this._seq = 0;
+    for (const sink of this.sinks) sink.reset?.();
+  }
+
+  /**
+   * Cut the journal back to `length` entries and the counter to `seq` (design 139's undo).
+   * Refused when sinks are attached: what they folded cannot be taken back out.
+   */
+  truncate(length, seq) {
+    if (this.sinks.length > 0) {
+      throw new Error('Journal.truncate: a journal with sinks cannot be rewound; the sinks have already folded the entries');
+    }
+    this.journal.length = length;
+    this._seq = seq;
   }
 
   addEntry(entry) {
     entry.seq = this._seq++;
-    this.journal.push(entry);
+    if (this.retain) this.journal.push(entry);
+    for (let i = 0; i < this.sinks.length; i++) this.sinks[i].add(entry);
   }
 
   getActions(type) {
