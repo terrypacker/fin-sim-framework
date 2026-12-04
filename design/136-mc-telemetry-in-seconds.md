@@ -536,9 +536,11 @@ Phase 1c puts MC's analyses on the interface a fast engine can support.
 
 - **Q1.** A new `stream` level. `diffs` keeps its retained journal, because `mc-trace`,
   `spending-report` and the tests read it.
-- **Q2.** Recommended, not enforced: a new per-path MC analysis ships as a journal sink,
-  or reads live state, and never as a walk of a retained journal. Nothing else needs the
-  journal today.
+- **Q2.** A firm rule (owner, 4 Dec 2026; decision 10): a new per-path MC analysis ships
+  as a journal sink or reads live state. It never walks a retained journal, because that
+  would force MC paths back to `diffs`. Single-path diagnostic tools (`mc-trace`,
+  `spending-report`, the workbench panels) keep their journal on purpose and are not
+  covered.
 - **Q3.** No. `full` keeps the per-entry UUID: `JournalDataSource` exposes it as the
   row `id`, and `full`'s cost is its snapshots and graph, not the ids.
 
@@ -785,6 +787,9 @@ Decisions (accepted as built by the owner, 3 Dec 2026):
    "forward, undo, forward is byte-identical" (§8.3). Done: design 139.
 9. **Reducers declare `mutatesInPlace`** (Q7, §6.6). Default false; a class that writes a record in
    place, or hands the account service to a helper, declares it. Over-declaring is the safe error.
+10. **A per-path MC analysis is a journal sink or reads live state, never a walk of a
+    retained journal** (Q2, owner 4 Dec 2026, §7.5). MC paths stay at `stream` or `off`.
+    Single-path diagnostic tools are not covered.
 
 Questions (closed 3 Dec 2026):
 

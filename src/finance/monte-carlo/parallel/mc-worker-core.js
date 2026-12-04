@@ -91,6 +91,8 @@ export const MC_SCENARIOS = {
     // Design 133 §4.3 — under ROLLING, path i replays its own start year. After the process
     // choice, because the start years are the window the path's bootstrap actually samples.
     paths:     (p, i) => applyRollingStart(applyMcPaths(p), i),
+    // Design 136 decision 10: a per-path analysis is a journal sink (as spending is) or
+    // reads live state. None may walk a retained journal, so no path runs at 'diffs'.
     telemetry: (ctx) => (ctx.spending ? 'stream' : 'off'),
     // The expense denomination tells the essential floor how the living debit is converted
     // (design 140 §5).
