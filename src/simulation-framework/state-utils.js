@@ -8,6 +8,8 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { work } from './work-counters.js';
+
 // ── MutationTracker ───────────────────────────────────────────────────────
 //
 // Lightweight recorder used by FieldReducer.setValueByPath and
@@ -116,6 +118,7 @@ const _SHARED_STATE_KEY_SET = new Set(SHARED_STATE_KEYS);
  */
 export function cloneState(state) {
   if (state === null || typeof state !== 'object') return state;
+  if (work.on) work.cloneState++;
   const out = {};
   for (const k in state) {
     out[k] = SHARED_STATE_KEYS.includes(k) ? state[k] : deepClone(state[k]);
@@ -152,6 +155,7 @@ export function cloneState(state) {
  * @returns {object} a two-level copy, ~3.5x cheaper than deepClone
  */
 export function snapshotForDiff(state) {
+  if (work.on) work.snapshotForDiff++;
   const out = {};
   for (const k in state) {
     const v = state[k];
@@ -361,6 +365,7 @@ function _walk(changes, b, a, prefix, key = prefix, snap = _snapshot) {
 export function diffStates(prev, next) {
   const changes = [];
   if (!prev || !next) return changes;
+  if (work.on) work.diffStates++;
 
   for (const key of new Set([...Object.keys(prev), ...Object.keys(next)])) {
     _walk(changes, prev[key], next[key], key);
@@ -483,6 +488,7 @@ export function diffCaptured(cap, next, copyLeaves = false) {
         if (copy !== undefined) _walk(changes, copy, vals[i], keys[i], keys[i], snap);
         else if (vals[i] !== refs[i]) _walk(changes, refs[i], vals[i], keys[i], keys[i], snap);
       }
+      if (work.on) _countDiff(cap, vals, copyLeaves);
       return changes;
     }
   }
@@ -502,5 +508,21 @@ export function diffCaptured(cap, next, copyLeaves = false) {
     const had = new Set(keys);
     for (const k of nextKeys) if (!had.has(k)) _walk(changes, undefined, next[k], k, k, snap);
   }
+  if (work.on) _countDiff(cap, keys.map(k => next[k]), copyLeaves, nextKeys.length - (n - removed));
   return changes;
+}
+
+/**
+ * Count one `diffCaptured` call (design 136 §9.2). Recounted here rather than inside the
+ * walk loops, so a run with counting off executes exactly the loops it did before. Keys
+ * are counted for reducer diffs only: the gate is on the per-reducer walk (phase 1b).
+ * `vals[i]` is the value at `keys[i]` after the change; `added` is keys the change created.
+ */
+function _countDiff({ keys, refs, copies }, vals, copyLeaves, added = 0) {
+  if (copyLeaves) { work.eventDiffs++; return; }
+  let walked = added;
+  for (let i = 0; i < keys.length; i++) if (copies[i] !== undefined || vals[i] !== refs[i]) walked++;
+  work.reducerDiffs++;
+  work.keysCaptured += keys.length;
+  work.keysWalked   += walked;
 }
