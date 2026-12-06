@@ -18,14 +18,20 @@
  * FLOATS: the regime-adjusted curve at its remaining tenor, a fund at the fund tenor (the
  * 5y anchor, where the default curve's spread is 0).
  *
- * Two kinds of lot must not float, and get null (the caller's existing fallback):
- *   - inflation-linked — the engine's curve is nominal, and paying a nominal yield on a
- *     CPI-indexed principal would compensate for inflation twice (the same reason the
- *     maturity roll holds a TIPS's real yield flat);
- *   - zero-coupon — its return is accretion (design 66 §G6), not a coupon.
+ * An inflation-linked lot must not earn the NOMINAL curve: its principal is already indexed to
+ * CPI (BondAccretionHandler), so a nominal coupon would compensate for inflation twice. It
+ * earns the market REAL yield at its remaining tenor instead (`tipsRealYield`: the nominal
+ * curve less the inflation expected over that tenor, design 121 §8 / 125), the same yield a
+ * TIPS ladder rung takes at MARKET. This used to return null, and the caller then fell back
+ * to the coupon handler's flat nominal rate (0.04): exactly the double count this guard
+ * names. An authored TreasuryDirect TIPS with no coupon, or a pool-flow linker sleeve,
+ * earned ~4 % + CPI.
+ *
+ * A zero-coupon lot gets null (the caller's existing fallback): its return is accretion
+ * (design 66 §G6), not a coupon.
  */
 
-import { resolveYield } from './yield-curve.js';
+import { resolveYield, tipsRealYield } from './yield-curve.js';
 
 /**
  * One year in ms for BOND TENOR — the same constant the bond price reducer marks durations
@@ -62,14 +68,13 @@ export function yearsToMaturity(inst, asOfMs) {
  * @param {object} [opts]
  * @param {string|null} [opts.stateKey]      - for a per-account `<rateKey>::<stateKey>` level
  * @param {Date|string|number|null} [opts.asOf] - the date the coupon accrues to
- * @returns {number|null} null when the lot must not float, or no curve level is in state
+ * @returns {number|null} the real yield for an inflation-linked lot; null for a zero-coupon
+ *                        lot or when no curve level is in state
  */
 export function couponlessYield(state, inst, { stateKey = null, asOf = null } = {}) {
-  if (!inst?.rateKey || inst.inflationLinked || inst.zeroCoupon) return null;
+  if (!inst?.rateKey || inst.zeroCoupon) return null;
   const asOfMs = asOf == null ? null : new Date(asOf).getTime();
-  return resolveYield(state, {
-    rateKey:    inst.rateKey,
-    stateKey,
-    tenorYears: yearsToMaturity(inst, Number.isFinite(asOfMs) ? asOfMs : null),
-  });
+  const tenorYears = yearsToMaturity(inst, Number.isFinite(asOfMs) ? asOfMs : null);
+  if (inst.inflationLinked) return tipsRealYield(state, { rateKey: inst.rateKey, stateKey, tenorYears });
+  return resolveYield(state, { rateKey: inst.rateKey, stateKey, tenorYears });
 }
