@@ -887,8 +887,12 @@ function _incomeBucketKey(h) {
   // It costs lots: each security now gets its own vintage lot per year. That is the same
   // trade §5.0a already made for the tax identity, and `compactLots` seasons them back
   // down on the same terms.
-  return [h?.securityId ?? '', h?.allocation ?? '', h?.taxExemption ?? 'none',
-          h?.issuingState ?? '', h?.rateKey ?? ''].join('|');
+  // An inflation-linked lot is a different instrument from a nominal one in the same sleeve:
+  // its principal accretes at CPI and it earns a real yield. Appended only when true, so every
+  // nominal bucket keeps the key (and the vintage lot id) it has always had.
+  const key = [h?.securityId ?? '', h?.allocation ?? '', h?.taxExemption ?? 'none',
+               h?.issuingState ?? '', h?.rateKey ?? ''].join('|');
+  return h?.inflationLinked === true ? `${key}|IL` : key;
 }
 
 /**
@@ -1051,7 +1055,10 @@ export function distributeHoldingsCredit(holdings, amount, {
       rollAtMaturity:        false,
       rollTermYears:         null,
       zeroCoupon:            false,
-      inflationLinked:       false,
+      // New money into an inflation-linked sleeve buys more linkers (a scalar fund lot whose
+      // principal indexes off its basis). This was hard-coded false, so a TIPS / AU-linker
+      // sleeve's purchases and reinvested coupons quietly became NOMINAL bond lots.
+      inflationLinked:       template.inflationLinked === true,
     }, { price: prevailingPrice(bucketLots.get(key)) }));
   });
   // design 93 §5.5 — compaction is the other half of the lot rule. This path opens one lot
