@@ -49,12 +49,17 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
  * @param {string} currency   'USD' or 'AUD'
  * @param {number} priceLevel the residence accumulator the money was spent at
  * @param {object} state      carries `baseExchangeRates` (or `effectiveExchangeRates`)
+ * @param {number} [fxRate]   AUD per USD paired with `priceLevel` by the emitter
+ *                            (`action.priceLevelFxRate`); absent, the base-year anchor
  * @returns {number}
  */
-export function realBaseYearUsd(amount, currency, priceLevel, state) {
+export function realBaseYearUsd(amount, currency, priceLevel, state, fxRate = undefined) {
   let usd = amount;
   if (currency === 'AUD') {
-    const rate = state.baseExchangeRates?.['USD_AUD']
+    // `fxRate` is the rate the emitter paired with `priceLevel` (livingExpenseDeflator);
+    // absent, the base-year anchor.
+    const rate = (Number.isFinite(fxRate) && fxRate > 0 ? fxRate : undefined)
+      ?? state.baseExchangeRates?.['USD_AUD']
       ?? state.effectiveExchangeRates?.['USD_AUD'] ?? 1;
     usd = amount / rate;
   }
@@ -104,7 +109,7 @@ export class AccumulateConsumptionReducer extends Reducer {
     // The `?? currency-derived` fallback keeps a hand-dispatched EXPENSE_DEBIT working.
     const cc         = currency === 'AUD' ? 'AU' : 'US';
     const priceLevel = action.priceLevel ?? state.inflationAccumulator?.[cc] ?? 1;
-    const real       = realBaseYearUsd(amount, currency, priceLevel, state);
+    const real       = realBaseYearUsd(amount, currency, priceLevel, state, action.priceLevelFxRate);
 
     return this.newState({
       ...state,

@@ -257,7 +257,7 @@ export class SpendingCubeBuilder {
       // Null on every other row: only expense debits are consumption.
       const consumptionReal = actionType === 'EXPENSE_DEBIT' && code
         ? realBaseYearUsd(local, code, data?.priceLevel ?? state?.inflationAccumulator?.[code === 'AUD' ? 'AU' : 'US'] ?? 1,
-          state ?? {})
+          state ?? {}, data?.priceLevelFxRate)
         : null;
 
       const reducerName = debit.reducerName;

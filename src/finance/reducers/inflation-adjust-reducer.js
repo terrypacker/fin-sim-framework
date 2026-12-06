@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { creditedInflationRate, resetInflationLedgerWindow } from '../economic-regimes/inflation-ledger.js';
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { LAST_PUBLISHED_YEAR } from '../tax/us/us-contribution-limits.js';
 import { LAST_PUBLISHED_FY }   from '../tax/au/au-super-limits.js';
@@ -60,9 +61,24 @@ export class InflationAdjustReducer extends Reducer {
     this.reducedActionTypes = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE'];
   }
 
-  reduce(state, action) {
+  reduce(state, action, currentDate) {
     const cc = action.type === 'US_PERIOD_ADVANCE' ? 'US' : 'AU';
-    const rate = state.effectiveInflationRates?.[cc] ?? state.inflationRates?.[cc] ?? 0;
+    // The period just ended is credited at the rate that PREVAILED over it (inflation
+    // ledger): a regime leg that expires on this advance date was dropped by
+    // RegimeApplyReducer earlier in this tick, and the rate in force at this instant would
+    // credit its whole last year at the post-regime rate. Without a ledger (no regime has
+    // ever existed) this is the effective rate, exactly as before.
+    const nowDate = currentDate ?? action.date;
+    const nowMs   = nowDate == null ? NaN : (nowDate instanceof Date ? nowDate : new Date(nowDate)).getTime();
+    const ledger  = state.inflationLedger;
+    const credit  = (country) => {
+      const eff = state.effectiveInflationRates?.[country] ?? state.inflationRates?.[country] ?? 0;
+      return ledger && Number.isFinite(nowMs) ? creditedInflationRate(state, cc, country, nowMs, eff) : eff;
+    };
+    const ledgerUpdate = ledger && Number.isFinite(nowMs)
+      ? { inflationLedger: resetInflationLedgerWindow(ledger, cc, nowMs) }
+      : {};
+    const rate = credit(cc);
     // Dedicated ATO CPI indexation series (design 57 Part 2, Item A). A per-country
     // cpiRates decouples the CGT cost-base index from household wage/expense
     // inflation. When cpiRates[cc] is unset it falls back to the *same* effective
@@ -80,7 +96,7 @@ export class InflationAdjustReducer extends Reducer {
     // projecting brackets upward on a positive spread — or, more usefully, one that
     // has inflation but freezes brackets on a spread of exactly −CPI.
     if (rate === 0 && cpiRate === 0 && seriesKeys.every(k => bracketRates[k] === 0)) {
-      return this.newState(state);
+      return this.newState(state, ledgerUpdate);
     }
 
     const factor    = 1 + rate;
@@ -167,7 +183,7 @@ export class InflationAdjustReducer extends Reducer {
           [cc]: ((state.limitIndexAccumulator?.[cc]) ?? 1.0) * factor }
       : state.limitIndexAccumulator;
 
-    const updates = { inflationAccumulator, cpiAccumulator,
+    const updates = { ...ledgerUpdate, inflationAccumulator, cpiAccumulator,
                       bracketIndexAccumulator, bracketIndexAccumulatorByYear,
                       ...(pastHorizon ? { limitIndexAccumulator } : {}) };
 
@@ -176,10 +192,7 @@ export class InflationAdjustReducer extends Reducer {
       // inflated at the US rate. Wages are inflated at the rate of the *wage
       // currency's* country (design 50): a USD wage tracks US CPI, an AUD wage
       // tracks AU CPI — so an AU-source wage doesn't drift with US inflation.
-      const rateFor = (code) => {
-        const wcc = code === 'AUD' ? 'AU' : 'US';
-        return state.effectiveInflationRates?.[wcc] ?? state.inflationRates?.[wcc] ?? 0;
-      };
+      const rateFor = (code) => credit(code === 'AUD' ? 'AU' : 'US');
       const people = {};
       let anySpells = false;
       for (const [key, person] of Object.entries(state.people ?? {})) {
@@ -227,8 +240,7 @@ export class InflationAdjustReducer extends Reducer {
       // assumes US periods always advance, which holds for US citizens/filers).
       const primaryKey    = Object.keys(state.people ?? {})[0];
       const residenceCC   = state.people?.[primaryKey]?.residency ?? 'US';
-      const residenceRate = state.effectiveInflationRates?.[residenceCC]
-                         ?? state.inflationRates?.[residenceCC] ?? 0;
+      const residenceRate = credit(residenceCC);
       const expFactor     = 1 + residenceRate;
       if (expFactor !== 1) {
         // The price level the expense figure is indexed by: the chain of residence

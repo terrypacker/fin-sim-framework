@@ -79,3 +79,36 @@ export function residencePriceLevel(state, primaryPersonKey = null) {
   const cc        = state?.people?.[personKey]?.residency === 'AU' ? 'AU' : 'US';
   return state?.inflationAccumulator?.[cc] ?? 1;
 }
+
+/**
+ * The deflator for the household's RESIDENCE-denominated living line (`expensesCurrency:
+ * 'RESIDENCE'`): the index that line is actually grown by, and the AUD-per-USD rate it was
+ * re-based at, as ONE pair.
+ *
+ * **Why not `residencePriceLevel`.** The line is grown on the 1 Jan US advance at the
+ * residence rate (`inflationAccumulator.RESIDENCE`). After a move to Australia,
+ * `inflationAccumulator.AU` grows at the same rate but steps on the 1 Jul AU advance. So
+ * between January and June the AU index lags the line by a year of AU inflation. Deflating
+ * by it over-read real spending by about π_AU for half of every post-move year: +1.5 % a
+ * year at 3 % inflation, +5.8 % at 11.6 %. The money debited was right; only its real
+ * restatement was not.
+ *
+ * **Why the rate travels with it.** The line is re-based into AUD at `expenseRebaseRates`
+ * (design 122 §3.3: the authored rate × the AU/US price ratio at the move). Dividing that
+ * AUD by the same rate and by `RESIDENCE` returns the authored base-year figure exactly,
+ * because `RESIDENCE` carried the US index up to the move. Pairing `RESIDENCE` with the
+ * plain authored anchor instead would mix two conventions.
+ *
+ * Before any advance, or in a run whose residence rate is zero, `RESIDENCE` is absent and
+ * this falls back to `residencePriceLevel`. Before a move the two are equal.
+ *
+ * @param {object} state
+ * @param {?string} [primaryPersonKey]
+ * @returns {{priceLevel: number, fxRate: (number|undefined)}}
+ */
+export function livingExpenseDeflator(state, primaryPersonKey = null) {
+  return {
+    priceLevel: state?.inflationAccumulator?.RESIDENCE ?? residencePriceLevel(state, primaryPersonKey),
+    fxRate:     state?.expenseRebaseRates?.USD_AUD ?? state?.baseExchangeRates?.USD_AUD,
+  };
+}

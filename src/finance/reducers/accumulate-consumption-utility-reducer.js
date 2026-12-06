@@ -92,7 +92,11 @@ export class AccumulateConsumptionUtilityReducer extends Reducer {
     // purpose: these two drifting apart is what made the last defect a two-file fix.
     let usd = amount;
     if (currency === 'AUD') {
-      const rate = state.baseExchangeRates?.['USD_AUD']
+      // The rate the emitter paired with the stamped price level (see
+      // livingExpenseDeflator); absent, the base-year anchor.
+      const fx   = action.priceLevelFxRate;
+      const rate = (Number.isFinite(fx) && fx > 0 ? fx : undefined)
+        ?? state.baseExchangeRates?.['USD_AUD']
         ?? state.effectiveExchangeRates?.['USD_AUD'] ?? 1;
       usd = amount / rate;
     }

@@ -11,7 +11,7 @@
 import { HandlerEntry } from '../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../simulation-framework/actions.js';
 import { convertExpenseToAccount, rebaseAtAnchor } from '../fx/expense-fx.js';
-import { residencePriceLevel } from '../spending/expense-price-level.js';
+import { residencePriceLevel, livingExpenseDeflator } from '../spending/expense-price-level.js';
 import { SPEND_CATEGORY } from '../spending/spend-category.js';
 import { cashFloorOf } from '../account-rules/cash-floor.js';
 
@@ -202,11 +202,23 @@ export class MonthlyExpensesHandler extends HandlerEntry {
       // `capitalFraction` is structurally 0 here — living costs lift no cost basis —
       // and stamped anyway so every EXPENSE_DEBIT carries the pair (§8.1).
       { type: 'EXPENSE_DEBIT', amount: debitAmount, targetKey,
-        priceLevel: residencePriceLevel(state, this.primaryPersonKey),
+        // RESIDENCE: the index the line is grown by, with the rate it was re-based at
+        // (livingExpenseDeflator). The legacy fixed-currency modes keep the residence
+        // country's accumulator and the authored anchor.
+        // The rate is stamped only on an AUD debit, the one place it is read.
+        ...livingDebitDeflator(this.expensesCurrency, account, state, this.primaryPersonKey),
         spendCategory: SPEND_CATEGORY.LIVING, capitalFraction: 0,
         section988: { kind: 'DISPOSE', businessFraction: 0 } },
       new RecordBalanceAction(`${targetKey}.balance`, targetKey),
     );
     return actions;
   }
+}
+
+/** The price-level stamp for the living debit (see the EXPENSE_DEBIT above). */
+function livingDebitDeflator(expensesCurrency, account, state, primaryPersonKey) {
+  if (expensesCurrency !== 'RESIDENCE') return { priceLevel: residencePriceLevel(state, primaryPersonKey) };
+  const { priceLevel, fxRate } = livingExpenseDeflator(state, primaryPersonKey);
+  const code = account?.currency?.code ?? account?.currency;
+  return code === 'AUD' && Number.isFinite(fxRate) ? { priceLevel, priceLevelFxRate: fxRate } : { priceLevel };
 }

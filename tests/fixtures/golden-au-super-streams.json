@@ -719,9 +719,9 @@
   "US": 1.22987386542
  },
  "cpiRates": {},
- "cumulativeConsumption": 579436.893204,
- "cumulativeConsumptionMarginalUtility": 0.000146678634069,
- "cumulativeConsumptionUtility": 165.977067342,
+ "cumulativeConsumption": 588000,
+ "cumulativeConsumptionMarginalUtility": 0.00014342743312,
+ "cumulativeConsumptionUtility": 165.992015936,
  "cumulativeConsumptionUtilityCount": 84,
  "cumulativeDeficit": 0,
  "cumulativeTaxesPaid": 278150.466893,
