@@ -19,7 +19,8 @@ import assert   from 'node:assert/strict';
 
 import { couponlessYield, yearsToMaturity } from '../../src/finance/economic-regimes/couponless-yield.js';
 import { tipsRealYield }                    from '../../src/finance/economic-regimes/yield-curve.js';
-import { computeHoldingsCoupons }          from '../../src/finance/holdings/holdings-earnings.js';
+import { computeHoldingsCoupons, mergeCouponReinvestLots } from '../../src/finance/holdings/holdings-earnings.js';
+import { distributeHoldingsCredit } from '../../src/finance/holdings/holding-utils.js';
 
 const CURVE = [{ tenor: 1, spread: -0.010 }, { tenor: 5, spread: 0 }, { tenor: 10, spread: 0.006 }];
 // A rate regime has pushed the US fixed-income level from the 4% param to 5.5%.
@@ -79,7 +80,6 @@ test('CBY-4: the coupon path — an authored coupon is fixed; a coupon-less lot 
 });
 
 // ── An inflation-linked sleeve stays inflation-linked when new money arrives ─────────────
-import { distributeHoldingsCredit } from '../../src/finance/holdings/holding-utils.js';
 
 test('CBY-6: new money into a TIPS sleeve opens an inflation-linked vintage lot, kept apart from nominal bonds', () => {
   const holdings = [
@@ -96,4 +96,35 @@ test('CBY-6: new money into a TIPS sleeve opens an inflation-linked vintage lot,
   assert.equal(nom.marketValue, 10_000);
   assert.ok(il.id.endsWith('|IL-2035'), il.id);
   assert.ok(!nom.id.includes('|IL'), 'a nominal lot keeps its historical id');
+});
+
+// ── A linker's reinvested coupon buys linkers, not a nominal bond ───────────────────────
+
+test('CBY-7: coupons from an inflation-linked lot reinvest into an inflation-linked, coupon-less vintage lot', () => {
+  const state = {
+    effectiveInterestRates: { FIXED_INCOME_AU: 0.04 },
+    inflationRates: { AU: 0.03 }, effectiveInflationRates: { AU: 0.03 },
+    au: { holdings: [
+      { id: 'il',  allocation: 'BOND', rateKey: 'FIXED_INCOME_AU', marketValue: 100_000, costBasis: 100_000, inflationLinked: true, couponFrequency: 1 },
+      { id: 'nom', allocation: 'BOND', rateKey: 'FIXED_INCOME_AU', marketValue: 100_000, costBasis: 100_000, couponRate: 0.04, couponFrequency: 1 },
+    ] },
+  };
+  const { reinvestBuckets } = computeHoldingsCoupons({ state, stateKey: 'au', fallbackRate: 0.04, firingIndex: 0, firingsPerYear: 1 });
+  assert.equal(reinvestBuckets.length, 2, 'linked and nominal coupons are separate buckets');
+  const ilB = reinvestBuckets.find(b => b.inflationLinked === true);
+  assert.ok(ilB && ilB.amount > 0 && ilB.amount < 4_000, `linked coupon is at the real yield: ${ilB?.amount}`);
+
+  let next = mergeCouponReinvestLots(state.au.holdings, { stateKey: 'au', buckets: reinvestBuckets, prevailingRate: 0.046, year: 2035 });
+  const il  = next.find(h => h.id.startsWith('reinvest-') && h.inflationLinked === true);
+  const nom = next.find(h => h.id.startsWith('reinvest-') && h.inflationLinked !== true);
+  assert.ok(il && nom);
+  assert.equal(il.couponRate, null, 'floats on the real curve; no nominal coupon stamped');
+  assert.equal(nom.couponRate, 0.046, 'a nominal coupon still buys at the prevailing nominal yield');
+  assert.ok(il.id.endsWith('|IL-2035') && !nom.id.includes('|IL'));
+  // A second firing the same year merges into the same linked vintage without stamping a rate.
+  next = mergeCouponReinvestLots(next, { stateKey: 'au', buckets: [ilB], prevailingRate: 0.046, year: 2035 });
+  const il2 = next.find(h => h.id === il.id);
+  assert.equal(il2.marketValue, +(il.marketValue + ilB.amount).toFixed(2));
+  assert.equal(il2.couponRate, null);
+  assert.equal(il2.inflationLinked, true);
 });
