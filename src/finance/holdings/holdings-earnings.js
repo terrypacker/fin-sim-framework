@@ -725,11 +725,13 @@ export function computeHoldingsCoupons({ state, stateKey, fallbackRate, firingIn
       costBasisDelta:   0,
     }));
     const te = inst.taxExemption ?? 'none';
-    const bucketKey = `${te}|${inst.issuingState ?? ''}|${inst.rateKey ?? ''}`;
+    const linked = inst.inflationLinked === true;
+    const bucketKey = couponBucketKey({ taxExemption: te, issuingState: inst.issuingState, rateKey: inst.rateKey, inflationLinked: linked });
     const b = bucketMap.get(bucketKey);
     if (b) b.amount += coupon;
     else bucketMap.set(bucketKey, {
-      taxExemption: te, issuingState: inst.issuingState ?? null, rateKey: inst.rateKey ?? null, amount: coupon,
+      taxExemption: te, issuingState: inst.issuingState ?? null, rateKey: inst.rateKey ?? null,
+      ...(linked ? { inflationLinked: true } : {}), amount: coupon,
     });
   }
   const reinvestBuckets = [...bucketMap.values()].map(b => ({ ...b, amount: +b.amount.toFixed(2) }));
@@ -808,6 +810,17 @@ export function resolvePrevailingCouponRate(state, stateKey, rateKey) {
 }
 
 /**
+ * The reinvest bucket a coupon belongs to: its tax character, its market, and whether it is
+ * inflation-linked. A linker's coupon must buy linkers, so linked money is its own bucket. The
+ * `|IL` suffix is appended only when true, so every nominal bucket keeps the key (and the
+ * vintage lot id) it has always had.
+ */
+export function couponBucketKey({ taxExemption, issuingState, rateKey, inflationLinked } = {}) {
+  const key = `${taxExemption ?? 'none'}|${issuingState ?? ''}|${rateKey ?? ''}`;
+  return inflationLinked === true ? `${key}|IL` : key;
+}
+
+/**
  * Reinvest bond coupons into NEW-VINTAGE lots priced at the *then-prevailing* market
  * yield (design 66 §G10b — reinvestment risk). Rather than crediting the coupon back
  * into the source bond (which perpetuates its old coupon), each tax-character bucket
@@ -855,10 +868,14 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
     const amount = +(b.amount ?? 0).toFixed(2);
     if (amount <= 0) continue;
     const te        = b.taxExemption ?? 'none';
-    const bucketKey = `${te}|${b.issuingState ?? ''}|${b.rateKey ?? ''}`;
+    const linked    = b.inflationLinked === true;
+    const bucketKey = couponBucketKey(b);
     const lotId     = `reinvest-${stateKey}-${bucketKey}-${year}`;
     const idx       = next.findIndex(h => h?.id === lotId);
-    if (idx >= 0) {
+    if (idx >= 0 && linked) {
+      // A linked vintage floats on the real curve (no coupon to blend); only the money moves.
+      next[idx] = addValue(next[idx], amount);
+    } else if (idx >= 0) {
       const cur   = next[idx];
       const curMv = cur.marketValue ?? 0;
       const newMv = +(curMv + amount).toFixed(2);
@@ -875,12 +892,15 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
       // `addValue` also raises every per-country base by the same money (see the doc above).
       next[idx] = merged;
     } else {
-      next.push({
+      const lot = {
         id:              lotId,
         allocation:      'BOND',
         marketValue:     amount,
         costBasis:       amount,   // a bond's basis = its market value (design 53 P1)
-        couponRate:      prevailingRate ?? null,
+        // A linker's coupon buys more linkers: no fixed coupon, so it floats at the REAL yield
+        // (couponlessYield) while its principal accretes at CPI. `prevailingRate` is a NOMINAL
+        // yield; stamping it here made every reinvested TIPS / linker coupon a static nominal bond.
+        couponRate:      linked ? null : (prevailingRate ?? null),
         couponFrequency: 2,        // semi-annual (design 66 §G10a)
         taxExemption:    te,
         issuingState:    b.issuingState ?? null,
@@ -888,7 +908,9 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
         purchaseDate:    purchaseMs != null ? new Date(purchaseMs) : null,
         acquisitionPriceLevel: priceLevel,
         label:           `Reinvested coupons ${year}`,
-      });
+      };
+      if (linked) lot.inflationLinked = true;
+      next.push(lot);
     }
   }
   return next;
