@@ -11,6 +11,7 @@
 import { Reducer, PRIORITY }       from '../../simulation-framework/reducers.js';
 import { RecoveryCurves }          from './recovery-curves.js';
 import { RATE_KEY_CLASS_MEMBERS }  from './rate-keys.js';
+import { accrueInflationLedger, openInflationLedger } from './inflation-ledger.js';
 
 /**
  * Computes months elapsed between two Dates (fractional, positive = forward).
@@ -100,7 +101,23 @@ export class RegimeApplyReducer extends Reducer {
       }
     }
 
-    return this.newState(state, { activeRegimes: live, ...effective });
+    // The inflation ledger (inflation-ledger.js): integrate the regime inflation rate that
+    // was in force up to now BEFORE it is replaced, so the advance that follows in this same
+    // tick credits the period at what actually prevailed, not at the post-expiry rate.
+    // Opened only once a regime exists, so a run that never has one is byte-identical.
+    let inflationLedger = state.inflationLedger;
+    if (inflationLedger || live.length > 0 || (state.activeRegimes?.length ?? 0) > 0) {
+      const nowMs = (now instanceof Date ? now : new Date(now)).getTime();
+      inflationLedger = inflationLedger
+        ? accrueInflationLedger(inflationLedger, nowMs)
+        : openInflationLedger(state, nowMs, { ...(state.baseInflationRates ?? state.inflationRates ?? {}) });
+      inflationLedger = { ...inflationLedger, rates: { ...effective.effectiveInflationRates } };
+    }
+
+    return this.newState(state, {
+      activeRegimes: live, ...effective,
+      ...(inflationLedger && { inflationLedger }),
+    });
   }
 }
 

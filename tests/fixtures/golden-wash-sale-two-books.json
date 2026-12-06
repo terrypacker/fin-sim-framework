@@ -643,9 +643,9 @@
  },
  "cpiRates": {},
  "crossBorderDrawdown": "LOCAL_FIRST",
- "cumulativeConsumption": 501902.912621,
- "cumulativeConsumptionMarginalUtility": 0.000181909788951,
- "cumulativeConsumptionUtility": 165.82651609,
+ "cumulativeConsumption": 504000,
+ "cumulativeConsumptionMarginalUtility": 0.000180739222823,
+ "cumulativeConsumptionUtility": 165.831129326,
  "cumulativeConsumptionUtilityCount": 84,
  "cumulativeDeficit": 0,
  "cumulativeTaxesPaid": 250838.559683,
@@ -791,6 +791,36 @@
   "AU": 1.22987386542,
   "RESIDENCE": 1.22987386542,
   "US": 1.22987386542
+ },
+ "inflationLedger": {
+  "atMs": 1988150400000,
+  "rates": {
+   "AU": 0.03,
+   "US": 0.03
+  },
+  "windows": {
+   "AU": {
+    "rate0": {
+     "AU": 0.03,
+     "US": 0.03
+    },
+    "startMs": 1972252800000,
+    "sum": {
+     "AU": 476928000,
+     "US": 476928000
+    },
+    "varied": {}
+   },
+   "US": {
+    "rate0": {
+     "AU": 0.03,
+     "US": 0.03
+    },
+    "startMs": 1988150400000,
+    "sum": {},
+    "varied": {}
+   }
+  }
  },
  "inflationRates": {
   "AU": 0.03,

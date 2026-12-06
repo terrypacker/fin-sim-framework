@@ -708,6 +708,13 @@ export class StateSchemaRegistry {
     // The standardized global and per-country inflation factors (design 103 §10).
     this.registerPattern('inflationLatent.*',            ParameterValueType.decimal(4));
     this.register('inflationFloor',                      ParameterValueType.rate());
+    // The inflation ledger (inflation-ledger.js): the regime inflation rate in force, and
+    // per advance window its start, opening rate and time integral (rate × ms).
+    this.register('inflationLedger.atMs',                ParameterValueType.date());
+    this.registerPattern('inflationLedger.rates.*',      ParameterValueType.rate());
+    this.registerPattern('inflationLedger.windows.*.startMs', ParameterValueType.date());
+    this.registerPattern('inflationLedger.windows.*.rate0.*', ParameterValueType.rate());
+    this.registerPattern('inflationLedger.windows.*.sum.*',   ParameterValueType.decimal(4));
     this.registerPattern('equityInflationPassThrough.*', ParameterValueType.rate());
     // The prime rate's response to inflation (design 104).
     this.registerPattern('primeDev.*',                   ParameterValueType.rate());

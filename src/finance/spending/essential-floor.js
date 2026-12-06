@@ -10,7 +10,7 @@
 
 import { convertExpenseToAccount, rebaseAtAnchor } from '../fx/expense-fx.js';
 import { realBaseYearUsd } from '../reducers/accumulate-consumption-reducer.js';
-import { residencePriceLevel } from './expense-price-level.js';
+import { residencePriceLevel, livingExpenseDeflator } from './expense-price-level.js';
 
 /**
  * The essential floor at this instant, in the same unit as `cumulativeConsumption`: real
@@ -48,5 +48,11 @@ export function essentialRealMonthly(state, { expensesCurrency = 'RESIDENCE', ba
     : native;
   // The handler debits the residence country's transaction account.
   const debit = convertExpenseToAccount(expenseAmount, expenseCurrency, { currency: residenceCurrency }, state);
+  // The SAME deflator pair the living debit is stamped with, so the floor cannot drift onto
+  // another axis (see livingExpenseDeflator for why RESIDENCE mode differs).
+  if (expensesCurrency === 'RESIDENCE') {
+    const { priceLevel, fxRate } = livingExpenseDeflator(state, personKey);
+    return realBaseYearUsd(debit, residenceCurrency, priceLevel, state, fxRate);
+  }
   return realBaseYearUsd(debit, residenceCurrency, residencePriceLevel(state, personKey), state);
 }
