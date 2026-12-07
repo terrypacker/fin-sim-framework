@@ -245,10 +245,19 @@ test('K401-12 the published 2026 figures match the notice on disk', () => {
   assert.equal(y25.compensation,    350_000);
 });
 
+test('K401-12b the published 2027 figures match the notice on disk (#784)', () => {
+  // A transcription check against IRS Notice 2026-66.
+  assert.deepEqual(usContributionLimits(2027), {
+    electiveDeferral: 25_500, catchUp50: 8_500, catchUp60to63: 11_750, annualAdditions: 75_000,
+    compensation: 375_000, iraContribution: 7_500, iraCatchUp50: 1_100,
+    rothCatchUpWageThreshold: 155_000,
+  });
+});
+
 test('K401-13 years outside the published range clamp rather than extrapolate', () => {
   // Phase 3 carries no indexation — see the module header. Beyond the table the last
   // published year is held flat, which understates later headroom VISIBLY rather
   // than inventing a number. Phase 9 replaces this with real projection.
-  assert.deepEqual(usContributionLimits(2099), usContributionLimits(2026));
+  assert.deepEqual(usContributionLimits(2099), usContributionLimits(2027));
   assert.deepEqual(usContributionLimits(1999), usContributionLimits(2025));
 });

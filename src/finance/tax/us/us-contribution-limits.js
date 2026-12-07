@@ -34,8 +34,10 @@
  * is the standing rule for any published-base figure in this model: take the
  * cumulative amount from the authority.
  *
- * Source: `docs/us-tax/IRS-Notice-2025-67-Retirement-COLA-2026.txt` (2026 amounts,
- * with the 2025 amounts it supersedes stated alongside each).
+ * Sources: `docs/us-tax/IRS-Notice-2025-67-Retirement-COLA-2026.txt` (2026 amounts,
+ * with the 2025 amounts it supersedes stated alongside each), and
+ * `docs/us-tax/IRS-Notice-2026-66-Retirement-COLA-2027.txt` (2027, likewise; its
+ * "from" figures match the 2026 row).
  *
  * ─── projection past the published horizon (phase 9) ────────────────────────
  *
@@ -76,6 +78,16 @@ export const US_CONTRIBUTION_LIMITS_BY_YEAR = {
     iraContribution:           7_500,
     iraCatchUp50:              1_100,
     rothCatchUpWageThreshold:150_000,
+  },
+  2027: {                               // Notice 2026-66
+    electiveDeferral:         25_500,
+    catchUp50:                 8_500,
+    catchUp60to63:            11_750,
+    annualAdditions:          75_000,
+    compensation:            375_000,
+    iraContribution:           7_500,   // unchanged from 2026 per the notice
+    iraCatchUp50:              1_100,   // unchanged from 2026 per the notice
+    rothCatchUpWageThreshold:155_000,
   },
 };
 
