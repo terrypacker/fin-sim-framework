@@ -745,6 +745,14 @@ export class AuTaxModule2026 extends BaseTaxModule {
             ...basketCapGainPatch(state, 'foreignPassiveCapGainsYTD', toUSD(auChar.short + auChar.long, 'AUD', state)),
           };
         }
+        // #806 — a nominal bond's gain or loss is ordinary for Australia (s26BB / s70B),
+        // signed; the emitter has already taken it out of `auGain` and the AU split.
+        const trad = action.auTraditionalGain ?? 0;
+        if (isAuResident && trad !== 0) {
+          next = perPerson
+            ? { ...next, auPersonOrdinaryIncomeYTD: accumulateByOwnership(next.auPersonOrdinaryIncomeYTD ?? state.auPersonOrdinaryIncomeYTD ?? {}, account, trad, state.people) }
+            : { ...next, auOrdinaryIncomeYTD: (next.auOrdinaryIncomeYTD ?? state.auOrdinaryIncomeYTD ?? 0) + trad };
+        }
         // Design 132 — the s112-160 deferred gain of a lot held across 1 July 2027.
         if (isAuResident) next = bookAuDeferredGain(state, next, action, 'auStockAccount', 'AUD');
         return next;

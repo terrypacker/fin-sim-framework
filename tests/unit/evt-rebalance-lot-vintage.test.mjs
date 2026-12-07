@@ -91,14 +91,15 @@ function grow(acct, cls, factor) {
 // ── 1. The six-month lot is not discount-eligible ────────────────────────────────
 
 test('RLV-1: money bought at one rebalance and sold at the next is NOT AU-discount eligible', () => {
-  // An AU-resident taxable account holding a small, long-seasoned BOND sleeve. The first
-  // rebalance buys $40k MORE bond — which used to land inside the 2015 lot and inherit
-  // its date. Six months later the whole sleeve is sold.
+  // An AU-resident taxable account holding a small, long-seasoned EQUITY sleeve. The first
+  // rebalance buys $40k MORE equity — which used to land inside the 2015 lot and inherit
+  // its date. Six months later the whole sleeve is sold. (Equity, not bond: since #806 an
+  // AU resident's nominal bond gain is ordinary income, with no discount to be eligible for.)
   const start = account([
-    { id: 'h-EQUITY', allocation: ALLOCATION.EQUITY, marketValue: 90_000, costBasis: 90_000,
+    { id: 'h-EQUITY', allocation: ALLOCATION.EQUITY, marketValue: 10_000, costBasis: 10_000,
       rateKey: RATE_KEYS.EQUITY_AU, purchaseDate: new Date(Date.UTC(2015, 0, 1)),
       costBaseByCountry: null, acquisitionDateByCountry: null },
-    { id: 'h-BOND',   allocation: ALLOCATION.BOND,   marketValue: 10_000, costBasis: 10_000,
+    { id: 'h-BOND',   allocation: ALLOCATION.BOND,   marketValue: 90_000, costBasis: 90_000,
       rateKey: RATE_KEYS.FIXED_INCOME_AU, purchaseDate: new Date(Date.UTC(2015, 0, 1)),
       costBaseByCountry: null, acquisitionDateByCountry: null },
   ], ACCOUNT_ROLES.AU_STOCK);
@@ -106,18 +107,18 @@ test('RLV-1: money bought at one rebalance and sold at the next is NOT AU-discou
   const bought = rebalance(start, { EQUITY: 0.5, BOND: 0.5 },
     { atMs: Date.UTC(2030, 0, 1), residency: 'AU' });
   assert.ok(bought.fired, 'the 40-point drift breaches the taxable band');
-  const bondLots = lotsOf(bought.acct, ALLOCATION.BOND);
+  const bondLots = lotsOf(bought.acct, ALLOCATION.EQUITY);
   assert.equal(bondLots.length, 2, 'the buy is its own lot, not folded into the 2015 lot');
-  assert.equal(mvOf(bought.acct, ALLOCATION.BOND), 50_000);
+  assert.equal(mvOf(bought.acct, ALLOCATION.EQUITY), 50_000);
 
-  // The bond sleeve gains 20% over the next six months, then the whole of it is sold.
-  const grown = grow(bought.acct, ALLOCATION.BOND, 1.2);   // 12,000 + 48,000
-  const sold  = rebalance(grown, { EQUITY: 1.0 },
+  // The equity sleeve gains 20% over the next six months, then the whole of it is sold.
+  const grown = grow(bought.acct, ALLOCATION.EQUITY, 1.2);   // 12,000 + 48,000
+  const sold  = rebalance(grown, { BOND: 1.0 },
     { atMs: Date.UTC(2030, 6, 1), residency: 'AU' });
 
   const tax = sold.taxes.find(t => t.type === 'AU_STOCK_WITHDRAWAL_TAX'
                                 && t.description === 'rebalance' && t.proceeds >= 59_000);
-  assert.ok(tax, 'the bond liquidation emits an AU CGT action');
+  assert.ok(tax, 'the equity liquidation emits an AU CGT action');
   assert.equal(tax.auGain, 10_000, 'total AU gain: 2,000 seasoned + 8,000 six-month-old');
   // The whole point: only the 2015 lot's gain is discountable. Before the fix this read
   // 10,000 — the $40k bought in January carried a 2015 purchase date.
@@ -128,18 +129,18 @@ test('RLV-1: money bought at one rebalance and sold at the next is NOT AU-discou
 test('RLV-2: the same lot IS discount-eligible once it has been held twelve months', () => {
   // The control for RLV-1 — same shapes, sold 18 months after the buy instead of 6.
   const start = account([
-    { id: 'h-EQUITY', allocation: ALLOCATION.EQUITY, marketValue: 90_000, costBasis: 90_000,
+    { id: 'h-EQUITY', allocation: ALLOCATION.EQUITY, marketValue: 10_000, costBasis: 10_000,
       rateKey: RATE_KEYS.EQUITY_AU, purchaseDate: new Date(Date.UTC(2015, 0, 1)),
       costBaseByCountry: null, acquisitionDateByCountry: null },
-    { id: 'h-BOND',   allocation: ALLOCATION.BOND,   marketValue: 10_000, costBasis: 10_000,
+    { id: 'h-BOND',   allocation: ALLOCATION.BOND,   marketValue: 90_000, costBasis: 90_000,
       rateKey: RATE_KEYS.FIXED_INCOME_AU, purchaseDate: new Date(Date.UTC(2015, 0, 1)),
       costBaseByCountry: null, acquisitionDateByCountry: null },
   ], ACCOUNT_ROLES.AU_STOCK);
 
   const bought = rebalance(start, { EQUITY: 0.5, BOND: 0.5 },
     { atMs: Date.UTC(2030, 0, 1), residency: 'AU' });
-  const grown  = grow(bought.acct, ALLOCATION.BOND, 1.2);
-  const sold   = rebalance(grown, { EQUITY: 1.0 },
+  const grown  = grow(bought.acct, ALLOCATION.EQUITY, 1.2);
+  const sold   = rebalance(grown, { BOND: 1.0 },
     { atMs: Date.UTC(2031, 6, 1), residency: 'AU' });
 
   const tax = sold.taxes.find(t => t.type === 'AU_STOCK_WITHDRAWAL_TAX' && t.proceeds >= 59_000);

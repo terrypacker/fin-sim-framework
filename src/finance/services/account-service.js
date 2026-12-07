@@ -31,6 +31,7 @@ import { fxRate, fxFeeIn } from '../fx/fx-conversion.js';
 import { realizeCurrencyDisposition } from '../account-rules/currency-basis.js';
 import { section988ForBondPrincipal } from '../account-rules/bond-currency-basis.js';
 import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
+import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
 
 // Cash/savings roles: drawn before investments (cash band) and liquid across the
 // currency border in replenishSavings, and only ever drawn down to minimumBalance.
@@ -1895,6 +1896,10 @@ export class AccountService extends AssetService {
         // can see them; see `disposalTermFields`.
         const { usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain } =
           disposalTermFields(brokerageFifo.realizedGainByCountryAndTerm);
+        // #806 — a nominal bond's AU slice is ordinary income (s26BB / s70B), not CGT.
+        const tsec = withoutTraditionalSecurity(brokerageFifo, { proceeds: equityProceeds,
+            auBasis: realizedAuBasis - collAuBasis, auIndexedBasis: realizedIndexedAuBasis - collIndexedAuBasis },
+          { auGain, auIndexedGain, auDiscountableGain, auShortTermGain, auLongTermGain });
         account.holdings = brokerageFifo.newHoldings; // FIFO-consumed lots override transaction()'s pro-rata pass
         pendingTaxActions.push({
           // The SOURCE account's currency. Every money field on this action is native
@@ -1902,8 +1907,9 @@ export class AccountService extends AssetService {
           // assumes USD reads an AUD gain as USD and converts it a second time —
           // overstating an AU-domiciled brokerage disposal by the exchange rate.
           currency: account.currency?.code ?? (account.country === 'AU' ? 'AUD' : 'USD'),
-          type: 'STOCK_WITHDRAWAL_TAX', gain, auGain, auIndexedGain, auDiscountableGain, residency,
-          usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain,
+          type: 'STOCK_WITHDRAWAL_TAX', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain,
+          auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain, residency,
+          usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain,
           proceeds: equityProceeds, costBasis: +(realizedBasis - collBasis).toFixed(2), description: account.name || key,
           // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
           ...deferredGainFields(brokerageFifo),

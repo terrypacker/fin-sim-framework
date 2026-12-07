@@ -12,7 +12,7 @@ import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
 import { ALLOCATION, isCollectibleAllocation } from './allocation.js';
 import { buildHoldingsComparator } from './holdings-selection.js';
 import { isLongTerm, YEAR_MS }     from './holding-period.js';
-import { instrumentOf }            from './holding-utils.js';
+import { instrumentOf, instrumentFieldOf, securityOf } from './holding-utils.js';
 
 /**
  * Consume an account's holdings to satisfy a sale of `amount` dollars at
@@ -249,6 +249,14 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
   let s988UsdBasis  = 0;
   let s988Weighted  = 0;
   const s988AsOfMs  = termAsOfMs ?? indexation?.asOfMs ?? null;
+  // #806 — the AU slice of a TRADITIONAL SECURITY disposal (s26BB / s70B ITAA 1936): a
+  // nominal BOND lot. Its gain is ordinary income to an Australian resident, not a capital
+  // gain, so the emitters take this slice back OUT of their AU CGT fields
+  // (au-traditional-security.js). Each figure is exactly what this lot added to the
+  // matching AU tally above, so the subtraction leaves the rest of the disposal as it was.
+  // Unconditional, like §988: null unless a nominal bond lot was consumed. Inflation-linked
+  // bonds are Div 16E qualifying securities, not traditional ones (#805), and stay on CGT.
+  let trad = null;
   const newHoldings = [];
 
   // Design 97 §3.2 — the POOL filter. `selection.sleeveInclude` narrows a draw to a set
@@ -360,6 +368,24 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
         bucket[c][isLongTerm(c, termAsOfMs - acqTs) ? 'long' : 'short'] += take - cbShare;
       }
     }
+    if (h.allocation === ALLOCATION.BOND && !instrumentFieldOf(h, securityOf(h, securities), 'inflationLinked')) {
+      trad ??= { proceeds: 0, basis: 0, indexedBasis: 0, discountable: 0, short: 0, long: 0 };
+      const cbAu    = (h.costBaseByCountry?.AU ?? (h.costBasis ?? 0)) * fraction;
+      const acqAuTs = h.acquisitionDateByCountry?.AU ?? _purchaseTs(h);
+      trad.proceeds += take;
+      trad.basis    += cbAu;
+      if (idxCountry === 'AU') {
+        const acqMs   = h.acquisitionDateByCountry?.AU ?? _purchaseMs(h);
+        const held12  = (indexation.asOfMs - (acqMs ?? 0)) >= TWELVE_MONTHS_MS;
+        trad.indexedBasis += cbAu * (held12 ? _indexFactor(h.acquisitionPriceLevel, acqMs, indexation) : 1);
+        if (held12) trad.discountable += Math.max(0, take - cbAu);
+      } else {
+        trad.indexedBasis += cbAu;
+      }
+      if (termsOn && termCountries.includes('AU')) {
+        trad[isLongTerm('AU', termAsOfMs - acqAuTs) ? 'long' : 'short'] += take - cbAu;
+      }
+    }
     // Design 87 G9 — the §988 principal leaving with this lot. `faceValue ?? marketValue`
     // matches `bondPrincipalUnits`; the two must agree or the amount realized on a sale
     // and the amount realized at maturity would measure different things.
@@ -450,6 +476,8 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     // result (and the action built from it) is unchanged.
     ...(anyDeferred ? { deferredGainByCountry: { AU: round(deferred) },
                         collectibleDeferredGainByCountry: { AU: round(collDeferred) } } : {}),
+    ...(trad ? { traditionalSecurityByCountry: { AU: Object.fromEntries(
+      Object.entries(trad).map(([k, v]) => [k, +v.toFixed(2)])) } } : {}),
     realizedBasis: +realizedBasis.toFixed(2),
     realizedBasisByCountry,
     realizedIndexedBasisByCountry,

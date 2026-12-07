@@ -560,6 +560,7 @@ export class UsTaxModule2026 extends BaseTaxModule {
         if (isAuResident) {
           const audGain = toAUD(auGain, disposalCcy, state);
           const audDiscountableGain = toAUD(auDiscountableGain, disposalCcy, state);
+          const tradAud = toAUD(action.auTraditionalGain ?? 0, disposalCcy, state);
           // Design 90 §5 — signed AU split, in the disposal's currency; converted at the
           // booking below.
           const auChar = characterizeAuCapitalGain(action, auGain);
@@ -602,6 +603,15 @@ export class UsTaxModule2026 extends BaseTaxModule {
             // §865(g)(2) makes the gain US-source for the US return: the US taxes it only
             // by reason of citizenship, which Art. 22(2) excludes (isAuDomiciledDisposal).
             ...(foreignSource || isAuDomiciledDisposal(state, action) ? {} : { usSourceCapGainsAudYTD: audGain }),
+            // #806 — the nominal-bond slice is a traditional security's gain or loss, and
+            // Australia assesses it as ORDINARY income (s26BB) or allows it as a deduction
+            // (s70B), never as a capital gain. The emitter already took it out of `auGain`;
+            // it lands here, signed, and joins the ordinary removal set under the same
+            // source gate the capital slice uses.
+            ...(tradAud !== 0 ? {
+              auOrdinaryIncomeYTD: tradAud,
+              ...(foreignSource || isAuDomiciledDisposal(state, action) ? {} : { usSourceOrdinaryAudYTD: tradAud }),
+            } : {}),
           });
           // Design 132 — the s112-160 deferred gain of a lot held across 1 July 2027.
           next = bookAuDeferredGain(state, next, action, 'usStockAccount', disposalCcy);

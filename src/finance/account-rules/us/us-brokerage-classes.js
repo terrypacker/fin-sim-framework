@@ -21,6 +21,7 @@ import { lotVintage, reinvestDividend } from '../../holdings/holding-utils.js';
 import { resolveCashKey } from '../cash-routing.js';
 import { section988ForBondPrincipal } from '../bond-currency-basis.js';
 import { toMs } from '../main-residence.js';
+import { withoutTraditionalSecurity } from '../../tax/au/au-traditional-security.js';
 
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
@@ -367,13 +368,16 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
       disposalTermFields(r.realizedGainByCountryAndTerm);
     const collTerms  = disposalTermFields(r.collectibleGainByCountryAndTerm);
     const collSigned = collTerms.usShortTermGain + collTerms.usLongTermGain;
+    // #806 — a nominal bond's AU slice is ordinary income (s26BB / s70B), not CGT.
+    const tsec = withoutTraditionalSecurity(action.costBasis != null ? null : r, { proceeds: equityProceeds, auBasis: equityAuBasis, auIndexedBasis: equityIndexedAuBasis },
+      { auGain, auIndexedGain, auDiscountableGain, auShortTermGain, auLongTermGain });
 
     const taxActions = [
       // Design 76 Gap B: attribute the AU gain to the account's owner.
       // `currency`: this reducer is the US brokerage path, so always USD — stated
       // rather than left to the consumer's assumption, because the service drawdown
       // path emits the same action type for an AU-domiciled account.
-      { type: 'STOCK_WITHDRAWAL_TAX', currency: 'USD', gain, auGain, auIndexedGain, auDiscountableGain, residency, usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain, proceeds: equityProceeds, costBasis: equityBasis, description: sa.name || key, stateKey: key,
+      { type: 'STOCK_WITHDRAWAL_TAX', currency: 'USD', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain, auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain, residency, usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain, proceeds: equityProceeds, costBasis: equityBasis, description: sa.name || key, stateKey: key,
         // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
         ...(action.costBasis != null ? {} : deferredGainFields(r)) },
     ];

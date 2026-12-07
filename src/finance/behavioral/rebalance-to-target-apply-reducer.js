@@ -25,6 +25,7 @@ import { section988ForBondPrincipal } from '../account-rules/bond-currency-basis
 import { identityGroupOf, syntheticSecurityId } from '../holdings/security.js';
 import { toMs } from '../account-rules/main-residence.js';
 import { addValue, resize } from '../holdings/holding-utils.js';
+import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
 
 /**
  * RebalanceToTargetApplyReducer — design 61 Lever C (Phase 2). Executes the
@@ -559,18 +560,23 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
   // costs, and these four carry the same hazard once step 3 starts reading them.
   const { usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain } =
     disposalTermFields(fifo.realizedGainByCountryAndTerm);
+  // #806 — a nominal bond's AU slice is ordinary income (s26BB / s70B), not CGT.
+  const tsec = withoutTraditionalSecurity(fifo, { proceeds, auBasis: realizedAuBasis, auIndexedBasis: realizedIndexedAu },
+    { auGain, auIndexedGain, auDiscountableGain, auShortTermGain, auLongTermGain });
   if (country === 'AU') {
     return {
-      type: 'AU_STOCK_WITHDRAWAL_TAX', gain, auGain, auIndexedGain, auDiscountableGain,
-      usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain,
+      type: 'AU_STOCK_WITHDRAWAL_TAX', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain,
+      auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain,
+      usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain,
       // Design 76 Gap C — attribute the gain to the account that was rebalanced.
       residency, proceeds, costBasis: realizedBasis, description: 'rebalance', stateKey,
       ...deferredGainFields(fifo),
     };
   }
   return {
-    type: 'STOCK_WITHDRAWAL_TAX', gain, auGain, auIndexedGain, auDiscountableGain,
-    usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain,
+    type: 'STOCK_WITHDRAWAL_TAX', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain,
+    auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain,
+    usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain,
     residency, proceeds, costBasis: realizedBasis, description: 'rebalance', stateKey,
     ...deferredGainFields(fifo),
   };

@@ -392,6 +392,7 @@ import { AuTaxRates2025 } from './finance/tax/au/au-tax-rates-2025.js';
 import { AuTaxRates2026 } from './finance/tax/au/au-tax-rates-2026.js';
 import { AuTaxRates2027 } from './finance/tax/au/au-tax-rates-2027.js';
 import { AuTaxRatesBase } from './finance/tax/au/au-tax-rates-base.js';
+import { withoutTraditionalSecurity } from './finance/tax/au/au-traditional-security.js';
 import { DIV293_THRESHOLD_AUD, DIV293_RATE, div293 } from './finance/tax/au/div293.js';
 import { CORPORATE_TAX_RATE, DEFAULT_CORPORATE_TAX_RATE, frankingCreditOn } from './finance/tax/au/franking.js';
 import { SUPER_TAX_RATE, superEarningsTaxRate } from './finance/tax/au/super-tax-rate.js';
@@ -2429,6 +2430,7 @@ export const Finance = {
   AuTaxRates2026,
   AuTaxRates2027,
   AuTaxRatesBase,
+  withoutTraditionalSecurity,
   DIV293_THRESHOLD_AUD,
   DIV293_RATE,
   div293,

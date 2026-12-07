@@ -11,9 +11,10 @@
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { singleAssetTermFields } from '../holdings/holding-period.js';
 import { toMs } from '../account-rules/main-residence.js';
-import { resize, addValue, promoteToUnitised, prevailingPrice } from '../holdings/holding-utils.js';
+import { resize, addValue, promoteToUnitised, prevailingPrice, instrumentOf } from '../holdings/holding-utils.js';
 import { identityGroupOf } from '../holdings/security.js';
 import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
+import { ALLOCATION } from '../holdings/allocation.js';
 
 /**
  * StockHarvestApplyReducer — dedicated sell+rebuy path for tax-loss and tax-gain
@@ -135,6 +136,11 @@ export class StockHarvestApplyReducer extends Reducer {
         auAcquisitionMs: source.acquisitionDateByCountry?.AU ?? purchasedMs,
         saleMs: asOfMs,
       });
+
+    // #806 — a nominal bond is a traditional security for Australia (s26BB / s70B ITAA
+    // 1936): its AU gain or loss is ordinary, so none of it rides the AU CGT fields.
+    const isTradSec = source.allocation === ALLOCATION.BOND
+      && !instrumentOf(source, state.securities ?? null).inflationLinked;
 
     // Reduce/remove source holding
     const afterSell = holdings.map(h => {
@@ -341,11 +347,13 @@ export class StockHarvestApplyReducer extends Reducer {
         // converted a second time into the AU ones.
         currency:    account.currency?.code ?? (account.country === 'AU' ? 'AUD' : 'USD'),
         gain:        gainRep,
-        auGain:      auGainLoss,
-        auDiscountableGain,
+        auGain:      isTradSec ? 0 : auGainLoss,
+        auDiscountableGain: isTradSec ? 0 : auDiscountableGain,
+        auTraditionalGain:  isTradSec ? auGainLoss : 0,
         usShortTermGain: usShortTermGainRep,
         usLongTermGain:  usLongTermGainRep,
-        auShortTermGain, auLongTermGain,
+        auShortTermGain: isTradSec ? 0 : auShortTermGain,
+        auLongTermGain:  isTradSec ? 0 : auLongTermGain,
         // Stated on the payload rather than silently netted, so the disallowance can be
         // drilled from the journal and footed against the return (design 94 §8.1j).
         ...(disallowed > 0 ? { washDisallowed: disallowed } : {}),

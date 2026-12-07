@@ -19,6 +19,7 @@ import { resolveCashKey } from '../cash-routing.js';
 import { reinvestDividend, lotVintage } from '../../holdings/holding-utils.js';
 import { section988ForBondPrincipal } from '../bond-currency-basis.js';
 import { toMs } from '../main-residence.js';
+import { withoutTraditionalSecurity } from '../../tax/au/au-traditional-security.js';
 
 /** Resolve the AU cash pool (legacy tail; prefer resolveCashKey for routing). */
 const auCash = (state) => state.auSavingsAccount ?? state.checkingAccount;
@@ -442,6 +443,11 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
       disposalTermFields(r.realizedGainByCountryAndTerm);
     const collTerms  = disposalTermFields(r.collectibleGainByCountryAndTerm);
     const collSigned = collTerms.usShortTermGain + collTerms.usLongTermGain;
+    // #806 — a nominal bond's AU slice is ordinary income (s26BB / s70B), not CGT. A
+    // bare-event `costBasis` has no lots, so there is no slice to take out.
+    const tsec = withoutTraditionalSecurity(action.costBasis != null ? null : r,
+      { proceeds: equityProceeds, auBasis: realizedAuBasis - collectibleAuBasis, auIndexedBasis: realizedIndexedAuBasis - collectibleIndexedAuBasis },
+      { auGain, auIndexedGain, auDiscountableGain, auShortTermGain, auLongTermGain });
     const goldTax = (collectibleGain > 0 || collSigned !== 0)
       ? [{ type: 'COLLECTIBLE_SALE_TAX', currency: 'AUD', isGold: true, residency,
            gain: collectibleGain,
@@ -469,7 +475,7 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
           holdings: newHoldings,
         },
       },
-      [{ type: 'AU_STOCK_WITHDRAWAL_TAX', gain, auGain, auIndexedGain, auDiscountableGain, residency, usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain, proceeds: equityProceeds, costBasis: equityBasis, description: sa.name || key, stateKey: key,
+      [{ type: 'AU_STOCK_WITHDRAWAL_TAX', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain, auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain, residency, usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain, proceeds: equityProceeds, costBasis: equityBasis, description: sa.name || key, stateKey: key,
          // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
          ...(action.costBasis != null ? {} : deferredGainFields(r)) },
        ...goldTax,
