@@ -101,6 +101,13 @@ export const US_AU_CROSS_BORDER = {
                   gross: ValueType.number(), disallowedLoss: ValueType.number(),
                   deMinimis: ValueType.number(), capitalGain: ValueType.number(),
                   longTerm: ValueType.any(), residency: ValueType.text() } },
+      // Design 142 phase 3 (#805) — Australia's s26BB result when an AU resident's
+      // foreign-currency nominal bond matures (BondMaturityReducer), in the account's
+      // currency; the US tax module converts and books it.
+      { type: 'AU_TRADITIONAL_SECURITY_REDEMPTION', cc: null,
+        fields: { stateKey: ValueType.text(), currency: ValueType.text(), residency: ValueType.text(),
+                  auTraditionalGain: ValueType.number(), auDeferredGain: ValueType.number(),
+                  auDeferredDiscountableGain: ValueType.number() } },
       // INTL_TRANSFER_RECORD: journal-only marker for inline cross-border cash
       // sweeps in replenishSavings (design 44 Gap A / A2).
       {

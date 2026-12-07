@@ -8,6 +8,8 @@ unstamped one; the roll is deferred to phase 3 (§4 item 3).
 Phase 2 BUILT 8 Dec 2026 (§5): every AU gain on a USD lot or USD asset, the 2027 deferred gain,
 Q1's opening rate (`auFxOpeningRate`), and the Q2 check, which found no routing change. T2 was
 measured on the base plan (results in the study directory) and T3 shows no slowdown.
+Phase 3 BUILT 8 Dec 2026 (§6): the AU result at maturity, the roll as a re-acquisition, and T1
+(§7), which confirms one ordinary amount.
 
 **Issues:** #805 (no AU forex result when a USD bond matures). The design also covers #790 (the
 deferred 2027 gain converted at the sale-date rate) and the redemption half of #806 (a nominal
@@ -212,12 +214,44 @@ pre-redemption holding and the same `spot`:
 without any currency movement); a non-resident owner gets no AU entry; FX pinned gives only the
 non-par gain.
 
+**As built** (`src/finance/tax/au/au-bond-redemption.js`). Three points go beyond the plan
+above:
+
+- *The 2027 deferred gain.* A lot that carries the deemed-sale base also yields its deferred
+  gain on the action, as `consumeHoldings` does on a sale, so a sale and a redemption still
+  agree.
+- *The rolled lot.* It also takes today's AU indexation level and AU acquisition date, and it
+  drops the realised pre-2027 base, so that base is not booked a second time.
+- *The Art. 22(2) removal set.* The amount is NOT put in it. The sale path adds its slice when
+  the US taxes the gain as US-source; at a par redemption the model has the US tax nothing
+  beyond §988 (design 87 §G9), and `SECTION_988_GAIN` books that separately. So there is no US
+  tax on this amount for Australia to credit, and adding it would only distort the FITO
+  apportionment.
+
+The action is `AU_TRADITIONAL_SECURITY_REDEMPTION`, booked by the US tax module (the bond sits
+in a USD account) through the same owner attribution as the sale slice.
+
 ## 7. Tasks inside the phases
 
 - **T1 (phase 3).** Read Div 775's interaction provisions on disk (s775-65 "only one forex
   realisation event", and the general rule against counting an amount twice) and record why one
   ordinary amount is right for a traditional security. If the Act splits it, the split does
   not change an individual's total, but the reasoning belongs here.
+  **Done.** The Act does split it, and the total is unchanged:
+  - s775-65 is narrower than its heading suggests. Its tables pair events on options and
+    similar instruments, not a traditional security, so it does not decide this.
+  - The rule that does is s775-15(4), "No double taxation": a forex realisation gain that would
+    be assessable under s775-15 *and another provision of this Act* is included only under
+    s775-15. s775-30(4) is the matching rule for losses. "This Act" takes in ITAA 1936
+    (s995-1), so it reaches s26BB / s70B.
+  - So at maturity the currency part of the AUD gain is assessed under Div 775 (forex
+    realisation event 2, s775-45). The rest (a non-par cost) is assessed under s26BB.
+    s775-168 would disregard the forex part only for the s26BB(4)/(5) and s70B(2B)/(2C)
+    conversion cases, which the model does not hold.
+  - Both parts are ordinary income, or deductions when negative. Nothing in the text discounts
+    or quarantines either part for an individual (the s775-15(2) private or domestic exception
+    does not reach an investment). So booking their sum once, as AU ordinary income, gives the
+    individual the right total.
 - **T2 (phase 2).** Measure on the base plan with FX on, one path and then a small MC (n = 20):
   the lifetime AU tax delta, split into equity, bond sales and the 2027 deferred gain. Results go
   in the study directory, not here.
