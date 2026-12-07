@@ -10,6 +10,7 @@ Q1's opening rate (`auFxOpeningRate`), and the Q2 check, which found no routing 
 measured on the base plan (results in the study directory) and T3 shows no slowdown.
 Phase 3 BUILT 8 Dec 2026 (§6): the AU result at maturity, the roll as a re-acquisition, and T1
 (§7), which confirms one ordinary amount.
+Phase 4 PROPOSED 8 Dec 2026 (§6A), with questions Q5–Q8 (§11) for the owner.
 
 **Issues:** #805 (no AU forex result when a USD bond matures). The design also covers #790 (the
 deferred 2027 gain converted at the sale-date rate) and the redemption half of #806 (a nominal
@@ -231,6 +232,79 @@ above:
 The action is `AU_TRADITIONAL_SECURITY_REDEMPTION`, booked by the US tax module (the bond sits
 in a USD account) through the same owner attribution as the sale slice.
 
+## 6A. Phase 4 — a TIPS under Div 230 (proposed)
+
+**The law, read on disk.**
+- *Div 230 reaches an individual's TIPS.* s230-455(1) keeps an individual out of Div 230 only
+  if (e)(i) the arrangement is to end within 12 months of when *you* start to have it, or
+  (e)(ii) it is not a "qualifying security". s159GP(1) ITAA 1936 defines a qualifying security
+  as one with (c) a term over 1 year at issue and (d) an "eligible return". s159GP(3) says
+  there is an eligible return when, at issue, it is reasonably likely that the security, being
+  "capital indexed or for any other reason", will pay more than its issue price, other than
+  periodic interest. A TIPS principal is capital indexed. The 1.5 % test in (e) applies only
+  "where the precise amount of the eligible return is able to be ascertained at the time of
+  issue", which an indexed return is not. So a TIPS with more than 12 months to run when you
+  buy it is in Div 230, and s230-20 puts Div 230 ahead of CGT.
+- *Method.* For an individual holding a qualifying security, s230-100(4) switches off the
+  "particular gain" accrual rules ((3), (3A)). What remains is the overall gain, which is
+  sufficiently certain at the start (s230-105). s230-115(5) has a CPI-linked amount assume
+  that the rate of change "current at that time" continues, and s230-115(8) has the certainty
+  test run in the bond's own currency. s230-190 re-estimates when cash flows become known and
+  differ. Taken together, each year accrues that year's actual inflation uplift (in USD) as
+  ordinary income.
+- *The end.* When the bond matures or is sold, s230-435 makes a balancing adjustment. Its
+  s230-445 method statement nets everything received against everything provided, together
+  with the amounts already assessed. Each amount is in AUD (s960-50), so the currency
+  movement over the life lands in the balancing adjustment, as ordinary income or a deduction.
+- *Residence.* s230-485 apportions the change year (accruals) or deems a fair-value disposal
+  and reacquisition (realisation). s230-490 deems a fair-value disposal on leaving Australia.
+
+**What the model does today** for an AU resident's TIPS in a USD brokerage:
+1. Each year's inflation uplift (`BOND_ACCRETION_APPLY` → `BOND_COUPON_TAX`) is booked as AU
+   ordinary income at spot. That is already the s230-115(5) accrual.
+2. The uplift raises the lot's US `costBasis` but not `costBaseByCountry.AU`. For a lot stepped
+   up on arrival, the uplift Australia has already taxed stays outside its AU base, so a sale
+   taxes it a second time as a capital gain. For a lot with no AU key, the uplift enters the AU
+   base at the lot's old rate rather than at the rate it was assessed at.
+3. A sale is CGT, with the 50 % discount. Div 230 allows no discount.
+4. Maturity books nothing (phase 3 left TIPS out).
+
+**Proposal.** A lot is a *Div 230 lot* when it accretes (inflation-linked; see Q7 for zero
+coupons), it sits in an AU resident's foreign-currency brokerage, and it has more than 12
+months from its AU start to maturity (Q6).
+1. *Accretion raises the AU base.* The uplift is added to the AU base, and the lot's rate is
+   blended with spot, weighted by AU base (`blendedAuFxRate`, as for a top-up). The lot's AUD
+   base is then what was paid in AUD plus what has already been assessed in AUD.
+2. *Balancing adjustment at disposal.* A sale or a maturity books AUD proceeds less AUD base,
+   signed, as AU ordinary income (s230-15 / s230-445), with no discount and no indexation. A sale
+   routes it through the traditional-security slice (#806). A maturity routes it through
+   `AU_TRADITIONAL_SECURITY_REDEMPTION`, whose measure becomes par (the indexed principal) less
+   AUD base. The 2027 deemed sale (s112-155) does not reach the lot: a Div 230 gain is not a
+   capital gain.
+3. *A roll* is a balancing adjustment plus a fresh acquisition, as phase 3 does for a nominal
+   bond.
+4. *Arrival* (Q5): the s855-45 step-up (market value at the move-date rate) stands as the lot's
+   Div 230 starting point.
+
+**Out of scope.**
+- Super: design 105 §8.6 books the fund's revenue gain. Whether a fund under 100 million AUD is
+  itself in Div 230 is a separate question.
+- Retirement wrappers.
+- A TIPS in an AUD account (the model holds none).
+- Departure (Q8).
+
+**Tests.**
+- Accretion moves the AU base and blends the rate.
+- A maturity with the AUD up, down and flat books exactly the currency movement on the
+  principal and the uplift, with nothing taxed twice.
+- A sale books ordinary income with no discount.
+- A roll.
+- A TIPS bought with 12 months or less to run keeps today's treatment.
+- A non-resident books nothing.
+
+**T4.** Measure on plan (40), which holds only TIPS: one path, then n = 20, paired against
+phase 3. Results go in the study directory.
+
 ## 7. Tasks inside the phases
 
 - **T1 (phase 3).** Read Div 775's interaction provisions on disk (s775-65 "only one forex
@@ -287,7 +361,7 @@ in a USD account) through the same owner attribution as the sale slice.
 | 1 | stamp `auFxBasisRate` (vintage, step-up, roll); serializer; invariant test | no |
 | 2 | `consumeHoldings` AU basis at the lot's rate; non-holding assets; #790; FTC routing check (Q2); T2 | yes |
 | 3 | AU leg at maturity for nominal bonds; T1 | yes |
-| 4 | TIPS under Div 230: decided after phase 3 | — |
+| 4 | TIPS under Div 230 (§6A): AU base follows accretion; balancing adjustment at sale and maturity; T4 | yes (proposed) |
 
 ## 11. Questions
 
@@ -301,3 +375,21 @@ in a USD account) through the same owner attribution as the sale slice.
   phase 2, so every AU gain on a USD asset follows one rule.
 - **Q4. #790.** **Decided:** fold it into phase 2. It uses the same rate machinery, and fixing
   it separately would mean building that machinery twice.
+- **Q5. A TIPS held when the owner arrives.** (a) The s855-45 step-up (market value at the
+  move-date rate) is the Div 230 starting point. This mirrors s230-490 on departure and the
+  fair-value rule s230-485(4) gives the realisation method, and it keeps currency movement from
+  before residence out of Australian tax. (b) Original cost at the purchase rate, so the
+  balancing adjustment at maturity also takes in currency movement from before arrival.
+  s230-485(6) apportions only the change year and does not settle the point. **Recommend (a).**
+- **Q6. A TIPS bought with 12 months or less to run** is outside Div 230 (s230-455(1)(e)(i)).
+  Which regime then applies (s26BB excludes a security with an eligible return; Div 16E) has
+  not been read on disk. (a) Keep today's treatment (CGT) and note it. (b) Read Div 16E and
+  model it. **Recommend (a).** The model's ladders buy rungs of more than a year, so this case
+  is rare.
+- **Q7. Zero-coupon and deep-discount nominal bonds** are also qualifying securities whenever
+  the discount exceeds 1.5 % a year, and the model accretes their OID through the same
+  `BOND_ACCRETION` path. (a) Include them: the same mechanism, at no extra cost. (b) TIPS only.
+  **Recommend (a).**
+- **Q8. Departure.** s230-490 deems a fair-value disposal when an owner leaves Australia. The
+  model has no CGT event I1 on departure for any asset either. (a) Leave both out of this design
+  and file one issue for departure events. (b) Build the Div 230 one here. **Recommend (a).**
