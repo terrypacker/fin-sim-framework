@@ -73,6 +73,7 @@
  * `split` is the one exception, because a ratio is what a split IS.
  */
 
+import { auBaseMul } from './au-fx-basis.js';
 import { split, reprice, isUnitised, syncHolding, instrumentOf } from './holding-utils.js';
 import { auIndexedCostBase, singleAssetTermFields } from './holding-period.js';
 
@@ -94,6 +95,9 @@ const KINDS = new Set(Object.values(CORPORATE_ACTION_KIND));
 
 /** A position's cost base for one country, falling back to the single `costBasis`. */
 const basisFor = (h, cc) => +((h?.costBaseByCountry?.[cc] ?? h?.costBasis ?? 0));
+
+/** Design 142 — the lot's AU base re-expressed at today's rate (`auBaseMul`). */
+const auMulFor = (h, ctx) => auBaseMul(h, ctx ?? {});
 
 /** Scale every per-country cost base by the same factor; null stays null. */
 function scaleByCountry(byCountry, factor) {
@@ -352,7 +356,9 @@ function applyMerger(h, spec, ctx) {
       // countries' different recognition rules both arrive as one subtraction and the term
       // split below cannot drift from the amount assessed.
       usBasis:  money(cash - recognizedUs),
-      auBasis:  auBootBasis,
+      // Design 142 — the boot's AU base at today's rate; the base carried to the new
+      // position keeps its own rate, so its AUD cost is apportioned unchanged.
+      auBasis:  money(auBootBasis * auMulFor(h, ctx)),
       // §356(c) / the roll-over: with a stock leg a loss is not available, so it is floored.
       // An all-cash deal is a real disposal and keeps its sign.
       deductibleLoss: c >= 1,
@@ -378,17 +384,21 @@ function applyReturnOfCapital(h, spec, ctx) {
   if (cash <= 0) return { position: h, cash: 0, tax: null };
 
   const bUs = basisFor(h, 'US');
-  const bAu = basisFor(h, 'AU');
+  // Design 142 — s104-135 reduces the cost base by the payment, both in AUD: the AU base is
+  // compared at today's rate, and what remains is stored back at the lot's own rate.
+  const auMul = auMulFor(h, ctx);
+  const bAu = money(basisFor(h, 'AU') * auMul);
   const appliedUs = money(Math.min(cash, bUs));
   const appliedAu = money(Math.min(cash, bAu));
+  const keptAu    = money((bAu - appliedAu) / auMul);
 
   // The company paid the money out, so the shares are worth that much less. A PRICE change:
   // the holder's unit count did not move.
   const position = {
     ...reprice(h, money(mv - cash)),
     costBasis:         money(bUs - appliedUs),
-    costBaseByCountry: h.costBaseByCountry
-      ? { ...h.costBaseByCountry, US: money(bUs - appliedUs), AU: money(bAu - appliedAu) }
+    costBaseByCountry: (h.costBaseByCountry || auMul !== 1)
+      ? { ...(h.costBaseByCountry ?? {}), US: money(bUs - appliedUs), AU: keptAu }
       : null,
   };
 

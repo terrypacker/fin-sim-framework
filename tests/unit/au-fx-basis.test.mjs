@@ -23,9 +23,10 @@ import fs                 from 'node:fs';
 import path               from 'node:path';
 import { fileURLToPath }  from 'node:url';
 
-import { auFxStampRate, blendedAuFxRate, mergedAuFxRate, withAuFxRate } from '../../src/finance/holdings/au-fx-basis.js';
+import { auBaseMul, auFxContext, auFxStampRate, blendedAuFxRate, mergedAuFxRate, withAuFxRate } from '../../src/finance/holdings/au-fx-basis.js';
 import { addValue, distributeHoldingsCredit, compactLots, LOT_POLICIES, lotVintage, establish } from '../../src/finance/holdings/holding-utils.js';
 import { ladderCarryover } from '../../src/finance/behavioral/bond-ladder-reducer.js';
+import { consumeHoldings } from '../../src/finance/holdings/holdings-fifo.js';
 import { AccountService } from '../../src/finance/services/account-service.js';
 import { Graph } from '../../src/graph/graph.js';
 import { GraphQueryApi } from '../../src/graph/graph-query-api.js';
@@ -169,4 +170,66 @@ test('design 142 invariant — every non-cash lot with an AU cost base in a USD 
   }
   assert.ok(checked > 0, 'the goldens exercise at least one stepped-up USD lot');
   assert.deepEqual(missing, []);
+});
+
+describe('design 142 phase 2 — consumeHoldings measures the AU base at the lot\'s rate', () => {
+  // A lot: 1,000 USD of value on an 800 USD cost, bought at 1.50 AUD per USD; sold at 1.60.
+  // s960-50(4): AUD proceeds 1,600 − AUD cost 1,200 = 400 AUD of gain = 250 USD at today's
+  // rate. Today's arithmetic (USD gain × spot) would have said 200 USD = 320 AUD.
+  const lot = (over = {}) => ({
+    id: 'a', allocation: 'EQUITY', marketValue: 1000, costBasis: 800,
+    purchaseDate: new Date(NOW - 3 * YEAR_MS), auFxBasisRate: 1.5, ...over,
+  });
+  const sell = (holdings, auSpot) => consumeHoldings(holdings, 1000, {
+    terms: { asOfMs: NOW, countries: ['US', 'AU'] }, auSpot,
+    indexation: { level: 1, asOfMs: NOW, country: 'AU', cpiRate: 0 },
+  });
+
+  test('the AU basis is re-expressed at today\'s rate; the US basis is untouched', () => {
+    const r = sell([lot()], 1.6);
+    assert.equal(r.realizedBasis, 800);
+    assert.equal(r.realizedBasisByCountry.AU, 750);
+    assert.equal((1000 - r.realizedBasisByCountry.AU) * 1.6, 400, 'AUD gain = AUD proceeds − AUD cost');
+    assert.equal(r.realizedGainByCountryAndTerm.AU.long, 250);
+    assert.equal(r.realizedGainByCountryAndTerm.US.long, 200);
+    assert.equal(r.realizedDiscountableGainByCountry.AU, 250);
+  });
+
+  test('a stepped-up lot translates its AU base, not its US basis', () => {
+    const r = sell([lot({ costBaseByCountry: { AU: 960 } })], 1.6);   // 960 × 1.5 / 1.6
+    assert.equal(r.realizedBasisByCountry.AU, 900);
+  });
+
+  test('the AUD rising turns a USD gain into an AU loss', () => {
+    const r = sell([lot({ auFxBasisRate: 1.5 })], 1.1);   // 1,100 AUD proceeds vs 1,200 AUD cost
+    assert.ok(r.realizedGainByCountryAndTerm.AU.long < 0);
+    assert.equal(+(r.realizedGainByCountryAndTerm.AU.long * 1.1).toFixed(2), -100);
+  });
+
+  test('a nominal bond\'s currency movement lands in the traditional-security slice (ordinary)', () => {
+    const r = sell([lot({ allocation: 'BOND' })], 1.6);
+    assert.equal(+(r.traditionalSecurityByCountry.AU.proceeds - r.traditionalSecurityByCountry.AU.basis).toFixed(2), 250);
+  });
+
+  test('no spot, no rate, or rate = spot: exactly today\'s figures', () => {
+    for (const r of [sell([lot()], null), sell([lot({ auFxBasisRate: undefined })], 1.6), sell([lot({ auFxBasisRate: 1.6 })], 1.6)]) {
+      assert.equal(r.realizedGainByCountryAndTerm.AU.long, 200);
+    }
+  });
+});
+
+describe('design 142 Q1 — a plan that starts AU-resident', () => {
+  test('an opening lot with no rate of its own is measured from the plan\'s opening rate', () => {
+    const ctx = auFxContext({ auFxOpeningRate: 1.5, effectiveExchangeRates: { USD_AUD: 1.6 } }, { currency: { code: 'USD' } });
+    assert.deepEqual(ctx, { auSpot: 1.6, auOpeningRate: 1.5 });
+    assert.equal(auBaseMul({ allocation: 'EQUITY' }, ctx), 1.5 / 1.6);
+    assert.equal(auBaseMul({ allocation: 'EQUITY', auFxBasisRate: 1.2 }, ctx), 1.2 / 1.6, 'a lot\'s own rate wins');
+    assert.equal(auBaseMul({ allocation: 'CASH' }, ctx), 1, 'cash has no capital gain');
+  });
+
+  test('a plan that starts in the US has no opening rate: unstamped lots keep today\'s arithmetic', () => {
+    const ctx = auFxContext({ effectiveExchangeRates: { USD_AUD: 1.6 } }, { currency: { code: 'USD' } });
+    assert.equal('auOpeningRate' in ctx, false);
+    assert.equal(auBaseMul({ allocation: 'EQUITY' }, ctx), 1);
+  });
 });

@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 187 action types · 108 tools · 403 state field types · 88 topics · 150 design docs
+269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 187 action types · 108 tools · 404 state field types · 88 topics · 150 design docs
 
 ---
 
@@ -2292,7 +2292,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (403)
+## State field types (404)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2414,6 +2414,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `auDiscountAllowanceYTD` | currency(AUD) |
 | `auDiscountApportionedBaseYTD` | currency(AUD) |
 | `auFrankingCreditYTD` | currency(AUD) |
+| `auFxOpeningRate` | fxRate |
 | `auGdpUplift` | decimal |
 | `auGrossCapitalLossesYTD` | currency(AUD) |
 | `auNonResidentWithholdingYTD` | currency(AUD) |

@@ -26,7 +26,7 @@ import { identityGroupOf, syntheticSecurityId } from '../holdings/security.js';
 import { toMs } from '../account-rules/main-residence.js';
 import { addValue, resize } from '../holdings/holding-utils.js';
 import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
-import { auFxStampRate } from '../holdings/au-fx-basis.js';
+import { auFxStampRate, auFxContext } from '../holdings/au-fx-basis.js';
 
 /**
  * RebalanceToTargetApplyReducer — design 61 Lever C (Phase 2). Executes the
@@ -175,6 +175,7 @@ export class RebalanceToTargetApplyReducer extends Reducer {
       indexation: { level: auLevel, asOfMs: auAsOfMs, country: 'AU', cpiRate: auCpiRate(state) },
       terms:      { asOfMs: auAsOfMs, countries: ['US', 'AU'] },
       securities,
+      ...auFxContext(state, account),   // design 142
     });
     // The taxable sell legs' lot order. Null for FIFO, which is exactly what
     // `consumeHoldings` treats as the historic oldest-first walk.

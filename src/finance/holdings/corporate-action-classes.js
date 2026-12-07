@@ -16,6 +16,7 @@ import { addValue }          from './holding-utils.js';
 import { buildSecurityRegistry } from './security.js';
 import { auCpiLevel, auCpiRate } from './holding-period.js';
 import { toMs }              from '../account-rules/main-residence.js';
+import { auFxContext }       from './au-fx-basis.js';
 import {
   CORPORATE_ACTION_KIND, applyCorporateAction, registryPatchFor,
 } from './corporate-action.js';
@@ -113,6 +114,8 @@ export class CorporateActionApplyReducer extends Reducer {
       // against the parent's instrument, and the parent's instrument is the one that
       // existed before this action — the map below is replaced, not amended.
       securities:   state.securities ?? null,
+      // Design 142 — today's AUD per USD, for the AU base of a rate-stamped lot.
+      ...auFxContext(state, { currency: 'USD' }),
     };
 
     const patch = {};

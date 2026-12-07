@@ -75,6 +75,50 @@ export function auSpotRate(state, ccy = 'USD') {
 }
 
 /**
+ * Today's AUD per unit of `account`'s currency: the rate a disposal's proceeds are
+ * translated at (s960-50(6) item 5). Null for an account with no currency.
+ * @param {object} state
+ * @param {object} account
+ * @returns {number|null}
+ */
+export function auSpotFor(state, account) {
+  const ccy = account?.currency?.code ?? account?.currency ?? null;
+  return ccy == null ? null : auSpotRate(state, ccy);
+}
+
+/**
+ * The translation context a disposal from `account` needs, as `consumeHoldings` options:
+ * today's rate, and — for a plan that STARTS AU-resident — the plan's opening rate, which
+ * stands in for the unknown acquisition rate of the lots it opened with (design 142 Q1).
+ * @param {object} state
+ * @param {object} account
+ * @returns {{ auSpot: number|null, auOpeningRate?: number }}
+ */
+export function auFxContext(state, account) {
+  const auSpot = auSpotFor(state, account);
+  const open = state?.auFxOpeningRate;
+  return open > 0 ? { auSpot, auOpeningRate: open } : { auSpot };
+}
+
+/**
+ * The factor that re-expresses a lot's stored AU base at today's rate: (lot rate ÷ spot),
+ * so toAUD(proceeds − base × factor) = proceeds × spot − base × lot rate (s960-50(4)).
+ *
+ * The lot's rate is its own `auFxBasisRate`, else the opening rate of a plan that started
+ * AU-resident. Exactly 1 for a CASH lot, with no rate, with no spot, or at a rate equal
+ * to spot — each of which is the arithmetic before design 142.
+ *
+ * @param {object} h
+ * @param {{ auSpot?: number|null, auOpeningRate?: number|null }} [ctx]
+ * @returns {number}
+ */
+export function auBaseMul(h, { auSpot = null, auOpeningRate = null } = {}) {
+  if (!(auSpot > 0) || h == null || h.allocation === 'CASH') return 1;
+  const r = h[AU_FX_BASIS_RATE] > 0 ? h[AU_FX_BASIS_RATE] : auOpeningRate;
+  return (r > 0 && r !== auSpot) ? r / auSpot : 1;
+}
+
+/**
  * `lot` with `rate` stamped, or `lot` itself when `rate` is null. Writing the field only
  * when there is a rate keeps an unstamped lot free of an explicit null.
  * @param {object} lot
