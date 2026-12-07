@@ -593,6 +593,8 @@
 .param-money { display: flex; gap: 4px; align-items: center; }
 .param-money input { flex: 1 1 auto; }
 .param-money select { flex: 0 0 56px; }
+/* #820 — the units the sim uses, where a selector would change nothing. */
+.param-money-unit { flex: 0 0 56px; text-align: center; color: var(--text-muted); cursor: help; }
 
 /* Object param: a JSON textarea; flag unparseable input without clobbering the value. */
 .param-json { white-space: pre; }

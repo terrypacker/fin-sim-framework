@@ -126,3 +126,23 @@ test('FIX-3 the expense denomination owns monthlyExpensesCurrency; the Money cur
   saved.params.push(...saved.params.splice(i, 1));        // the Money entry now syncs LAST
   assert.equal(open(saved).cfg.parameters.monthlyExpensesCurrency, 'AUD');
 }));
+
+test('FIX-4 Monthly Expenses names the units the sim uses, on every load (#820)', () => quiet(() => {
+  const unit = (cfg) => cfg.params.find(p => p.name === 'monthlyExpenses').unitCurrency;
+  const W = ['2026-01-01T00:00:00.000Z', '2036-01-01T00:00:00.000Z'];
+
+  // AU-only: the handler's base is AUD. Saved and reopened, still AUD.
+  const au = open({ ...AuSingleHomeownerScenario.buildDefaultConfig({}, ...W), scenarioId: 'au-single-homeowner' }).cfg;
+  assert.equal(unit(au), 'AUD');
+  assert.equal(unit(open(save(au, AuSingleHomeownerScenario)).cfg), 'AUD');
+
+  // Cross-border: USD under RESIDENCE; a fixed denomination names its own currency.
+  const intl = open({ ...IntlRetirementScenario.buildDefaultConfig({}, ...W), scenarioId: 'intl-retirement' }).cfg;
+  assert.equal(unit(intl), 'USD');
+  assert.match(intl.params.find(p => p.name === 'monthlyExpenses').unitNote, /RESIDENCE/);
+  const saved = save(intl, IntlRetirementScenario);
+  saved.params.find(p => p.name === 'monthlyExpensesCurrency').value = 'AUD';
+  const fixed = open(saved).cfg;
+  assert.equal(unit(fixed), 'AUD');
+  assert.match(fixed.params.find(p => p.name === 'monthlyExpenses').unitNote, /Expense Denomination/);
+}));

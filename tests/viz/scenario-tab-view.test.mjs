@@ -998,3 +998,19 @@ test('inertWhen: switching the mode re-marks the row in place', () => {
   assert.equal(scenario.params[2].value, 'OVERLAY');
   assert.ok(!bracketRow().classList.contains('param-row--inert'), 'live once the schedule overlays the window');
 });
+
+test('Money param with a stamped unit shows a label, not an inert selector (#820)', () => {
+  const view = new ScenarioTabView();
+  view._expandedGroups.add('Spending');
+  view._renderParamsList({ params: [
+    { name: 'monthlyExpenses', label: 'Monthly Expenses', type: 'Money', group: 'Spending', value: 8000,
+      currency: 'USD', unitCurrency: 'AUD', unitNote: 'AUD, set by Expense Denomination.' },
+    { name: 'otherMoney', label: 'Other', type: 'Money', group: 'Spending', value: 1 },
+  ] });
+  const row = (n) => document.querySelector(`#paramsList .param-row[data-param-name="${n}"]`);
+  assert.equal(row('monthlyExpenses').querySelector('select'), null, 'no selector');
+  const unit = row('monthlyExpenses').querySelector('.param-money-unit');
+  assert.equal(unit.textContent, 'AUD');
+  assert.equal(unit.title, 'AUD, set by Expense Denomination.');
+  assert.ok(row('otherMoney').querySelector('select'), 'an ordinary Money param keeps its selector');
+});

@@ -255,7 +255,7 @@ export class ScenarioLoader {
       this._restoreFromGraph(cfg, services);
     }
 
-    this._stampExpenseFigure(services);
+    this._stampExpenseFigure(services, cfg);
     this._seedIndexLevels(cfg, services);
     this._applyRandomSeed(cfg, services);
   }
@@ -268,11 +268,28 @@ export class ScenarioLoader {
    * read. After the compile/restore fork, so it holds on both load paths.
    * @private
    */
-  _stampExpenseFigure(services) {
+  _stampExpenseFigure(services, cfg) {
     const reg = services.schemaRegistry;
     const h = (services.handlerService?.getAll?.() ?? []).find(x => x instanceof MonthlyExpensesHandler);
-    if (!reg?.stampExpenseFigure || !h) return;
-    reg.stampExpenseFigure(h.baseCurrency ?? 'USD', h.expensesCurrency ?? 'RESIDENCE');
+    const entry = Array.isArray(cfg?.params) ? cfg.params.find(p => p?.name === 'monthlyExpenses') : null;
+    if (!h) {
+      if (entry) { delete entry.unitCurrency; delete entry.unitNote; }
+      return;
+    }
+    const base = h.baseCurrency ?? 'USD';
+    const mode = h.expensesCurrency ?? 'RESIDENCE';
+    reg?.stampExpenseFigure?.(base, mode);
+    // #820 — the Parameters panel shows these units as a read-only label where a Money
+    // param would offer a currency selector: the sim never reads that selector for this
+    // param. Re-stamped on every load, so a saved copy never goes stale.
+    if (entry) {
+      const fixed = mode === 'USD' || mode === 'AUD';
+      entry.unitCurrency = fixed ? mode : base;
+      entry.unitNote = fixed
+        ? `${mode}, set by Expense Denomination.`
+        : `${base}, this plan's expense currency, in today's prices and re-based for the `
+          + `country you live in (Expense Denomination: RESIDENCE).`;
+    }
   }
 
   /**

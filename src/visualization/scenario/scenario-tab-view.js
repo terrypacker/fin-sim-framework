@@ -957,17 +957,27 @@ export class ScenarioTabView {
           param.value = raw.trim() === '' ? null : parseFloat(raw);
         });
 
-        const cur = document.createElement('select');
-        ['USD', 'AUD'].forEach(c => {
-          const o = document.createElement('option');
-          o.value = c; o.textContent = c;
-          cur.appendChild(o);
-        });
-        cur.value = param.currency ?? param.defaultCurrency ?? 'USD';
-        cur.addEventListener('change', () => { param.currency = cur.value; });
-
         valueInput.appendChild(num);
-        valueInput.appendChild(cur);
+        if (param.unitCurrency) {
+          // #820 — the loader stamped the units the sim really uses (Monthly Expenses: the
+          // expense handler's currency). A selector here would change nothing, so say it.
+          const unit = document.createElement('span');
+          unit.className = 'param-money-unit';
+          unit.dataset.id = `unit-${param.name}`;
+          unit.textContent = param.unitCurrency;
+          if (param.unitNote) unit.title = param.unitNote;
+          valueInput.appendChild(unit);
+        } else {
+          const cur = document.createElement('select');
+          ['USD', 'AUD'].forEach(c => {
+            const o = document.createElement('option');
+            o.value = c; o.textContent = c;
+            cur.appendChild(o);
+          });
+          cur.value = param.currency ?? param.defaultCurrency ?? 'USD';
+          cur.addEventListener('change', () => { param.currency = cur.value; });
+          valueInput.appendChild(cur);
+        }
       } else if (param.type === 'Object') {
         // Structured params (maps / tables) carry a real object|array value — a plain
         // text input would store a String and corrupt them. Render a JSON textarea that
