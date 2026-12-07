@@ -199,7 +199,7 @@ import { SpendingRefillHandler } from './finance/handlers/spending-refill-handle
 import { UsSavingsInterestMonthlyHandler } from './finance/handlers/us-savings-interest-handler.js';
 import { ALLOCATION, ALLOCATION_VALUES, COLLECTIBLE_ALLOCATIONS, isCollectibleAllocation, MIX_SUM_EPSILON, totalizeMix, isTotalMix, assertTotalMix } from './finance/holdings/allocation.js';
 import { resolveScheduledRate } from './finance/holdings/appreciation-schedule-utils.js';
-import { AU_FX_BASIS_RATE, auFxStampRate, auSpotRate, auSpotFor, auFxContext, auBaseMul, withAuFxRate, blendedAuFxRate, mergedAuFxRate } from './finance/holdings/au-fx-basis.js';
+import { AU_FX_BASIS_RATE, auFxStampRate, auSpotRate, auSpotFor, assetCurrency, auFxAssetStampRate, auFxContext, auBaseMul, withAuFxRate, blendedAuFxRate, mergedAuFxRate } from './finance/holdings/au-fx-basis.js';
 import { bootstrapHoldingSplit } from './finance/holdings/bootstrap-holding-split.js';
 import { CorporateActionHandler, CorporateActionApplyReducer } from './finance/holdings/corporate-action-classes.js';
 import { CORPORATE_ACTION_KIND, normalizeCorporateAction, applyCorporateAction, registryPatchFor } from './finance/holdings/corporate-action.js';
@@ -1593,6 +1593,8 @@ export const Finance = {
   auFxStampRate,
   auSpotRate,
   auSpotFor,
+  assetCurrency,
+  auFxAssetStampRate,
   auFxContext,
   auBaseMul,
   withAuFxRate,

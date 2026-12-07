@@ -16,6 +16,7 @@ import { singleAssetTermFields } from '../../holdings/holding-period.js';
 import { toMs } from '../main-residence.js';
 import { scalarDeferredGainFields } from '../../tax/au/au-cgt-2027-constants.js';
 
+import { auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
 /** Default US cash pool key when no saleDestinationAccount is provided. */
 const defaultUsCashKey = (state) =>
   state.usSavingsAccount != null ? 'usSavingsAccount' : 'checkingAccount';
@@ -78,7 +79,8 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
     // step-up. auGain falls back to the raw gain when no AU basis was stamped, so
     // non-gold and pre-move sales are unchanged.
     const isGold   = col?.isGold === true;
-    const auBasis  = col?.costBaseByCountry?.AU ?? costBasis;
+    // Design 142 Q3 — the AU base at its acquisition rate, re-expressed at today's.
+    const auBasis  = (col?.costBaseByCountry?.AU ?? costBasis) * auBaseMul(col, auFxContext(state, col));
     const auGain   = Math.max(0, salePrice - auBasis);
     let auIndexedGain = auGain;
     if (isGold && col?.acquisitionPriceLevel != null) {
@@ -121,7 +123,7 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
        { type: 'COLLECTIBLE_SALE_TAX', gain, auGain, auIndexedGain, isGold, residency, currency,
         usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain,
         // Design 132 — the s112-160 deferred gain of a collectible held across 1 July 2027.
-        ...scalarDeferredGainFields(col, toMs(date)),
+        ...scalarDeferredGainFields(col, toMs(date), auBaseMul(col, auFxContext(state, col))),
         proceeds: salePrice, costBasis,
         ownershipType: col?.ownershipType, ownerId: col?.ownerId, owners: col?.owners }]
     );

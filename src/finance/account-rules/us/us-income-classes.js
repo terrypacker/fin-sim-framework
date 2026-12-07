@@ -19,6 +19,7 @@ import { scalarDeferredGainFields } from '../../tax/au/au-cgt-2027-constants.js'
 import { wageAt, hasSpells } from '../../payroll/employment.js';
 import { businessIncomeAmounts } from '../../payroll/business-income.js';
 
+import { auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
 
@@ -258,7 +259,8 @@ export class CompanySaleApplyReducer extends AccountServiceReducer {
     // above is unchanged — after the move the two countries hold different bases.
     // Falls back to the raw gain when no AU basis was stamped, so pre-move sales and
     // non-moving scenarios are byte-identical to pre-72 behavior.
-    const auBasis = eq?.costBaseByCountry?.AU ?? costBasis;
+    // Design 142 Q3 — the AU base at its acquisition rate, re-expressed at today's.
+    const auBasis = (eq?.costBaseByCountry?.AU ?? costBasis) * auBaseMul(eq, auFxContext(state, eq));
     const auGain  = Math.max(0, salePrice - auBasis);
     // AU CGT-reform indexation (design 57): index the stepped-up basis from the
     // deemed-acquisition price level to the sale-year level. Without a stamped level
@@ -297,7 +299,7 @@ export class CompanySaleApplyReducer extends AccountServiceReducer {
       { type: 'COMPANY_SALE_TAX', gain, auGain, auIndexedGain, residency,
       usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain,
       // Design 132 — the s112-160 deferred gain of a stake held across 1 July 2027.
-      ...scalarDeferredGainFields(eq, saleMs),
+      ...scalarDeferredGainFields(eq, saleMs, auBaseMul(eq, auFxContext(state, eq))),
       // Sale detail for Schedule D / Form 8949 (mirrors US_HOUSE_SALE_TAX). `gain`
       // alone identifies the tax, not the disposal — a return has to show what was
       // sold, for how much, and against what basis.

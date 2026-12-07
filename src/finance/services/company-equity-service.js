@@ -19,6 +19,7 @@
 
 import { AssetService } from './asset-service.js';
 
+import { assetCurrency } from '../holdings/au-fx-basis.js';
 /**
  * CompanyEquityService — CRUD and domain operations for CompanyEquity instances.
  *
@@ -119,7 +120,7 @@ export class CompanyEquityService extends AssetService {
    *   The move date (asOfMs) is the CGT deemed-acquisition date — the ≥12-month
    *   discount / indexation clock restarts here (design 62 §4).
    */
-  recordResidencyChange(equity, { country, stepUp, priceLevel, asOfMs } = {}) {
+  recordResidencyChange(equity, { country, stepUp, priceLevel, asOfMs, auFxRate = null } = {}) {
     if (equity.balanceAtResidencyChange == null) {
       equity.balanceAtResidencyChange = equity.value;
     }
@@ -132,6 +133,8 @@ export class CompanyEquityService extends AssetService {
     // recorded in the journal (and frozen in dev/test) is never mutated after the
     // fact — the journal-immutability invariant.
     equity.costBaseByCountry = { ...existing, [country]: equity.value ?? 0 };
+    // Design 142 Q3 — s855-45(3) makes the move the AU acquisition: the move-date rate.
+    if (country === 'AU' && auFxRate > 0 && (assetCurrency(equity) ?? 'AUD') !== 'AUD') equity.auFxBasisRate = auFxRate;
     if (priceLevel != null && equity.acquisitionPriceLevel == null) {
       equity.acquisitionPriceLevel = priceLevel;
     }

@@ -23,11 +23,11 @@ import fs                 from 'node:fs';
 import path               from 'node:path';
 import { fileURLToPath }  from 'node:url';
 
-import { auBaseMul, auFxContext, auFxStampRate, blendedAuFxRate, mergedAuFxRate, withAuFxRate } from '../../src/finance/holdings/au-fx-basis.js';
+import { assetCurrency, auBaseMul, auFxAssetStampRate, auFxContext, auFxStampRate, blendedAuFxRate, mergedAuFxRate, withAuFxRate } from '../../src/finance/holdings/au-fx-basis.js';
 import { addValue, distributeHoldingsCredit, compactLots, LOT_POLICIES, lotVintage, establish } from '../../src/finance/holdings/holding-utils.js';
 import { ladderCarryover } from '../../src/finance/behavioral/bond-ladder-reducer.js';
 import { consumeHoldings } from '../../src/finance/holdings/holdings-fifo.js';
-import { stampDeemedSale, AU_PRE2027_KEY } from '../../src/finance/tax/au/au-cgt-deemed-sale-2027.js';
+import { stampDeemedSale, stampDeemedSaleScalar, scalarDeferredGainFields, AU_PRE2027_KEY } from '../../src/finance/tax/au/au-cgt-deemed-sale-2027.js';
 import { AccountService } from '../../src/finance/services/account-service.js';
 import { Graph } from '../../src/graph/graph.js';
 import { GraphQueryApi } from '../../src/graph/graph-query-api.js';
@@ -267,5 +267,29 @@ describe('design 142 / #790 — the 1 July 2027 deemed sale fixes the deferred g
     const s = stampDeemedSale({ ...lot, auFxBasisRate: undefined }, 1.2);
     assert.equal(s.costBaseByCountry[AU_PRE2027_KEY], 800);
     assert.equal(s.auFxBasisRate, undefined);
+  });
+});
+
+describe('design 142 Q3 — non-holding USD assets follow the same rule', () => {
+  test('an asset with no currency descriptor is priced in its country\'s currency', () => {
+    assert.equal(assetCurrency({ country: 'US' }), 'USD');
+    assert.equal(assetCurrency({ country: 'AU' }), 'AUD');
+    assert.equal(assetCurrency({ currency: { code: 'USD' }, country: 'AU' }), 'USD');
+  });
+
+  test('a US dwelling, collectible or stake bought while AU-resident takes today\'s rate', () => {
+    assert.equal(auFxAssetStampRate(auState(1.55), { country: 'US' }), 1.55);
+    assert.equal(auFxAssetStampRate(auState(1.55), { country: 'AU' }), null);
+    assert.equal(auFxAssetStampRate(auState(1.55, 'US'), { country: 'US' }), null);
+  });
+
+  test('a scalar asset\'s 2027 deferred gain is fixed in AUD like a lot\'s', () => {
+    // 1,000 USD value on an 800 cost at 1.50; deemed sale at 1.60; sold when the rate is 1.40.
+    const a = { kind: 'company', value: 1000, costBasis: 800, auFxBasisRate: 1.5,
+      acquisitionDate: Date.UTC(2020, 0, 1) };
+    const s = stampDeemedSaleScalar(a, 1.2, { auSpot: 1.6 });
+    assert.equal(s.auFxBasisRate, 1.6);
+    const f = scalarDeferredGainFields(s, NOW, auBaseMul(s, { auSpot: 1.4 }));
+    assert.ok(Math.abs(f.auDeferredGain * 1.4 - 400) <= 0.015);
   });
 });

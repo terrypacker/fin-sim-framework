@@ -19,6 +19,7 @@
 
 import { AssetService } from './asset-service.js';
 
+import { assetCurrency } from '../holdings/au-fx-basis.js';
 /**
  * CollectibleService — CRUD and domain operations for Collectible instances.
  *
@@ -112,7 +113,7 @@ export class CollectibleService extends AssetService {
    *   The move date (asOfMs) is the CGT deemed-acquisition date — the ≥12-month
    *   discount/indexation clock restarts here (design 62 §4).
    */
-  recordResidencyChange(collectible, { country, stepUp, priceLevel, asOfMs } = {}) {
+  recordResidencyChange(collectible, { country, stepUp, priceLevel, asOfMs, auFxRate = null } = {}) {
     if (collectible.balanceAtResidencyChange == null) {
       collectible.balanceAtResidencyChange = collectible.value;
     }
@@ -123,6 +124,8 @@ export class CollectibleService extends AssetService {
         // costBaseByCountry already recorded in the journal (and frozen in
         // dev/test) is never mutated after the fact (journal-immutability).
         collectible.costBaseByCountry = { ...existing, [country]: collectible.value ?? 0 };
+        // Design 142 Q3 — s855-45(3) makes the move the AU acquisition: the move-date rate.
+        if (country === 'AU' && auFxRate > 0 && (assetCurrency(collectible) ?? 'AUD') !== 'AUD') collectible.auFxBasisRate = auFxRate;
         if (priceLevel != null && collectible.acquisitionPriceLevel == null) {
           collectible.acquisitionPriceLevel = priceLevel;
         }

@@ -53,10 +53,12 @@ export function auAcquisitionMs(h) {
  * @param {?number} saleMs the realisation event
  * @returns {{auDeferredGain?: number, auDeferredDiscountableGain?: number}}
  */
-export function scalarDeferredGainFields(a, saleMs) {
+export function scalarDeferredGainFields(a, saleMs, auMul = 1) {
   const pre = a?.costBaseByCountry?.[AU_PRE2027_KEY];
   if (pre == null) return {};
-  const gain = +((a.costBaseByCountry.AU ?? 0) - pre).toFixed(2);
+  // Design 142 (#790) — `auMul` (the asset's rate ÷ today's) re-expresses the gain the
+  // deemed sale fixed in AUD at today's rate, so the AUD booked is that fixed figure.
+  const gain = +(((a.costBaseByCountry.AU ?? 0) - pre) * auMul).toFixed(2);
   // s112-160(3)(c): the 12-month test runs from the ORIGINAL acquisition to the sale.
   // No date means a seed asset of unknown age, which the term split already treats as
   // long-held; the deferral follows it.
