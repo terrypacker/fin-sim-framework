@@ -185,6 +185,39 @@ only as a cross-check on Vanguard's direct years 11–30 figure.
 cover USD, GBP, EUR and JPY only; the AUD matrix gives horizon returns, not cycle-neutral
 yields. Vanguard Australia publishes 10-year figures only (no 30-year).
 
+### Inflation: today's rate and the long-run anchor (design 141 phase 3, 7 Dec 2026)
+Each country's inflation-rate param is the long-run anchor; `<us|au>InflationStartRate` is
+today's rate. The gap decays at the inflation process's own autocorrelation,
+ρ(t) = w·e^(−k_g·t) + (1 − w)·e^(−k·t), with the defaults w 0.4, k_g 0.1, k 0.33 (design 103
+§10). About half the gap remains after 3 years and a sixth after 10.
+
+**Starts: today's rates.**
+
+| param | figure | source |
+|---|--:|---|
+| `usInflationStartRate` | 3.74% | FRED CPIAUCNS (CPI-U, all items, not seasonally adjusted), Sep 2026 336.940 / Sep 2025 324.800 − 1 = 3.738%. Sep is the latest clean 12-month change: Oct 2025 has no index (the 2025 shutdown), so Oct 2026 has no year-on-year figure. |
+| `auInflationStartRate` | 3.9% | RBA G1 GCPIAGYP (ABS CPI, all groups, year-ended), Sep 2026 quarter, published 29 Oct 2026 |
+
+**Long-run anchors (owner's decision, 7 Dec 2026).**
+
+| param | adopted | basis |
+|---|--:|---|
+| `inflationRate` (US) | 2.3% | Vanguard 30-year U.S. inflation median 2.0% (30 Sep 2026; its 10-year is also 2.0%, table above); J.P. Morgan 2026 LTCMA U.S. inflation 2.5% (10–15 years, Exhibit 2, as of 30 Sep 2025). Mean 2.25%, rounded to 2.3%. |
+| `inflationRate` (AU-only plan), `auInflationRate` | 2.7% | Vanguard Australia 10-year Australian inflation median 2.7% (Figure 5b, 31 May 2026 VCMM); J.P. Morgan 2026 LTCMA Australia inflation 2.7% (Exhibit 2). |
+
+BlackRock's 2026 workbook publishes no inflation figure. Before design 141 both anchors were 3%.
+
+**A finding: the model's first decade runs above the forecasters'.** At the defaults, the
+model's expected mean inflation is anchor + gap × mean ρ: mean ρ is 0.428 over 10 years and
+0.187 over 30. That gives US 2.92% over 10 years and 2.57% over 30, against Vanguard's 2.0% and
+2.0% and J.P. Morgan's 2.5%. AU comes out at 3.21% and 2.92%, against 2.7%. The forecasters'
+horizon figures already include today's starting point, so they expect a faster return to the
+anchor than the post-war record the process is fitted to. Backing the anchor out of the
+horizon figures, as was done for AU cash, would put the US anchor near 1.6%, below the Fed's
+own target, so the owner kept the sourced anchors and the process's own speed. The effect: a
+plan's real returns over the first decade are somewhat lower than the forecasters' nominal
+returns less their own inflation.
+
 ### Shiller CAPE and the subsequent real return (design 141 phases 0–1, 7 Dec 2026)
 Input for the `VALUATION` basis (design 141 §4.3). Source: Shiller's `ie_data.xls`, fetched
 from shillerdata.com on 7 Dec 2026 and converted to

@@ -1,6 +1,6 @@
 # 141 — Starting conditions: a near-term and a long-run value for every market
 
-**Status:** ACCEPTED 7 Dec 2026; phases 0, 1, 1b and 2 built (§12). Owner decisions so far (§13): all four markets, **equity first**;
+**Status:** ACCEPTED 7 Dec 2026; phases 0, 1, 1b, 2 and 3 built (§12). Owner decisions so far (§13): all four markets, **equity first**;
 long-run values are **sourced from the forecasters' horizon tables** (Vanguard's 30-year table,
 downloaded by hand); and for the first decade of equity the **forecasters are the base case**,
 with a built-in, selectable **valuation** basis from the historical CAPE record beside it
@@ -259,6 +259,54 @@ equity returns below what the forecasters forecast. With the inflation anchor so
 same providers, the two agree. How a seeded start composes with joint (historical) mode, where
 each year's surprise is replayed, is Q5.
 
+**As built (phase 3, 7 Dec 2026; the owner's three decisions).**
+
+- **A decaying deviation, not a seeded latent,** as phase 2 did for rates. The gap
+  (start − anchor) decays at the process's own autocorrelation, ρ(t) = w·e^(−k_g·t) +
+  (1 − w)·e^(−k·t): the expected path of the latent, and the rule the TIPS forecast (design 125)
+  already applies to a gap the stochastic path does not carry. It works with the stochastic path
+  off, which is how a deterministic run goes. `StartingRatesReducer` (11.25) folds it onto
+  `effectiveInflationRates`, so the stochastic path and the floor (11.5) add on top, and in
+  joint mode the replayed surprises add too (Q5). The prime link (design 104) and joint mode's
+  equity pass-through read only the stochastic deviation, so neither sees the start: prime has
+  its own start (Q4), and the equity anchors are already nominal forecasts.
+- **The fold is the mean over the year just ended.** Inflation is credited backward: each
+  period advance compounds the period that ended at the effective rate. Folding the value at
+  the advance would credit year 1 at its end-of-year level, which is lower.
+- **Params:** `usInflationStartRate`, `auInflationStartRate` (rather than `inflationStartUs` /
+  `inflationStartAu`, to match phase 2's names), defaulting to today's CPI: US 3.74%
+  (CPI-U, the 12 months to September 2026), AU 3.9% (the year to the September 2026 quarter).
+  An explicit null means no start.
+- **Anchors:** US 2.3% (the mean of Vanguard's 30-year 2.0% and J.P. Morgan's 2.5%) and AU
+  2.7% (Vanguard Australia and J.P. Morgan), in place of 3%. One constant,
+  `DEFAULT_INFLATION_ANCHOR`, replaces every `?? 0.03` fallback. `AU_RETIREMENT`'s copy of
+  `inflationRate` lost its default value. The compiler's defaults are last-wins, so a 2.7% there
+  would have replaced the US rate in a cross-border plan, where that key is the US rate.
+- **`VALUATION`** converts the CAPE fit's real return to nominal at the US inflation the model
+  expects over the near-term years (the anchor plus the gap's mean decay), not at the anchor:
+  that is what the first decade is deflated by.
+- **A finding, recorded in SOURCES.md.** At the process's own speed the model's expected
+  inflation over the first 10 years is US 2.9% and AU 3.2%, above the forecasters' 10-year
+  figures (2.0–2.7%), which already include today's starting point. Backing the anchor out of
+  them would put the US anchor near 1.6%, so the owner kept the sourced anchors.
+- **Knock-ons.** The three built-in plans carried 3% as copies and now read the constant.
+  STAGFLATION_1970S_LITE's inflation legs moved by minus each country's anchor change, so each
+  phase still lands on its measured inflation. The legs written as a real-rate target against
+  base inflation (`realRatesUs`, `ratesUsTail`, `realRatesAu2`) moved so that every phase
+  lands on the same nominal rates as before.
+- **Real targets follow the price path.** Roth conversion income targets and early-withdrawal
+  amounts are real base-year dollars. They were made nominal at `(1 + anchor)^n`; they now
+  compound at the anchor plus each plan year's mean starting gap (`expectedPriceFactor`), which
+  the start raises permanently by roughly 8% at the defaults. The cockpit's real ↔ nominal
+  conversions read the same factor from the snapshot's state, so a rollout's compiled plan
+  still matches the live one to the bit. A plan without ECONOMIC_REGIMES has no start, so it
+  compounds at its own rate. Bracket-top targets are unchanged: they read the realised table
+  when they fire (#769).
+- **Refunds surfaced by the regold (designs 95 and 107 record the decision).** The settle now
+  refunds every over-collection, not only instalments: cent-rounded FICA withholding in a
+  FICA-only year, and a negative AU member liability (a refundable franking offset). Both had
+  been forfeited. The second moved the AU single homeowner golden +2.7% net worth.
+
 ## 7. USD/AUD (phase 4)
 
 `fxDeviation` is seeded at ln(start / long-run) instead of 0, and the existing MEAN_REVERTING
@@ -315,7 +363,7 @@ long-run idea; every new parameter's description goes in the toolset, and the he
 | 1 | Equity near/long/glide, the MC draw split, and the `VALUATION` basis (§4); help (`starting-conditions` topic). **Built 7 Dec 2026.** | no (defaults = today) |
 | 1b | Library long-run defaults (§4.5, as built), `equityAnchorNearShare` 2/3 (Q1), and the Q6 near-term refresh. **Built 7 Dec 2026;** 16 goldens regolded: most +0.2 to +0.5 % net worth (higher near term), the three 40-year plans −0.3 to −4.1 % (lower US and ex-AU long run); no plan runs out of money. | yes, reviewed |
 | 2 | Bonds and cash: sourced start and long-run levels; the decaying starting deviation (§5, as built); Q4. **Built 7 Dec 2026;** 16 goldens regolded: +0.05 to +1.7 % net worth, lifetime tax −1.4 to +1.2 % (more bond interest; the AU homeowner's variable mortgage settles lower); the design 52 lock-in re-based. | yes, reviewed |
-| 3 | Inflation: sourced start and anchor; seeded latent (§6) | when defaults land |
+| 3 | Inflation: sourced start and anchor; the decaying start deviation (§6, as built). **Built 7 Dec 2026;** 16 goldens regolded and read; no plan runs out of money. Cross-border plans: net worth −0.4 to −1.6 % in USD, mostly design 122's PPP drift now that the two anchors differ (USD/AUD 1.55 → 1.68 by 2050 on the reference plan); the two 40-year single-country plans +15.3 % (US) and +2.2 % (AU) nominal, from lower spending inflation and higher real returns; lifetime tax mostly +0.2 to +1.8 %. The design 52 lock-in re-based. | yes, reviewed |
 | 4 | USD/AUD: sourced long-run rate; seeded deviation (§7) | when defaults land |
 
 ## 13. Questions
@@ -334,7 +382,11 @@ long-run idea; every new parameter's description goes in the toolset, and the he
   3.1 % for years 11–30, with inflation flat at 2.0 %), so deriving cash from inflation would
   give it none.
 - **Q5.** Inflation start in joint mode: seed the latent and let the replayed surprises add to
-  it (recommended), or ignore the start there?
+  it (recommended), or ignore the start there? (As built, the start is a separate decaying
+  deviation and the replayed surprises add to it, §6.)
+- **Phase 3, decided (7 Dec):** a decaying deviation like phase 2's; anchors US 2.3%, AU 2.7%;
+  starts at today's CPI with the process's own speed, recording that the model's first decade
+  then runs above the forecasters' (§6).
 - **Q6. Decided (7 Dec): yes, in phase 1b.** The Vanguard part of the US and developed ex-US
   near-term totals now comes from the 30 Sep 2026 medians (5.8 %, 6.3 %) instead of the June
   ranges' midpoints (5.2 %, 5.5 %): US 7.0 → 7.2 %, developed ex-US 6.9 → 7.2 %. The AUD markets'

@@ -19,8 +19,9 @@ import { RATE_KEYS, RATE_KEY_META, ROLE_TO_RATE_KEY, MEMBER_RATE_KEY_BY_ROLE, IN
 import { ACCOUNT_ROLES } from '../../finance/state/account-roles.js';
 import { MARKET_GROWTH_PARAMS, marketReturnFor, CAPE_FIT } from '../../finance/economic-regimes/market-returns.js';
 import { startingShockNote }              from '../starting-shock-note.js';
-import { StartingRatesReducer, startingRatesPlan, openingInterestRates,
-         STARTING_RATE_PARAMS } from '../../finance/economic-regimes/starting-rates.js';
+import { StartingRatesReducer, startingRatesPlan, openingInterestRates, anyStartingParam,
+         applyStartingInflation, startingInflationAt, inflationAnchorsFor,
+         STARTING_RATE_PARAMS, STARTING_INFLATION_PARAMS } from '../../finance/economic-regimes/starting-rates.js';
 import { EquityAnchorReducer, equityAnchorPlan, EQUITY_NEAR_TERM_BASES, EQUITY_NEAR_TERM_BASIS_LABELS,
          DEFAULT_EQUITY_NEAR_TERM_YEARS, DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS, DEFAULT_EQUITY_ANCHOR_NEAR_SHARE } from '../../finance/economic-regimes/equity-anchor.js';
 import { RegimeApplyReducer }             from '../../finance/economic-regimes/regime-apply-reducer.js';
@@ -1891,6 +1892,22 @@ export const ECONOMIC_REGIMES = {
           + `The default is today's rate, ${r.asOf}; blank starts at the long-run level. Monte Carlo never draws it: a draw on the `
           + 'long-run level moves where the rate settles, and the start stays where today is (design 141 §5).',
       })),
+      // Design 141 §6 — where each country's inflation starts. Its inflation-rate param is the long run.
+      ...STARTING_INFLATION_PARAMS.map(r => ({
+        key:          r.key,
+        label:        r.label,
+        type:         'Number',
+        group:        'Market Rates',
+        mc:           false,
+        opt:          false,
+        defaultValue: r.defaultValue,
+        description:  `${r.country} inflation when the plan starts. It moves toward the plan's long-run ${r.country} `
+          + 'inflation rate at the inflation process\'s own speeds: a fast part for the country and a slow part shared '
+          + 'by both countries, so about half the gap is left after three years and a sixth after ten at the defaults. '
+          + 'Expenses, wages, tax brackets and TIPS follow it. The stochastic inflation path adds on top; the prime '
+          + `rate's inflation response and the equity pass-through do not see it. The default is today's rate, ${r.asOf}; `
+          + 'blank starts at the long-run rate. Monte Carlo never draws it (design 141 §6).',
+      })),
       // Design 127 — not a lever: it decides which earnings events are compiled.
       {
         key:          'equityEarningsCadence',
@@ -1929,11 +1946,8 @@ export const ECONOMIC_REGIMES = {
     const primeLinks = seedPerAccountRates(context.accounts, baseInterestRates);
     // Design 141 §5 — yields and cash that start away from their long-run level. Absent unless
     // a start is set, so such a plan is byte-identical.
-    const startingRates = startingRatesPlan(p, baseInterestRates, context.startDate);
-    const baseInflationRates = {
-      US: p.usInflationRate ?? p.inflationRate ?? 0.03,
-      AU: p.auInflationRate ?? p.inflationRate ?? 0.03,
-    };
+    const baseInflationRates = inflationAnchorsFor(p, context.toolsetIds);
+    const startingRates = startingRatesPlan(p, baseInterestRates, context.startDate, baseInflationRates);
     // Yield-curve shape overlay (design 67). `baseYieldCurve` is the base→effective
     // seed (symmetric with baseInterestRates), ready for the Phase-3 twist reducer;
     // in Phases 1–2 the shape is static so effective == base.
@@ -1952,7 +1966,9 @@ export const ECONOMIC_REGIMES = {
       effectiveInterestRates:      startingRates
         ? openingInterestRates(baseInterestRates, startingRates, primeLinks)
         : { ...baseInterestRates },
-      effectiveInflationRates:     { ...baseInflationRates },
+      effectiveInflationRates:     startingRates?.inflation
+        ? applyStartingInflation(baseInflationRates, startingInflationAt(startingRates, startingRates.startMs))
+        : { ...baseInflationRates },
       effectiveAppreciationRates:  {},
       effectiveDividendAdjustments:{},
       yieldCurve,
@@ -2289,12 +2305,10 @@ export const ECONOMIC_REGIMES = {
       // Design 141 §4.2 — moves each market's base anchor along its glide (10.25). Only with a
       // schedule, so a plan whose markets keep one anchor compiles the graph it always did.
       ...(equityAnchorPlan(context.parameters ?? {}, context.startDate).schedule ? [new EquityAnchorReducer()] : []),
-      // Design 141 §5 — the decaying start of each bond yield and cash rate (11.25). Only when a
-      // start is set: whether one is cannot depend on the levels, so this checks the params.
-      ...(STARTING_RATE_PARAMS.some(r => {
-        const p = context.parameters ?? {};
-        return (r.key in p ? p[r.key] : r.defaultValue) != null;
-      }) ? [new StartingRatesReducer()] : []),
+      // Design 141 §5–6 — the decaying start of each bond yield, cash rate and inflation rate
+      // (11.25). Only when a start is set: whether one is cannot depend on the levels, so this
+      // checks the params.
+      ...(anyStartingParam(context.parameters ?? {}) ? [new StartingRatesReducer()] : []),
       new RegimeApplyReducer(),
       new PrimeRelinkReducer(),
       new AddRegimeReducer(),

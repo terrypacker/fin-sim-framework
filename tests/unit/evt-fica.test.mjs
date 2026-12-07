@@ -26,6 +26,7 @@
  * Run with: node --test tests/unit/evt-fica.test.mjs
  */
 
+import { UsTaxSettleApplyReducer } from '../../src/finance/tax/tax-settle-classes.js';
 import { test } from 'node:test';
 import assert   from 'node:assert/strict';
 
@@ -307,7 +308,7 @@ test('FICA-10 the withheld amount is exactly the FICA on that month\'s wage', ()
 
 test('FICA-11 monthly withholding foots EXACTLY to the annual charge', () => {
   // A high earner whose OASDI stops mid-year. A withholding that kept going would
-  // over-withhold, and phase 5 has no refund path — so this must foot to the cent.
+  // over-withhold; the settle refunds any excess (FICA-13), but the charge itself must foot.
   const base = ficaWageBase(2026);
   const wage = base;                    // one month's wage IS the whole base
   let ytd = 0, total = 0;
@@ -318,7 +319,7 @@ test('FICA-11 monthly withholding foots EXACTLY to the annual charge', () => {
   const annual = base * FICA_SS_RATE + (wage * 12) * FICA_MEDICARE_RATE;
   assert.ok(Math.abs(total - annual) < 0.05,
     `withheld ${total.toFixed(2)} vs charged ${annual.toFixed(2)} — a gap here becomes a `
-    + `balance due or an unrefundable over-withholding`);
+    + `balance due or a refunded over-withholding`);
 
   // Control: OASDI really did stop, so the equality is about the cap and not about
   // a scenario where the cap never binds.
@@ -336,4 +337,20 @@ test('FICA-12 usWithheldYTD is credited and then reset', () => {
   const after = runTo(scenario('FICA_ONLY'), new Date(Date.UTC(2027, 0, 31)));
   assert.ok(after.state.usWithheldYTD < mid.state.usWithheldYTD,
     'and the settle resets it — otherwise it would grow monotonically forever');
+});
+
+test('FICA-13 a settle that was over-withheld refunds the excess', () => {
+  // Payroll withholds whole cents a month, so in a FICA-only year (income tax fully
+  // relieved) the withholding can exceed the liability by a few cents. Design 141 phase 3
+  // surfaced one: 12,626.40 withheld against 12,626.35 owed, which used to be forfeited.
+  const r = new UsTaxSettleApplyReducer();
+  const over = r.reduce({ usOrdinaryIncomeYTD: 1 },
+    { type: 'US_TAX_SETTLE_APPLY', tax: 12_626.347261414125, withheld: 12_626.4, taxDetail: {} }, new Date('2032-12-31'));
+  assert.deepEqual(over.next, [{ type: 'US_TAX_REFUND_CREDIT', amount: 0.05 }]);
+  const under = r.reduce({ usOrdinaryIncomeYTD: 1 },
+    { type: 'US_TAX_SETTLE_APPLY', tax: 100, withheld: 60, taxDetail: {} }, new Date('2032-12-31'));
+  assert.deepEqual(under.next, [{ type: 'US_TAX_PAYMENT_DEBIT', amount: 40 }], 'an under-withholding is a balance due');
+  const tiny = r.reduce({ usOrdinaryIncomeYTD: 1 },
+    { type: 'US_TAX_SETTLE_APPLY', tax: 100, withheld: 100.005, taxDetail: {} }, new Date('2032-12-31'));
+  assert.deepEqual(tiny.next, [], 'no refund under a cent');
 });

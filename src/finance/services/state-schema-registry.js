@@ -729,6 +729,10 @@ export class StateSchemaRegistry {
     this.register('startingRates.startMs',            ParameterValueType.date());
     this.register('startingRates.speed',              ParameterValueType.decimal(4));
     this.registerPattern('startingRates.dev.*',       ParameterValueType.rate());
+    this.registerPattern('startingRates.inflation.dev.*', ParameterValueType.rate());
+    this.register('startingRates.inflation.w',        ParameterValueType.decimal(4));
+    this.register('startingRates.inflation.kg',       ParameterValueType.decimal(4));
+    this.registerPattern('startingRates.inflation.k.*', ParameterValueType.decimal(4));
     // The historical bootstrap's block cursor (design 102 §4.3).
     this.register('equityReturnBootstrap.index',      ParameterValueType.integer());
     this.register('equityReturnBootstrap.year',       ParameterValueType.integer());

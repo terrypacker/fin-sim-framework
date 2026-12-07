@@ -254,17 +254,18 @@ const HISTORICAL_SHOCKS = {
         id: 'inflation',
         regime: {
           // US CPI ran 9.3 %/yr Dec/Dec over 1973-80 and AU CPI averaged 11.6 % YoY
-          // (MEASUREMENTS §12a/§12b): +5 and +8.6 over the 3 % library default give 8 % and
-          // 11.6 %. The US leg is a point under history; the AU leg is history.
-          inflationAdjustment: { US: 0.05, AU: 0.086 },
+          // (MEASUREMENTS §12a/§12b): +5.7 and +8.9 over the library anchors (US 2.3 %, AU
+          // 2.7 % since design 141 phase 3; before it +5 and +8.6 over 3 %) give 8 % and 11.6 %.
+          // The US leg is a point under history; the AU leg is history.
+          inflationAdjustment: { US: 0.057, AU: 0.089 },
           // Gold moves one-for-one with the US inflation adjustment, so it keeps its base real
-          // return through the decade (+2 %/yr at the library defaults) instead of losing ~3 %/yr
+          // return through the decade (+2.7 %/yr at the library defaults) instead of losing ~5.7 %/yr
           // to the inflation leg (design 121 §5). Gold is USD-priced, so the US leg is the
           // reference. History paid far more — real ×5.35 over 1972-80 (MEASUREMENTS §12c) —
           // but much of that was the one-off re-pricing after Bretton Woods, and building it in
           // would make gold the guaranteed winner of every stagflation draw. CALIBRATION.md
           // writes the historical shape out as a custom shock for anyone who wants it.
-          returnAdjustment:    { GOLD: 0.05 },
+          returnAdjustment:    { GOLD: 0.057 },
           // Broad USD weakness. NOTE: the AUD did not float until 12 Dec 1983, so this is
           // NOT readable off USD/AUD — it is the trade-weighted claim (major-currencies
           // dollar −10.7 % over 1973-1980, MEASUREMENTS §7b). Sign supported, magnitude asserted.
@@ -276,22 +277,24 @@ const HISTORICAL_SHOCKS = {
       },
       {
         // Australia's inflation did not break in 1980-82 the way the US's did: it averaged
-        // 8.1 % YoY across 1981-90 (MEASUREMENTS §12b), so AU gets a second decade at +5.1.
+        // 8.1 % YoY across 1981-90 (MEASUREMENTS §12b), so AU gets a second decade at +5.4
+        // over its 2.7 % anchor.
         id: 'inflationAuTail',
         startMonths: 120,
-        regime: { inflationAdjustment: { AU: 0.051 } },
+        regime: { inflationAdjustment: { AU: 0.054 } },
         recovery: { profile: 'L', durationMonths: 120 },
       },
       {
         // The US did not drop straight back to base either: CPIAUCSL Dec 1980 → Dec 1990 is
-        // ×1.557, 4.5 %/yr (1981-85 4.9, 1986-90 4.2), so the US gets a second decade at +1.5.
+        // ×1.557, 4.5 %/yr (1981-85 4.9, 1986-90 4.2), so the US gets a second decade at +2.2
+        // over its 2.3 % anchor.
         // Without it the AU/US price gap ran ×2.25 in-model against ×1.67 measured, which design
         // 122's PPP anchor turns straight into an exchange-rate error. Gold keeps moving
         // one-for-one with the US inflation adjustment, as on `inflation`. `ratesUsTail` lifts
-        // nominal rates by the same 1.5 so the phase-2 REAL rates stay on their measurements.
+        // nominal rates by the same 2.2 so the phase-2 REAL rates stay on their measurements.
         id: 'inflationUsTail',
         startMonths: 120,
-        regime: { inflationAdjustment: { US: 0.015 }, returnAdjustment: { GOLD: 0.015 } },
+        regime: { inflationAdjustment: { US: 0.022 }, returnAdjustment: { GOLD: 0.022 } },
         recovery: { profile: 'L', durationMonths: 120 },
       },
       // ── Rates, in phases (design 121 §4) ──────────────────────────────────────────────
@@ -308,18 +311,19 @@ const HISTORICAL_SHOCKS = {
       // - returnAdjustment mirrors interestRateAdjustment for every fixed-income key.
       //
       // THESE LEGS ARE ADDITIVE AND COMPUTED AGAINST THE LIBRARY DEFAULT BASES: US fixed
-      // income 4.2 %, US policy 3 %, AU fixed income 4.8 %, AU policy 3.65 %, inflation 3 %
-      // in both (the long-run levels since design 141 phase 2; before it 4 / 4.5 / 4 / 4.35,
-      // and each level leg moved by minus its key's base change). The plan's starting rates
+      // income 4.2 %, US policy 3 %, AU fixed income 4.8 %, AU policy 3.65 %, inflation US 2.3 %
+      // and AU 2.7 % (the long-run levels since design 141 phases 2 and 3; before them
+      // 4 / 4.5 / 4 / 4.35 and 3 % inflation, and each leg moved by minus its key's base change,
+      // or for a real-rate leg by plus the inflation base's change). The plan's starting rates and inflation
       // decay on top in the early years, as any other base difference does. Leg = target real − base real + the inflation leg live in that window. A
       // plan whose base real rate differs keeps that difference inside the regime (FI 3 %
-      // against 3 % inflation sits 1 pp lower throughout). Real-rate-target legs that would
+      // against 2.3 % inflation sits 1.2 pp lower throughout). Real-rate-target legs that would
       // remove this are deferred (design 121 §9 Q2).
       //
       // Where they land (FI / policy, with inflation in brackets):
       //   0-120 mo    US 7.0 / 7.2 (8.0)  real −1.0 / −0.8    AU  9.6 / 10.0 (11.6)  real −2.0 / −1.6
       //   120-240 mo  US 11.7 / 10.9 (4.5) real +7.2 / +6.4   AU 13.6 / 14.7 (8.1)   real +5.5 / +6.6
-      //   from 240    US base                                  AU  9.0 / 7.4 (3.0)    real +6.0 / +4.4
+      //   from 240    US base                                  AU  8.7 / 7.1 (2.7)    real +6.0 / +4.4
       //
       // The month-120 step is a yield RISE (US 7 → 11.7, AU 9.6 → 13.6), so
       // BondPriceAdjustReducer marks held bonds DOWN then — the 1979-81 direction. The 1979-81
@@ -337,26 +341,27 @@ const HISTORICAL_SHOCKS = {
         recovery: { profile: 'L', durationMonths: 120 },
       },
       {
-        // US 1981-85 real: 5-year +7.2, fed funds +6.4 against base inflation. U/120 holds
+        // US 1981-85 real: 5-year +7.2, fed funds +6.4 against base inflation (2.3 %; with the
+        // tail's +2.2 below, 4.5 %, so 11.7 / 10.9 nominal). U/120 holds
         // flat five years, then fades over five; the fade's average is about half the step,
         // close to 1986-90's +4.0 / +3.5.
         id: 'realRatesUs',
         startMonths: 120,
         regime: {
-          returnAdjustment:       { FIXED_INCOME_US: 0.060 },
-          interestRateAdjustment: { FIXED_INCOME_US: 0.060, PRIME_US: 0.064 },
+          returnAdjustment:       { FIXED_INCOME_US: 0.053 },
+          interestRateAdjustment: { FIXED_INCOME_US: 0.053, PRIME_US: 0.057 },
         },
         recovery: { profile: 'U', durationMonths: 120 },
       },
       {
-        // The nominal half of `inflationUsTail`: +1.5 on US rates for exactly the window the US
+        // The nominal half of `inflationUsTail`: +2.2 on US rates for exactly the window the US
         // tail inflation is live (L/120 from month 120), so `realRatesUs` above still states the
         // real step against whatever inflation is in force — the same rule as every rates leg.
         id: 'ratesUsTail',
         startMonths: 120,
         regime: {
-          returnAdjustment:       { FIXED_INCOME_US: 0.015 },
-          interestRateAdjustment: { FIXED_INCOME_US: 0.015, PRIME_US: 0.015 },
+          returnAdjustment:       { FIXED_INCOME_US: 0.022 },
+          interestRateAdjustment: { FIXED_INCOME_US: 0.022, PRIME_US: 0.022 },
         },
         recovery: { profile: 'L', durationMonths: 120 },
       },
@@ -377,8 +382,8 @@ const HISTORICAL_SHOCKS = {
         id: 'realRatesAu2',
         startMonths: 240,
         regime: {
-          returnAdjustment:       { FIXED_INCOME_AU: 0.042 },
-          interestRateAdjustment: { FIXED_INCOME_AU: 0.042, PRIME_AU: 0.0375 },
+          returnAdjustment:       { FIXED_INCOME_AU: 0.039 },
+          interestRateAdjustment: { FIXED_INCOME_AU: 0.039, PRIME_AU: 0.0345 },
         },
         recovery: { profile: 'U', durationMonths: 216 },
       },

@@ -4,10 +4,10 @@ kind: concept
 title: Inflation
 panels: [chart, mc-config]
 params: [inflationRate, auInflationRate, auCpiRate, inflationStochastic, inflationModel, inflationPathVolUs, inflationPathVolAu, inflationReversionSpeedUs, inflationReversionSpeedAu, inflationPathCorrelation, inflationPathFloor, inflationLowerBoundUs, inflationLowerBoundAu, inflationGlobalShare, inflationGlobalReversionSpeed, inflationGlobalShareJoint, mcInflationPath, mcInflationModel]
-design: [103-stochastic-inflation-and-joint-history.md, 125-tips-expected-inflation.md]
+design: [103-stochastic-inflation-and-joint-history.md, 125-tips-expected-inflation.md, 141-starting-conditions.md]
 stamps:
-  param:inflationRate: de02d4
-  param:auInflationRate: d6b181
+  param:inflationRate: 5ec06a
+  param:auInflationRate: a5b483
   param:auCpiRate: f8fbcf
   param:inflationStochastic: 8a1787
   param:inflationModel: 50ac04
@@ -29,6 +29,10 @@ stamps:
 ---
 
 Two anchors — one per country — and, optionally, a path that wanders around them.
+
+Each anchor is where inflation settles, not where it is today. By default a plan starts at
+today's inflation and fades toward the anchor (see Starting Conditions), and the anchors are
+the forecasters' long-run figures, not a round 3%.
 
 Inflation reaches almost everything: spending grows by it, tax brackets index to it,
 policy rates respond to it, and real returns are defined against it. That breadth is

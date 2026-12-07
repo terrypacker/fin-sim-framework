@@ -25,6 +25,7 @@ import { makeAccount, makeServices } from '../helpers/reducer-fixtures.js';
 import { assertBalanceInvariant } from '../helpers/reducer-postconditions.js';
 import { GOLDEN_SPECS } from '../helpers/golden-specs.js';
 import { runGolden } from '../helpers/golden-harness.js';
+import { startingInflationAt } from '../../src/finance/economic-regimes/starting-rates.js';
 
 const NE = new NeStateTaxRates2025();
 const base = { stateOrdinaryIncomeYTD: 60_000, usFilingSingle: true };
@@ -74,6 +75,10 @@ describe('Nebraska community-college credit (design 134 step 4f)', () => {
     }
     assert.strictEqual(credit.get(2026), 0);
     assert.strictEqual(credit.get(2027), 680);
-    assert.ok(Math.abs(credit.get(2028) - 680 * 1.03) < 1e-9, 'indexed with the row');
+    // Indexed with the row at 2027's US inflation: the anchor plus that year's mean starting
+    // gap (design 141 §6), credited at the 1 Jan 2028 advance.
+    const st = sim.state;
+    const infl2027 = st.baseInflationRates.US + (startingInflationAt(st.startingRates, Date.UTC(2028, 0, 1)).US ?? 0);
+    assert.ok(Math.abs(credit.get(2028) - 680 * (1 + infl2027)) < 1e-9, 'indexed with the row');
   });
 });

@@ -1560,6 +1560,12 @@ includes it, so the methods that shipped need no refund machinery. `balanceDue` 
 clamped at zero regardless, so a future over-withholding is a visible no-refund rather
 than a negative debit doing something unpredictable.
 
+> **Superseded 7 Dec 2026 (design 141 phase 3).** FICA alone *can* over-withhold, by cents:
+> payroll withholds whole cents a month, so in a year where FICA is the entire US liability the
+> withholding exceeded it by \$0.05 on the reference plan. The settle now refunds any
+> over-collection (`*_TAX_REFUND_CREDIT`), and "Tax Paid by Year" counts the cash that left,
+> with the refund as a separate credit.
+
 **The rates moved to a leaf module.** `finance/tax/us/fica-rates.js`, no imports,
 following `au/super-tax-rate.js`'s precedent: the annual charge and the monthly
 withholding MUST use the same rates and the same wage base, and any drift between them

@@ -101,7 +101,9 @@ describe('equityAnchorPlan', () => {
 });
 
 describe('VALUATION', () => {
-  const p = { equityNearTermBasis: 'VALUATION', usInflationRate: 0.025 };
+  // No inflation start, so the near-term US inflation is the anchor (starting-inflation.test
+  // covers the start's mean over the near-term years).
+  const p = { equityNearTermBasis: 'VALUATION', usInflationRate: 0.025, usInflationStartRate: null };
 
   test('the US near term is the CAPE fit made nominal at the plan\'s US inflation', () => {
     const { schedule } = equityAnchorPlan(p, START);

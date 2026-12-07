@@ -76,9 +76,10 @@ test('STAG-1 / STAG-2: each phase lands on its measured real rates, and gold mov
 
   // [month, US FI real, US policy real, AU FI real, AU policy real, US infl, AU infl, gold]
   const CHECKS = [
-    [  60, -0.010, -0.008, -0.020, -0.016, 0.080, 0.116, 0.10 ],   // 1973-80
-    [ 150,  0.072,  0.064,  0.055,  0.066, 0.045, 0.081, 0.065 ],  // US 1981-85, AU 1981-90 (both tails)
-    [ 300,  0.012,  0.000,  0.060,  0.044, 0.030, 0.030, 0.05 ],   // US base, AU 1991-99
+    // Gold keeps its base real return (5 % gold less the 2.3 % US anchor) in every phase.
+    [  60, -0.010, -0.008, -0.020, -0.016, 0.080, 0.116, 0.107 ],  // 1973-80
+    [ 150,  0.072,  0.064,  0.055,  0.066, 0.045, 0.081, 0.072 ],  // US 1981-85, AU 1981-90 (both tails)
+    [ 300,  0.019,  0.007,  0.060,  0.044, 0.023, 0.027, 0.05 ],   // US base, AU 1991-99
   ];
   for (const [m, fiUs, prUs, fiAu, prAu, infUs, infAu, gold] of CHECKS) {
     sim.stepTo(monthAfter(m));

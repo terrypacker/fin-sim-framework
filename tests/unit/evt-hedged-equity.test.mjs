@@ -569,7 +569,10 @@ test('EVT-HDG-17: switching the FX process on does not re-price an AU-only plan\
     .filter(e => e.action?.type === 'EXPENSE_DEBIT' && e.event?.type === 'MONTHLY_EXPENSES')
     .map(e => e.action.amount);
   const off  = runGolden(AU_SPEC);
-  const flat = runGolden(withParams(AU_SPEC, { fxProcessModel: 'MEAN_REVERTING', fxVolatility: 0, randomSeed: 1 }));
+  // PPP off: since design 141 phase 3 the US and AU anchors differ (2.3 / 2.7 %), so PPP drifts
+  // the rate, which re-prices unhedged foreign equity. That is FX working, not the re-base.
+  const flat = runGolden(withParams(AU_SPEC, { fxProcessModel: 'MEAN_REVERTING', fxVolatility: 0, randomSeed: 1,
+    fxPurchasingPowerParity: false }));
   assert.ok(flat.state.baseExchangeRates, 'the anchor the re-base reads is in state');
   assert.deepEqual(debits(flat), debits(off));
   assert.equal(flat.state.auStockAccount.balance, off.state.auStockAccount.balance);

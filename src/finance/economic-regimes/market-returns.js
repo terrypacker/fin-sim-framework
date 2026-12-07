@@ -93,3 +93,14 @@ export const CAPE_FIT = Object.freeze({
   startingCape:      38.3,
   startingCapeMonth: '2026-12',
 });
+
+/**
+ * The long-run inflation anchor per country (design 141 §6, phase 3): where each country's
+ * inflation settles, and the library default of the inflation-rate params that hold it.
+ * Sourced from the same forecasters as the equity totals, so the nominal equity forecasts and
+ * the rate that deflates them agree. US: the mean of Vanguard's 30-year 2.0% and J.P. Morgan's
+ * 2.5%. AU: 2.7%, both Vanguard Australia's 10-year median and J.P. Morgan's figure (owner's
+ * decision, 7 Dec 2026; docs/market-returns/SOURCES.md, "Inflation"). Before design 141 it
+ * was 3% in both countries. Every `?? 0.03` inflation fallback reads this table instead.
+ */
+export const DEFAULT_INFLATION_ANCHOR = Object.freeze({ US: 0.023, AU: 0.027 });

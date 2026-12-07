@@ -18,6 +18,7 @@
  */
 
 import {SimulationState} from '../../simulation-framework/simulation-state.js';
+import { DEFAULT_INFLATION_ANCHOR } from '../economic-regimes/market-returns.js';
 
 export class InternationalRetirementFinancialState extends SimulationState {
   constructor({
@@ -102,7 +103,7 @@ export class InternationalRetirementFinancialState extends SimulationState {
     this.effectiveAppreciationRates = {};
     this.priorMarkRates         = {};
 
-    this.inflationRates       = inflationRates ?? { US: 0.03, AU: 0.03 };
+    this.inflationRates       = inflationRates ?? { ...DEFAULT_INFLATION_ANCHOR };
     this.inflationAccumulator = { US: 1.0, AU: 1.0 };
     // Dedicated ATO CPI indexation series (design 57 Part 2, Item A). cpiRates
     // decouples the CGT cost-base index from wage/expense inflation; when a

@@ -27,6 +27,7 @@
  * ROV-6  the Rebuild: what actuate saved, compiled from t₀, is the live plan in EVERY year
  */
 
+import { DEFAULT_INFLATION_ANCHOR } from '../../src/finance/economic-regimes/market-returns.js';
 import { test } from 'node:test';
 import assert   from 'node:assert/strict';
 
@@ -48,7 +49,8 @@ const TYPE = 'ROTH_CONVERSION_POLICY_EVALUATE';
 // ─── the toolset, at its seam ─────────────────────────────────────────────────
 
 const WINDOW = { rothConversionEnabled: true, rothConversionStartYear: 2031,
-                 rothConversionEndYear: 2034, rothConversionMaxBracket: 0.22 };
+                 rothConversionEndYear: 2034, rothConversionMaxBracket: 0.22,
+                 usInflationStartRate: null };   // flat compounding: the overlay is the subject
 
 /** One owner, so every event is one year. */
 function eventsFor(params) {
@@ -80,7 +82,7 @@ test('ROV-2: OVERLAY — a row overrides its year, 0 skips it, a row outside the
   assert.deepEqual(ev.map(([y]) => y), [2031, 2032, 2033, 2034, 2036], 'window ∪ rows, in year order');
   assert.equal(ev[0][1], windowTarget(2031), 'an undecided year keeps the window fill');
   assert.equal(ev[1][1], 0, 'a 0 row is an event at 0: the handler converts nothing');
-  assert.ok(Math.abs(ev[2][1] - 50_000 * Math.pow(1.03, 2033 - BRACKET_BASE_YEAR)) < 1e-6, 'the row\'s own target');
+  assert.ok(Math.abs(ev[2][1] - 50_000 * Math.pow(1 + DEFAULT_INFLATION_ANCHOR.US, 2033 - BRACKET_BASE_YEAR)) < 1e-6, 'the row\'s own target');
   assert.equal(ev[3][1], windowTarget(2034));
 });
 
@@ -124,7 +126,7 @@ function liveSim(params) {
       IntlRetirementScenario.buildDefaultConfig({}, SIM_START, SIM_END));
     cfg.params = [
       { name: 'rothConversionSchedule', value: params.rothConversionSchedule ?? [] },
-      { name: 'inflationRate', value: 0.03 },
+      { name: 'inflationRate', value: DEFAULT_INFLATION_ANCHOR.US },
     ];
     applyParamBagToConfig(cfg, params);
     new ScenarioLoader().load(cfg, registry);

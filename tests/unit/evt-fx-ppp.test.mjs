@@ -34,6 +34,7 @@ import { BaseScenario }    from '../../src/index.js';
 import { FxProcessReducer } from '../../src/finance/fx/fx-process-reducer.js';
 import { FxPppReducer, pppIndexUsdAud, pppSampleAdvance } from '../../src/finance/fx/fx-ppp-reducer.js';
 import { ChangeResidencyApplyReducer } from '../../src/finance/reducers/change-residency-apply-reducer.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 beforeEach(() => ServiceRegistry.resetAll());
 
@@ -55,6 +56,8 @@ function makeConfig({ us = 0.03, au = 0.03, ppp } = {}) {
     simStart: '2026-01-01',
     simEnd:   '2032-01-01',
     parameters: {
+      // Starting rates off (design 141): each country's inflation is exactly its anchor.
+      ...NO_STARTING_RATES,
       monthlyExpenses: 0, inflationRate: us, auInflationRate: au,
       usSavingsInterestRate: 0, auSavingsInterestRate: 0,
       exchangeRateUsdToAud: 1.55, intlTransferFeeUsd: 15, fxProcessModel: 'NONE',

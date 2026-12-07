@@ -183,7 +183,9 @@ const CROSS_BORDER_HOUSE_JSON = {
   simStart: '2026-01-01',
   simEnd:   '2041-01-01',
   parameters: {
-
+    // A pinned rate: the US and AU inflation anchors differ since design 141 phase 3, so PPP
+    // would move the rate between the sale and the step the assertions read it at.
+    fxPurchasingPowerParity: false,
   },
   persons: [
     {

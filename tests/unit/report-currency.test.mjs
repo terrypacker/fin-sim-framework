@@ -461,7 +461,22 @@ test('e2e: a cross-border run reconciles with state.cumulativeTaxesPaid', async 
     withheldUsd += e.action.data?.amount ?? 0;
   }
 
-  const target = (sim.state.cumulativeTaxesPaid ?? 0) - fundTaxUsd;
+  // A settle that over-collected (cent-rounded FICA withholding in a FICA-only year, or
+  // instalments) refunds the excess as a *_TAX_REFUND_CREDIT. The report counts the cash that
+  // left and does not net refunds, while cumulativeTaxesPaid is the liability, so the
+  // refunds are added back. Carryback refunds are another year's tax and excluded.
+  let refundedUsd = 0;
+  const seenRf = new Set();
+  for (const e of sim.journal.journal) {
+    const t = e.action?.type;
+    if (t !== 'US_TAX_REFUND_CREDIT' && t !== 'AU_TAX_REFUND_CREDIT') continue;
+    if (seenRf.has(e.action.instanceId) || e.action.data?.carryback) continue;
+    seenRf.add(e.action.instanceId);
+    const amt = e.action.data?.amount ?? e.action.amount ?? 0;
+    refundedUsd += t === 'AU_TAX_REFUND_CREDIT' ? amt / (sim.state.effectiveExchangeRates?.USD_AUD ?? 1) : amt;
+  }
+
+  const target = (sim.state.cumulativeTaxesPaid ?? 0) - fundTaxUsd + refundedUsd;
 
   assert.strictEqual(currency, 'USD');
   assert.ok(target > 0, 'the run must actually pay tax for this to check anything');

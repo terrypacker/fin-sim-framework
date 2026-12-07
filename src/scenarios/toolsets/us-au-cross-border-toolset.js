@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { DEFAULT_INFLATION_ANCHOR } from '../../finance/economic-regimes/market-returns.js';
 import { ACCOUNT_ROLES }              from '../../finance/state/account-roles.js';
 import { projectPeople } from '../../finance/state/person-projection.js';
 import { OneOffEvent }                from '../../simulation-framework/events/one-off-event.js';
@@ -173,8 +174,9 @@ export const US_AU_CROSS_BORDER = {
       {
         key: 'auInflationRate', label: 'AU Inflation Rate (cross-border)',
         type: 'Number', group: 'Cross Border', mc: true, opt: false,
-        defaultValue: 0.03,
-        description: 'AU inflation rate when running combined US+AU scenario',
+        defaultValue: DEFAULT_INFLATION_ANCHOR.AU,
+        description: 'The long-run AU inflation rate in a combined US+AU plan: where AU inflation settles. Today\'s is '
+          + 'a separate start value that decays toward it (design 141 §6). The default is the forecasters\' 2.7%.',
       },
       {
         // Stays here rather than moving with the FX process to ECONOMIC_REGIMES (design 120
@@ -242,8 +244,8 @@ export const US_AU_CROSS_BORDER = {
     const patches = {
       usFeieElected:        p.usFeieElected ?? false,
       inflationRates:       {
-        US: p.inflationRate    ?? 0.03,
-        AU: p.auInflationRate  ?? 0.03,
+        US: p.inflationRate    ?? DEFAULT_INFLATION_ANCHOR.US,
+        AU: p.auInflationRate  ?? DEFAULT_INFLATION_ANCHOR.AU,
       },
       inflationAccumulator: { US: 1.0, AU: 1.0, RESIDENCE: 1.0 },
       // Design 87 G6 — which of `§1.988-2(a)(2)(iii)(B)(1)`'s named methods the currency

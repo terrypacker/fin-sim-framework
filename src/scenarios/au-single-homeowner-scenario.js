@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { DEFAULT_INFLATION_ANCHOR } from '../finance/economic-regimes/market-returns.js';
 import { BaseScenario }        from './base-scenario.js';
 import { ScenarioSerializer }  from './scenario-serializer.js';
 import { ServiceRegistry }     from '../services/service-registry.js';
@@ -159,7 +160,7 @@ export const AU_SINGLE_HOMEOWNER_DEFAULTS = {
   // ── Spending and rates ─────────────────────────────────────────────────────
   // AUD 7,000/month of living costs, separate from the mortgage.
   monthlyExpenses:         7_000,
-  auInflationRate:         0.03,
+  auInflationRate:         DEFAULT_INFLATION_ANCHOR.AU,
 };
 
 /**

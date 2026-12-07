@@ -183,6 +183,11 @@ export const COVERED = [
   'US_PERIOD_ADVANCE',
   'US_SAVINGS_INTEREST_CREDIT',
   'US_TAX_PAYMENT_DEBIT',
+  // Design 141 phase 3: the settle refunds every over-collection, not only instalments. The
+  // cross-border goldens over-withhold FICA by cents in FICA-only years, and au-single-homeowner
+  // settles a negative member liability (a refundable franking offset) from 2047.
+  'AU_TAX_REFUND_CREDIT',
+  'US_TAX_REFUND_CREDIT',
   'US_TAX_SETTLE_APPLY',
   // Design 95 phase 5 made this reachable: FICA is now withheld from every US
   // paycheque, so the action fires in every golden with a working earner.
@@ -232,16 +237,6 @@ export const KNOWN_GAPS = [
   // nothing dies holding one. MSP-10 in msbs-pension.test.mjs covers it in isolation.
   // One golden clears it: a couple, the member dying while the pension is paid.
   'MSBS_PENSION_REVERT',
-
-  // ── Tax instalments and the refund they make routine (design 107 §6–§8)
-  // The refund reducers are wired into every scenario — the settle has to have somewhere to
-  // put an over-payment the moment instalments exist — but nothing FIRES them until a golden
-  // both enables `taxInstalmentsEnabled` and over-pays, i.e. has a year whose liability comes
-  // in under the prior year's. `US_TAX_INSTALMENT_DEBIT` / `AU_TAX_INSTALMENT_DEBIT` are not
-  // listed because they are not wired at all unless the parameter is on.
-  // One golden clears both: a plan with instalments enabled and a falling-income year.
-  'AU_TAX_REFUND_CREDIT',
-  'US_TAX_REFUND_CREDIT',
 
   // ── Loans, mortgages and leveraged property (designs 54, 86)
   // us-single-homeowner cleared LOAN_PAYMENT_APPLY: it holds a mortgaged primary

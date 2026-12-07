@@ -772,6 +772,13 @@ measured \$391k of movement from a change with no economic content).
      caught because the first regold was compared against git rather than accepted. Capping
      the refund at the instalment portion keeps every existing scenario byte-identical and
      leaves the withholding clamp to its own future decision.
+     **Decided 7 Dec 2026 (design 141 phase 3): the cap is gone.** Any over-collection is
+     refunded. Two real cases had been forfeited: cent-rounded FICA withholding in a FICA-only
+     year, and a NEGATIVE AU member liability, where a refundable franking offset exceeds the
+     gross tax (Div 67). `cumulativeTaxesPaid` already counted that negative tax, but the cash
+     never arrived. The AU single homeowner golden moved +\$207k net worth (+2.7%) from 2047 on,
+     the same order as the +\$316k seen here, and for the reason the help text already gave
+     ("franking credits are refundable").
    - The AU basis is **per person** and the US one is **one household record**, so they take
      opposite paths on death (§15.4).
 

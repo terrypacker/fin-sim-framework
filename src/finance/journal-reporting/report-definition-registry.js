@@ -758,11 +758,10 @@ class TaxPaidByYearDef extends ReportDefinition {
     // against the liability at settle, so the settle debits only the balance due:
     // reading the debit family alone understated US federal tax by the year's
     // withholding ($528k reported against $716k on the reference run). The two
-    // families partition the liability exactly — withheld + balance due — as long
-    // as withholding never exceeds it. It cannot today (FICA is always part of the
-    // liability it is credited against); if a method that can over-withhold ever
-    // ships, `balanceDue` is clamped at zero and this total would overstate by the
-    // un-refunded excess, which is the same no-refund gap §8.2 already names.
+    // families are the cash that left: withheld + balance due. Where that exceeds the
+    // liability (instalments sized from last year, or cent-rounded FICA withholding in a
+    // FICA-only year) the settle refunds the excess as a *_TAX_REFUND_CREDIT, which belongs
+    // to no debit family and is not netted here: the year paid that cash, then got it back.
     const actionTypes = [
       ...api.familyTypes('TAX_PAYMENT_DEBIT', { cc }),
       ...api.familyTypes('TAX_WITHHELD',      { cc }),

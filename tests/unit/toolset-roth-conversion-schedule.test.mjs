@@ -21,6 +21,7 @@
  * Run with: node --test tests/unit/toolset-roth-conversion-schedule.test.mjs
  */
 
+import { startingRatesPlan, expectedPriceFactor } from '../../src/finance/economic-regimes/starting-rates.js';
 import { test } from 'node:test';
 import assert   from 'node:assert/strict';
 
@@ -48,6 +49,7 @@ const baseParams = {
   rothConversionEnabled: true,
   rothConversionOwner:   'primary',
   inflationRate:         0.03,
+  usInflationStartRate:  null,   // the flat rule; the start's path has its own test below
 };
 
 const targetOf = (e) => e.data.targetIncome;
@@ -273,4 +275,14 @@ test('#769: a re-targeted real income target drops the bracket marker', async ()
   assert.equal(retargetRothConversionEvents(queue, [{ year: 2031, incomeTarget: 70_000 }]), 1);
   assert.equal(queue[0].data.bracketRate, undefined);
   assert.ok(Math.abs(queue[0].data.targetIncome - 70_000 * Math.pow(1.03, 2031 - BRACKET_BASE_YEAR)) < 1e-6);
+});
+
+test('a starting inflation compounds real targets along its expected path (design 141 §6)', () => {
+  const schedule = [{ year: 2031, incomeTarget: 100_000 }];
+  const params = { ...baseParams, usInflationStartRate: 0.04, rothConversionSchedule: schedule };
+  const [ev] = US_ROTH_CONVERSION.schedules(makeContext(params));
+  const plan = startingRatesPlan(params, {}, new Date(Date.UTC(2026, 0, 1)), { US: 0.03, AU: 0.027 });
+  const f = expectedPriceFactor(plan, 0.03, 'US', BRACKET_BASE_YEAR, 2031);
+  assert.ok(Math.abs(targetOf(ev) - 100_000 * f) < 1e-6);
+  assert.ok(f > Math.pow(1.03, 2031 - BRACKET_BASE_YEAR), 'a start above the anchor raises the nominal target');
 });

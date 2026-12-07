@@ -381,8 +381,17 @@ function runDefaultIntlRetirement() {
 //
 //   lifetime tax   678,972 -> 690,647    (+11,675, +1.7%)
 //   net worth   12,148,274 -> 12,141,478 (-6,796, -0.06%)
-const EXPECTED_LIFETIME_TAX = 690_647;
-const EXPECTED_NET_WORTH     = 12_141_478;
+//
+// MOVED again by design 141 phase 3 (sourced inflation anchors US 2.3 / AU 2.7, and today's
+// CPI decaying to them). Most of the net-worth move is FX, not tax: with the anchors 0.4 pp
+// apart, design 122's PPP drift takes USD/AUD from 1.55 to about 1.68 by 2050 even with the FX
+// process off, so the AU assets are worth less in USD. With PPP off and the inflation starts
+// off the plan lands at 670,168 / 12,139,862; the starts add the tax (higher early inflation):
+//
+//   lifetime tax   690,647 -> 696,955    (+6,308, +0.9%)
+//   net worth   12,141,478 -> 11,942,421 (-199,057, -1.6%)
+const EXPECTED_LIFETIME_TAX = 696_955;
+const EXPECTED_NET_WORTH     = 11_942_421;
 const TOL = 0.01;
 
 test('design 52 lock-in: default US→AU retiree lifetime tax reflects real §904 FTC + FITO', () => {

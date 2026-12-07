@@ -9,11 +9,11 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-266 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 107 tools · 390 state field types · 87 topics · 149 design docs
+268 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 107 tools · 394 state field types · 87 topics · 149 design docs
 
 ---
 
-## Parameters (266)
+## Parameters (268)
 
 Every configurable parameter, from `IntlRetirementScenario.buildFullParamSchema()`, then
 the other scenario classes' own params (`via SCENARIO (<scenarioId>)`).
@@ -168,8 +168,8 @@ scenario's own schema), which is where to go to change it.
 
 ### Cross Border (7)
 
-- **`auInflationRate`** — AU Inflation Rate (cross-border) · `Number` · default `0.03` · sweep: mc · via US_AU_CROSS_BORDER
-  AU inflation rate when running combined US+AU scenario
+- **`auInflationRate`** — AU Inflation Rate (cross-border) · `Number` · default `0.027` · sweep: mc · via US_AU_CROSS_BORDER
+  The long-run AU inflation rate in a combined US+AU plan: where AU inflation settles. Today's is a separate start value that decays toward it (design 141 §6). The default is the forecasters' 2.7%.
 - **`auRmdTreatment`** — AU Treatment of US RMDs · `Enum` · default `ART18_FULL` · one of `ART18_FULL`, `ART18_EARNINGS_ONLY`, `ART21`, `NO_RELIEF` · via US_AU_CROSS_BORDER
   How an AU resident's US IRA or 401(k) required minimum distribution is taxed, a treaty question the model takes a position on rather than settles. ART18_FULL (default): an Art. 18(1) pension; the whole distribution is AU income and the US credits the Australian tax (design 83 §17). ART18_EARNINGS_ONLY: the same, but Australia assesses only the earnings share, split pro rata from the account's contribution and earnings ledger, which the draw then consumes pro rata. ART21: treated like a discretionary withdrawal, with the US taxing as source country and Australia crediting it (FITO). NO_RELIEF: a stress bound, taxed on both returns with no foreign-income room created on either; the treaty should not produce it.
 - **`exchangeRateUsdToAud`** — Exchange Rate USD→AUD · `Number` · default `1.55` · sweep: mc · via US_AU_CROSS_BORDER
@@ -373,7 +373,7 @@ scenario's own schema), which is where to go to change it.
 - **`poolFlowsEnabled`** — Pool Refill Flows Enabled · `Boolean` · default `true` · conditional · via ECONOMIC_REGIMES
   Authors the graph's TOPOLOGY without its BEHAVIOUR: pools, targets, capacity and the spend order stay live, refill flows do not fire. This is the arm-vs-control switch a study of the refill rule needs — the alternative is deleting the flows in one arm, which also changes the pool sizing and makes the two arms differ in two ways at once.
 
-### Market Rates (23)
+### Market Rates (25)
 
 - **`auEquityDividendYield`** — AU Equity Dividend Yield · `Number` · default `0.0343` · sweep: mc · via ECONOMIC_REGIMES
   The part of the AU Equity total return paid as dividends. Changes how the return is TAXED, not its size: a taxable account pays it out as a dividend and grows by the rest. A security or lot that names its own yield overrides this.
@@ -383,6 +383,8 @@ scenario's own schema), which is where to go to change it.
   Expected annual TOTAL return of the AU Equity market after the near term (design 141). The market glides from the near-term value to this one across Anchor Glide Years, centred on the Near-Term Horizon. Blank (default) is the near-term return unchanged: the forecasters see no change for this market after the first decade. Setting it replaces that. Source it from the forecasters' long horizons: the rate years 11–30 imply, given a 10-year and a 30-year figure, is ((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.
 - **`auFixedIncomeStartRate`** — AU Fixed Income Rate (today) · `Number` · default `0.0459` · via ECONOMIC_REGIMES
   The AU fixed-income level (the 5-year point of the yield curve) when the plan starts. It moves toward the long-run level, auFixedIncomeInterestRate, closing about a quarter of the remaining gap each year at the default Yield Curve Reversion Speed (e^(−0.3) ≈ 0.74 of the gap remains after a year). The default is today's rate, the AU 5-year government bond, 2 Dec 2026; blank starts at the long-run level. Monte Carlo never draws it: a draw on the long-run level moves where the rate settles, and the start stays where today is (design 141 §5).
+- **`auInflationStartRate`** — AU Inflation Rate (today) · `Number` · default `0.039` · via ECONOMIC_REGIMES
+  AU inflation when the plan starts. It moves toward the plan's long-run AU inflation rate at the inflation process's own speeds: a fast part for the country and a slow part shared by both countries, so about half the gap is left after three years and a sixth after ten at the defaults. Expenses, wages, tax brackets and TIPS follow it. The stochastic inflation path adds on top; the prime rate's inflation response and the equity pass-through do not see it. The default is today's rate, AU CPI, the year to the September 2026 quarter; blank starts at the long-run rate. Monte Carlo never draws it (design 141 §6).
 - **`auPrimeStartRate`** — AU Prime Rate (today) · `Number` · default `0.0485` · via ECONOMIC_REGIMES
   The AU policy rate when the plan starts; Prime-linked cash accounts and variable loans follow it. It moves toward the long-run level, auPrimeRate, closing about a quarter of the remaining gap each year at the default Yield Curve Reversion Speed (e^(−0.3) ≈ 0.74 of the gap remains after a year). The default is today's rate, the RBA cash rate target, set 4 Nov 2026; blank starts at the long-run level. Monte Carlo never draws it: a draw on the long-run level moves where the rate settles, and the start stays where today is (design 141 §5).
 - **`equityAnchorGlideYears`** — Equity Anchor Glide Years · `Number` · default `4` · via ECONOMIC_REGIMES
@@ -419,6 +421,8 @@ scenario's own schema), which is where to go to change it.
   Expected annual TOTAL return of the US Equity market after the near term (design 141). The market glides from the near-term value to this one across Anchor Glide Years, centred on the Near-Term Horizon. Blank (default) is the near-term return minus 0.4 points: the change the forecasters see after the first decade. Setting it replaces that. Source it from the forecasters' long horizons: the rate years 11–30 imply, given a 10-year and a 30-year figure, is ((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.
 - **`usFixedIncomeStartRate`** — US Fixed Income Rate (today) · `Number` · default `0.0492` · via ECONOMIC_REGIMES
   The US fixed-income level (the 5-year point of the yield curve) when the plan starts. It moves toward the long-run level, fixedIncomeInterestRate, closing about a quarter of the remaining gap each year at the default Yield Curve Reversion Speed (e^(−0.3) ≈ 0.74 of the gap remains after a year). The default is today's rate, the US 5-year Treasury, 3 Dec 2026; blank starts at the long-run level. Monte Carlo never draws it: a draw on the long-run level moves where the rate settles, and the start stays where today is (design 141 §5).
+- **`usInflationStartRate`** — US Inflation Rate (today) · `Number` · default `0.0374` · via ECONOMIC_REGIMES
+  US inflation when the plan starts. It moves toward the plan's long-run US inflation rate at the inflation process's own speeds: a fast part for the country and a slow part shared by both countries, so about half the gap is left after three years and a sixth after ten at the defaults. Expenses, wages, tax brackets and TIPS follow it. The stochastic inflation path adds on top; the prime rate's inflation response and the equity pass-through do not see it. The default is today's rate, US CPI-U, the 12 months to September 2026; blank starts at the long-run rate. Monte Carlo never draws it (design 141 §6).
 - **`usPrimeStartRate`** — US Prime Rate (today) · `Number` · default `0.03875` · via ECONOMIC_REGIMES
   The US policy rate when the plan starts; Prime-linked cash accounts and variable loans follow it. It moves toward the long-run level, usPrimeRate, closing about a quarter of the remaining gap each year at the default Yield Curve Reversion Speed (e^(−0.3) ≈ 0.74 of the gap remains after a year). The default is today's rate, the middle of the Fed funds target range, 3.75–4.00%, 6 Dec 2026; blank starts at the long-run level. Monte Carlo never draws it: a draw on the long-run level moves where the rate settles, and the start stays where today is (design 141 §5).
 
@@ -604,8 +608,8 @@ scenario's own schema), which is where to go to change it.
   Annual interest rate for fixed income accounts: the US fixed-income level (the 5-year point of the yield curve), and its long-run value when US Fixed Income Rate (today) is set (design 141 §5).
 - **`goldGrowthRate`** — Gold Growth Rate · `Number` · default `0.05` · sweep: mc · via US_RETIREMENT
   Annual commodity growth rate for GOLD holdings (design 56 §7); decoupled from equity returns and central-bank Prime, taxed at the 28% collectibles rate on disposal.
-- **`inflationRate`** — Inflation Rate · `Number` · default `0.03` · sweep: mc · via US_RETIREMENT
-  Annual inflation rate applied to expenses
+- **`inflationRate`** — Inflation Rate · `Number` · default `0.023` · sweep: mc · via US_RETIREMENT
+  The long-run annual inflation rate: where inflation settles, applied to expenses, wages and tax brackets. It is the US rate in a US or cross-border plan (the AU one is then AU Inflation Rate) and the AU rate in an AU-only plan. Today's inflation is a separate start value that decays toward it (design 141 §6). Blank uses the sourced default: US 2.3%, AU 2.7% (the forecasters' long-run figures).
 - **`k401ToIraConversionEnabled`** — 401(k)→IRA Conversion Enabled · `Boolean` · default `true` · via US_RETIREMENT
   If true, each 401(k) is rolled into the owner's first IRA, on the date set on that person (blank = the day they stop work)
 
@@ -2279,7 +2283,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (390)
+## State field types (394)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2599,6 +2603,10 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `securityReturnDriftComp.*` | rate |
 | `securityReturnOverlay.*` | rate |
 | `startingRates.dev.*` | rate |
+| `startingRates.inflation.dev.*` | rate |
+| `startingRates.inflation.k.*` | decimal |
+| `startingRates.inflation.kg` | decimal |
+| `startingRates.inflation.w` | decimal |
 | `startingRates.speed` | decimal |
 | `startingRates.startMs` | date |
 | `stateCapitalGainsYTD` | currency(USD) |
@@ -2732,7 +2740,7 @@ what the in-app panel keys on.
 | [Handler](nodes/handler.md) | node | 208 | 2 panels · design 2 |
 | [Help](panels/help.md) | panel | 223 | 1 panel · design 108 |
 | [Holdings](panels/holdings.md) | panel | 232 | 1 panel · design 82 |
-| [Inflation](concepts/inflation.md) | concept | 289 | 2 panels · 18 params · design 103, 125 |
+| [Inflation](concepts/inflation.md) | concept | 328 | 2 panels · 18 params · design 103, 125, 141 |
 | [Edit](panels/inspector.md) | panel | 182 | 1 panel |
 | [Interest Rates and the Yield Curve](concepts/interest-rates.md) | concept | 362 | 2 panels · 23 params · design 56, 67 |
 | [Job](nodes/job.md) | node | 230 | 2 panels · design 116, 50, 73, 119 |
@@ -2770,7 +2778,7 @@ what the in-app panel keys on.
 | [Social Security](concepts/social-security.md) | concept | 391 | 2 panels · 1 param · 3 actions · design 118, 30 |
 | [Spending](panels/spending.md) | panel | 209 | 1 panel · design 89 |
 | [The Spending Rule](concepts/spending-rule.md) | concept | 372 | 1 panel · 19 params · design 89 |
-| [Starting Conditions](concepts/starting-conditions.md) | concept | 375 | 13 params · 1 tool · design 141, 99 |
+| [Starting Conditions](concepts/starting-conditions.md) | concept | 363 | 15 params · 1 tool · design 141, 99 |
 | [State](panels/state-panel.md) | panel | 181 | 1 panel |
 | [Stochastic Return Paths](concepts/stochastic-return-paths.md) | concept | 400 | 2 panels · 23 params · design 74, 90, 102, 121, 129, 131, 133 |
 | [Superannuation Access](concepts/superannuation.md) | concept | 399 | 1 panel · 4 actions · design 119, 77 |

@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { DEFAULT_INFLATION_ANCHOR } from '../../finance/economic-regimes/market-returns.js';
 import { EventBuilder }         from '../../simulation-framework/builders/event-builder.js';
 import { earningsSchedule, withEarningsCadence } from '../../finance/holdings/earnings-cadence.js';
 import { ReducerBuilder }       from '../../simulation-framework/builders/reducer-builder.js';
@@ -347,8 +348,11 @@ export const US_RETIREMENT = {
       {
         key: 'inflationRate', label: 'Inflation Rate',
         type: 'Number', group: 'US Retirement', mc: true, opt: false,
-        defaultValue: 0.03,
-        description: 'Annual inflation rate applied to expenses',
+        defaultValue: DEFAULT_INFLATION_ANCHOR.US,
+        description: 'The long-run annual inflation rate: where inflation settles, applied to expenses, wages and tax '
+          + 'brackets. It is the US rate in a US or cross-border plan (the AU one is then AU Inflation Rate) and '
+          + 'the AU rate in an AU-only plan. Today\'s inflation is a separate start value that decays toward it '
+          + '(design 141 §6). Blank uses the sourced default: US 2.3%, AU 2.7% (the forecasters\' long-run figures).',
       },
       // The four per-wrapper growth rates and `brokerageDividendRate` are RETIRED by
       // design 99 P2: equity accounts earn their holdings' market returns (Market Rates).
@@ -607,7 +611,7 @@ export const US_RETIREMENT = {
         essential:     monthlyExpenses * (1 - discretionarySharePct),
         discretionary: monthlyExpenses * discretionarySharePct,
       },
-      inflationRates:       { US: p.inflationRate },
+      inflationRates:       { US: p.inflationRate ?? DEFAULT_INFLATION_ANCHOR.US },
       inflationAccumulator: { US: 1.0, RESIDENCE: 1.0 },
       // design 95 §10 phase 9 — 1.0 until the run passes the last published
       // contribution-limit year, then compounds the same effective inflation rate.

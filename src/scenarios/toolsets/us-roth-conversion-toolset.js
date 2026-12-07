@@ -8,6 +8,8 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { DEFAULT_INFLATION_ANCHOR } from '../../finance/economic-regimes/market-returns.js';
+import { priceFactorForParams } from '../../finance/economic-regimes/starting-rates.js';
 import { OneOffEvent }  from '../../simulation-framework/events/one-off-event.js';
 import { ACCOUNT_ROLES } from '../../finance/state/account-roles.js';
 import { usBracketGrossIncomeCeiling, usLtcgZeroBandGrossCeiling, US_BRACKET_BASE_YEAR } from '../../finance/tax-settle-service.js';
@@ -62,10 +64,12 @@ export function rothConversionDate(year) {
  * @param {Array}  schedule - [{ year, incomeTarget }] in real base-year USD.
  * @param {object} [opts]
  * @param {number} [opts.inflationRate=0.03]
+ * @param {function} [opts.priceFactor] - year ⇒ the base-year-to-year price factor (design 141 §6);
+ *                                       default (1 + inflationRate)^(year − base year).
  * @param {number} [opts.nowMs=-Infinity] - only events strictly after this fire forward.
  * @returns {number} count of events re-targeted.
  */
-export function retargetRothConversionEvents(queue, schedule, { inflationRate = 0.03, nowMs = -Infinity } = {}) {
+export function retargetRothConversionEvents(queue, schedule, { inflationRate = 0.03, priceFactor = null, nowMs = -Infinity } = {}) {
   if (!Array.isArray(queue) || !Array.isArray(schedule) || schedule.length === 0) return 0;
   const byYear = new Map();
   for (const e of schedule) {
@@ -80,7 +84,7 @@ export function retargetRothConversionEvents(queue, schedule, { inflationRate = 
     if (d.getTime() <= nowMs) continue;                 // forward-effective only
     const year = d.getUTCFullYear();
     if (!byYear.has(year)) continue;                    // year not controlled → keep window
-    item.data.targetIncome = byYear.get(year) * Math.pow(1 + inflationRate, year - BRACKET_BASE_YEAR);
+    item.data.targetIncome = byYear.get(year) * (priceFactor ? priceFactor(year) : Math.pow(1 + inflationRate, year - BRACKET_BASE_YEAR));
     delete item.data.bracketRate;                       // a real income target, not a bracket top
     hits++;
   }
@@ -218,7 +222,10 @@ export const US_ROTH_CONVERSION = {
         ? [spouse].filter(Boolean)
         : [primary].filter(Boolean);
 
-    const inflationRate = p.inflationRate ?? 0.03;
+    const inflationRate = p.inflationRate ?? DEFAULT_INFLATION_ANCHOR.US;
+    // Real base-year dollars → each year's nominal along the expected price path: today's
+    // inflation decaying to the anchor (design 141 §6), not the anchor alone.
+    const priceFactor = priceFactorForParams(p, context.startDate, context.toolsetIds, 'US', BRACKET_BASE_YEAR);
     // The brackets' own projection spread (US_TAX's param; undefined ⇒ model default), so
     // a bracket-ceiling target lands on the edge the settle will use past the newest table.
     const bracketSpread = p.usFederalBracketIndexSpread;
@@ -270,7 +277,7 @@ export const US_ROTH_CONVERSION = {
     // both "which years" and "how much". Empty schedule ⇒ the legacy window below.
     const schedule = Array.isArray(p.rothConversionSchedule) ? p.rothConversionSchedule : [];
     const rowTarget = (entry) => (Number.isFinite(entry.incomeTarget)
-      ? entry.incomeTarget * Math.pow(1 + inflationRate, entry.year - BRACKET_BASE_YEAR)
+      ? entry.incomeTarget * priceFactor(entry.year)
       : Number.isFinite(entry.bracketCeiling)
         ? usBracketGrossIncomeCeiling(entry.bracketCeiling, entry.year, inflationRate, bracketSpread)
         : NaN);

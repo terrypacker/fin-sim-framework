@@ -11,6 +11,7 @@
 import { Reducer, PRIORITY }                    from '../../simulation-framework/reducers.js';
 import { MARKET_GROWTH_PARAMS, CAPE_FIT }      from './market-returns.js';
 import { DEFAULT_EQUITY_BETA }                 from './rate-keys.js';
+import { expectedMeanInflationFor }          from './starting-rates.js';
 
 /**
  * equity-anchor.js — each equity market's anchor as a near-term and a long-run value
@@ -62,13 +63,14 @@ export function capeFitReal(cape = CAPE_FIT.startingCape) {
 }
 
 /**
- * `VALUATION`'s near-term gap, nominal: the CAPE fit's real return made nominal at the plan's
- * US inflation anchor (the model deflates by it), less the US near-term forecast. Each market
- * takes β × this (§4.3, Q2).
+ * `VALUATION`'s near-term gap, nominal: the CAPE fit's real return made nominal at the US
+ * inflation the model deflates the near-term years by (the anchor, plus the mean of a starting
+ * gap's decay over them, design 141 §6), less the US near-term forecast. Each market takes
+ * β × this (§4.3, Q2).
  */
 export function valuationGap(p) {
   const real = capeFitReal(p.equityStartingCape ?? CAPE_FIT.startingCape);
-  const infl = p.usInflationRate ?? p.inflationRate ?? 0.03;
+  const infl = expectedMeanInflationFor(p, 'US', p.equityNearTermYears ?? 10);
   const us   = MARKET_GROWTH_PARAMS[0];
   return (1 + real) * (1 + infl) - 1 - (p[us.key] ?? us.defaultValue);
 }

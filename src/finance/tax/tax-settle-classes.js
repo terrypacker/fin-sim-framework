@@ -558,12 +558,11 @@ class TaxSettleApplyReducerBase extends Reducer {
     // liability during the year, so only the BALANCE DUE leaves cash now. Withholding
     // it and then debiting the whole liability again would charge it twice.
     //
-    // `balanceDue` cannot go negative under the withholding methods phase 5 ships:
-    // FICA is always a component of the liability it is credited against. A method
-    // that CAN over-withhold needs a refund path, which the tax payment reducer —
-    // it debits and replenishes from investments when short — does not have. Clamped
-    // at zero regardless, so a future over-withholding is a visible no-refund rather
-    // than a negative debit doing something unpredictable.
+    // `balanceDue` is clamped at zero, and anything withheld or paid above the liability
+    // comes back as a refund (below). Over-withholding is possible even though FICA is
+    // always part of the liability it is credited against: payroll withholds whole cents
+    // each month, so in a year where FICA is the entire liability (income tax fully
+    // relieved, e.g. by the FTC) the rounded withholding can exceed it by a few cents.
     const withheld   = Math.max(0, action.withheld ?? 0);
     // ── design 107 §6 — instalments already paid are a CREDIT against this settle ────
     //
@@ -588,14 +587,12 @@ class TaxSettleApplyReducerBase extends Reducer {
     // safe harbour IS. Without a refund the household would silently forfeit the excess, and
     // the 110% safe harbour would read as a 10% tax.
     //
-    // Capped at the instalments, which is what keeps this inside design 107's scope. An
-    // over-WITHHOLDING is clamped to no-refund by a deliberate earlier decision, documented
-    // above: the withholding methods shipped so far cannot over-withhold, and changing that
-    // clamp is a separate question with its own measurement. So a year that over-withholds
-    // behaves exactly as it did, and only the instalment part can come back. With no
-    // instalments the term is identically zero and every existing scenario is byte-identical.
+    // Over-WITHHOLDING is refunded the same way, as the return would refund it. It used to be
+    // capped at the instalments on the belief that withholding could not exceed the
+    // liability; cent-rounded FICA can (design 141 phase 3 surfaced a 5-cent case), and the
+    // household silently forfeited the excess. Refunds under a cent are not issued.
     const overpaid   = Math.max(0, (withheld + instalments) - tax);
-    const refund     = Math.min(overpaid, instalments);
+    const refund     = overpaid;
     const next = [];
     if (balanceDue > 0) next.push({ type: this.constructor.debitActionType, amount: balanceDue });
     if (refund > 0.01) next.push({ type: this.constructor.refundActionType, amount: +refund.toFixed(2) });

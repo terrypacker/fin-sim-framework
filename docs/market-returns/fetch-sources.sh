@@ -60,6 +60,10 @@ plain RBA-F2-government-bond-yields-latest.csv "$R/f2-data.csv"     # AU 2/3/5/1
 plain RBA-F1-cash-rate-daily-latest.csv        "$R/f1-data.csv"     # cash rate target, daily
 plain RBA-F1.1-cash-rate-latest.csv            "$R/f1.1-data.csv"   # cash rate target, monthly
 
+echo "Starting inflation: today's CPI (design 141 §6)"
+plain FRED-CPIAUCNS-latest.csv                   "${F}CPIAUCNS"     # US CPI-U, monthly, not seasonally adjusted
+plain RBA-G1-consumer-price-inflation-latest.csv "$R/g1-data.csv"   # AU CPI, quarterly, year-ended change
+
 echo "APRA (super's equity market mix, design 99 P5c)"
 # APRA's file paths carry the upload month and quarter, so these URLs are the June 2026
 # editions. For a newer one, take the link from apra.gov.au/quarterly-superannuation-

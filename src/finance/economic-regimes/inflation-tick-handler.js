@@ -11,6 +11,7 @@
 import { HandlerEntry }     from '../../simulation-framework/handlers.js';
 import { gaussianFrom }     from '../fx/fx-process-models.js';
 import { HISTORICAL_MACRO } from './historical-macro.js';
+import { DEFAULT_INFLATION_ANCHOR } from './market-returns.js';
 
 const COUNTRIES = ['US', 'AU'];
 
@@ -342,7 +343,7 @@ export class InflationTickHandler extends HandlerEntry {
       latent[cc] = a * (prevL[cc] ?? 0) + Math.sqrt(1 - a * a) * e[cc];
       const y = combineInflationLatent(latent.g, latent[cc], { w, ag, a, joint });
       deviation[cc] = skewedInflationDeviation(y, {
-        anchor: anchors[cc] ?? 0.03, bound: this.lowerBound?.[cc] ?? -0.01, vol: this.vol?.[cc] ?? 0,
+        anchor: anchors[cc] ?? DEFAULT_INFLATION_ANCHOR[cc], bound: this.lowerBound?.[cc] ?? -0.01, vol: this.vol?.[cc] ?? 0,
       });
     }
 

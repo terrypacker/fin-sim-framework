@@ -43,6 +43,29 @@ import { POOL_TARGET_SCALE_RANGE, poolTargetScaleKey, scaledTargetDescriptor, de
 import { truncateActiveRunAt }  from './run-schedule.js';
 import { sessionTails, describeSessionTail, endSessionRows, SESSION_END } from '../pools/pool-session-end.js';
 import { adviceSignals }        from './advice-signals.js';
+import { DEFAULT_INFLATION_ANCHOR } from '../economic-regimes/market-returns.js';
+import { expectedPriceFactor } from '../economic-regimes/starting-rates.js';
+
+/**
+ * The US price factor from the bracket base year to `year` (design 141 §6): the expected path
+ * from today's inflation to the anchor, read from a sim's STATE (its starting-inflation plan and
+ * anchor), so the cockpit's real ↔ nominal conversions are exactly the compile's. Without that
+ * state it is the flat rule at the params' rate, which is also the compile's when no start is set.
+ *
+ * @param {object|null} state       a snapshot's or the live sim's state
+ * @param {object} [baseParams]     the params, for the flat fallback's rate
+ * @returns {(year: number) => number}
+ */
+function _priceFactor(state, baseParams) {
+  const anchor = state?.baseInflationRates?.US ?? baseParams?.inflationRate ?? DEFAULT_INFLATION_ANCHOR.US;
+  const plan   = state?.startingRates ?? null;
+  return (year) => expectedPriceFactor(plan, anchor, 'US', BRACKET_BASE_YEAR, year);
+}
+
+/** A live sim's price factor, for the retargets: null (their flat default) without state. */
+function livePriceFactor(sim) {
+  return sim?.state?.baseInflationRates?.US == null ? null : _priceFactor(sim.state);
+}
 
 /*
  * `_presentRolesFromState` MOVED to `lever-schedule.js` (design 81 §16.2) and is imported
@@ -266,12 +289,13 @@ export const COCKPIT_CONTROLS = {
       const sched = Array.isArray(baseParams?.rothConversionSchedule)
         ? baseParams.rothConversionSchedule.slice()
         : [];
-      const infl = baseParams?.inflationRate ?? 0.03;
+      const infl = baseParams?.inflationRate ?? DEFAULT_INFLATION_ANCHOR.US;
       // A window-form base plans in OVERLAY from here on, as `actuate` will save it: the
       // committed params then compile the realized past correctly too, not just the future.
       const mode = (sched.length === 0 || baseParams?.rothConversionScheduleMode === 'OVERLAY')
         ? 'OVERLAY' : (baseParams?.rothConversionScheduleMode ?? 'REPLACE');
-      for (const row of _liveConversionRows(snapshot, asOf, sched, baseParams, infl)) sched.push(row);
+      const pf   = _priceFactor(snapshot?.state, baseParams);
+      for (const row of _liveConversionRows(snapshot, asOf, sched, baseParams, infl, pf)) sched.push(row);
 
       const idx = sched.findIndex(e => e?.year === year);
       if (idx < 0) {
@@ -282,9 +306,9 @@ export const COCKPIT_CONTROLS = {
           && Number.isFinite(baseParams?.rothConversionEndYear)
           && year >= baseParams.rothConversionStartYear && year <= baseParams.rothConversionEndYear;
         sched.push({ year, incomeTarget: inWindow
-          ? _rowRealTarget({ year, bracketCeiling: baseParams?.rothConversionMaxBracket }, infl, baseParams?.usFederalBracketIndexSpread) : 0 });
+          ? _rowRealTarget({ year, bracketCeiling: baseParams?.rothConversionMaxBracket }, infl, baseParams?.usFederalBracketIndexSpread, pf) : 0 });
       } else if (!Number.isFinite(sched[idx]?.incomeTarget)) {
-        sched[idx] = { ...sched[idx], incomeTarget: _rowRealTarget(sched[idx], infl, baseParams?.usFederalBracketIndexSpread) };
+        sched[idx] = { ...sched[idx], incomeTarget: _rowRealTarget(sched[idx], infl, baseParams?.usFederalBracketIndexSpread, pf) };
       }
       sched.sort((a, b) => (a?.year ?? 0) - (b?.year ?? 0));
       return { ...baseParams, rothConversionSchedule: sched, rothConversionScheduleMode: mode };
@@ -447,7 +471,8 @@ export const COCKPIT_CONTROLS = {
       if (!Array.isArray(queue)) return false;
 
       const hits = retargetRothConversionEvents(queue, [{ year, incomeTarget: realTarget }], {
-        inflationRate: paramOf('inflationRate')?.value ?? 0.03,
+        inflationRate: paramOf('inflationRate')?.value ?? DEFAULT_INFLATION_ANCHOR.US,
+        priceFactor:   livePriceFactor(sim),
         nowMs:         new Date(sim.currentDate).getTime(),
       });
       return hits > 0;
@@ -616,7 +641,8 @@ export const COCKPIT_CONTROLS = {
       const queue = sim?.queue?.data;
       if (!Array.isArray(queue)) return false;
       const hits = retargetEarlyWithdrawalEvents(queue, [{ year, taxDeferredAmount: tdAmt, rothAmount: rtAmt }], {
-        inflationRate: paramOf('inflationRate')?.value ?? 0.03,
+        inflationRate: paramOf('inflationRate')?.value ?? DEFAULT_INFLATION_ANCHOR.US,
+        priceFactor:   livePriceFactor(sim),
         nowMs:         new Date(sim.currentDate).getTime(),
       });
       return hits > 0;
@@ -1633,7 +1659,7 @@ export class CockpitController {
 
   /** Inflation context a lever needs to map its real base-year amount to nominal. */
   _describeCtx() {
-    return { asOf: this.snapshot?.date, inflationRate: this.committed?.inflationRate };
+    return { asOf: this.snapshot?.date, inflationRate: this.committed?.inflationRate, state: this.snapshot?.state };
   }
 
   _problem(variables) {
@@ -2137,7 +2163,7 @@ function _ensureRothOverlayMode(scenario, sched) {
  * `usBracketGrossIncomeCeiling`, so the compiled event is bit-identical. Any other target (a
  * live re-target the schedule lost, a 0 skip-year) is kept as its real equivalent.
  */
-function _liveConversionRows(snapshot, asOf, sched, baseParams, infl) {
+function _liveConversionRows(snapshot, asOf, sched, baseParams, infl, pf = _priceFactor(snapshot?.state, baseParams)) {
   if (!Array.isArray(snapshot?.queue)) return [];
   const named = new Set(sched.map(e => e?.year));
   const asOfMs = new Date(asOf).getTime();
@@ -2158,17 +2184,16 @@ function _liveConversionRows(snapshot, asOf, sched, baseParams, infl) {
     const windowNominal = Number.isFinite(bracket) ? usBracketGrossIncomeCeiling(bracket, y, infl, baseParams?.usFederalBracketIndexSpread) : NaN;
     rows.push(nominal === windowNominal
       ? { year: y, bracketCeiling: bracket }
-      : { year: y, incomeTarget: nominal / Math.pow(1 + infl, y - BRACKET_BASE_YEAR) });
+      : { year: y, incomeTarget: nominal / pf(y) });
   }
   return rows;
 }
 
 /** A row's target in the lever's units (real base-year USD), whichever form it was authored in. */
-function _rowRealTarget(row, infl, bracketSpread) {
+function _rowRealTarget(row, infl, bracketSpread, pf = _priceFactor(null, { inflationRate: infl })) {
   if (Number.isFinite(row?.incomeTarget)) return row.incomeTarget;
   if (!Number.isFinite(row?.bracketCeiling) || !Number.isFinite(row?.year)) return 0;
-  return usBracketGrossIncomeCeiling(row.bracketCeiling, row.year, infl, bracketSpread)
-    / Math.pow(1 + infl, row.year - BRACKET_BASE_YEAR);
+  return usBracketGrossIncomeCeiling(row.bracketCeiling, row.year, infl, bracketSpread) / pf(row.year);
 }
 
 /**
@@ -2189,8 +2214,7 @@ function _convertibleRealCap(state, baseParams, year) {
   if (owner === 'primary' || owner === 'both') ira += state.iraAccount?.balance       ?? 0;
   if (owner === 'spouse'  || owner === 'both') ira += state.spouseIraAccount?.balance ?? 0;
   const ordYtd = usBracketFillIncome(state).ordinary;
-  const infl   = baseParams?.inflationRate ?? 0.03;
-  const factor = Math.pow(1 + infl, year - BRACKET_BASE_YEAR);
+  const factor = _priceFactor(state, baseParams)(year);
   return (ordYtd + ira) / (factor > 0 ? factor : 1);
 }
 
@@ -2258,8 +2282,7 @@ function _earlyWithdrawalRealCaps(state, baseParams, year) {
     if (age >= 60.0) taxDeferred = 0;   // IRA/401k penalty-free by 60
     if (age >= 59.5) roth = 0;          // Roth earnings penalty-free at 59.5
   }
-  const infl   = baseParams?.inflationRate ?? 0.03;
-  const factor = Math.pow(1 + infl, year - BRACKET_BASE_YEAR);
+  const factor = _priceFactor(state, baseParams)(year);
   const f = factor > 0 ? factor : 1;
   return { taxDeferred: taxDeferred / f, roth: roth / f };
 }
@@ -2283,14 +2306,13 @@ function _bracketLabelForRealIncome(realIncome) {
 /**
  * Suffix annotating a REAL base-year amount with its nominal value at the "now"
  * year, so a real-dollars recommendation (the spending band amount) isn't misread
- * as a nominal collapse late in life. Uses the same inflation path the reducer
- * compounds with (`(1+infl)^(year − BRACKET_BASE_YEAR)`). Near the base year the
+ * as a nominal collapse late in life. Uses the same expected inflation path the toolsets
+ * compound with (`_priceFactor`). Near the base year the
  * two coincide, so it just tags "(today's $)".
  */
 function _nominalFactor(year, ctx) {
   if (!Number.isFinite(year)) return null;
-  const infl = ctx?.inflationRate ?? 0.03;
-  return { factor: Math.pow(1 + infl, year - BRACKET_BASE_YEAR), year };
+  return { factor: _priceFactor(ctx?.state, ctx)(year), year };
 }
 
 /** The "now" calendar year from ctx.asOf — for levers whose amount applies now

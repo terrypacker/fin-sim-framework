@@ -22,6 +22,7 @@
  * Run with: node --test tests/unit/inflation.test.mjs
  */
 
+import { DEFAULT_INFLATION_ANCHOR } from '../../src/finance/economic-regimes/market-returns.js';
 import { test } from 'node:test';
 import assert   from 'node:assert/strict';
 
@@ -679,14 +680,17 @@ test('INFL-7: the three params reach state and drive real tax through a compiled
   assert.ok(Math.abs(base.bracketIndexAccumulator.AU - base.inflationAccumulator.AU) < 1e-9);
 
   // Frozen brackets everywhere: more tax on the same plan, and the series stay flat.
+  // A frozen series is a spread of minus its country's inflation (the harness pins the
+  // design 141 starts off, so inflation is exactly the anchor).
+  const US = -DEFAULT_INFLATION_ANCHOR.US, AU = -DEFAULT_INFLATION_ANCHOR.AU;
   const frozen = runTo({
-    usFederalBracketIndexSpread: -0.03,
-    usStateBracketIndexSpread:   -0.03,
-    auBracketIndexSpread:        -0.03,
+    usFederalBracketIndexSpread: US,
+    usStateBracketIndexSpread:   US,
+    auBracketIndexSpread:        AU,
   });
   assert.deepEqual(frozen.bracketIndexSpreads,
-    { US: -0.03, US_FICA: DEFAULT_BRACKET_INDEX_SPREADS.US_FICA,
-      US_FEIE: DEFAULT_BRACKET_INDEX_SPREADS.US_FEIE, US_STATE: -0.03, AU: -0.03 },
+    { US, US_FICA: DEFAULT_BRACKET_INDEX_SPREADS.US_FICA,
+      US_FEIE: DEFAULT_BRACKET_INDEX_SPREADS.US_FEIE, US_STATE: US, AU },
     'freezing the brackets must NOT drag the FICA base or the FEIE cap along');
   assert.ok(Math.abs(frozen.bracketIndexAccumulator.US - 1.0) < 1e-9);
   assert.ok(Math.abs(frozen.bracketIndexAccumulator.AU - 1.0) < 1e-9);

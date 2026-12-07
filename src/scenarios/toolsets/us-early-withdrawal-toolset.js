@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { priceFactorForParams } from '../../finance/economic-regimes/starting-rates.js';
 import { OneOffEvent }   from '../../simulation-framework/events/one-off-event.js';
 import { ACCOUNT_ROLES } from '../../finance/state/account-roles.js';
 import { ValueType }     from '../../simulation-framework/type-registry.js';
@@ -75,10 +76,12 @@ export function resolveDecantDestination(spec, ownerId) {
  * @param {Array}  schedule - [{ year, taxDeferredAmount, rothAmount }] in real base-year USD.
  * @param {object} [opts]
  * @param {number} [opts.inflationRate=0.03]
+ * @param {function} [opts.priceFactor] - year ⇒ the base-year-to-year price factor (design 141 §6);
+ *                                       default (1 + inflationRate)^(year − base year).
  * @param {number} [opts.nowMs=-Infinity] - only events strictly after this fire forward.
  * @returns {number} count of events re-targeted.
  */
-export function retargetEarlyWithdrawalEvents(queue, schedule, { inflationRate = 0.03, nowMs = -Infinity } = {}) {
+export function retargetEarlyWithdrawalEvents(queue, schedule, { inflationRate = 0.03, priceFactor = null, nowMs = -Infinity } = {}) {
   if (!Array.isArray(queue) || !Array.isArray(schedule) || schedule.length === 0) return 0;
   const byYear = new Map();
   for (const e of schedule) {
@@ -94,7 +97,7 @@ export function retargetEarlyWithdrawalEvents(queue, schedule, { inflationRate =
     const year = d.getUTCFullYear();
     if (!byYear.has(year)) continue;                    // year not controlled → keep
     const entry  = byYear.get(year);
-    const factor = Math.pow(1 + inflationRate, year - BRACKET_BASE_YEAR);
+    const factor = priceFactor ? priceFactor(year) : Math.pow(1 + inflationRate, year - BRACKET_BASE_YEAR);
     if (Number.isFinite(entry.taxDeferredAmount)) item.data.taxDeferredAmount = entry.taxDeferredAmount * factor;
     if (Number.isFinite(entry.rothAmount))        item.data.rothAmount        = entry.rothAmount * factor;
     hits++;
@@ -239,7 +242,8 @@ export const US_EARLY_WITHDRAWAL = {
         ? [spouse].filter(Boolean)
         : [primary].filter(Boolean);
 
-    const infl  = p.inflationRate ?? 0.03;
+    // Real base-year dollars → each year's nominal along the expected price path (design 141 §6).
+    const priceFactor = priceFactorForParams(p, context.startDate, context.toolsetIds, 'US', BRACKET_BASE_YEAR);
 
     const keyOf = (role, ownerId) => accounts.find(a => a.role === role && a.ownerId === ownerId)?.stateKey ?? null;
 
@@ -268,7 +272,7 @@ export const US_EARLY_WITHDRAWAL = {
       // it's a tunable placeholder, so still emit it (the handler no-ops at 0).
       if (tdReal <= 0 && rothReal <= 0 && !inWindow) continue;
 
-      const factor = Math.pow(1 + infl, year - BRACKET_BASE_YEAR);
+      const factor = priceFactor(year);
       for (const person of owners) {
         const destinationKey = resolveDecantDestination(entry?.destinationKey, person.id)
           ?? keyOf(ACCOUNT_ROLES.US_STOCK, person.id);

@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { DEFAULT_INFLATION_ANCHOR } from '../finance/economic-regimes/market-returns.js';
 import { fillScenarioSchemaBag } from './params/scenario-schema-bag.js';
 import { BaseScenario }       from './base-scenario.js';
 import { ScenarioSerializer }  from './scenario-serializer.js';
@@ -329,8 +330,8 @@ export const INTL_RETIREMENT_DEFAULTS = {
   ...DEFAULT_SLEEVE_WEIGHT_PARAMS,
 
   // Inflation rates (annual, per country)
-  usInflationRate: 0.03,
-  auInflationRate: 0.03,
+  usInflationRate: DEFAULT_INFLATION_ANCHOR.US,
+  auInflationRate: DEFAULT_INFLATION_ANCHOR.AU,
   // AU CGT cost-base indexation (CPI) rate (design 57 Part 2, Item A). Unset =
   // track the AU inflation rate (byte-identical to the pre-Part-2 behaviour).
   auCpiRate: undefined,
