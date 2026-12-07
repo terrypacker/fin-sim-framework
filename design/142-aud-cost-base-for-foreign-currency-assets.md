@@ -5,6 +5,9 @@ will decide phase 4 (TIPS under Div 230) once phases 1–3 are built and measure
 Phase 1 BUILT 8 Dec 2026: brokerage lots only (the s855-45 scope; a retirement wrapper's lots
 are never AU CGT lots); compaction blends the rate and never merges a stamped lot with an
 unstamped one; the roll is deferred to phase 3 (§4 item 3).
+Phase 2 BUILT 8 Dec 2026 (§5): every AU gain on a USD lot or USD asset, the 2027 deferred gain,
+Q1's opening rate (`auFxOpeningRate`), and the Q2 check, which found no routing change. T2 was
+measured on the base plan (results in the study directory) and T3 shows no slowdown.
 
 **Issues:** #805 (no AU forex result when a USD bond matures). The design also covers #790 (the
 deferred 2027 gain converted at the sale-date rate) and the redemption half of #806 (a nominal
@@ -153,16 +156,38 @@ AU cost base rather than lots. Each takes an asset-level `auFxBasisRate`, stampe
 or step-up and applied the same way in its own sale path (Q3).
 
 **#790 in passing.** The design 132 deemed sale fixes the deferred gain in AUD at 30 June 2027.
-`au-cgt-deemed-sale-2027.js` stamps the deferred gain together with the rate in force that day,
-and `bookAuDeferredGain` translates it at that stamped rate rather than at the sale date. The
-post-2027 gain then carries the currency movement after 30 June 2027, through the lot's rate,
-which the deemed sale also resets to that day's rate.
+As built, the deemed reacquisition is also a translation event in a foreign-currency account:
+the lot's (or stake's or collectible's) rate becomes that day's, and its pre-2027 base is
+re-expressed at that rate (base × old rate ÷ 2027 rate). The deferred gain (value − pre-2027
+base) × 2027 rate is then exactly value × 2027 rate − base × old rate, and the sale translates
+it like every other AU figure, so the AUD booked is the AUD fixed on the day. A dwelling keeps
+a record rather than a rebase (design 132 §7.2), so its record stores that day's `fxRate` and
+the sale re-expresses the deemed value from it. The post-2027 gain carries the currency
+movement after 30 June 2027.
+
+**As built, two edges.** A plan that starts AU-resident records `auFxOpeningRate` (Q1), which
+stands in for any lot or asset with no rate of its own. A sale that supplies its own
+`costBasis` in the action (the bare-event API) names no lots, so it has no acquisition rate
+and is not translated.
 
 **FTC and the Art. 22(2) removal set** (Q2). The currency leg is something the US does not tax,
 because a USD asset has no USD currency movement. Phase 2 keeps today's routing: the leg rides
-inside `auGain` / `auTraditionalGain` and goes wherever they go. Whether that is right for the
-§904 numerator and the US-source removal set is checked against the treaty and §904 text on
-disk before phase 2 is accepted, and the answer is recorded here.
+inside `auGain` / `auTraditionalGain` and goes wherever they go. Checked against the text on
+disk (docs/us-tax):
+
+- *US side.* Treaty Art. 22(1)(a) and (4) give the credit "in accordance with … the law of the
+  United States". Reg. §1.904-6(a) allocates a foreign tax to categories under §1.861-20. The
+  disposition is a US recognition event too, so AU tax on the larger AU gain follows the
+  corresponding US item's category. The currency leg is not a base difference: §1.861-20(d)(2)
+  (iii)(B) says an item is one "only if" it results from one of five listed receipts (§101,
+  §102, §118, §1032, §721), and a currency movement on a disposal is none of them. So
+  §904(d)(2)(H)(i) does not move it to general. The model apportions the whole staged AU
+  liability across the baskets by the year's US gross income in each (design 52 §4.4), which
+  puts this tax with the capital gains it came from. **No change.**
+- *AU side.* Art. 22(2) credits US tax on US-source income against "Australian tax payable in
+  respect of the income", and caps it at that tax. The currency leg raises the AU tax on the
+  same disposal and leaves the US tax unchanged, so the credit can only gain room under the cap.
+  **No change.**
 
 ## 6. Phase 3 — book the AU result when a USD bond matures
 
@@ -237,7 +262,7 @@ non-par gain.
   behaviour for that history. (b) Let the author enter a rate per lot. **Decided (a)**, with (b) as a later editor field.
 - **Q2. FTC routing of the currency leg.** **Decided:** keep today's routing (the leg rides inside
   `auGain`), verify it against the treaty and §904 on disk during phase 2, and change it only if
-  the text says to.
+  the text says to. **Verified, no change (§5).**
 - **Q3. Non-holding USD assets** (US property, company stake, collectibles). **Decided:** in
   phase 2, so every AU gain on a USD asset follows one rule.
 - **Q4. #790.** **Decided:** fold it into phase 2. It uses the same rate machinery, and fixing
