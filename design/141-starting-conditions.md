@@ -408,7 +408,8 @@ long-run idea; every new parameter's description goes in the toolset, and the he
   horizon tables; forecasters as the first-decade base with a selectable `VALUATION` basis.
 - **Decided (7 Dec), Q1, Q2, Q3 and Q5 as recommended:** s_near about 2/3; `VALUATION`
   β-scaled; library long-run defaults set (phase 1b regolds); in joint mode the seeded latent
-  and the replayed surprises add. Q4 and Q6 stay open and are settled at their phases.
+  and the replayed surprises add. Q4 and Q6 were left to their phases; both are now decided
+  (below): Q4 in phase 2, Q6 in phase 1b.
 - **Q1.** The MC draw's near-term share s_near: recommend about 2/3 once long-run values are set.
 - **Q2.** `VALUATION` across markets: β-scaled (recommended) or the same gap for all four?
 - **Q3.** Library long-run defaults (§4.5): set them, moving every plan that uses defaults
