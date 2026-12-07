@@ -35,7 +35,7 @@ import { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, auAcquisitionMs as _auAcquisitionMs,
   from './au-cgt-2027-constants.js';
 
 import { isDeemedSaleProperty, stampDeemedSaleProperty } from './au-cgt-2027-property.js';
-import { auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
+import { assetCurrency, auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
 
 export { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, scalarDeferredGainFields };
 
@@ -103,10 +103,14 @@ export function isDeemedSaleScalar(a) {
   return acq == null || acq < AU_DEEMED_SALE_MS;
 }
 
-/** The stamped scalar asset: the same three changes as a lot, measured on `value`. */
-export function stampDeemedSaleScalar(a, auLevel) {
-  const preBase = a.costBaseByCountry?.AU ?? a.costBasis ?? 0;
-  return {
+/**
+ * The stamped scalar asset: the same three changes as a lot, measured on `value` —
+ * including design 142's translation (#790) when `fx` is given (a foreign-currency asset).
+ */
+export function stampDeemedSaleScalar(a, auLevel, fx = null) {
+  const mul = fx ? auBaseMul(a, fx) : 1;
+  const preBase = (a.costBaseByCountry?.AU ?? a.costBasis ?? 0) * mul;
+  const out = {
     ...a,
     costBaseByCountry: {
       ...(a.costBaseByCountry ?? {}),
@@ -115,6 +119,8 @@ export function stampDeemedSaleScalar(a, auLevel) {
     },
     acquisitionPriceLevel: auLevel,
   };
+  if (fx?.auSpot > 0 && (a.auFxBasisRate > 0 || fx.auOpeningRate > 0)) out.auFxBasisRate = fx.auSpot;
+  return out;
 }
 
 /** Whether an AU-resident individual owns the account (any owner, by attribution). */
@@ -149,7 +155,10 @@ export class AuCgtDeemedSale2027Reducer extends Reducer {
         continue;
       }
       if (isDeemedSaleScalar(a)) {
-        if (_ownedByAuResident(state, key)) patch[key] = stampDeemedSaleScalar(a, auLevel);
+        if (_ownedByAuResident(state, key)) {
+          const ccy = assetCurrency(a);
+          patch[key] = stampDeemedSaleScalar(a, auLevel, ccy != null && ccy !== 'AUD' ? auFxContext(state, a) : null);
+        }
         continue;
       }
       if (a?.type !== ACCOUNT_TYPE.BROKERAGE || !Array.isArray(a.holdings)) continue;

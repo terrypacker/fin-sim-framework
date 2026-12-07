@@ -1,7 +1,7 @@
 {
  "activeRegimes": [],
  "auCapitalGainsYTD": 0,
- "auCgtEffectiveRate": 0.379068209541,
+ "auCgtEffectiveRate": 0.376010980168,
  "auDeductibleSuperYTD": 0,
  "auDiscountAllowanceYTD": 0,
  "auDiscountApportionedBaseYTD": 0,
@@ -164,7 +164,7 @@
   "spouse": 0
  },
  "auPersonOrdinaryIncomeYTD": {
-  "primary": 114538.505482,
+  "primary": 114564.495482,
   "spouse": 43597.6868696
  },
  "auPersonRealCapitalGainsYTD": {
@@ -184,7 +184,7 @@
   "spouse": 0
  },
  "auPersonUsSourceOrdinaryAudYTD": {
-  "primary": 112071.155482,
+  "primary": 112097.145482,
   "spouse": 43562.9768696
  },
  "auPersonUsSourceRealCapGainsAudYTD": {
@@ -602,6 +602,7 @@
   "acquisitionPriceLevel": 1.22480661785,
   "appreciationRate": 0.03,
   "appreciationSchedule": null,
+  "auFxBasisRate": 1.47602566508,
   "balanceAtResidencyChange": 115927.41,
   "costBaseByCountry": {
    "AU": 115927.41
@@ -624,6 +625,7 @@
   "acquisitionPriceLevel": 1.22480661785,
   "appreciationRate": 0.08,
   "appreciationSchedule": null,
+  "auFxBasisRate": 1.47602566508,
   "balanceAtResidencyChange": 734664.04,
   "costBaseByCountry": {
    "AU": 734664.04
@@ -649,7 +651,7 @@
  "cumulativeConsumptionUtility": 189.521290658,
  "cumulativeConsumptionUtilityCount": 96,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 531975.22641,
+ "cumulativeTaxesPaid": 531983.23133,
  "currentPeriods": {
   "AU": {
    "endMs": 2035324800000,
@@ -1712,8 +1714,8 @@
  },
  "marketIndexAsOfMs": 2019600000000,
  "metrics": {
-  "netLiquidity": 3023867.02,
-  "netWorth": 5910534.45,
+  "netLiquidity": 3023885.01,
+  "netWorth": 5910552.43,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -3326,8 +3328,8 @@
    }
   },
   "US": {
-   "agi": 226239.45,
-   "tax": 119188.63,
+   "agi": 226265.44,
+   "tax": 120866.93,
    "year": 2033
   }
  },
@@ -3352,6 +3354,7 @@
   "annualRunningCost": 0,
   "appreciationRate": 0.04,
   "appreciationSchedule": null,
+  "auFxBasisRate": 1.47602566508,
   "balanceAtResidencyChange": 1216652.9,
   "capitalizeRepairs": 0,
   "capitalizedImprovements": 0,
@@ -3407,7 +3410,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 1129698.30953,
+  "balance": 1129716.29461,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -3421,7 +3424,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 1129698.30953,
+    "costBasis": 1129716.29461,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -3432,7 +3435,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 1129698.30953,
+    "marketValue": 1129716.29461,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -3617,7 +3620,7 @@
   },
   "type": "brokerage"
  },
- "usTaxPaidOnUsSourceAud": 84797.6693281,
+ "usTaxPaidOnUsSourceAud": 84800.3451157,
  "usWithheldYTD": 0,
  "withinTierDraw": "SEQUENTIAL",
  "yieldCurve": {

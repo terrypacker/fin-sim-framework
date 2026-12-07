@@ -19,6 +19,7 @@
 
 import { AssetService } from './asset-service.js';
 
+import { assetCurrency } from '../holdings/au-fx-basis.js';
 /**
  * RealPropertyService — CRUD and domain operations for RealProperty instances.
  *
@@ -108,7 +109,7 @@ export class RealPropertyService extends AssetService {
    * @param {object} property - property domain object OR its projected state entry
    * @param {{ country?: string, stepUp?: boolean, priceLevel?: number, asOfMs?: number }} [opts]
    */
-  recordResidencyChange(property, { country, stepUp, priceLevel, asOfMs } = {}) {
+  recordResidencyChange(property, { country, stepUp, priceLevel, asOfMs, auFxRate = null } = {}) {
     if (property.balanceAtResidencyChange == null) {
       property.balanceAtResidencyChange = property.value;
     }
@@ -117,6 +118,8 @@ export class RealPropertyService extends AssetService {
       const existing = property.costBaseByCountry ?? {};
       if (existing[country] == null) {
         property.costBaseByCountry = { ...existing, [country]: property.value ?? 0 };
+        // Design 142 Q3 — s855-45(3) makes the move the AU acquisition: the move-date rate.
+        if (country === 'AU' && auFxRate > 0 && (assetCurrency(property) ?? 'AUD') !== 'AUD') property.auFxBasisRate = auFxRate;
         if (priceLevel != null && property.acquisitionPriceLevel == null) {
           property.acquisitionPriceLevel = priceLevel;
         }

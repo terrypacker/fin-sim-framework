@@ -548,6 +548,7 @@
   "acquisitionPriceLevel": 1.22480661785,
   "appreciationRate": 0.03,
   "appreciationSchedule": null,
+  "auFxBasisRate": 1.47602566508,
   "balanceAtResidencyChange": 115927.41,
   "costBaseByCountry": {
    "AU": 115927.41
@@ -570,6 +571,7 @@
   "acquisitionPriceLevel": 1.22480661785,
   "appreciationRate": 0.08,
   "appreciationSchedule": null,
+  "auFxBasisRate": 1.47602566508,
   "balanceAtResidencyChange": 0,
   "costBaseByCountry": {
    "AU": 0
@@ -1681,6 +1683,7 @@
   "annualRunningCost": 0,
   "appreciationRate": 0.04,
   "appreciationSchedule": null,
+  "auFxBasisRate": 1.47602566508,
   "balanceAtResidencyChange": 1216652.9,
   "capitalizeRepairs": 0,
   "capitalizedImprovements": 0,

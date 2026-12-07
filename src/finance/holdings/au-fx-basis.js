@@ -82,8 +82,39 @@ export function auSpotRate(state, ccy = 'USD') {
  * @returns {number|null}
  */
 export function auSpotFor(state, account) {
-  const ccy = account?.currency?.code ?? account?.currency ?? null;
+  const ccy = assetCurrency(account);
   return ccy == null ? null : auSpotRate(state, ccy);
+}
+
+/**
+ * An account's or asset's currency code: its `currency` descriptor or bare code, else the
+ * currency of its `country` (a property, collectible or company stake authored without a
+ * descriptor is priced in its country's currency). Null when neither says.
+ * @param {object} a
+ * @returns {string|null}
+ */
+export function assetCurrency(a) {
+  const c = a?.currency?.code ?? a?.currency ?? null;
+  if (c != null) return c;
+  return a?.country === 'US' ? 'USD' : a?.country === 'AU' ? 'AUD' : null;
+}
+
+/**
+ * The rate to stamp on a NON-HOLDING asset (US dwelling, collectible, company stake)
+ * acquired or stepped up now: today's rate when the asset is priced in a foreign currency
+ * and the household is AU-resident, else null. Design 142 Q3: the same rule as a lot,
+ * on the asset's single AU cost base.
+ * @param {object} state
+ * @param {object} asset
+ * @returns {number|null}
+ */
+export function auFxAssetStampRate(state, asset) {
+  const ccy = assetCurrency(asset);
+  if (ccy == null || ccy === 'AUD') return null;
+  const people = state?.people;
+  const first = people == null ? null : Object.keys(people)[0];
+  if (first == null || people[first]?.residency !== 'AU') return null;
+  return auSpotRate(state, ccy);
 }
 
 /**

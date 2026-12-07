@@ -1,7 +1,7 @@
 {
  "activeRegimes": [],
  "auCapitalGainsYTD": 0,
- "auCgtEffectiveRate": 0.383468483774,
+ "auCgtEffectiveRate": 0.380538972828,
  "auDeductibleSuperYTD": 0,
  "auDiscountAllowanceYTD": 0,
  "auDiscountApportionedBaseYTD": 0,
@@ -164,7 +164,7 @@
   "spouse": 0
  },
  "auPersonOrdinaryIncomeYTD": {
-  "primary": 172291.398831,
+  "primary": 172291.698831,
   "spouse": 59199.7877535
  },
  "auPersonRealCapitalGainsYTD": {
@@ -184,7 +184,7 @@
   "spouse": 0
  },
  "auPersonUsSourceOrdinaryAudYTD": {
-  "primary": 157697.760901,
+  "primary": 157698.060901,
   "spouse": 48210.6977535
  },
  "auPersonUsSourceRealCapGainsAudYTD": {
@@ -194,7 +194,7 @@
  "auRealCapitalGainsYTD": 0,
  "auSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 949024.25,
+  "balance": 949024,
   "country": "AU",
   "currency": {
    "code": "AUD",
@@ -202,7 +202,7 @@
   },
   "drawdownPriority": 0,
   "fxBasisRate": 1.46667326324,
-  "fxBasisUsd": 647059.078383,
+  "fxBasisUsd": 647058.907928,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -210,7 +210,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 949024.24519,
+    "costBasis": 949024.000932,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -221,7 +221,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 949024.24519,
+    "marketValue": 949024.000932,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_AU",
@@ -615,6 +615,7 @@
   "acquisitionPriceLevel": 1.22480661785,
   "appreciationRate": 0.03,
   "appreciationSchedule": null,
+  "auFxBasisRate": 1.47602566508,
   "balanceAtResidencyChange": 0,
   "costBaseByCountry": {
    "AU": 0
@@ -637,6 +638,7 @@
   "acquisitionPriceLevel": 1.22480661785,
   "appreciationRate": 0.08,
   "appreciationSchedule": null,
+  "auFxBasisRate": 1.47602566508,
   "balanceAtResidencyChange": 734664.04,
   "costBaseByCountry": {
    "AU": 734664.04
@@ -662,7 +664,7 @@
  "cumulativeConsumptionUtility": 284.281935988,
  "cumulativeConsumptionUtilityCount": 144,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 720385.673592,
+ "cumulativeTaxesPaid": 720394.278332,
  "currentPeriods": {
   "AU": {
    "endMs": 2161555200000,
@@ -1179,8 +1181,8 @@
  },
  "marketIndexAsOfMs": 2145830400000,
  "metrics": {
-  "netLiquidity": 6662136.69,
-  "netWorth": 7274655.34,
+  "netLiquidity": 6662156.26,
+  "netWorth": 7274674.91,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1796,7 +1798,7 @@
  "taxBasis": {
   "AU": {
    "primary": {
-    "instalmentBase": 338340.52,
+    "instalmentBase": 338341.1,
     "year": 2036
    },
    "spouse": {
@@ -1805,8 +1807,8 @@
    }
   },
   "US": {
-   "agi": 347424.67,
-   "tax": 29501.84,
+   "agi": 347425.26,
+   "tax": 29501.94,
    "year": 2037
   }
  },
@@ -1831,6 +1833,7 @@
   "annualRunningCost": 0,
   "appreciationRate": 0.04,
   "appreciationSchedule": null,
+  "auFxBasisRate": 1.47602566508,
   "balanceAtResidencyChange": 1216652.9,
   "capitalizeRepairs": 0,
   "capitalizedImprovements": 0,
@@ -1886,7 +1889,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 3635128.27228,
+  "balance": 3635148.0141,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -1900,7 +1903,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 3635128.27228,
+    "costBasis": 3635148.0141,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1911,7 +1914,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 3635128.27228,
+    "marketValue": 3635148.0141,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -2130,7 +2133,7 @@
   "stateKey": "usStockAccount",
   "type": "brokerage"
  },
- "usTaxPaidOnUsSourceAud": 77727.8853207,
+ "usTaxPaidOnUsSourceAud": 77728.0761039,
  "usWithheldYTD": 0,
  "withinTierDraw": "SEQUENTIAL",
  "yieldCurve": {

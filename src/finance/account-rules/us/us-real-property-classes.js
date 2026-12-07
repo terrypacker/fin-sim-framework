@@ -17,6 +17,7 @@ import { us121Exclusion, unrecaptured1250Gain, toMs } from '../main-residence.js
 import { singleAssetTermFields, auIndexedCostBase, auCpiLevel, auCpiRate } from '../../holdings/holding-period.js';
 import { deemedSaleHolds, pre2027BaseUnindexed, usDwellingAuTaxableFractions } from '../../tax/au/au-cgt-2027-property.js';
 
+import { auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
 // IRC §121 caps and the ownership/use rules now live in ../main-residence.js, shared
 // with the AU dwelling path. The note that used to sit here — "the 2-of-5-year
 // ownership-and-use test is not modeled; the isPrimaryResidence flag stands in for
@@ -139,7 +140,11 @@ export class UsHouseSaleApplyReducer extends AccountServiceReducer {
     // deferred gain to the market value at the date, on the pre-2027 days' taxable
     // fraction, and the AU gain below is measured from that market value on the
     // post-2027 days. The base ignores depreciation either way (design 132 §6).
-    let auBasis     = propState?.costBaseByCountry?.AU;
+    // Design 142 Q3 — the AU base at its acquisition rate, re-expressed at today's.
+    const auFx      = auFxContext(state, propState);
+    const auMul     = auBaseMul(propState, auFx);
+    let auBasis     = propState?.costBaseByCountry?.AU == null ? undefined
+      : propState.costBaseByCountry.AU * auMul;
     let auGain = 0, auDiscountableGain = 0, auIndexedGain = 0;
     let deferredFields = {}, deemedReason = null, deemed = null;
     if (auBasis != null && residency === 'AU') {
@@ -153,9 +158,11 @@ export class UsHouseSaleApplyReducer extends AccountServiceReducer {
       if (deemed) {
         const split = usDwellingAuTaxableFractions(propState, { acquisitionMs: deemedAcqMs, saleMs });
         const held12 = deemedAcqMs == null || saleMs == null || saleMs - deemedAcqMs >= YEAR_MS;
-        const deferred = +((deemed.value - auBasis) * split.pre).toFixed(2);
+        // Design 142 (#790) — the deemed value at 30 June 2027's rate, re-expressed at today's.
+        const deemedValue = deemed.value * (deemed.fxRate > 0 && auFx.auSpot > 0 ? deemed.fxRate / auFx.auSpot : 1);
+        const deferred = +((deemedValue - auBasis) * split.pre).toFixed(2);
         deferredFields = { auDeferredGain: deferred, auDeferredDiscountableGain: deferred > 0 && held12 ? deferred : 0 };
-        auBasis    = deemed.value;
+        auBasis    = deemedValue;
         exemptFrac = 1 - split.post;
       }
       const auRawGain   = Math.max(0, amountRealized - auBasis);

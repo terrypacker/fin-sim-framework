@@ -33,6 +33,7 @@ import { ownershipFractions } from '../../ownership-utils.js';
 import { primaryPersonKey }   from '../../residency-utils.js';
 import { isMainResidenceThroughout, mainResidenceWindow, toMs } from '../../account-rules/main-residence.js';
 
+import { assetCurrency, auSpotRate } from '../../holdings/au-fx-basis.js';
 /** s115-105(2)(d)–(e): only foreign residence AFTER 8 May 2012 counts. */
 export const S115_105_EPOCH_MS = Date.UTC(2012, 4, 9);
 
@@ -96,6 +97,18 @@ export function deemedSaleExclusion(state, prop) {
   return resident.every(Boolean) ? 's115-105-applies' : 'mixed-owner-residency';
 }
 
+/**
+ * Design 142 (#790) — the rate a FOREIGN dwelling's deemed value is translated at: today's,
+ * when its AU base carries a rate (its own, or a plan's opening rate). Null for an AUD one.
+ */
+function _deemedFxRate(state, prop) {
+  const ccy = assetCurrency(prop);
+  if (ccy == null || ccy === 'AUD') return null;
+  if (!(prop?.auFxBasisRate > 0 || state?.auFxOpeningRate > 0)) return null;
+  const r = auSpotRate(state, ccy);
+  return r > 0 ? r : null;
+}
+
 /** The record the 1 July 2027 advance writes on a dwelling (design 132 §7.2). */
 export function stampDeemedSaleProperty(state, prop, auLevel) {
   const exclusion = deemedSaleExclusion(state, prop);
@@ -106,6 +119,9 @@ export function stampDeemedSaleProperty(state, prop, auLevel) {
       ...(exclusion != null ? { reason: exclusion } : {}),
       value:                   +(+prop.value).toFixed(2),
       priceLevel:              auLevel,
+      // Design 142 (#790) — the rate the value is translated at, for a foreign dwelling
+      // whose AU base carries one; the sale measures both legs from it.
+      ...(_deemedFxRate(state, prop) != null ? { fxRate: _deemedFxRate(state, prop) } : {}),
       accumulatedDepreciation: prop.accumulatedDepreciation ?? 0,
       capitalizedImprovements: prop.capitalizedImprovements ?? 0,
     },

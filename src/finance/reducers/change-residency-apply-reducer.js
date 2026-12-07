@@ -90,7 +90,7 @@ export class ChangeResidencyApplyReducer extends Reducer {
       for (const col of this.collectibleService.getAll()) {
         const cs = col.stateKey ? state[col.stateKey] : null;
         if (cs == null) continue;
-        this.collectibleService.recordResidencyChange(cs, { country, stepUp, priceLevel, asOfMs: moveMs });
+        this.collectibleService.recordResidencyChange(cs, { country, stepUp, priceLevel, asOfMs: moveMs, auFxRate });
       }
     }
 
@@ -106,7 +106,7 @@ export class ChangeResidencyApplyReducer extends Reducer {
         const ps = prop.stateKey ? state[prop.stateKey] : null;
         if (ps == null) continue;
         const clone = { ...ps };
-        this.realPropertyService.recordResidencyChange(clone, { country, stepUp, priceLevel, asOfMs: moveMs });
+        this.realPropertyService.recordResidencyChange(clone, { country, stepUp, priceLevel, asOfMs: moveMs, auFxRate });
         propertyUpdates[prop.stateKey] = clone;
       }
     }
@@ -123,7 +123,7 @@ export class ChangeResidencyApplyReducer extends Reducer {
         const es = eq.stateKey ? state[eq.stateKey] : null;
         if (es == null) continue;
         const clone = { ...es };
-        this.companyEquityService.recordResidencyChange(clone, { country, stepUp, priceLevel, asOfMs: moveMs });
+        this.companyEquityService.recordResidencyChange(clone, { country, stepUp, priceLevel, asOfMs: moveMs, auFxRate });
         equityUpdates[eq.stateKey] = clone;
       }
     }

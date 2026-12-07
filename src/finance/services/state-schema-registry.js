@@ -688,6 +688,8 @@ export class StateSchemaRegistry {
     this.registerPattern('*.plannedSaleDate',       ParameterValueType.date());
     this.registerPattern('*.purchaseDate',          ParameterValueType.date());
     this.registerPattern('*.acquisitionPriceLevel', ParameterValueType.decimal(4));
+    // Design 142 Q3 — the AUD rate of a foreign dwelling, collectible or stake's AU base.
+    this.registerPattern('*.auFxBasisRate',         ParameterValueType.fxRate());
     this.registerPattern('*.appreciationRate',      ParameterValueType.rate());
     // Property running costs and the repair model (design 75). Money is stamped per asset.
     this.registerPattern('*.runningCostGrowth',     ParameterValueType.rate());
@@ -968,6 +970,7 @@ export class StateSchemaRegistry {
     this.register(`${stateKey}.auDeemedSale2027.accumulatedDepreciation`, vt);
     this.register(`${stateKey}.auDeemedSale2027.capitalizedImprovements`, vt);
     this.register(`${stateKey}.auDeemedSale2027.priceLevel`,              ParameterValueType.decimal(4));
+    this.register(`${stateKey}.auDeemedSale2027.fxRate`,                  ParameterValueType.fxRate());
   }
 
   /**

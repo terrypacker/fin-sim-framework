@@ -52,6 +52,7 @@ import { cashFloorOf } from './cash-floor.js';
 import { yearOfDate } from '../../scenarios/year-date-migration.js';
 import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
+import { auFxAssetStampRate } from '../holdings/au-fx-basis.js';
 /**
  * `order` for a purchase event. The sale events are authored at the default 0, so any
  * positive value settles the purchase after them; 50 leaves room either side without
@@ -244,6 +245,7 @@ export class PropertyPurchaseApplyReducer extends AccountServiceReducer {
     const purchaseMs = date instanceof Date ? date.getTime() : (action.purchaseMs ?? null);
     const prop = state[stateKey];
     if (!prop) return this.newState(state);
+    const auFx = auFxAssetStampRate(state, prop);
 
     // Debit what is actually there. A purchase the plan cannot afford leaves the cash
     // pool at zero rather than negative — the REPLENISH_SAVINGS the handler already
@@ -270,6 +272,8 @@ export class PropertyPurchaseApplyReducer extends AccountServiceReducer {
         // approximation reserved for assets the plan already owned at t0. The record's
         // own value wins when the author supplied one.
         acquisitionPriceLevel: prop.acquisitionPriceLevel ?? auCpiLevel(state),
+        // Design 142 Q3 — the AUD rate of an AU resident's foreign-currency purchase.
+        ...(auFx != null ? { auFxBasisRate: auFx } : {}),
       },
     });
   }
