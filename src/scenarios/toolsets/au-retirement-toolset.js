@@ -68,6 +68,7 @@ import { LateLifeCareApplyReducer }             from '../../finance/spending/str
 import { accountToStatePlain }                from './account-state-projection.js';
 import { marketReturnFor }                    from './economic-regimes-toolset.js';
 import { lastWorkDate }              from '../../finance/payroll/employment.js';
+import { failureExcusedFrom }               from '../../finance/spending/terminal-shortfall.js';
 
 /**
  * AU_RETIREMENT toolset — AU retirement/superannuation scenario wiring.
@@ -434,6 +435,8 @@ export const AU_RETIREMENT = {
       // toolset does, so a solvent AU-only plan reads "not failed" rather than undefined.
       patches.outOfFundsDate    = null;
       patches.scenarioFailed    = false;
+      const excusedFrom = failureExcusedFrom(p, context.endDate);   // #819, as the US toolset
+      if (excusedFrom) patches.failureExcusedFrom = excusedFrom;
       patches.cumulativeDeficit = 0;
       patches.deficitMonths     = 0;
     }

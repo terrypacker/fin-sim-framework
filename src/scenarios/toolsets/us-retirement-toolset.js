@@ -104,6 +104,7 @@ import { saleDateToUtc } from '../year-date-migration.js';
 import { lastWorkDate }                 from '../../finance/payroll/employment.js';
 import { toBaseCurrency, currencyOf }   from '../../finance/fx/to-base-currency.js';
 import { usdToExpenseUnits }           from '../../finance/spending/guardrail-portfolio-value.js';
+import { failureExcusedFrom }               from '../../finance/spending/terminal-shortfall.js';
 
 /**
  * Design 99 — a handler's market rate of last resort: its market's total and yield, from
@@ -624,6 +625,9 @@ export const US_RETIREMENT = {
       cumulativeTaxesPaid:  0,
       cumulativeConsumption: 0,
       cumulativeConsumptionUtility: 0,
+      // #819: under AMORTIZED, a shortfall from this date is the rule reaching zero, not a
+      // failure. Absent otherwise, so a plan without AMORTIZED carries no new field.
+      ...(failureExcusedFrom(p, context.endDate) ? { failureExcusedFrom: failureExcusedFrom(p, context.endDate) } : {}),
       personBirthDate:      context.people[0]?.birthDate ?? null,
       // Drawdown mode read by AccountService.replenishSavings. Ordered (default)
       // honors drawdownPriority; PROPORTIONAL draws pro-rata across eligible buckets.

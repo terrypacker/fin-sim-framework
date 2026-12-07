@@ -9,15 +9,15 @@ sources: [src/finance/spending-reporting/spending-over-time.js]
 stamps:
   param:crraGamma: af8fb9
   panel:mc-results: cc2f55
-  src/finance/spending-reporting/spending-over-time.js: 458a87
+  src/finance/spending-reporting/spending-over-time.js: 414cd0
 ---
 
 The success rate counts paths whose liquid book never hit zero: the right question under
 a fixed spending rule, the wrong one under a rule that moves spending with the portfolio:
 
 - **GUARDRAIL** rarely runs out, because it cuts.
-- **AMORTIZED** aims the portfolio at zero, so most "failures" are a small shortfall in the
-  last month or two, on paths that still own the house.
+- **AMORTIZED** aims the portfolio at zero, so a shortfall that starts in the plan's last
+  full year is the rule landing on its target, not a failure (to MC, the optimizer and MPC).
 
 Ask instead what it lets the household **spend**: MC Results' *Spending over Time*.
 
@@ -32,14 +32,13 @@ month scores as \$1,000. Money left at
 the end scores nothing; the scatter shows that trade.
 
 **Floor spend** is the P10 of each path's worst year. **Deepest cut** is how hard the
-rule brakes: the largest fall from an earlier high. Without *Record spending* it reads all
-debits, so a one-off cost reads as a cut. A death's year is set aside; **Survivor step**
+rule brakes: the largest fall from an earlier high. Without *Record spending* a one-off cost reads as a cut. A death's year is set aside; **Survivor step**
 shows that fall on its own. The grey line is the essential floor, in
 the same money as living spend. **Below floor** counts path-years short of the path's own
 floor (a survivor's is trimmed): the badge that says the household went without.
 
-**Short before final year** sets the final year's shortfalls aside. Far below the
-failure rate, the "failures" are an end-of-plan artefact.
+**Short before final year** counts paths that ran out before the last full year: under
+AMORTIZED, the failure rate itself.
 
 Against a kept baseline, each world is paired with itself: the CE and floor changes, and
 whether more worlds' worst year (and own CE) rose than fell, settled by design 138's

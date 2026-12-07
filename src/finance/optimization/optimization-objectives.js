@@ -65,8 +65,10 @@ export const DEFAULT_DEFICIT_PENALTY = 100;
  * Shared by the `μ · deficit` penalty and by the feasibility-first ranking.
  */
 export function windowedDeficit(result, snapshot) {
-  return Math.max(0,
-    (result.cumulativeDeficit ?? 0) - (snapshot?.state?.cumulativeDeficit ?? 0));
+  // #819: the deficit an AMORTIZED plan runs up in its last full year is excused — the rule
+  // reaching its target — so it neither counts against solvency nor draws the μ penalty.
+  const counted = (x) => (x?.cumulativeDeficit ?? 0) - (x?.excusedDeficit ?? 0);
+  return Math.max(0, counted(result) - counted(snapshot?.state));
 }
 
 /**

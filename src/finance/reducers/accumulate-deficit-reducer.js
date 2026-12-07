@@ -9,6 +9,7 @@
  */
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
+import { isExcusedShortfall } from '../spending/terminal-shortfall.js';
 
 /**
  * Handles ACCUMULATE_DEFICIT actions emitted by OutOfFundsHandler.
@@ -28,11 +29,16 @@ export class AccumulateDeficitReducer extends Reducer {
     this.reducedActionTypes = ['ACCUMULATE_DEFICIT'];
   }
 
-  reduce(state, action) {
+  reduce(state, action, date) {
+    // #819: the excused part is ALSO in cumulativeDeficit (a fact); `excusedDeficit` lets the
+    // solvency test leave it out. Written only when something is excused, so a plan that
+    // never excuses anything carries no new field.
+    const excused = isExcusedShortfall(state, date) ? (action.amount ?? 0) : 0;
     return this.newState({
       ...state,
       cumulativeDeficit: (state.cumulativeDeficit ?? 0) + (action.amount ?? 0),
       deficitMonths:     (state.deficitMonths     ?? 0) + 1,
+      ...(excused > 0 ? { excusedDeficit: (state.excusedDeficit ?? 0) + excused } : {}),
     });
   }
 }

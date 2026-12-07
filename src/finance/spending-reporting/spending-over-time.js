@@ -10,6 +10,7 @@
 
 import { signedMeanSequence } from '../monte-carlo/confidence-sequence.js';
 import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
+import { lastFullYear } from '../spending/terminal-shortfall.js';
 
 /**
  * Spending over time across Monte Carlo paths (design 140).
@@ -94,7 +95,7 @@ export function fullYearWindow(years, simStart, simEnd) {
     const s = new Date(simStart), e = new Date(simEnd);
     const sy = s.getUTCFullYear();
     from = s.getTime() <= Date.UTC(sy, 0, 1) ? sy : sy + 1;
-    to   = e.getUTCFullYear() - 1;
+    to   = lastFullYear(e);   // the cut #819's excused shortfall uses too
   } else {
     from = years[0] + 1;
     to   = years[years.length - 1] - 1;

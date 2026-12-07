@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 187 action types · 108 tools · 400 state field types · 88 topics · 149 design docs
+269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 187 action types · 108 tools · 402 state field types · 88 topics · 149 design docs
 
 ---
 
@@ -2292,7 +2292,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (400)
+## State field types (402)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2508,9 +2508,11 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `equityReturnDriftComp.*` | rate |
 | `equityReturnMarketDev` | rate |
 | `equityReturnMonthShapeNext.*.*` | decimal |
+| `excusedDeficit` | currency(USD) |
 | `expenseRebaseRates.*` | fxRate |
 | `expenses.discretionary` | currency(USD) |
 | `expenses.essential` | currency(USD) |
+| `failureExcusedFrom` | date |
 | `farm.cash.*` | currency |
 | `farm.contracted.*` | decimal |
 | `farm.cropYear` | year |
@@ -2760,7 +2762,7 @@ what the in-app panel keys on.
 | [Interest Rates and the Yield Curve](concepts/interest-rates.md) | concept | 362 | 2 panels · 23 params · design 56, 67 |
 | [Job](nodes/job.md) | node | 230 | 2 panels · design 116, 50, 73, 119 |
 | [Journal Report](panels/journal-report.md) | panel | 193 | 1 panel · design 16 |
-| [Judging a Plan by Its Spending](concepts/judging-by-spending.md) | concept | 397 | 1 panel · 1 param · design 140, 89, 39 |
+| [Judging a Plan by Its Spending](concepts/judging-by-spending.md) | concept | 398 | 1 panel · 1 param · design 140, 89, 39 |
 | [Lineage](panels/lineage.md) | panel | 196 | 1 panel · design 30 |
 | [Liquidity Pools](concepts/liquidity-pools.md) | concept | 397 | 1 panel · 7 params · design 97 |
 | [Monte Carlo](panels/mc-config.md) | panel | 241 | 1 panel · design 100, 138 |

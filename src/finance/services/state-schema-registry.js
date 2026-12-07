@@ -404,6 +404,7 @@ export class StateSchemaRegistry {
     this.register('usFilingSingleBase',          ParameterValueType.boolean());
     this.register('usPersonHousehold',           ParameterValueType.boolean());
     this.register('outOfFundsDate',              ParameterValueType.date());
+    this.register('failureExcusedFrom',          ParameterValueType.date());   // #819, AMORTIZED only
     this.registerPattern('deceased.*.date',           ParameterValueType.date());
     this.registerPattern('deceased.*.taxJurisdiction', ParameterValueType.text());
     // The household expense figure and everything in its units. Indexed at the
@@ -448,6 +449,7 @@ export class StateSchemaRegistry {
     // design 52 replaced it with the sourced/basketed relief fields below.
     this.register('ftcYTD',                      ParameterValueType.currency('USD'));
     this.register('cumulativeDeficit',           ParameterValueType.currency('USD'));
+    this.register('excusedDeficit',              ParameterValueType.currency('USD'));   // #819
 
     // Cross-border relief — US side, canonical USD (design 52).
     // §904 foreign-source numerators (post-FEIE), per basket.

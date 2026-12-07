@@ -362,6 +362,7 @@ import { LateLifeCareApplyReducer } from './finance/spending/strategies/late-lif
 import { LateLifeCareHandler } from './finance/spending/strategies/late-life-care-handler.js';
 import { RegimeAwareSpendingReducer } from './finance/spending/strategies/regime-aware-spending-reducer.js';
 import { RetirementDateHandler } from './finance/spending/strategies/retirement-date-handler.js';
+import { lastFullYear, finalYearStartMs, usesAmortized, failureExcusedFrom, isExcusedShortfall } from './finance/spending/terminal-shortfall.js';
 import { createBalanceSampler, withBalances, buildAccountFlows, checkJournalContinuity, checkFlowTiesToStock, checkFlowInvariant } from './finance/spending-reporting/account-flow-tie.js';
 import { SPEND_TIER, REPORT_CATEGORY, CATEGORY_TIER, classifyDebit, classifiedActionTypes } from './finance/spending-reporting/spending-classification.js';
 import { loanBalanceKeys, buildSpendingCube, SpendingCubeBuilder, checkClassificationTotal, spendingSummary, categoriesByValue } from './finance/spending-reporting/spending-cube.js';
@@ -2304,6 +2305,11 @@ export const Finance = {
   LateLifeCareHandler,
   RegimeAwareSpendingReducer,
   RetirementDateHandler,
+  lastFullYear,
+  finalYearStartMs,
+  usesAmortized,
+  failureExcusedFrom,
+  isExcusedShortfall,
   createBalanceSampler,
   withBalances,
   buildAccountFlows,

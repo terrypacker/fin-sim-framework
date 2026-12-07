@@ -530,6 +530,8 @@ export class OptimizationProblem {
       terminalRates:     realRatesOf(state),
       scenarioFailed:    state.scenarioFailed    ?? false,
       cumulativeDeficit: state.cumulativeDeficit ?? 0,
+      // The part of it excused under AMORTIZED (#819); windowedDeficit subtracts it.
+      excusedDeficit:    state.excusedDeficit    ?? 0,
       deficitMonths:     state.deficitMonths     ?? 0,
       // WHEN the plan ran dry (design 80 F1). The deficit fields say how badly a
       // rollout failed; only this says when, which is the one fact a user can act

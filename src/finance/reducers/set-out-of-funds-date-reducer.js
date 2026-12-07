@@ -9,6 +9,7 @@
  */
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
+import { isExcusedShortfall } from '../spending/terminal-shortfall.js';
 
 /**
  * Handles SET_OUT_OF_FUNDS_DATE actions.
@@ -19,6 +20,11 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
  *
  * Runs at PRIORITY.PRE_PROCESS so the date is visible to any later reducers
  * in the same event cycle.
+ *
+ * `scenarioFailed` follows unless the shortfall is excused (#819, terminal-shortfall.js): an
+ * AMORTIZED plan's first shortfall in its last full year is the rule reaching its target.
+ * The date is stamped either way — it is a fact, and it is the first occurrence, so any
+ * later shortfall is later still and excused too.
  */
 export class SetOutOfFundsDateReducer extends Reducer {
   static description = 'Stamps outOfFundsDate in state on the first out-of-funds occurrence.';
@@ -34,7 +40,7 @@ export class SetOutOfFundsDateReducer extends Reducer {
     return this.newState({
       ...state,
       outOfFundsDate: action.date,
-      scenarioFailed: true,
+      scenarioFailed: !isExcusedShortfall(state, action.date),
     });
   }
 }
