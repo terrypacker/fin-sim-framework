@@ -31,6 +31,7 @@ Re-fetch the scripted sources with `docs/market-returns/fetch-sources.sh` (into 
 |---|---|---|---|
 | `Vanguard-US-VCMM-return-forecasts-2026-06-30.html` (+ `.txt`) | Vanguard | VCMM 10-year annualised nominal return RANGES, USD | June 30, 2026 |
 | `Vanguard-AU-Asset-allocation-report-2026Q2.pdf` (+ `.txt`) | Vanguard Australia | Asset allocation report, June quarter 2026: Figure 5b, 10-year nominal return percentiles, AUD | 31 May 2026 VCMM simulation (the report's closing methodology note says December 2025; the figure notes say 31 May 2026) |
+| `Vanguard-US-VCMM-10yr-2026-09-30.pdf`, `Vanguard-US-VCMM-30yr-2026-09-30.pdf` (+ `.txt`) | Vanguard | VCMM forecasts page printed to PDF (by hand, 7 Dec 2026) with the Table view at each horizon: 10- and 30-year percentiles (5th–95th) and median volatility, nominal, USD. The live page draws the table by script, so a saved HTML copy has only the commentary. | September 30, 2026 VCMM run (page dated October 21, 2026) |
 | `BlackRock-CMA-2026.xlsx` | BlackRock Investment Institute | CMA workbook, sheet "Starting point" (the headline scenario), expected returns by horizon | August 2026, data as of 30 June 2026 |
 | `BlackRock-CMA-page-2026.html` (+ `.txt`) | BlackRock | The CMA page: return definitions ("geometric", "gross of fees") | August 2026 |
 | `MSCI-USA-Index-USD-factsheet.pdf` (+ `.txt`) | MSCI | MSCI USA Index factsheet | Aug 31, 2026 |
@@ -98,6 +99,23 @@ as a proxy (user decision). Yields are MSCI's, to the 0.01% MSCI publishes.
 | International ex-AU | (5.9 + 9.002) / 2 = 7.451 | **7.5%** | **1.47%** | 6.03% |
 
 Previous defaults: 7% total everywhere; yields US 2%, AU 4%, ex-US 2%, ex-AU 2%.
+
+### Vanguard 10- vs 30-year medians (design 141 phase 1 input, 7 Dec 2026)
+From the two September 30, 2026 PDFs, 50th percentile, nominal, USD. "Years 11–30" is OUR
+computation, the forward rate the pair implies: ((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.
+
+| asset class (Vanguard row) | 10 y | 30 y | years 11–30 |
+|---|--:|--:|--:|
+| U.S. equities | 5.8% | 5.9% | 6.0% |
+| Developed markets ex-U.S. equities (unhedged) | 6.3% | 7.2% | 7.6% |
+| U.S. Treasury bonds | 5.5% | 4.7% | 4.3% |
+| U.S. TIPS (Bloomberg 1–10 y) | 4.4% | 3.8% | 3.5% |
+| U.S. cash | 3.7% | 3.3% | 3.1% |
+| U.S. inflation | 2.0% | 2.0% | 2.0% |
+
+This run also publishes a 10-year **median** for U.S. equities (5.8%), where the June page gave
+only a range (4.2%–6.2%, midpoint 5.2% used above). The adopted defaults were NOT re-averaged
+here; refreshing them is a separate decision.
 
 ## Volatility and correlation (design 90 §7.4, 11 Sep 2026)
 

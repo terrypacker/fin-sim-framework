@@ -1,0 +1,264 @@
+# 141 — Starting conditions: a near-term and a long-run value for every market
+
+**Status:** PROPOSED 7 Dec 2026. Owner decisions so far (§13): all four markets, **equity first**;
+long-run values are **sourced from the forecasters' horizon tables** (Vanguard's 30-year table,
+downloaded by hand); and for the first decade of equity the **forecasters are the base case**,
+with a built-in, selectable **valuation** basis from the historical CAPE record beside it
+(option 3 of the discussion that led here).
+
+**Related:**
+- design 99 (one total return per market; P5b sourced the 10-year equity anchors)
+- design 98 M2/M3 (`equityAnchorShift`, the one systematic draw on all four markets)
+- designs 102 and 133 (the historical bootstrap, re-centred on the anchor)
+- design 67 §6 (the stochastic yield curve) and design 125 (the TIPS breakeven over the tenor)
+- design 103 (the stochastic inflation path, its anchor and joint mode)
+- design 47 and design 122 (the FX process and its anchor)
+- design 21 (shocks and regimes; the `L` recovery profile)
+- `docs/market-returns/SOURCES.md` (every figure quoted here)
+
+## 1. The problem
+
+Every market in the model starts the run at its long-run state.
+
+| market | what the engine does today | consequence |
+|---|---|---|
+| Equity | One anchor per market (`<market>GrowthRate`), constant for the whole run. The bootstrap re-centres every replayed year on it. The Monte Carlo draw (`equityAnchorShift`) is also constant for the run. | A 10-year forecast is applied for 40+ years. A plan cannot say "the forecasters' figure for the next decade, their implied figure after that". |
+| Bond yields | The stochastic curve walks a mean-0 OU deviation around the level parameter (`yield-curve-tick-handler.js`). The deviation starts at 0. | Today's yields and the long-run level are the same number. |
+| Inflation | The stochastic path is a standardized latent around the anchor (`inflation-tick-handler.js`). The latent starts at 0. | The path starts at its long-run rate, whatever inflation is today. |
+| USD/AUD | `fxDeviation` is seeded at 0 around `fxAnchorRates`, which starts at the plan's own rate (`fx-service.js`). | A rate that is cheap or dear today has no pull back to anything. |
+
+The only workaround an author has is a shock near the start, for example a crash preset in the
+first years, to stand in for "the market has run above its long-run value". It works through
+the wrong channel. It unwinds the overvaluation all at once, in a year the author picks, and the
+crash presets rebound, so most of the markdown comes back. That is a sequence stress, not a
+starting condition.
+
+## 2. The principle
+
+Each market carries **two sourced values**: where it starts and where it settles. The engine's
+own process carries the path between them. The Monte Carlo uncertainty draw sits mainly on the
+long-run value, about which nobody knows much.
+
+**Two values, not more.** A part is added only when a separate, sourced piece of information
+stands behind it. The forecasters publish a near-term figure (10 years) and, in two cases, a
+long-run one (BlackRock to 30 years; Vanguard 10 and 30). Nothing published distinguishes years
+11–20 from years 21–43, so a third value would be false precision. This is also why the model
+does **not** gain a valuation state variable per path (§11).
+
+**The starting value replaces a starting shock; it does not sit beside it.** Both express the
+same overvaluation, and using both counts it twice (§9). Crashes stay possible: the bootstrap
+keeps placing them at random dates on top of the lower expected path.
+
+## 3. What the sources say
+
+All figures are nominal, geometric, from `docs/market-returns/SOURCES.md`. "Years 11–30" is our
+computation, the forward rate a 10- and 30-year pair implies:
+((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.
+
+| market | source | 10 y | 30 y | years 11–30 |
+|---|---|--:|--:|--:|
+| US equity (USD) | Vanguard, 30 Sep 2026 run | 5.80 % | 5.90 % | 5.95 % |
+| US equity (USD) | BlackRock, Aug 2026 | 8.97 % | 8.44 % | 8.18 % |
+| Developed ex-US equity (USD) | Vanguard | 6.30 % | 7.20 % | 7.65 % |
+| Developed ex-US equity (USD) | BlackRock | 7.77 % | 8.66 % | 9.11 % |
+| Australia equity (AUD) | BlackRock | 6.87 % | 6.86 % | 6.86 % |
+| World ex-Australia equity (AUD) | BlackRock | 9.00 % | 8.83 % | 8.75 % |
+| US Treasury bonds | Vanguard | 5.50 % | 4.70 % | 4.30 % |
+| US TIPS (1–10 y) | Vanguard | 4.40 % | 3.80 % | 3.50 % |
+| US inflation-linked govt | BlackRock | 5.18 % | 4.66 % | 4.40 % |
+| US cash | Vanguard | 3.70 % | 3.30 % | 3.10 % |
+| AU inflation-linked govt (AUD) | BlackRock | 5.64 % | 5.10 % | 4.83 % |
+| AU cash (AUD) | BlackRock | 4.11 % | 3.88 % | 3.77 % |
+| US inflation | Vanguard | 2.00 % | 2.00 % | 2.00 % |
+
+J.P. Morgan publishes 10–15 years only, so it contributes near-term values and no long-run ones.
+
+Three readings shape the design:
+
+1. **Bonds, cash and ex-US equity have a real term structure.** Today's high yields fade; ex-US
+   equity improves after the first decade in both sources.
+2. **For US and Australian equity the forecasters are flat or falling.** Vanguard 5.8 % → 6.0 %,
+   BlackRock 9.0 % → 8.2 %, Australia flat. A two-value anchor sourced from them changes US equity
+   very little.
+3. **The historical record disagrees about the next decade.** On Shiller's S&P data (1881–2024,
+   on disk), starts with a CAPE above 30 were followed by a median real return of −1.1 % a year
+   over 10 years, and an OLS fit of the 10-year real return on ln CAPE (R² 0.28) gives about 0 %
+   at CAPE 40. Over 30–40 years the effect fades to roughly 3–6 % real, but there are only about
+   four independent 30-year windows and none from a CAPE this high. Vanguard states the opposite
+   view directly: "valuations tend to be poor predictors of performance over the short or even
+   intermediate term."
+
+Reading 3 is why the first-decade equity value has two **bases** (§4.3) rather than one.
+
+## 4. Equity (phase 1)
+
+### 4.1 Parameters
+
+| param | meaning | default |
+|---|---|---|
+| `<market>GrowthRate` (existing, four) | **Near-term** total return: the 10-year forecast, as sourced by design 99 P5b. Label becomes "… Total Return (near term)". | unchanged |
+| `<market>LongRunReturn` (new, four) | **Long-run** total return, after the near-term horizon. | `null` ⇒ the near-term value, so a plan that sets nothing is byte-identical |
+| `equityNearTermYears` (new) | The near-term horizon: the forecasts' own. | 10 |
+| `equityAnchorGlideYears` (new) | A linear glide centred on the horizon, so there is no cliff. 4 ⇒ years 8–12. | 4 |
+| `equityNearTermBasis` (new) | `FORECAST` or `VALUATION` (§4.3). | `FORECAST` |
+
+The anchor in plan year t is `near + w(t) · (long − near)`, with w rising linearly from 0 to 1
+across the glide. Still two values: the glide adds no information, it only removes a jump.
+
+### 4.2 Where it goes
+
+`collectBaseGrowthRates` (economic-regimes toolset) sets each market's base once at load, with
+`equityAnchorShift` added. A small reducer at the 1 January advance (where the bootstrap's year
+is folded) rewrites `baseGrowthRates[<market>]` from (near, long, w(t)). Everything downstream
+reads base as it does today:
+
+- the bootstrap re-centring;
+- regime adjustments, which stack on top;
+- the price/dividend split (design 99: price = total − yield). The dividend yield stays fixed,
+  and price growth absorbs the change.
+
+Drift compensation (GEOMETRIC σ²/2) is unaffected. Gold, bonds and cash are their own keys and
+are not touched.
+
+### 4.3 The two bases for the first decade
+
+- **`FORECAST` (default).** The near-term value is the sourced 10-year forecast. This is today's
+  anchor.
+- **`VALUATION`.** The near-term REAL return comes from the CAPE fit at the plan's starting CAPE,
+  rather than from the forecasters. It is converted to nominal at the plan's inflation anchor,
+  because the model deflates by that, so the real figure is what reaches spending. The gap
+  (fit real − forecast real) is applied to the four markets **scaled by each market's β to the US
+  factor** (design 90 §7.4: US 1, developed ex-US 0.85, AU 0.43, ex-AU 0.81). The valuation
+  evidence is a US series, and other markets carry it through their measured co-movement, not
+  one-for-one (Q2). The long-run values are the same under both bases.
+
+The fit is not hand-copied into code. A committed lab tool computes it from the Shiller file on
+disk; the coefficients, the sample and the starting CAPE are recorded in
+`docs/market-returns/SOURCES.md`, and `market-returns.js` carries them as a sourced constant,
+the way it carries the MSCI dividend yields. The starting CAPE needs the Shiller data refreshed
+(the file on disk ends Sep 2024): phase 0.
+
+`equityNearTermBasis` is an MC grid axis, so one Monte Carlo run can show both bases side by
+side, paired seed for seed.
+
+### 4.4 The Monte Carlo draw
+
+Today `equityAnchorShift` is one draw per path, normal, sd 0.015, applied for the whole run
+(design 98 M3: estimation uncertainty about the long-run mean). Under two values it should sit
+mainly on the long-run part: the near-term value is anchored on observable valuations and
+yields; the long-run value is not.
+
+Proposal: keep **one** draw z (one systematic factor, as design 98 M2 argued), and apply
+`shift(t) = z · ((1 − w(t)) · s_near + w(t))`, with a new `equityAnchorNearShare` s_near in
+[0, 1]. The default 1 reproduces today exactly. The recommended value, once a plan sets long-run
+values, is about 2/3 (Q1).
+
+### 4.5 Library defaults
+
+Design 99 made the sourced values the library defaults, and a plan that sets nothing gets them.
+The same rule here: `<market>LongRunReturn` defaults to the equal-weighted mean of the sourced
+years-11–30 forwards (Vanguard and BlackRock where both publish; BlackRock alone for the two AUD
+markets), rounded to 0.1 % as design 99 did. That moves every plan that uses the library
+defaults, so the phase that sets them regolds, and the diff is read (Q3).
+
+## 5. Bonds and cash (phase 2)
+
+Sourcing the bond and cash levels is part of this phase: design 99 sourced equity only and
+deferred bonds (its D-6).
+
+- **Yield curve.** The level parameter per country becomes the **long-run** level. A new
+  `<country>FixedIncomeStartRate` (`null` ⇒ the level) seeds the OU deviation at start − level, so
+  the curve's existing reversion (`yieldCurveReversionSpeed`) carries today's yields home. With
+  the stochastic curve off, the same deviation decays deterministically at the same speed. Start
+  values: today's yields (a sourced fetch). Long-run values: the forecasters' cycle-neutral or
+  years-11–30 figures (J.P. Morgan publishes cycle-neutral yields in USD and AUD; Vanguard and
+  BlackRock give the horizon returns above).
+- **TIPS and linkers** follow automatically: the real yield is the nominal curve less expected
+  inflation (design 125). Phase 3 then makes that breakeven the forecasters' rather than the
+  plan's own.
+- **Cash.** Savings rates are prime-linked (design 56), and prime responds to inflation in MC
+  (design 104). The prime anchor gets the same start/long-run pair. How it composes with the
+  inflation-linked prime model is Q4.
+
+## 6. Inflation (phase 3)
+
+The path's anchor becomes the long-run value; a new `inflationStartUs` / `inflationStartAu`
+(`null` ⇒ the anchor) seeds the latent so the path starts at today's rate and reverts at its own
+speed. Sources: today's CPI from BLS and ABS (a fetch); long-run from the forecasters (Vanguard
+2.0 % US at 30 years; J.P. Morgan 2.5 % US, 2.7 % AU).
+
+This phase also settles a mismatch. The equity anchors are nominal forecasts built on the
+forecasters' own inflation (2.0–2.7 %). A plan that deflates them by a higher anchor gets real
+equity returns below what the forecasters forecast. With the inflation anchor sourced from the
+same providers, the two agree. How a seeded start composes with joint (historical) mode, where
+each year's surprise is replayed, is Q5.
+
+## 7. USD/AUD (phase 4)
+
+`fxDeviation` is seeded at ln(start / long-run) instead of 0, and the existing MEAN_REVERTING
+process carries it home. The long-run rate needs a source: J.P. Morgan's report carries currency
+forecasts, and Vanguard's dollar index (−0.5 % a year over 30 years) is a basket, not the AUD
+pair. Design 122 already moves the anchor with the AU/US price ratio, and that stays.
+
+## 8. Gold — not in this design
+
+The same idea applies, and "gold is high now" is exactly a starting condition. But no source on
+disk supports a long-run real gold price to revert to. It waits for one.
+
+## 9. Starting shocks
+
+A plan that sets a long-run value or the `VALUATION` basis and also carries an equity shock in
+its first years expresses the starting overvaluation twice. The validator gives an info note
+(not a warning: stress studies place early shocks on purpose).
+
+## 10. Byte identity and tests
+
+Every new parameter defaults to "same as today" (`null`, `FORECAST`, near share 1). Phases 1, 2
+and 3 each move no golden until §4.5's library defaults land. Tests:
+
+- the anchor in year t across the glide, including glide 0;
+- long-run = near-term ⇒ identical state;
+- the MC draw split, with s_near = 1 reproducing today's draw;
+- `VALUATION` applies the β-scaled gap and leaves the long run unchanged;
+- each seeded deviation (yields, inflation, FX) decays at its process's own speed.
+
+Help: the `return-assumptions` and `stochastic-return-paths` concept topics gain the start /
+long-run idea; every new parameter's description goes in the toolset, and the help gate is run.
+
+## 11. Not doing
+
+- **More than two values per market** (§2).
+- **Valuation as a per-path state variable**, where each path's expected return depends on its own
+  CAPE. It would produce the term structure smoothly, but it means calibrating a mean-reversion
+  model on about four independent 30-year windows. It also fights the bootstrap's re-centring,
+  and the engine's existing `MEAN_REVERTING` return model turned out to behave as momentum.
+- **Drawing the opening decade only from historically expensive years.** Too few such years, and
+  the bootstrap re-centres them anyway, so it adds crash shape but not a lower level.
+- **Gold** (§8).
+
+## 12. Phases
+
+| phase | scope | moves goldens? |
+|---|---|---|
+| 0 | Refresh the Shiller data; commit the CAPE/fit lab tool; record the fit, the sample and the starting CAPE in SOURCES.md | no |
+| 1 | Equity near/long/glide, the MC draw split, and the `VALUATION` basis (§4); help | no (defaults = today) |
+| 1b | Library long-run defaults (§4.5) | yes, reviewed |
+| 2 | Bonds and cash: sourced start and long-run levels; seeded curve deviation (§5) | when defaults land |
+| 3 | Inflation: sourced start and anchor; seeded latent (§6) | when defaults land |
+| 4 | USD/AUD: sourced long-run rate; seeded deviation (§7) | when defaults land |
+
+## 13. Questions
+
+- **Decided (7 Dec):** all four markets, equity first; long-run values from the forecasters'
+  horizon tables; forecasters as the first-decade base with a selectable `VALUATION` basis.
+- **Q1.** The MC draw's near-term share s_near: recommend about 2/3 once long-run values are set.
+- **Q2.** `VALUATION` across markets: β-scaled (recommended) or the same gap for all four?
+- **Q3.** Library long-run defaults (§4.5): set them, moving every plan that uses defaults
+  (recommended, as design 99 did), or leave them `null` until a plan opts in?
+- **Q4.** Cash: give prime its own start/long-run pair, or derive it from the inflation phase
+  through the inflation-linked prime model?
+- **Q5.** Inflation start in joint mode: seed the latent and let the replayed surprises add to
+  it (recommended), or ignore the start there?
+- **Q6.** The 10-year anchors themselves: Vanguard's September run publishes a US median (5.8 %)
+  where design 99 used the June range's midpoint (5.2 %). Refresh the near-term values from the
+  newer run as part of phase 1?
