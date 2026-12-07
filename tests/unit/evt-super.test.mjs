@@ -61,6 +61,8 @@ function makeSuperConfig({
     simStart: '2026-01-01',
     simEnd:   '2028-01-01',
     parameters: {
+      // These figures divide by the rate exactly; pinned at the rate they were written at.
+      exchangeRateUsdToAud: 1.55,
       monthlyExpenses: 0, inflationAdjust: false, inflationRate: 0,
       // Design 127: these assert one year's exact figures from ONE 31 Dec earnings event, so
       // they pin the cadence they were written for. The monthly path is covered in

@@ -390,8 +390,17 @@ function runDefaultIntlRetirement() {
 //
 //   lifetime tax   690,647 -> 696,955    (+6,308, +0.9%)
 //   net worth   12,141,478 -> 11,942,421 (-199,057, -1.6%)
-const EXPECTED_LIFETIME_TAX = 696_955;
-const EXPECTED_NET_WORTH     = 11_942_421;
+//
+// MOVED again by design 141 phase 4 (USD/AUD starts at today's 1.52, not 1.55, and moves to
+// a sourced long run of 1.38 in 2027 prices; PPP still scales it, so 2050 ends near 1.51
+// instead of 1.68). The household funds its AU life from USD, so a cheaper dollar buys fewer
+// AUD: the AU balances, their income and the AU tax on it are smaller, and the AU assets are
+// worth more USD. The start alone gives 696,244 / 12,001,339; the long run the rest:
+//
+//   lifetime tax   696,955 -> 687,125    (-9,830, -1.4%)
+//   net worth   11,942,421 -> 12,093,421 (+151,000, +1.3%)
+const EXPECTED_LIFETIME_TAX = 687_125;
+const EXPECTED_NET_WORTH     = 12_093_421;
 const TOL = 0.01;
 
 test('design 52 lock-in: default US→AU retiree lifetime tax reflects real §904 FTC + FITO', () => {

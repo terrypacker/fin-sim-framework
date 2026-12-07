@@ -9,11 +9,11 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-268 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 107 tools · 394 state field types · 87 topics · 149 design docs
+269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 108 tools · 400 state field types · 87 topics · 149 design docs
 
 ---
 
-## Parameters (268)
+## Parameters (269)
 
 Every configurable parameter, from `IntlRetirementScenario.buildFullParamSchema()`, then
 the other scenario classes' own params (`via SCENARIO (<scenarioId>)`).
@@ -172,8 +172,8 @@ scenario's own schema), which is where to go to change it.
   The long-run AU inflation rate in a combined US+AU plan: where AU inflation settles. Today's is a separate start value that decays toward it (design 141 §6). The default is the forecasters' 2.7%.
 - **`auRmdTreatment`** — AU Treatment of US RMDs · `Enum` · default `ART18_FULL` · one of `ART18_FULL`, `ART18_EARNINGS_ONLY`, `ART21`, `NO_RELIEF` · via US_AU_CROSS_BORDER
   How an AU resident's US IRA or 401(k) required minimum distribution is taxed, a treaty question the model takes a position on rather than settles. ART18_FULL (default): an Art. 18(1) pension; the whole distribution is AU income and the US credits the Australian tax (design 83 §17). ART18_EARNINGS_ONLY: the same, but Australia assesses only the earnings share, split pro rata from the account's contribution and earnings ledger, which the draw then consumes pro rata. ART21: treated like a discretionary withdrawal, with the US taxing as source country and Australia crediting it (FITO). NO_RELIEF: a stress bound, taxed on both returns with no foreign-income room created on either; the treaty should not produce it.
-- **`exchangeRateUsdToAud`** — Exchange Rate USD→AUD · `Number` · default `1.55` · sweep: mc · via US_AU_CROSS_BORDER
-  USD to AUD exchange rate applied on international transfers
+- **`exchangeRateUsdToAud`** — Exchange Rate USD→AUD · `Number` · default `1.52` · via US_AU_CROSS_BORDER
+  The AUD price of a US dollar when the plan starts: transfers convert at it, and it is the base-year rate every real conversion uses (an expense figure re-based on a move, consumption, guardrails). The default is today's rate, 1.52 (A\$1 = US\$0.6578, RBA, 7 Dec 2026). Where ECONOMIC_REGIMES is loaded the rate then moves toward the Long-Run Exchange Rate USD→AUD (design 141 §7).
 - **`intlTransferFeeUsd`** — International Transfer Fee (USD) · `Number` · default `15` · sweep: mc · via US_AU_CROSS_BORDER
   Fixed fee per international wire transfer in USD
 - **`moveDate`** — US→AU Move Date · `Date` · default — · sweep: mc+opt · via US_AU_CROSS_BORDER
@@ -330,18 +330,20 @@ scenario's own schema), which is where to go to change it.
 - **`farmDemoCropYear`** — Demo crop year · `Number` · default `2027` · range 1976…2027 · via SCENARIO (us-farm)
   Crop year of the US Farm demo. The demo farm, its season window and its dated records move to this year, so the Field P&L charts read that year's published prices; the demo's illustrative costs do not change. Ignored by a farm loaded from a file.
 
-### FX (8)
+### FX (9)
 
 - **`fxBasisMethod`** — §988 Lot Consumption Method · `Enum` · default `pro-rata` · one of `pro-rata`, `fifo` · via US_AU_CROSS_BORDER
   Reg. §1.988-2(a)(2)(iii)(B)(1) lets a taxpayer use "any reasonable method consistently applied … to all accounts" and names FIFO, LIFO and pro rata. Pro-rata is the default because it is exactly what a single fxBasisRate scalar implements. FIFO additionally supplies a HOLDING PERIOD, which the personal capital branch needs and pro-rata cannot supply — at the cost of publishing a lot array on every pool. The choice is locked at adoption and binds all future years (design 87 G6).
 - **`fxEquityCorrelation`** — FX–Equity Correlation (annual) · `Number` · default `-0.54` · sweep: mc · conditional · via ECONOMIC_REGIMES
   Annual correlation between the year's move in the AUD price of a US dollar and the year's equity market shock, used when the FX process and stochastic equity returns are both on. Negative means the Australian dollar falls when world shares fall, which cushions an unhedged holder. The default is the 2004–2023 annual measurement on the model's own pair (design 120 §3.6, `npm run fx:equity-correlation`); 1984–2003 measured +0.16, so sweep it rather than trust one era. 0 leaves the FX path independent.
+- **`fxLongRunRateUsdAud`** — Long-Run Exchange Rate USD→AUD · `Number` · default `1.38` · sweep: mc · via ECONOMIC_REGIMES
+  The AUD price of a US dollar the rate settles at, in the plan's first-year prices. The rate starts at the Exchange Rate USD→AUD (today's rate) and moves toward this one at the FX Reversion Speed, half the gap in about six years at the default, under every FX process including NONE; any stochastic walk adds on top, and the purchasing-power-parity drift still scales the whole path. The default, 1.38, is the mean of J.P. Morgan (1.33, from its 0.70 US cents terminal forecast 10–15 years out) and BlackRock (1.43, implied by its 30-year US equity returns in AUD and USD), each backed out under this same path, so the parity drift is not counted twice. Blank keeps the rate at today's. Budgets and every base-year conversion stay at today's rate; Monte Carlo draws this value, not today's (design 141 §7).
 - **`fxProcessModel`** — FX Rate Process · `Enum` · default `NONE` · one of `NONE`, `WHITE_NOISE`, `RANDOM_WALK`, `MEAN_REVERTING` · via ECONOMIC_REGIMES
   Time-varying FX model (design 47). NONE = flat (today). MEAN_REVERTING/RANDOM_WALK/WHITE_NOISE vary the rate over time via the seeded RNG.
 - **`fxPurchasingPowerParity`** — FX Follows the Inflation Gap (PPP) · `Boolean` · default `true` · via ECONOMIC_REGIMES
   Moves the AUD price of a US dollar with the gap between AU and US prices since the plan started (relative purchasing-power parity, design 122): if AU prices rise 10% more than US prices, a dollar costs 10% more AUD. Any FX process then wanders around that level instead of a fixed one. History: 1972–1990 AU prices rose 1.67x relative to the US and the AUD fell 1.65x. Off pins the level, so an inflation gap becomes a real change in the cost of living abroad. Sampled each 1 July; equal inflation in both countries leaves the rate exactly where it was.
 - **`fxReversionSpeed`** — FX Reversion Speed (per year) · `Number` · default `0.114` · sweep: mc · conditional · via ECONOMIC_REGIMES
-  Mean-reversion speed toward the anchor for the MEAN_REVERTING model — a half-life of about 6.1 years. Fitted to the observed TERM STRUCTURE of FX dispersion over the post-float window, not to the lag-1 autocorrelation: the lag-1 AR(1) estimate on the same data is 0.296, which reproduces 1-year moves and then flattens, understating 10-year dispersion by a third. Still the more window-sensitive of the two knobs (whole series 0.072, post-2000 0.104), so it is worth running as a sensitivity axis rather than trusted as a constant.
+  Mean-reversion speed toward the anchor for the MEAN_REVERTING model, and the speed the rate moves from today's toward the Long-Run Exchange Rate under any model — a half-life of about 6.1 years. Fitted to the observed TERM STRUCTURE of FX dispersion over the post-float window, not to the lag-1 autocorrelation: the lag-1 AR(1) estimate on the same data is 0.296, which reproduces 1-year moves and then flattens, understating 10-year dispersion by a third. Still the more window-sensitive of the two knobs (whole series 0.072, post-2000 0.104), so it is worth running as a sensitivity axis rather than trusted as a constant.
 - **`fxVolatility`** — FX Volatility (annualized) · `Number` · default `0.1142` · sweep: mc · conditional · via ECONOMIC_REGIMES
   Annualized log-volatility of the FX rate when a process model is active. Default is calibrated from the published USD/AUD series over the post-float window 1984-01 onward (design 92 §8.1), not assumed — reproduce it with scripts/lab/calibrate-fx.mjs. The whole series and the post-2000 era give 0.111 and 0.120, so this is not sensitive to the window; the original 0.06 default was.
 - **`hedgeCost`** — Hedge: Annual Cost · `Number` · default `0.00025` · via ECONOMIC_REGIMES
@@ -1342,11 +1344,11 @@ Explained in [`help/nodes`](nodes/reducer.md). 0 field(s) described by a record 
 
 ---
 
-## Headless tools (107)
+## Headless tools (108)
 
 Command-line entry points under `scripts/`. **Purpose** is harvested from each script's
 docblock, not re-authored here. Arguments come from each script's declarative
-`parseFlags` spec: 91 of 91 entry points carry one (design 108 D6 — all of them).
+`parseFlags` spec: 92 of 92 entry points carry one (design 108 D6 — all of them).
 6 scripts carry no docblock naming themselves and show `(undocumented)`.
 
 ### scripts/config-converters/
@@ -1523,6 +1525,10 @@ docblock, not re-authored here. Arguments come from each script's declarative
 - **`scripts/lab/fx-equity-correlation.mjs`** — `npm run fx:equity-correlation`
   how the AUD moves with the US share market, on the model's
     - `--json` (flag) — machine-readable output
+- **`scripts/lab/fx-long-run.mjs`**
+  the long-run USD/AUD each forecaster implies under the model's own path
+    - `--start` (number) — today's USD/AUD (the plan's start)
+    - `--speed` (number, default `0.114`) — FX reversion speed k, per year
 - **`scripts/lab/glidepath-corners.mjs`**
   audit a baked glidepath for anchors that zero an asset
     - `--scenario` (string, default `scenarios/fin-sim-scenarios.json`) — workbench export
@@ -2283,7 +2289,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (394)
+## State field types (400)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2526,12 +2532,18 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `ftcYTD` | currency(USD) |
 | `fxAnchorRates.*` | fxRate |
 | `fxDeviation.*` | decimal |
+| `fxLongRun.gap.*` | decimal |
+| `fxLongRun.speed` | decimal |
+| `fxLongRun.startMs` | date |
+| `fxLongRunShift.*` | decimal |
 | `fxPppIndex.*` | decimal |
 | `hedgeOverlay.carriedLoss.*` | rate |
 | `hedgeOverlay.cost` | rate |
 | `hedgeOverlay.foreignCashRate` | rate |
 | `hedgeOverlay.fxMark.*` | fxRate |
 | `hedgeOverlay.fxMarkDist.*` | fxRate |
+| `hedgeOverlay.fxShiftMark.*` | decimal |
+| `hedgeOverlay.fxShiftMarkDist.*` | decimal |
 | `inflationAccumulator` | decimal |
 | `inflationAccumulator.*` | decimal |
 | `inflationDev.*` | rate |
@@ -2719,7 +2731,7 @@ what the in-app panel keys on.
 | [Cost Basis and Company Equity](concepts/cost-basis-and-equity.md) | concept | 333 | 2 panels · 3 params · design 94, 72 |
 | [Field × Action](panels/cross-action-query.md) | panel | 196 | 1 panel |
 | [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 351 | 2 panels · 5 params · design 36, 52 |
-| [Currency Hedging](concepts/currency-hedging.md) | concept | 394 | 3 params · 1 action · design 120, 121 |
+| [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
 | [Decision Graph](panels/dg-config.md) | panel | 168 | 1 panel · design 30 |
 | [DG Results](panels/dg-results.md) | panel | 162 | 1 panel · design 30 |
@@ -2736,7 +2748,7 @@ what the in-app panel keys on.
 | [Field P&L](panels/field-pnl.md) | panel | 229 | 1 panel · 1 param · design 134 |
 | [Forward Ladders](concepts/forward-ladders.md) | concept | 348 | 1 panel · 1 param · design 135, 97, 128 |
 | [Funding and Instalments](concepts/funding-and-instalments.md) | concept | 248 | 2 panels · 3 params · design 107 |
-| [FX](concepts/fx.md) | concept | 390 | 2 panels · 6 params · design 47, 87, 122 |
+| [FX](concepts/fx.md) | concept | 400 | 2 panels · 7 params · design 47, 87, 122 |
 | [Handler](nodes/handler.md) | node | 208 | 2 panels · design 2 |
 | [Help](panels/help.md) | panel | 223 | 1 panel · design 108 |
 | [Holdings](panels/holdings.md) | panel | 232 | 1 panel · design 82 |
@@ -2778,7 +2790,7 @@ what the in-app panel keys on.
 | [Social Security](concepts/social-security.md) | concept | 391 | 2 panels · 1 param · 3 actions · design 118, 30 |
 | [Spending](panels/spending.md) | panel | 209 | 1 panel · design 89 |
 | [The Spending Rule](concepts/spending-rule.md) | concept | 372 | 1 panel · 19 params · design 89 |
-| [Starting Conditions](concepts/starting-conditions.md) | concept | 363 | 15 params · 1 tool · design 141, 99 |
+| [Starting Conditions](concepts/starting-conditions.md) | concept | 387 | 16 params · 1 tool · design 141, 99 |
 | [State](panels/state-panel.md) | panel | 181 | 1 panel |
 | [Stochastic Return Paths](concepts/stochastic-return-paths.md) | concept | 400 | 2 panels · 23 params · design 74, 90, 102, 121, 129, 131, 133 |
 | [Superannuation Access](concepts/superannuation.md) | concept | 399 | 1 panel · 4 actions · design 119, 77 |

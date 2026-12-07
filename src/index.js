@@ -100,6 +100,7 @@ import { BOND_YEAR_MS, yearsToMaturity, couponlessYield } from './finance/econom
 import { EconomicRecoveryTickHandler } from './finance/economic-regimes/economic-recovery-tick-handler.js';
 import { EconomicShockHandler } from './finance/economic-regimes/economic-shock-handler.js';
 import { EquityReturnReducer } from './finance/economic-regimes/equity-return-reducer.js';
+import { fxLongRunPlan, fxLongRunShiftAt, DEFAULT_USD_AUD_RATE, DEFAULT_FX_LONG_RUN_USD_AUD } from './finance/fx/fx-long-run.js';
 import { StartingRatesReducer, startingRatesPlan, startingDeviationsAt, startingInflationAt, inflationAnchorsFor, STARTING_RATE_PARAMS, STARTING_INFLATION_PARAMS } from './finance/economic-regimes/starting-rates.js';
 import { EquityAnchorReducer, equityAnchorPlan, anchorWeight, anchorRatesFor, capeFitReal, valuationGap, EQUITY_NEAR_TERM_BASES } from './finance/economic-regimes/equity-anchor.js';
 import { EquityReturnStepReducer } from './finance/economic-regimes/equity-return-step-reducer.js';
@@ -1048,6 +1049,10 @@ export const Finance = {
   EquityAnchorReducer,
   StartingRatesReducer,
   startingRatesPlan,
+  fxLongRunPlan,
+  fxLongRunShiftAt,
+  DEFAULT_USD_AUD_RATE,
+  DEFAULT_FX_LONG_RUN_USD_AUD,
   startingDeviationsAt,
   startingInflationAt,
   inflationAnchorsFor,

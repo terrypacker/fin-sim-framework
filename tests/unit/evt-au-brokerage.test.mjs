@@ -57,6 +57,8 @@ function makeAuBrokerageConfig({
     simStart: '2026-01-01',
     simEnd:   '2028-01-01',
     parameters: {
+      // These figures divide by the rate exactly; pinned at the rate they were written at.
+      exchangeRateUsdToAud: 1.55,
       monthlyExpenses: 0, inflationAdjust: false, inflationRate: 0,
       usEquityGrowthRate: 0, intlExUsEquityGrowthRate: 0,
       usEquityDividendYield: 0, intlExUsEquityDividendYield: 0, fixedIncomeInterestRate: 0,

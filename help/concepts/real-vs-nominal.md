@@ -22,7 +22,7 @@ stamps:
   panel:mc-results: cc2f55
   panel:opt-results: 154951
   src/visualization/app-display-settings.js: ec6c02
-  src/finance/services/state-schema-registry.js: e315e9
+  src/finance/services/state-schema-registry.js: 2c8486
 ---
 
 Every balance the simulation books is **nominal**: money in the year it happens.
@@ -37,7 +37,7 @@ Nothing is recalculated; switching back restores the exact nominal figures.
 **Which inflation.** The index belongs to the currency on screen: US inflation for
 USD, AU for AUD, from the plan's start to the value's date. One index per screen keeps
 totals adding up and puts no jump at a move. If the two countries' inflation differs while the exchange rate
-is held (purchasing-power parity off), switching currency changes a real curve's *shape*, not just its scale. That
+ignores it (purchasing-power parity off), switching currency changes a real curve's *shape*, not just its scale. That
 is correct: the two currencies' purchasing power really does drift apart.
 
 **The expense figure is the exception.** Monthly Expenses and the amortized spending

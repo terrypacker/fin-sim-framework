@@ -161,7 +161,7 @@ const HISTORICAL_SHOCKS = {
             EQUITY_INTL_EX_AU: -0.22, EQUITY_INTL_EX_US: -0.22,
           },
           // The AUD fell 36 % against the USD in four months and was still 18.4 % down a
-          // year on. +0.25 on a 1.55 base is ~16 %, between the spike and the 12-month.
+          // year on. +0.25 on a 1.52 base is ~16 %, between the spike and the 12-month.
           fxAdjustment:    { USD_AUD: 0.25 },
           // Realized USD/AUD volatility ran 2.87× its baseline (MEASUREMENTS §7).
           fxVolAdjustment: { USD_AUD: 1.9 },

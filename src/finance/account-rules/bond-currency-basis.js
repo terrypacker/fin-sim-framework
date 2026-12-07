@@ -54,6 +54,7 @@ import { ALLOCATION } from '../holdings/allocation.js';
 import { instrumentOf } from '../holdings/holding-utils.js';
 import { allocateGain, PERSONAL_CHARACTER } from './currency-lots.js';
 import { section988Residence } from './loan-classes.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
 const MS_PER_DAY = 86400000;
 
@@ -104,7 +105,7 @@ export function section988ForBondPrincipal(state, accountKey, account, tally) {
   const usdBasis  = tally?.usdBasis  ?? 0;
   if (!(principal > 0) || !(usdBasis > 0)) return [];
 
-  const spot = state?.effectiveExchangeRates?.USD_AUD ?? 1.55;
+  const spot = state?.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE;
   if (!(spot > 0)) return [];
 
   const gross = principal / spot - usdBasis;

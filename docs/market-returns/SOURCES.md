@@ -44,6 +44,7 @@ Re-fetch the scripted sources with `docs/market-returns/fetch-sources.sh` (into 
 | `FRED-DGS5-latest.csv`, `FRED-DFEDTARU-latest.csv`, `FRED-DFEDTARL-latest.csv` | Federal Reserve Board via FRED | US 5-year Treasury constant-maturity yield; Fed funds target range, upper and lower bound; daily | fetched 7 Dec 2026 (last values 3 Dec / 6 Dec 2026) |
 | `RBA-F2-government-bond-yields-latest.csv` | Reserve Bank of Australia | Table F2, Australian Government 2/3/5/10-year and indexed bond yields, daily | published 4 Dec 2026 (last value 2 Dec 2026) |
 | `RBA-F1-cash-rate-daily-latest.csv`, `RBA-F1.1-cash-rate-latest.csv` | Reserve Bank of Australia | Tables F1 (daily) and F1.1 (monthly average): the cash rate target | published 1–4 Dec 2026 |
+| `RBA-F11.1-exchange-rates-latest.csv` | Reserve Bank of Australia | Table F11.1, exchange rates, daily (FXRUSD: A\$1 in US dollars, WM/Reuters 4pm Sydney) | published 7 Dec 2026 (last value 7 Dec 2026) |
 
 ## Figures taken from them
 
@@ -217,6 +218,49 @@ horizon figures, as was done for AU cash, would put the US anchor near 1.6%, bel
 own target, so the owner kept the sourced anchors and the process's own speed. The effect: a
 plan's real returns over the first decade are somewhat lower than the forecasters' nominal
 returns less their own inflation.
+
+### USD/AUD: today's rate and the long run (design 141 phase 4, 7 Dec 2026)
+`exchangeRateUsdToAud` stays today's rate S; `fxLongRunRateUsdAud` is the long run L, in the
+plan's first-year prices. The rate's expected path is S · PPP(t) · exp(ln(L/S) · (1 − e^(−k·t))),
+k = `fxReversionSpeed` 0.114 (half the gap in 6.1 years), PPP(t) the model's AU/US price ratio
+(design 122). Owner's decisions, 7 Dec 2026: today's rate stays the param every base-year
+conversion uses; the long run is the mean of the two sources below; the start moves to today;
+Monte Carlo draws the long run (Normal, σ 0.15), not the start.
+
+**Start: today's rate.** RBA F11.1 FXRUSD, 7 Dec 2026: A\$1 = US\$0.6578, so USD/AUD 1.5202,
+adopted as **1.52** (was 1.55).
+
+**Long run: each forecaster's view, backed out under the model's own path.** A forecaster's
+nominal rate at a horizon already includes its own view of the inflation gap. The model adds
+its own PPP drift on top of L, so L is solved from target = L · PPP(t) · (S/L)^(e^(−k·t)), with
+PPP(t) at the default anchors and inflation starts (US 2.3%, AU 2.7%; 3.74% / 3.9% today),
+from a 1 Jan 2027 start. `node scripts/lab/fx-long-run.mjs` reproduces the table;
+`FX_LONG_RUN_SOURCES` and test FXL-12 pin it.
+
+| source | the figure | nominal USD/AUD at horizon | t (years) | model PPP(t) | L |
+|---|---|--:|--:|--:|--:|
+| J.P. Morgan 2026 LTCMA, Exhibit 4B (as of 30 Sep 2025) | AUD terminal spot "10–15 years out" 0.70 (spot then 0.6588; 2025 edition 0.71) | 1/0.70 = 1.4286, at the horizon's middle, 31 Mar 2038 | 11.25 | 1.0338 | 1.3322 |
+| BlackRock CMA, Aug 2026, "Starting point" (data 30 Jun 2026) | US large cap (MSCI USA), 30-year: 8.7364% in AUD, 8.4352% in USD, so USD/AUD rises 0.278% a year (0.305% over 10 years) | 1.4558 (RBA, 30 Jun 2026: 0.6869) × 1.002778^30 = 1.5821, June 2056 | 29.5 | 1.1071 | 1.4259 |
+| | | | | mean | **1.379 → 1.38** |
+
+- **Both put today's dollar above its long run.** J.P. Morgan says so directly ("we believe
+  it remains about 10% overvalued in trade-weighted terms"). BlackRock's dollar still rises
+  in nominal terms, but by less than the model's parity drift (0.35% a year over 30 years),
+  so its implied long run in first-year prices is also below today. BlackRock's drift is
+  close to the AU–US cash-rate gap (4.11% − 3.66% at 10 years), the interest-parity reading,
+  with no fair-value view.
+- **J.P. Morgan's figure leans harder on the decay.** At 11.25 years 28% of today's gap is
+  still open at k = 0.114, so its L lies further from today than its target does. At the
+  whole-series k of 0.072 the two would give 1.28 and 1.42 (mean 1.35).
+- **Not used.** Vanguard's dollar index (−0.5% a year over 30 years, 30 Sep 2026) is a basket
+  of five currencies, the AUD one of them, not the pair. Vanguard Australia publishes no
+  currency forecast.
+
+**The currency overlay (design 120) nets the expected move out.** The ex-AU sleeve's AUD
+total is the forecasters' unhedged figure, which already includes their currency view, so
+the overlay applies the move to the local return (1 + g)/(1 + e) − 1, where e is the year's
+expected move from the long-run shift. An unhedged lot then expects the AUD total, and a
+hedged one the local return plus carry. Gold, a USD price, keeps the whole move.
 
 ### Shiller CAPE and the subsequent real return (design 141 phases 0–1, 7 Dec 2026)
 Input for the `VALUATION` basis (design 141 §4.3). Source: Shiller's `ie_data.xls`, fetched

@@ -30,6 +30,7 @@ import { ACCOUNT_ROLES } from '../state/account-roles.js';
 import { fxRate, fxFeeIn } from '../fx/fx-conversion.js';
 import { realizeCurrencyDisposition } from '../account-rules/currency-basis.js';
 import { section988ForBondPrincipal } from '../account-rules/bond-currency-basis.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
 // Cash/savings roles: drawn before investments (cash band) and liquid across the
 // currency border in replenishSavings, and only ever drawn down to minimumBalance.
@@ -1026,7 +1027,7 @@ export class AccountService extends AssetService {
     // from every STOCK_WITHDRAWAL_TAX it raised — 98% of the disposals on a real
     // plan. See design/inconsistencies.md §4.11.
     const auCpiLevel     = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
-    const usdAud         = state.effectiveExchangeRates?.USD_AUD ?? 1.55; // 1 USD = usdAud AUD
+    const usdAud         = state.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE; // 1 USD = usdAud AUD
     const fxFeeUsd       = state.effectiveFxFees?.USD_AUD ?? 15;          // flat per-transfer fee, USD
     const srcCcyOf       = (account) => account.currency?.code ?? account.country;
     // Shared USD↔AUD conversion (design 44 §5a): units of the target `currency`

@@ -81,10 +81,13 @@ export class HedgeYearEndHandler extends HandlerEntry {
   call({ state, data, date }) {
     const out = { type: 'HEDGE_YEAR_END_APPLY' };
     if (state.effectiveExchangeRates) out.rates = { ...state.effectiveExchangeRates };
+    // Design 141 §7 — the long-run shift inside those rates, marked with them.
+    if (out.rates && state.fxLongRunShift) out.shift = { ...state.fxLongRunShift };
     // Design 127 §4.3 — sub-annual: the distribution side moves only on a payment date.
     const sub = (data?.periodsPerYear ?? 1) !== 1;
     if (sub && !isQuarterEnd(date)) return out.rates ? [out] : [];
     if (sub && out.rates) out.distRates = out.rates;
+    if (sub && out.shift) out.distShift = out.shift;
     const opts = sub ? { periodsPerYear: DIVIDENDS_PER_YEAR } : undefined;
     // Sorted ids, so the map's key order is a function of the registry alone.
     const carriedLoss = {};
@@ -124,6 +127,8 @@ export class HedgeYearEndReducer extends Reducer {
         ...(state.hedgeOverlay ?? {}),
         ...(action.rates       ? { fxMark:      { ...action.rates } }       : {}),
         ...(action.distRates   ? { fxMarkDist:  { ...action.distRates } }   : {}),
+        ...(action.shift       ? { fxShiftMark:     { ...action.shift } }     : {}),
+        ...(action.distShift   ? { fxShiftMarkDist: { ...action.distShift } } : {}),
         ...(action.carriedLoss ? { carriedLoss: { ...action.carriedLoss } } : {}),
       },
     });

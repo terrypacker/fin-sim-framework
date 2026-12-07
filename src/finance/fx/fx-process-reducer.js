@@ -9,6 +9,7 @@
  */
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
+import { fxLongRunShiftAt }  from './fx-long-run.js';
 
 /**
  * FxProcessReducer — composes the final effective rate from the deterministic
@@ -34,9 +35,16 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
  *
  * With the NONE process model, fxDeviation stays 0, exp(0) === 1, and the rate
  * is left exactly at its anchor — bit-for-bit identical to today.
+ *
+ * Design 141 §7 (phase 4): when the plan has a long-run rate (`state.fxLongRun`), the
+ * deterministic shift ln(L/S)·(1 − e^(−k·t)) at the action's date adds to the deviation in
+ * the exponent, carrying the rate from today's toward the long run. It is not stored in
+ * fxAnchorRates or fxDeviation, so each composition reads it fresh and the walk is untouched.
+ * The shift it composed is written to `fxLongRunShift`, so the currency overlay can tell the
+ * expected part of a year's move from the rest (design 120 §5.5 as amended by design 141 §7).
  */
 export class FxProcessReducer extends Reducer {
-  static description = 'Composes effectiveExchangeRates = anchor × exp(fxDeviation); recaptures the pristine anchor into fxAnchorRates on every period advance and regime recompute.';
+  static description = 'Composes effectiveExchangeRates = anchor × exp(fxDeviation + the long-run shift); recaptures the pristine anchor into fxAnchorRates on every period advance and regime recompute.';
   static type        = 'FxProcessReducer';
 
   constructor() {
@@ -59,7 +67,7 @@ export class FxProcessReducer extends Reducer {
     return { ...super.toJSON() };
   }
 
-  reduce(state, action) {
+  reduce(state, action, currentDate) {
     if (!state.effectiveExchangeRates) return this.newState(state);
 
     // Every trigger except FX_STEP_APPLY runs immediately after FxRefreshReducer
@@ -78,13 +86,19 @@ export class FxProcessReducer extends Reducer {
       : { ...(state.fxAnchorRates ?? state.effectiveExchangeRates) };
 
     const deviations = state.fxDeviation ?? {};
+    const when       = currentDate ?? action?.date;
+    const shift      = state.fxLongRun && when != null
+      ? fxLongRunShiftAt(state.fxLongRun, new Date(when).getTime()) : null;
     const composed   = {};
     for (const [pair, a] of Object.entries(anchor)) {
-      composed[pair] = a * Math.exp(deviations[pair] ?? 0);
+      const d = deviations[pair] ?? 0;
+      composed[pair] = a * Math.exp(shift?.[pair] == null ? d : d + shift[pair]);
     }
 
     const patch = { effectiveExchangeRates: composed };
     if (anchorIsFresh) patch.fxAnchorRates = anchor;
+    // The shift inside the composed rate, for the currency overlay to net out (design 141 §7).
+    if (shift) patch.fxLongRunShift = shift;
     return this.newState(state, patch);
   }
 }

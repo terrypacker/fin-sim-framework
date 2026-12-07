@@ -64,6 +64,9 @@ echo "Starting inflation: today's CPI (design 141 §6)"
 plain FRED-CPIAUCNS-latest.csv                   "${F}CPIAUCNS"     # US CPI-U, monthly, not seasonally adjusted
 plain RBA-G1-consumer-price-inflation-latest.csv "$R/g1-data.csv"   # AU CPI, quarterly, year-ended change
 
+echo "Starting exchange rate: today's USD/AUD (design 141 §7)"
+plain RBA-F11.1-exchange-rates-latest.csv "$R/f11.1-data.csv"       # AUD 1 in USD (FXRUSD), daily
+
 echo "APRA (super's equity market mix, design 99 P5c)"
 # APRA's file paths carry the upload month and quarter, so these URLs are the June 2026
 # editions. For a newer one, take the link from apra.gov.au/quarterly-superannuation-

@@ -9,7 +9,7 @@ sources: [src/finance/spending-reporting/spending-over-time.js]
 stamps:
   param:crraGamma: af8fb9
   panel:mc-results: cc2f55
-  src/finance/spending-reporting/spending-over-time.js: 3a0545
+  src/finance/spending-reporting/spending-over-time.js: 458a87
 ---
 
 The success rate counts paths whose liquid book never hit zero: the right question under

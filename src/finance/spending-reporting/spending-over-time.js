@@ -9,6 +9,7 @@
  */
 
 import { signedMeanSequence } from '../monte-carlo/confidence-sequence.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
 /**
  * Spending over time across Monte Carlo paths (design 140).
@@ -481,8 +482,9 @@ export function pairedSpendingDeltas(aSeries, bSeries,
 
 /**
  * The anchor AUD-per-USD rate a path's consumption was converted at: its own
- * `exchangeRateUsdToAud`, which MC can sample, else `fallback` (the batch's base value),
- * else the framework default 1.55. Multiplying the path's base-year USD by it gives base-year
+ * `exchangeRateUsdToAud` where the path carries one, else `fallback` (the batch's base value),
+ * else the framework default (today's rate). Monte Carlo draws the long-run rate, not this one
+ * (design 141 §7), but an older batch's paths may carry their own. Multiplying the path's base-year USD by it gives base-year
  * AUD exactly: the consumption reducer divided by that same rate.
  *
  * @param {{ params?: object }} run
@@ -490,7 +492,7 @@ export function pairedSpendingDeltas(aSeries, bSeries,
  */
 export function anchorUsdAudOf(run, fallback = null) {
   const v = run?.params?.exchangeRateUsdToAud ?? fallback;
-  return Number.isFinite(v) && v > 0 ? v : 1.55;
+  return Number.isFinite(v) && v > 0 ? v : DEFAULT_USD_AUD_RATE;
 }
 
 /** True when any active strategy moves spending with the portfolio (§9 Q3's pointer). */

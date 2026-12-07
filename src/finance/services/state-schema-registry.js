@@ -343,6 +343,11 @@ export class StateSchemaRegistry {
     // expense figure was converted at on the move (frozen there).
     this.registerPattern('fxPppIndex.*',         ParameterValueType.decimal(6));
     this.registerPattern('expenseRebaseRates.*', ParameterValueType.fxRate());
+    // Design 141 §7 — today's rate moving to the long run: the log gap ln(L/S) and its speed.
+    this.register('fxLongRun.startMs',         ParameterValueType.date());
+    this.register('fxLongRun.speed',           ParameterValueType.decimal(4));
+    this.registerPattern('fxLongRun.gap.*',    ParameterValueType.decimal(6));
+    this.registerPattern('fxLongRunShift.*',   ParameterValueType.decimal(6));
 
     // ── Economic regime effective/base rates (design 21) ─────────────────────
     // Growth rates are per MARKET (design 90 §7.2): a total return each, with the
@@ -771,6 +776,9 @@ export class StateSchemaRegistry {
     // Design 127 §4.3 — the distribution periods' mark under MONTHLY earnings.
     this.registerPattern('hedgeOverlay.fxMarkDist.*',  ParameterValueType.fxRate());
     this.registerPattern('hedgeOverlay.carriedLoss.*', ParameterValueType.rate());
+    // Design 141 §7 — the long-run shift inside the marked rates, netted out of the ex-AU total.
+    this.registerPattern('hedgeOverlay.fxShiftMark.*',     ParameterValueType.decimal(6));
+    this.registerPattern('hedgeOverlay.fxShiftMarkDist.*', ParameterValueType.decimal(6));
     this.register('equityMarketShock.year',            ParameterValueType.integer());
     this.register('equityMarketShock.z',               ParameterValueType.decimal(4));
 

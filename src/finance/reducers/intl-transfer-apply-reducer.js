@@ -11,6 +11,7 @@
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { getUsEarlyWithdrawalRules } from '../account-rules/us/us-early-withdrawal-rules.js';
 import { convertNetOfFee, grossUpForTarget } from '../fx/fx-conversion.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
 /**
  * Handles the INTL_TRANSFER_APPLY action.
@@ -74,7 +75,7 @@ export class IntlTransferApplyReducer extends Reducer {
 
   reduce(state, action, date) {
     const { direction, targetDeficit } = action;
-    const rate  = state.effectiveExchangeRates?.USD_AUD ?? 1.55;
+    const rate  = state.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE;
     const fee   = state.effectiveFxFees?.USD_AUD ?? 15;
     // Design 55 §7: sweep the account flagged as each country's transaction account
     // when present; otherwise the configured savings key (back-compat, unchanged).

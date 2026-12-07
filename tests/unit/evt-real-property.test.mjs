@@ -61,6 +61,8 @@ const US_HOUSE_JSON = {
   simStart: '2026-01-01',
   simEnd:   '2041-01-01',
   parameters: {
+    // These figures divide by the rate exactly; pinned at the rate they were written at.
+    exchangeRateUsdToAud: 1.55,
 
   },
   persons: [
@@ -120,6 +122,8 @@ const AU_HOUSE_JSON = {
   simStart: '2026-01-01',
   simEnd:   '2041-01-01',
   parameters: {
+    // These figures divide by the rate exactly; pinned at the rate they were written at.
+    exchangeRateUsdToAud: 1.55,
 
   },
   persons: [
@@ -183,6 +187,8 @@ const CROSS_BORDER_HOUSE_JSON = {
   simStart: '2026-01-01',
   simEnd:   '2041-01-01',
   parameters: {
+    // These figures divide by the rate exactly; pinned at the rate they were written at.
+    exchangeRateUsdToAud: 1.55,
     // A pinned rate: the US and AU inflation anchors differ since design 141 phase 3, so PPP
     // would move the rate between the sale and the step the assertions read it at.
     fxPurchasingPowerParity: false,

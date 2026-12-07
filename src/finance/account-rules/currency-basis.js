@@ -41,6 +41,7 @@
  */
 
 import { computeSection988Gain, blendSection988BookingRate } from './loan-classes.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
 /** Currency code of an account state entry ('USD'/'AUD'), tolerant of shape. */
 export function accountCurrencyCode(entry) {
@@ -229,7 +230,7 @@ export function realizeCurrencyDisposition(state, accountKey, account, units, re
   const none = { patch: {}, actions: [] };
   if (!isForeignCurrencyPool(account)) return none;
 
-  const spot = state?.effectiveExchangeRates?.USD_AUD ?? 1.55;
+  const spot = state?.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE;
   if (!(spot > 0)) return none;
 
   if (account.fxBasisRate == null) return { patch: { fxBasisRate: spot }, actions: [] };
@@ -273,7 +274,7 @@ export function realizeCurrencyDisposition(state, accountKey, account, units, re
  */
 export function acquireCurrencyBasis(state, account, balanceBefore, units) {
   if (!isForeignCurrencyPool(account) || !(units > 0)) return {};
-  const spot = state?.effectiveExchangeRates?.USD_AUD ?? 1.55;
+  const spot = state?.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE;
   if (!(spot > 0)) return {};
   if (account.fxBasisRate == null) return { fxBasisRate: spot };
   return {

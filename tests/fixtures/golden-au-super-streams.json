@@ -65,7 +65,7 @@
  },
  "auHousePropertyLoan": {
   "balance": 258575.08,
-  "bookingFxRate": 1.55,
+  "bookingFxRate": 1.52,
   "country": "AU",
   "currency": {
    "code": "AUD",

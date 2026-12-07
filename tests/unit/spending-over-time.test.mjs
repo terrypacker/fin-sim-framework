@@ -277,10 +277,10 @@ test('SOT-19: deepestCutOf is peak to trough', () => {
   assert.equal(deepestCutOf([50, 100, 80, 120, 60]), 0.5);
 });
 
-test('SOT-20: a path\'s anchor is its own sampled rate, else the batch base, else 1.55', () => {
+test('SOT-20: a path\'s anchor is its own rate, else the batch base, else today\'s default', () => {
   assert.equal(anchorUsdAudOf({ params: { exchangeRateUsdToAud: 1.62 } }, 1.5), 1.62);
   assert.equal(anchorUsdAudOf({ params: {} }, 1.5), 1.5);
-  assert.equal(anchorUsdAudOf(null, null), 1.55);
+  assert.equal(anchorUsdAudOf(null, null), 1.52);
 });
 
 // ─── Phase 4: against a kept baseline ─────────────────────────────────────────

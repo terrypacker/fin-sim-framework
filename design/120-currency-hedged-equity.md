@@ -473,7 +473,10 @@ annual FX shock  = ρ_FX·σ_F·z_market  +  √(1 − ρ_FX²)·σ_F·z_fx
 quantity §3.6 measures.
 
 **What the anchor means.** With the FX path centred on its anchor (the process's existing
-contract), E[f] ≈ 0.
+contract), E[f] ≈ 0. *Amended by design 141 §7 (7 Dec 2026):* a plan with a long-run rate
+apart from today's has E[f] ≠ 0, and the sleeve's AUD total already expects that move, so the
+overlay applies f to the local return (1 + g)/(1 + e) − 1, e the year's expected move. The two
+bullets below then hold as written.
 - **Means:** an unhedged lot then expects the local total, and a hedged lot the local total
   plus carry. That is the forward-premium reading of §3.3, and it is what a deterministic run
   shows: hedged and unhedged differ by the carry only.

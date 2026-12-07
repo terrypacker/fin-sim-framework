@@ -10,6 +10,7 @@
 
 import { ACCOUNT_ROLES } from '../state/account-roles.js';
 import { convertNetOfFee, fxFeeIn } from '../fx/fx-conversion.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
 /**
  * Resolve the state key of the cash pool a country's debits/credits should hit
@@ -192,7 +193,7 @@ export function creditSaleProceeds(accountService, state, destKey, amount, fromC
     return { credited: amount, transfer: null };
   }
 
-  const usdAud   = state.effectiveExchangeRates?.USD_AUD ?? 1.55;
+  const usdAud   = state.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE;
   const fxFeeUsd = state.effectiveFxFees?.USD_AUD ?? 15;
   const fee      = fxFeeIn(toCcy, fromCcy, usdAud, fxFeeUsd);
   const credited = Math.max(0, convertNetOfFee(amount, fromCcy, toCcy, usdAud, fxFeeUsd));

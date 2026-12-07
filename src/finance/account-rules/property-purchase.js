@@ -50,6 +50,7 @@ import { auCpiLevel } from '../holdings/holding-period.js';
 import { propertyExpenseBusinessFraction } from './currency-basis.js';
 import { cashFloorOf } from './cash-floor.js';
 import { yearOfDate } from '../../scenarios/year-date-migration.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
 /**
  * `order` for a purchase event. The sale events are authored at the default 0, so any
@@ -146,7 +147,7 @@ export class PropertyPurchaseHandler extends HandlerEntry {
     const propCcy = currencyCode(prop);
     const cashCcy = currencyCode(cash);
     const fx      = (propCcy && cashCcy)
-      ? fxRate(propCcy, cashCcy, state.effectiveExchangeRates?.USD_AUD ?? 1.55)
+      ? fxRate(propCcy, cashCcy, state.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE)
       : 1;
     const cashDue = +(price * fx).toFixed(2);
 

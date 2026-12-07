@@ -1,6 +1,6 @@
 # 141 — Starting conditions: a near-term and a long-run value for every market
 
-**Status:** ACCEPTED 7 Dec 2026; phases 0, 1, 1b, 2 and 3 built (§12). Owner decisions so far (§13): all four markets, **equity first**;
+**Status:** ACCEPTED 7 Dec 2026; phases 0, 1, 1b, 2, 3 and 4 built (§12). Owner decisions so far (§13): all four markets, **equity first**;
 long-run values are **sourced from the forecasters' horizon tables** (Vanguard's 30-year table,
 downloaded by hand); and for the first decade of equity the **forecasters are the base case**,
 with a built-in, selectable **valuation** basis from the historical CAPE record beside it
@@ -314,6 +314,42 @@ process carries it home. The long-run rate needs a source: J.P. Morgan's report 
 forecasts, and Vanguard's dollar index (−0.5 % a year over 30 years) is a basket, not the AUD
 pair. Design 122 already moves the anchor with the AU/US price ratio, and that stays.
 
+**As built (phase 4, 7 Dec 2026; the owner's four decisions, then a fifth on design 120).**
+
+- **`exchangeRateUsdToAud` stays today's rate** and a new `fxLongRunRateUsdAud` is the long run,
+  the reverse of phases 2 and 3's naming. The plan's rate is more than the FX level. It is the
+  base-year unit for the expense figure re-based on a move, consumption and utility,
+  guardrails and taxes paid, and a household budgets at today's rate. Making it the long run
+  would have cut a US→AU plan's AUD spending by about 9 % for the same authored figure and
+  changed what every saved plan means. With a blank long run the plan is byte-identical.
+- **A deterministic shift, not a seeded deviation.** As in phases 2 and 3: `FxProcessReducer`
+  composes anchor × exp(deviation + ln(L/S)·(1 − e^(−k·t))), at k = `fxReversionSpeed`, under
+  every process model including NONE. An OU walk started at ln(S/L) is that decay plus the same
+  walk started at 0, so the walk, its equity correlation and the regime FX legs are untouched.
+  The shift is read fresh at each composition. It is owned by ECONOMIC_REGIMES like the other
+  starts, so a cross-border plan without that toolset has none.
+- **Figures** (SOURCES.md, "USD/AUD"; `scripts/lab/fx-long-run.mjs`): start **1.52** (RBA F11.1,
+  A\$1 = US\$0.6578 on 7 Dec 2026, was 1.55); long run **1.38** in 2027 prices, the mean of
+  J.P. Morgan 1.33 (terminal spot 0.70 at 10–15 years) and BlackRock 1.43 (30-year US equity in
+  AUD against USD), each backed out under the model's own decay and PPP drift so the drift is
+  not counted twice. Both put today's dollar above its long run.
+- **Monte Carlo** draws the long run (Normal, σ 0.15, the old draw on the start), and today's
+  rate is no longer an MC axis.
+- **Design 120's overlay (owner's decision).** The ex-AU sleeve's AUD total is the forecasters'
+  unhedged return, which already expects the currency's move, and design 120 §5.5 assumed
+  E[f] ≈ 0. With a long run the rate now moves by that expectation too, so the overlay applies
+  the move to the local return (1 + g)/(1 + e) − 1, e being the year's expected move from the
+  shift (`fxLongRunShift`, marked beside `fxMark`). An unhedged lot expects the AUD total and a
+  hedged one the local return plus carry. Gold, one USD price, keeps the whole move. PPP's own
+  drift is left in the move, as phase 3 decided.
+- **Knock-ons.** Every `?? 1.55` fallback reads `DEFAULT_USD_AUD_RATE`; the mechanism harness's
+  `NO_STARTING_RATES` also sets the long run to null. Goldens: the cross-border plans end near
+  USD/AUD 1.47 instead of 1.58, net worth +1.1 to +1.9 % in USD (AUD assets are worth more USD,
+  and fewer AUD are bought), lifetime tax −1.4 to +0.3 %. The design 52 lock-in re-based:
+  tax 696,955 → 687,125, net worth 11,942,421 → 12,093,421.
+- **The PPP drift left open by phase 3** stays on. The long run is backed out with it, so
+  together they reproduce the forecasters' nominal paths.
+
 ## 8. Gold — not in this design
 
 The same idea applies, and "gold is high now" is exactly a starting condition. But no source on
@@ -364,7 +400,7 @@ long-run idea; every new parameter's description goes in the toolset, and the he
 | 1b | Library long-run defaults (§4.5, as built), `equityAnchorNearShare` 2/3 (Q1), and the Q6 near-term refresh. **Built 7 Dec 2026;** 16 goldens regolded: most +0.2 to +0.5 % net worth (higher near term), the three 40-year plans −0.3 to −4.1 % (lower US and ex-AU long run); no plan runs out of money. | yes, reviewed |
 | 2 | Bonds and cash: sourced start and long-run levels; the decaying starting deviation (§5, as built); Q4. **Built 7 Dec 2026;** 16 goldens regolded: +0.05 to +1.7 % net worth, lifetime tax −1.4 to +1.2 % (more bond interest; the AU homeowner's variable mortgage settles lower); the design 52 lock-in re-based. | yes, reviewed |
 | 3 | Inflation: sourced start and anchor; the decaying start deviation (§6, as built). **Built 7 Dec 2026;** 16 goldens regolded and read; no plan runs out of money. Cross-border plans: net worth −0.4 to −1.6 % in USD, mostly design 122's PPP drift now that the two anchors differ (USD/AUD 1.55 → 1.68 by 2050 on the reference plan); the two 40-year single-country plans +15.3 % (US) and +2.2 % (AU) nominal, from lower spending inflation and higher real returns; lifetime tax mostly +0.2 to +1.8 %. The design 52 lock-in re-based. | yes, reviewed |
-| 4 | USD/AUD: sourced long-run rate; seeded deviation (§7) | when defaults land |
+| 4 | USD/AUD: today's start and a sourced long-run rate; the decaying shift; the design 120 overlay nets the expected move (§7, as built). **Built 7 Dec 2026;** 14 goldens regolded and read (12 cross-border: net worth +1.1 to +1.9 % in USD, lifetime tax −1.4 to +0.3 %; 2 AU-only: one inert booking rate). The design 52 lock-in re-based. | yes, reviewed |
 
 ## 13. Questions
 
@@ -387,6 +423,10 @@ long-run idea; every new parameter's description goes in the toolset, and the he
 - **Phase 3, decided (7 Dec):** a decaying deviation like phase 2's; anchors US 2.3%, AU 2.7%;
   starts at today's CPI with the process's own speed, recording that the model's first decade
   then runs above the forecasters' (§6).
+- **Phase 4, decided (7 Dec):** `exchangeRateUsdToAud` stays today's rate with a new long-run
+  param; long run 1.38, the mean of J.P. Morgan and BlackRock backed out under the model's path;
+  start 1.52; the MC draw moves to the long run; design 120's overlay nets the expected move
+  out of the ex-AU total (§7).
 - **Q6. Decided (7 Dec): yes, in phase 1b.** The Vanguard part of the US and developed ex-US
   near-term totals now comes from the 30 Sep 2026 medians (5.8 %, 6.3 %) instead of the June
   ranges' midpoints (5.2 %, 5.5 %): US 7.0 → 7.2 %, developed ex-US 6.9 → 7.2 %. The AUD markets'

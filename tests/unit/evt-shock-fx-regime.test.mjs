@@ -50,6 +50,8 @@ const BASE_PARAMS = {
   usSavingsInterestRate: 0, auSavingsInterestRate: 0,
   auEquityGrowthRate: 0, auEquityDividendYield: 0, intlExAuEquityGrowthRate: 0, intlExAuEquityDividendYield: 0,
   exchangeRateUsdToAud: 1.55,
+  // No long run (design 141 §7): these read the regime drift against a level that holds still.
+  fxLongRunRateUsdAud: null,
   intlTransferFeeUsd: 0,
 };
 

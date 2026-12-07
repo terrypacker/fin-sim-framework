@@ -56,6 +56,9 @@ export const FX_EXPOSURE_BY_MARKET = Object.freeze({
     foreignCountry: 'US',
     pair:           'USD_AUD',
     volScale:       0.86,
+    // Design 141 §7 — the market's total is the forecasters' UNHEDGED AUD return, which
+    // already carries their view of the currency, so the expected move is netted out of it.
+    totalIncludesFxView: true,
   }),
   [RATE_KEYS.GOLD]: Object.freeze({
     home:           'AUD',
@@ -161,6 +164,34 @@ export function fxMoveFor(state, exposure, markKey = 'fxMark') {
 }
 
 /**
+ * e — the EXPECTED part of the move since the last mark: the change in the long-run shift
+ * the composed rate carries (design 141 §7), scaled to the basket as f is. 0 without a long
+ * run, for an exposure whose total carries no FX view (gold is one USD price), or before a
+ * mark records a shift.
+ *
+ * Design 120 §5.5 assumed the FX path is centred on its anchor, E[f] ≈ 0, so the sleeve's
+ * AUD total could stand for the local total. With a long run that no longer holds: the AUD
+ * total already includes the forecasters' currency view and the rate now moves by it too.
+ * Netting e out of the total gives the local return, (1 + g)/(1 + e) − 1, which the overlay
+ * then applies f and the hedge to.
+ *
+ * @param {object} state
+ * @param {object} exposure
+ * @param {'fxShiftMark'|'fxShiftMarkDist'} [markKey='fxShiftMark']
+ * @returns {number}
+ */
+export function expectedFxMoveFor(state, exposure, markKey = 'fxShiftMark') {
+  if (!exposure?.totalIncludesFxView) return 0;
+  const now  = state?.fxLongRunShift?.[exposure.pair] ?? 0;
+  const mark = state?.hedgeOverlay?.[markKey]?.[exposure.pair] ?? 0;
+  if (now === mark) return 0;
+  return Math.exp(exposure.volScale * (now - mark)) - 1;
+}
+
+/** The local-currency rate behind an AUD total g, given the expected move e; g itself at e = 0. */
+const localOf = (g, e) => (e === 0 ? g : (1 + g) / (1 + e) - 1);
+
+/**
  * carry — the policy-rate gap a rolling hedge earns: home Prime less foreign Prime (§5.6).
  * The foreign rate falls back to `hedgeOverlay.foreignCashRate` where the plan does not
  * load that country's Prime (an AU-only plan has no US prime). No home Prime, no carry.
@@ -201,9 +232,16 @@ export function currencyOverlay({ state, account, inst, rateKey, g, periodsPerYe
   const carry = h > 0 ? hedgeCarryFor(state, exposure) : 0;
   const cost  = h > 0 ? (state?.hedgeOverlay?.cost ?? DEFAULT_HEDGE_COST) : 0;
   const net   = periodsPerYear === 1 ? carry - cost : periodRate(carry - cost, periodsPerYear);
-  const delta = (1 - h) * f * (1 + g) + h * net;
-  const hedgeResult = h * (net - f * (1 + g));
-  return { delta, hedgeResult, f, carry, h };
+  // Design 141 §7 — the local return: the AUD total less the move it already expects. The
+  // overlay then applies the whole move to the unhedged part, so an unhedged lot expects the
+  // AUD total and a hedged one the local return plus carry. Skipped at e = 0, to the bit.
+  const e     = expectedFxMoveFor(state, exposure);
+  const gL    = localOf(g, e);
+  const delta = e === 0
+    ? (1 - h) * f * (1 + g) + h * net
+    : (gL - g) + (1 - h) * f * (1 + gL) + h * net;
+  const hedgeResult = h * (net - f * (1 + gL));
+  return { delta, hedgeResult, f, carry, h, ...(e === 0 ? {} : { e }) };
 }
 
 /**
@@ -259,11 +297,12 @@ export function incomeHedgeSplit(state, inst, rateKey, { periodsPerYear = 1 } = 
     ? periodRate(multiplicativePrice(total, yld) + o, periodsPerYear)
     : priceOf(total, yld) + o;
   const f     = fxMoveFor(state, exposure, sub ? 'fxMarkDist' : 'fxMark');
+  const e     = expectedFxMoveFor(state, exposure, sub ? 'fxShiftMarkDist' : 'fxShiftMark');
   const cost  = state?.hedgeOverlay?.cost ?? DEFAULT_HEDGE_COST;
   const net   = sub
     ? periodRate(hedgeCarryFor(state, exposure) - cost, periodsPerYear)
     : hedgeCarryFor(state, exposure) - cost;
-  const hedge = h * (net - f * (1 + price));
+  const hedge = h * (net - f * (1 + localOf(price, e)));
   const carriedIn = state?.hedgeOverlay?.carriedLoss?.[inst.id] ?? 0;
   return {
     d, hedge, carriedIn, price,
@@ -285,9 +324,14 @@ export function nextCarriedLoss(state, inst, rateKey, { periodsPerYear = 1 } = {
   const split = incomeHedgeSplit(state, inst, rateKey, { periodsPerYear });
   if (!split) return null;
   if (split.carriedOut === 0) return 0;
-  // The overlay's Δ = (1 − h)·f·(1 + p) + h·(carry − cost) = f·(1 + p) + H.
-  const f = fxMoveFor(state, FX_EXPOSURE_BY_MARKET[rateKey], periodsPerYear === 1 ? 'fxMark' : 'fxMarkDist');
-  const delta = f * (1 + split.price) + split.hedge;
+  // The overlay's Δ = (1 − h)·f·(1 + p) + h·(carry − cost) = f·(1 + p) + H, with p the local
+  // price (pL − p) + f·(1 + pL) + H once a long run gives an expected move (design 141 §7).
+  const exposure = FX_EXPOSURE_BY_MARKET[rateKey];
+  const sub = periodsPerYear !== 1;
+  const f   = fxMoveFor(state, exposure, sub ? 'fxMarkDist' : 'fxMark');
+  const e   = expectedFxMoveFor(state, exposure, sub ? 'fxShiftMarkDist' : 'fxShiftMark');
+  const pL  = localOf(split.price, e);
+  const delta = e === 0 ? f * (1 + split.price) + split.hedge : (pL - split.price) + f * (1 + pL) + split.hedge;
   const unitGrowth = 1 + split.price + delta + split.d - split.distributed;
   return unitGrowth > 0 ? split.carriedOut / unitGrowth : split.carriedOut;
 }

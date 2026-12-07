@@ -19,6 +19,7 @@
 
 import {SimulationState} from '../../simulation-framework/simulation-state.js';
 import { DEFAULT_INFLATION_ANCHOR } from '../economic-regimes/market-returns.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
 export class InternationalRetirementFinancialState extends SimulationState {
   constructor({
@@ -70,7 +71,7 @@ export class InternationalRetirementFinancialState extends SimulationState {
     // Effective fields are regime-adjusted when the regime toolset is loaded; otherwise
     // FxRefreshReducer mirrors base → effective on each period advance.
     // Default values here ensure the state is valid even without the cross-border toolset.
-    this.baseExchangeRates      = { USD_AUD: 1.55 };
+    this.baseExchangeRates      = { USD_AUD: DEFAULT_USD_AUD_RATE };
     this.baseFxFees             = { USD_AUD: 15   };
     this.effectiveExchangeRates = { ...this.baseExchangeRates };
     this.effectiveFxFees        = { ...this.baseFxFees };

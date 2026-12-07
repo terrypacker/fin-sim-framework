@@ -160,8 +160,8 @@
   "spouse": 0
  },
  "auPersonOrdinaryIncomeYTD": {
-  "primary": 113050.639755,
-  "spouse": 44497.4594204
+  "primary": 107087.39749,
+  "spouse": 41743.1848287
  },
  "auPersonRealCapitalGainsYTD": {
   "primary": 0,
@@ -176,8 +176,8 @@
   "spouse": 0
  },
  "auPersonUsSourceOrdinaryAudYTD": {
-  "primary": 110111.419535,
-  "spouse": 44179.7394204
+  "primary": 104172.055042,
+  "spouse": 41419.1098287
  },
  "auPersonUsSourceRealCapGainsAudYTD": {
   "primary": 0,
@@ -193,8 +193,8 @@
    "symbol": "A$"
   },
   "drawdownPriority": 0,
-  "fxBasisRate": 1.55904500418,
-  "fxBasisUsd": 1931.84288582,
+  "fxBasisRate": 1.50463613999,
+  "fxBasisUsd": 2001.69989272,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -202,7 +202,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 3011.8257245,
+    "costBasis": 3011.8303879,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -213,7 +213,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 3011.8257245,
+    "marketValue": 3011.8303879,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_AU",
@@ -413,7 +413,7 @@
  "auSuperTaxYTD": 0,
  "baseAppreciationRates": {},
  "baseExchangeRates": {
-  "USD_AUD": 1.55
+  "USD_AUD": 1.52
  },
  "baseFxFees": {
   "USD_AUD": 15
@@ -596,7 +596,7 @@
  "cumulativeConsumptionUtility": 142.140967994,
  "cumulativeConsumptionUtilityCount": 72,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 308352.464502,
+ "cumulativeTaxesPaid": 308454.379699,
  "currentPeriods": {
   "AU": {
    "endMs": 1972252800000,
@@ -629,7 +629,7 @@
  "effectiveAppreciationRates": {},
  "effectiveDividendAdjustments": {},
  "effectiveExchangeRates": {
-  "USD_AUD": 1.57440441214
+  "USD_AUD": 1.47177713253
  },
  "effectiveFxFees": {
   "USD_AUD": 15
@@ -679,7 +679,7 @@
  "equityReturnDriftComp": {},
  "equityReturnMarketDev": 0,
  "expenseRebaseRates": {
-  "USD_AUD": 1.57440441214
+  "USD_AUD": 1.54393206868
  },
  "expenses": {
   "discretionary": 2169.72840575,
@@ -744,11 +744,21 @@
  "ftcPoolPassive": {},
  "ftcPoolResourced": {},
  "fxAnchorRates": {
-  "USD_AUD": 1.57440441214
+  "USD_AUD": 1.54393206868
  },
  "fxBasisMethod": "pro-rata",
  "fxDeviation": {
   "USD_AUD": 0
+ },
+ "fxLongRun": {
+  "gap": {
+   "USD_AUD": -0.0966268356891
+  },
+  "speed": 0.114,
+  "startMs": 1767225600000
+ },
+ "fxLongRunShift": {
+  "USD_AUD": -0.0478618493494
  },
  "fxPppIndex": {
   "USD_AUD": 1.01926959149
@@ -1017,9 +1027,9 @@
  },
  "marketIndexAsOfMs": 1956441600000,
  "metrics": {
-  "netLiquidity": 2627441.65,
-  "netWorth": 5180322.14,
-  "netWorthInclSpeculative": 5180322.14,
+  "netLiquidity": 2632070.04,
+  "netWorth": 5266406.27,
+  "netWorthInclSpeculative": 5266406.27,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1644,8 +1654,8 @@
    }
   },
   "US": {
-   "agi": 209222.26,
-   "tax": 38344.25,
+   "agi": 209437.38,
+   "tax": 38379.12,
    "year": 2031
   }
  },
@@ -1725,7 +1735,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 980814.254589,
+  "balance": 981329.603598,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -1739,7 +1749,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 980814.254589,
+    "costBasis": 981329.603598,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1750,7 +1760,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 980814.254589,
+    "marketValue": 981329.603598,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -1968,7 +1978,7 @@
   "stateKey": "usStockAccount",
   "type": "brokerage"
  },
- "usTaxPaidOnUsSourceAud": 27810.8824449,
+ "usTaxPaidOnUsSourceAud": 26104.489048,
  "usWithheldYTD": 0,
  "withinTierDraw": "SEQUENTIAL",
  "yieldCurve": {

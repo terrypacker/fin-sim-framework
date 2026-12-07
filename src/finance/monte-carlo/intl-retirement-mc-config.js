@@ -170,9 +170,11 @@ export const DEFAULT_MC_VARIABLE_CONFIGS = [
   },
 
   // ── FX / transfer ─────────────────────────────────────────────────────────
+  // Design 141 §7 — the draw sits on where the rate settles; today's rate is known, and it
+  // is the base-year unit every real conversion uses, so it stays fixed.
   {
-    paramKey: 'exchangeRateUsdToAud',  label: 'Exchange Rate USD→AUD',
-    type: DISTRIBUTION_TYPES.NORMAL,   mean: D.exchangeRateUsdToAud, stdDev: 0.15,
+    paramKey: 'fxLongRunRateUsdAud',   label: 'Long-Run Exchange Rate USD→AUD',
+    type: DISTRIBUTION_TYPES.NORMAL,   mean: D.fxLongRunRateUsdAud, stdDev: 0.15,
     group: 'Transfer & Expenses',      enabled: true,
   },
   {

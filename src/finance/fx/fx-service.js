@@ -17,6 +17,7 @@ import { FxTickHandler }          from './fx-tick-handler.js';
 import { FxStepApplyReducer }     from './fx-step-apply-reducer.js';
 import { FxPppReducer, pppSampleAdvance } from './fx-ppp-reducer.js';
 import { FxProcessReducer }       from './fx-process-reducer.js';
+import { fxLongRunPlan, DEFAULT_USD_AUD_RATE } from './fx-long-run.js';
 import { EventSeries }            from '../../simulation-framework/events/event-series.js';
 
 /**
@@ -146,11 +147,12 @@ export class FxService {
    *   and the reducers that compose the rate), which ECONOMIC_REGIMES owns so an AU-only plan
    *   can run it; `transfers` is the transfer fee, the FX_TRANSFER handler and its reducer,
    *   which US_AU_CROSS_BORDER keeps. Both by default. `simStart` picks the advance the PPP
-   *   index is sampled on (design 122 §3.1).
+   *   index is sampled on (design 122 §3.1). `longRun` seeds the start-to-long-run shift
+   *   (design 141 §7), which ECONOMIC_REGIMES owns as it owns the other starting conditions.
    * @returns {{ statePatches: object, events: [], handlers: object[], reducers: object[] }}
    */
   getContributions(currencies, accountService, _stateRegistry, parameters,
-                   { process = true, transfers = true, simStart = null } = {}) {
+                   { process = true, transfers = true, simStart = null, longRun = false } = {}) {
     const pairs = this._collectPairs(currencies);
 
     const model      = parameters?.fxProcessModel ?? 'NONE';
@@ -172,7 +174,7 @@ export class FxService {
       const pairId = pair.constructor.id;
       pairIds.push(pairId);
       if (pairId === 'USD_AUD') {
-        baseRates[pairId] = parameters?.exchangeRateUsdToAud ?? 1.55;
+        baseRates[pairId] = parameters?.exchangeRateUsdToAud ?? DEFAULT_USD_AUD_RATE;
         baseFees[pairId]  = parameters?.intlTransferFeeUsd   ?? 15;
       }
       // Volatility only seeds when a stochastic model is active; otherwise 0
@@ -192,6 +194,9 @@ export class FxService {
         fxDeviation:    deviation,
         fxAnchorRates:  { ...baseRates },
       });
+      // Design 141 §7 — today's rate reverting to a long-run one. Absent without a long run.
+      const fxLongRun = longRun ? fxLongRunPlan(parameters ?? {}, baseRates, simStart) : null;
+      if (fxLongRun) statePatches.fxLongRun = fxLongRun;
     }
     if (transfers) {
       Object.assign(statePatches, {

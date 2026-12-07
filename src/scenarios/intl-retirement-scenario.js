@@ -67,6 +67,7 @@ import {
   DRAWDOWN_OWNER_MODES, DRAWDOWN_OWNER_DEFAULT, resolveOwnerBanding,
 } from './params/lever-weights.js';
 import { migrateParamBag, yearToIsoDate } from './year-date-migration.js';
+import { DEFAULT_USD_AUD_RATE, DEFAULT_FX_LONG_RUN_USD_AUD } from '../finance/fx/fx-long-run.js';
 
 export {
   DRAWDOWN_STRATEGIES, DRAWDOWN_ROLES, DRAWDOWN_WEIGHT_MODE, DRAWDOWN_WEIGHT_PREFIX,
@@ -270,7 +271,8 @@ export const INTL_RETIREMENT_DEFAULTS = {
   auStockBalance:       60_000,  auStockBasis:          40_000,
 
   // International transfer
-  exchangeRateUsdToAud: 1.55,  // 1 USD = 1.55 AUD
+  exchangeRateUsdToAud: DEFAULT_USD_AUD_RATE,          // today's rate: 1 USD = 1.52 AUD
+  fxLongRunRateUsdAud:  DEFAULT_FX_LONG_RUN_USD_AUD,   // where it settles (design 141 §7)
   intlTransferFeeUsd:   15,    // fixed fee per transfer in USD
 
   // FX process (design 92). This plan moves to Australia on `moveDate` and stays
@@ -974,6 +976,7 @@ export class IntlRetirementScenario extends BaseScenario {
       // US_AU_CROSS_BORDER
       moveDate:                 p.moveDate,
       exchangeRateUsdToAud:     p.exchangeRateUsdToAud,
+      fxLongRunRateUsdAud:      p.fxLongRunRateUsdAud,
       intlTransferFeeUsd:       p.intlTransferFeeUsd,
       fxProcessModel:           p.fxProcessModel,
       startingResidency:        'US',

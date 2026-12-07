@@ -3,7 +3,7 @@ id: starting-conditions
 kind: concept
 title: Starting Conditions
 panels: []
-params: [usFixedIncomeStartRate, auFixedIncomeStartRate, usPrimeStartRate, auPrimeStartRate, usInflationStartRate, auInflationStartRate, usEquityLongRunReturn, auEquityLongRunReturn, intlExUsEquityLongRunReturn, intlExAuEquityLongRunReturn, equityNearTermYears, equityAnchorGlideYears, equityAnchorNearShare, equityNearTermBasis, equityStartingCape]
+params: [usFixedIncomeStartRate, auFixedIncomeStartRate, usPrimeStartRate, auPrimeStartRate, usInflationStartRate, auInflationStartRate, fxLongRunRateUsdAud, usEquityLongRunReturn, auEquityLongRunReturn, intlExUsEquityLongRunReturn, intlExAuEquityLongRunReturn, equityNearTermYears, equityAnchorGlideYears, equityAnchorNearShare, equityNearTermBasis, equityStartingCape]
 actions: []
 tools: [scripts/lab/cape-horizon.mjs]
 design: [141-starting-conditions.md, 99-market-total-return-model.md]
@@ -15,6 +15,7 @@ stamps:
   param:auPrimeStartRate: 63344e
   param:usInflationStartRate: 344231
   param:auInflationStartRate: 0f94ff
+  param:fxLongRunRateUsdAud: e050d0
   param:usEquityLongRunReturn: b9a358
   param:auEquityLongRunReturn: fdaee7
   param:intlExUsEquityLongRunReturn: 7649ae
@@ -60,3 +61,6 @@ long-run levels, quickly at first.
 **Inflation** starts at today's rate and fades toward the forecasters' long-run figure at
 the pace it has historically faded, so its first decade averages above their ten-year view.
 Policy rates have their own start and do not react to it again.
+
+**The exchange rate** starts at today's USD/AUD and closes on the forecasters' long-run rate
+at the currency's historical pace. Budgets stay at today's rate.

@@ -36,6 +36,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { DEFAULT_USD_AUD_RATE } from '../../src/finance/fx/fx-long-run.js';
 
 import {
   auMainResidenceExemption, us121Exclusion, unrecaptured1250Gain,
@@ -494,9 +495,9 @@ test('MR-29: AUD house proceeds are CONVERTED into a USD destination account', a
   const credited = apply.stateDiff.find(d => d.field === 'usStockAccount.balance')?.delta;
   assert.ok(credited > 0, 'the USD account must receive the proceeds');
 
-  // Converted at the run's pinned 1.55, less the flat US$15 transfer fee. The bug booked
+  // Converted at the run's pinned rate (the default), less the flat US$15 transfer fee. The bug booked
   // `netProceedsAud` here verbatim, so this assertion is the whole fix.
-  const FX = 1.55, FEE_USD = 15;
+  const FX = DEFAULT_USD_AUD_RATE, FEE_USD = 15;
   assert.equal(Math.round(credited * 100) / 100,
                Math.round((netProceedsAud / FX - FEE_USD) * 100) / 100);
   assert.ok(credited < netProceedsAud * 0.7,

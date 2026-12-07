@@ -49,6 +49,7 @@ import { EconomicShockHandler }           from '../../finance/economic-regimes/e
 import { EconomicRecoveryTickHandler }    from '../../finance/economic-regimes/economic-recovery-tick-handler.js';
 import { FX_PROCESS_MODEL_IDS }           from '../../finance/fx/fx-process-models.js';
 import { FxService, regimesContributesFxProcess, DEFAULT_FX_EQUITY_CORRELATION } from '../../finance/fx/fx-service.js';
+import { DEFAULT_FX_LONG_RUN_USD_AUD } from '../../finance/fx/fx-long-run.js';
 import { FxTickHandler }                  from '../../finance/fx/fx-tick-handler.js';
 import { FxRefreshReducer }               from '../../finance/fx/fx-refresh-reducer.js';
 import { FxProcessReducer }               from '../../finance/fx/fx-process-reducer.js';
@@ -645,7 +646,7 @@ function _fxProcess(context) {
   if (!context._fxService) context._fxService = new FxService();
   return context._fxService.getContributions(
     ['USD', 'AUD'], context.accountService, context.stateRegistry, context.parameters,
-    { process: true, transfers: false, simStart: context.startDate });
+    { process: true, transfers: false, simStart: context.startDate, longRun: true });
 }
 
 /**
@@ -1683,9 +1684,14 @@ export const ECONOMIC_REGIMES = {
         key: 'fxReversionSpeed', label: 'FX Reversion Speed (per year)',
         type: 'Number', group: 'FX', mc: true, opt: false,
         defaultValue: 0.114,
-        // Only the MEAN_REVERTING step reads k (fx-process-models.js).
-        visibleWhen: { param: 'fxProcessModel', equals: 'MEAN_REVERTING' },
-        description: 'Mean-reversion speed toward the anchor for the MEAN_REVERTING model — '
+        // The MEAN_REVERTING step reads k (fx-process-models.js), and so does the move from
+        // today's rate to the long run (design 141 §7), under every process model.
+        visibleWhen: { anyOf: [
+          { param: 'fxProcessModel', equals: 'MEAN_REVERTING' },
+          { param: 'fxLongRunRateUsdAud', exists: true },
+        ] },
+        description: 'Mean-reversion speed toward the anchor for the MEAN_REVERTING model, and the speed '
+          + 'the rate moves from today\'s toward the Long-Run Exchange Rate under any model — '
           + 'a half-life of about 6.1 years. Fitted to the observed TERM STRUCTURE of FX '
           + 'dispersion over the post-float window, not to the lag-1 autocorrelation: the lag-1 '
           + 'AR(1) estimate on the same data is 0.296, which reproduces 1-year moves and then '
@@ -1704,6 +1710,21 @@ export const ECONOMIC_REGIMES = {
           + 'the US and the AUD fell 1.65x. Off pins the level, so an inflation gap becomes a real '
           + 'change in the cost of living abroad. Sampled each 1 July; equal inflation in both '
           + 'countries leaves the rate exactly where it was.',
+      },
+      // Design 141 §7 — where USD/AUD settles. `exchangeRateUsdToAud` stays today's rate.
+      {
+        key: 'fxLongRunRateUsdAud', label: 'Long-Run Exchange Rate USD→AUD',
+        type: 'Number', group: 'FX', mc: true, opt: false,
+        defaultValue: DEFAULT_FX_LONG_RUN_USD_AUD,
+        description: 'The AUD price of a US dollar the rate settles at, in the plan\'s first-year prices. '
+          + 'The rate starts at the Exchange Rate USD→AUD (today\'s rate) and moves toward this one at the '
+          + 'FX Reversion Speed, half the gap in about six years at the default, under every FX process '
+          + 'including NONE; any stochastic walk adds on top, and the purchasing-power-parity drift '
+          + 'still scales the whole path. The default, 1.38, is the mean of J.P. Morgan (1.33, from its '
+          + '0.70 US cents terminal forecast 10–15 years out) and BlackRock (1.43, implied by its 30-year '
+          + 'US equity returns in AUD and USD), each backed out under this same path, so the parity drift '
+          + 'is not counted twice. Blank keeps the rate at today\'s. Budgets and every base-year '
+          + 'conversion stay at today\'s rate; Monte Carlo draws this value, not today\'s (design 141 §7).',
       },
       // Currency hedge (design 120 §5.6). Read only by a lot whose security declares a
       // hedge ratio, so neither is a Monte Carlo axis by default: on every other plan they

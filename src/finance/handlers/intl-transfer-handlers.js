@@ -10,6 +10,7 @@
 
 import { HandlerEntry } from '../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../simulation-framework/actions.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 
 /**
  * Handles user-triggered INTL_TRANSFER_TO_US events (AUD → USD).
@@ -58,7 +59,7 @@ export class IntlTransferToUsHandler extends HandlerEntry {
 
   call({ state, data }) {
     const amount        = data?.amount ?? 0;
-    const rate          = state.effectiveExchangeRates?.USD_AUD ?? 1.55;
+    const rate          = state.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE;
     const fee           = state.effectiveFxFees?.USD_AUD        ?? 15;
     const auBalance     = this.stateRegistry.getAccount(state, this.auRole, this.auOwnerId)?.balance ?? 0;
     const audActual     = Math.min(amount, auBalance);
@@ -129,7 +130,7 @@ export class IntlTransferToAuHandler extends HandlerEntry {
 
   call({ state, data }) {
     const amount        = data?.amount ?? 0;
-    const rate          = state.effectiveExchangeRates?.USD_AUD ?? 1.55;
+    const rate          = state.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE;
     const fee           = state.effectiveFxFees?.USD_AUD        ?? 15;
     const usBalance     = this.stateRegistry.getAccount(state, this.usRole, this.usOwnerId)?.balance ?? 0;
     const usdActual     = Math.min(amount, usBalance);

@@ -45,11 +45,14 @@ import { ALL_STARTING_PARAMS }    from '../../src/finance/economic-regimes/start
 
 /**
  * Every starting rate off: each bond yield, cash rate and inflation rate starts at its level
- * (design 141 §5–6).
+ * (design 141 §5–6), and USD/AUD has no long run apart from its start (§7).
  * The mechanism harness pins this, like FX, so a test reads a known rate. A test about the
  * starting rates passes them itself.
  */
-export const NO_STARTING_RATES = Object.freeze(Object.fromEntries(ALL_STARTING_PARAMS.map(r => [r.key, null])));
+export const NO_STARTING_RATES = Object.freeze({
+  ...Object.fromEntries(ALL_STARTING_PARAMS.map(r => [r.key, null])),
+  fxLongRunRateUsdAud: null,
+});
 
 /**
  * Build, compile and load an International Retirement sim from a param bag.

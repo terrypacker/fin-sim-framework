@@ -17,6 +17,7 @@ import { PRIME_KEY_BY_COUNTRY } from '../economic-regimes/rate-keys.js';
 // The ONE §988(e) splitter. `currency-lots.js` imports nothing, so this is cycle-free.
 import { allocateGain, PERSONAL_CHARACTER, PERSONAL_DE_MINIMIS_USD } from './currency-lots.js';
 import { cashFloorOf } from './cash-floor.js';
+import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 // Design 87 phase 3 removed this module's import of `realizeCurrencyDisposition`: the
 // cash leg of a loan payment is now realized by the currency lot observer, off the
 // `section988` declaration stamped on LOAN_PAYMENT_APPLY. The cycle is now one-way —
@@ -1093,7 +1094,7 @@ export class LoanPaymentHandler extends HandlerEntry {
       const loanCcy = currencyCode(loan);
       const cashCcy = currencyCode(cash);
       const fx      = (loanCcy && cashCcy)
-        ? fxRate(loanCcy, cashCcy, state.effectiveExchangeRates?.USD_AUD ?? 1.55)
+        ? fxRate(loanCcy, cashCcy, state.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE)
         : 1;
       const cashDue = payment * fx; // what leaves the cash pool, in cash currency
 
@@ -1295,7 +1296,7 @@ function _section988ForPayment(state, loanKey, loan, oldBalance, principalPart) 
   const ccy  = currencyCode(loan);
   if (!ccy || ccy === 'USD') return none;
 
-  const spot = state?.effectiveExchangeRates?.USD_AUD ?? 1.55;
+  const spot = state?.effectiveExchangeRates?.USD_AUD ?? DEFAULT_USD_AUD_RATE;
   if (!(spot > 0)) return none;
 
   // An unstamped loan is booked at today's rate and recognizes nothing this period.

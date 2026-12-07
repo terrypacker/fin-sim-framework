@@ -26,6 +26,7 @@ import { FxStepApplyReducer }         from '../../finance/fx/fx-step-apply-reduc
 import { FxProcessReducer }           from '../../finance/fx/fx-process-reducer.js';
 import { FxPppReducer }               from '../../finance/fx/fx-ppp-reducer.js';
 import { DATE_ANCHORS, assertOnAnchor, saleDateToUtc } from '../year-date-migration.js';
+import { DEFAULT_USD_AUD_RATE }       from '../../finance/fx/fx-long-run.js';
 
 /**
  * Per-context FxService singleton (reused across state/handlers/reducers calls).
@@ -185,9 +186,14 @@ export const US_AU_CROSS_BORDER = {
         // do not depend on the anchor. Moving it would put a live-looking rate on every
         // AU-only plan that nothing there reads.
         key: 'exchangeRateUsdToAud', label: 'Exchange Rate USD→AUD',
-        type: 'Number', group: 'Cross Border', mc: true, opt: false,
-        defaultValue: 1.55,
-        description: 'USD to AUD exchange rate applied on international transfers',
+        // Today's rate, so not a Monte Carlo axis: the draw sits on the long run (design 141 §7).
+        type: 'Number', group: 'Cross Border', mc: false, opt: false,
+        defaultValue: DEFAULT_USD_AUD_RATE,
+        description: 'The AUD price of a US dollar when the plan starts: transfers convert at it, and it is '
+          + 'the base-year rate every real conversion uses (an expense figure re-based on a move, '
+          + 'consumption, guardrails). The default is today\'s rate, 1.52 (A$1 = US$0.6578, RBA, '
+          + '7 Dec 2026). Where ECONOMIC_REGIMES is loaded the rate then moves toward the Long-Run '
+          + 'Exchange Rate USD→AUD (design 141 §7).',
       },
       {
         key: 'intlTransferFeeUsd', label: 'International Transfer Fee (USD)',
