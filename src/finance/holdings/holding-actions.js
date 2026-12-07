@@ -167,7 +167,8 @@ export class HoldingTransactAction extends Action {
    * existing payload gains a field.
    */
   constructor({ stateKey = null, holdingId = null, marketValueDelta = 0, costBasisDelta = 0,
-                cpiIndexRatioFactor = null, valueKind = VALUE_KIND.PRICE, name = null } = {}) {
+                cpiIndexRatioFactor = null, valueKind = VALUE_KIND.PRICE, name = null,
+                auBaseDelta = null, auFxBasisRate = null } = {}) {
     super(HOLDING_ACTION_TYPES.HOLDING_TRANSACT, name ?? `Holding ${holdingId ?? '?'} transact`);
     this.stateKey         = stateKey;
     this.holdingId        = holdingId;
@@ -179,6 +180,11 @@ export class HoldingTransactAction extends Action {
     // and every whole-state fixture in the repo, for no information. The reducer defaults
     // the same way, so an absent field and an explicit PRICE are one behaviour.
     if (valueKind !== VALUE_KIND.PRICE) this.valueKind = valueKind;
+    // Design 142 phase 4 — a Div 230 lot's accretion is assessed by Australia as it accrues,
+    // so the lot's AU base takes the same step and its AUD rate blends with the rate the
+    // step was assessed at. Set only on that path, like `cpiIndexRatioFactor`.
+    if (auBaseDelta != null) this.auBaseDelta = auBaseDelta;
+    if (auFxBasisRate != null) this.auFxBasisRate = auFxBasisRate;
   }
 
   toJSON() {
@@ -192,6 +198,8 @@ export class HoldingTransactAction extends Action {
       // new field in every journal payload and every fixture (design 93 §5a's discipline).
       ...(this.cpiIndexRatioFactor == null ? {} : { cpiIndexRatioFactor: this.cpiIndexRatioFactor }),
       ...(this.valueKind == null ? {} : { valueKind: this.valueKind }),
+      ...(this.auBaseDelta == null ? {} : { auBaseDelta: this.auBaseDelta }),
+      ...(this.auFxBasisRate == null ? {} : { auFxBasisRate: this.auFxBasisRate }),
     };
   }
 
@@ -204,6 +212,8 @@ export class HoldingTransactAction extends Action {
       cpiIndexRatioFactor: d.cpiIndexRatioFactor ?? null,
       valueKind:        d.valueKind ?? VALUE_KIND.PRICE,
       name:             d.name,
+      auBaseDelta:      d.auBaseDelta ?? null,
+      auFxBasisRate:    d.auFxBasisRate ?? null,
     });
     a.id = d.id;
     return a;

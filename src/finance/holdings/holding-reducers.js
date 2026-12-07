@@ -165,7 +165,7 @@ export class HoldingTransactReducer extends Reducer {
  * invariant is preserved after the floor.
  */
 function _transactLeg(target, { marketValueDelta = 0, costBasisDelta = 0, cpiIndexRatioFactor = null,
-                                valueKind = VALUE_KIND.PRICE }) {
+                                valueKind = VALUE_KIND.PRICE, auBaseDelta = null, auFxBasisRate = null }) {
   // par-reviewed: builds a PATCH, not a holding — the only spread is the conditional
   // index-ratio field. `_patchHolding` is the choke point that applies it, and it routes
   // a marketValue patch on a unitised lot through `reprice` so par cannot fall behind.
@@ -179,6 +179,13 @@ function _transactLeg(target, { marketValueDelta = 0, costBasisDelta = 0, cpiInd
     ...(cpiIndexRatioFactor == null || target.cpiIndexRatio == null
       ? {}
       : { cpiIndexRatio: +(target.cpiIndexRatio * cpiIndexRatioFactor).toFixed(12) }),
+    // Design 142 phase 4 — a Div 230 lot's AU base follows the accretion Australia assessed.
+    // An explicit AU key steps with it; without one the AU base IS `costBasis`, stepped above.
+    ...(auBaseDelta != null && target.costBaseByCountry?.AU != null
+      ? { costBaseByCountry: { ...target.costBaseByCountry,
+          AU: +Math.max(0, target.costBaseByCountry.AU + auBaseDelta).toFixed(2) } }
+      : {}),
+    ...(auFxBasisRate != null ? { auFxBasisRate } : {}),
   }, valueKind);
 }
 

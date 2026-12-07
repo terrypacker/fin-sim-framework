@@ -10,7 +10,8 @@ Q1's opening rate (`auFxOpeningRate`), and the Q2 check, which found no routing 
 measured on the base plan (results in the study directory) and T3 shows no slowdown.
 Phase 3 BUILT 8 Dec 2026 (§6): the AU result at maturity, the roll as a re-acquisition, and T1
 (§7), which confirms one ordinary amount.
-Phase 4 PROPOSED 8 Dec 2026 (§6A), with questions Q5–Q8 (§11) for the owner.
+Phase 4 ACCEPTED and BUILT 8 Dec 2026 (§6A), Q5–Q8 as recommended; the departure case is #836.
+All four phases are built; T4 was measured (study directory).
 
 **Issues:** #805 (no AU forex result when a USD bond matures). The design also covers #790 (the
 deferred 2027 gain converted at the sale-date rate) and the redemption half of #806 (a nominal
@@ -232,7 +233,7 @@ above:
 The action is `AU_TRADITIONAL_SECURITY_REDEMPTION`, booked by the US tax module (the bond sits
 in a USD account) through the same owner attribution as the sale slice.
 
-## 6A. Phase 4 — a TIPS under Div 230 (proposed)
+## 6A. Phase 4 — a TIPS under Div 230
 
 **The law, read on disk.**
 - *Div 230 reaches an individual's TIPS.* s230-455(1) keeps an individual out of Div 230 only
@@ -305,6 +306,18 @@ months from its AU start to maturity (Q6).
 **T4.** Measure on plan (40), which holds only TIPS: one path, then n = 20, paired against
 phase 3. Results go in the study directory.
 
+**As built.**
+- The AU base follows the accretion on *every* accreting lot Australia has assessed, whatever
+  its term. Only the character at disposal turns on the 12-month test: ordinary under Div 230,
+  or CGT for a short TIPS (Q6). An assessed uplift must never be taxed again.
+- The predicates (`isDiv230Bond`, `isAuOrdinaryBond`) and the accretion leg (`auAccretionLeg`)
+  live in `au-fx-basis.js`.
+- The accretion leg rides on the same `HoldingTransactAction` as the value and index-ratio
+  steps, so a replay cannot apply one without the other.
+- The 2027 deemed sale skips a Div 230 lot.
+- Perf: about +0.5 % on plan (40), the cost of the new AU events at each TIPS maturity. No
+  phase 4 function appears in the profile's top list.
+
 ## 7. Tasks inside the phases
 
 - **T1 (phase 3).** Read Div 775's interaction provisions on disk (s775-65 "only one forex
@@ -361,7 +374,7 @@ phase 3. Results go in the study directory.
 | 1 | stamp `auFxBasisRate` (vintage, step-up, roll); serializer; invariant test | no |
 | 2 | `consumeHoldings` AU basis at the lot's rate; non-holding assets; #790; FTC routing check (Q2); T2 | yes |
 | 3 | AU leg at maturity for nominal bonds; T1 | yes |
-| 4 | TIPS under Div 230 (§6A): AU base follows accretion; balancing adjustment at sale and maturity; T4 | yes (proposed) |
+| 4 | TIPS under Div 230 (§6A): AU base follows accretion; balancing adjustment at sale and maturity; T4 | yes |
 
 ## 11. Questions
 
@@ -380,16 +393,17 @@ phase 3. Results go in the study directory.
   fair-value rule s230-485(4) gives the realisation method, and it keeps currency movement from
   before residence out of Australian tax. (b) Original cost at the purchase rate, so the
   balancing adjustment at maturity also takes in currency movement from before arrival.
-  s230-485(6) apportions only the change year and does not settle the point. **Recommend (a).**
+  s230-485(6) apportions only the change year and does not settle the point. **Decided (a).**
 - **Q6. A TIPS bought with 12 months or less to run** is outside Div 230 (s230-455(1)(e)(i)).
   Which regime then applies (s26BB excludes a security with an eligible return; Div 16E) has
   not been read on disk. (a) Keep today's treatment (CGT) and note it. (b) Read Div 16E and
-  model it. **Recommend (a).** The model's ladders buy rungs of more than a year, so this case
+  model it. **Decided (a).** The model's ladders buy rungs of more than a year, so this case
   is rare.
 - **Q7. Zero-coupon and deep-discount nominal bonds** are also qualifying securities whenever
   the discount exceeds 1.5 % a year, and the model accretes their OID through the same
   `BOND_ACCRETION` path. (a) Include them: the same mechanism, at no extra cost. (b) TIPS only.
-  **Recommend (a).**
+  **Decided (a).**
 - **Q8. Departure.** s230-490 deems a fair-value disposal when an owner leaves Australia. The
   model has no CGT event I1 on departure for any asset either. (a) Leave both out of this design
-  and file one issue for departure events. (b) Build the Div 230 one here. **Recommend (a).**
+  and file one issue for departure events. (b) Build the Div 230 one here. **Decided (a):**
+  #836 (Div 230), beside #777 (CGT event I1), under #831.

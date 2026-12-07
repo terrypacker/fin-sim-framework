@@ -21,6 +21,10 @@ import { RATE_KEYS }           from '../../src/finance/economic-regimes/rate-key
 import { AU_PRE2027_KEY }      from '../../src/finance/tax/au/au-cgt-2027-constants.js';
 import { AU_TRADITIONAL_SECURITY_REDEMPTION, auRedemptionResult } from '../../src/finance/tax/au/au-bond-redemption.js';
 import { UsTaxModule2026 }     from '../../src/finance/tax/us/us-tax-module-2026.js';
+import { computeHoldingsAccretion } from '../../src/finance/holdings/holdings-earnings.js';
+import { consumeHoldings }     from '../../src/finance/holdings/holdings-fifo.js';
+import { isDeemedSaleLot }     from '../../src/finance/tax/au/au-cgt-deemed-sale-2027.js';
+import { isDiv230Bond }        from '../../src/finance/holdings/au-fx-basis.js';
 
 const ms = (y, m = 0, d = 1) => Date.UTC(y, m, d);
 
@@ -71,11 +75,10 @@ describe('design 142 phase 3 — the AU result of a USD bond redeemed at par', (
     assert.equal(a.auTraditionalGain, 400);
   });
 
-  test('no AU entry for a non-resident, an AUD account, a retirement wrapper or a TIPS', () => {
+  test('no AU entry for a non-resident, an AUD account or a retirement wrapper', () => {
     assert.equal(auAction(redeem(lot(), { residency: 'US' })), undefined);
     assert.equal(auAction(redeem(lot(), { currency: 'AUD' })), undefined);
     assert.equal(auAction(redeem(lot(), { type: 'ira' })), undefined);
-    assert.equal(auAction(redeem(lot({ inflationLinked: true }))), undefined);
   });
 
   test('a rung that rolls is redeemed for Australia, and the new bond is acquired at par today', () => {
@@ -119,5 +122,66 @@ describe('design 142 phase 3 — the US tax module books it as AU ordinary incom
   test('a non-resident books nothing', () => {
     const state = { effectiveExchangeRates: { USD_AUD: 1.6 } };
     assert.equal(fn(state, { residency: 'US', auTraditionalGain: 625 }), state);
+  });
+});
+
+describe('design 142 phase 4 — a TIPS (or zero) under Div 230', () => {
+  const tips = (over = {}) => lot({ inflationLinked: true, ...over });
+
+  test('Div 230 reaches a TIPS or zero with more than 12 months from purchase to maturity, and nothing else', () => {
+    assert.equal(isDiv230Bond(tips(), tips()), true);
+    assert.equal(isDiv230Bond(lot({ zeroCoupon: true }), lot({ zeroCoupon: true })), true);
+    assert.equal(isDiv230Bond(lot(), lot()), false, 'a nominal coupon bond is s26BB, not Div 230');
+    const short = tips({ purchaseDate: new Date(ms(2029, 3)) });
+    assert.equal(isDiv230Bond(short, short), false, 'bought with 9 months to run (s230-455(1)(e)(i))');
+  });
+
+  test('the accretion Australia assesses moves the AU base and blends the rate toward today\'s', () => {
+    // 10,000 at 1.50, stepped up (explicit AU key); a 3 % uplift (300) assessed at 1.55.
+    const h = tips({ costBaseByCountry: { AU: 10_000 } });
+    const state = { ...stateWith(h, { spot: 1.55 }), currentPeriods: { US: { startMs: ms(2028) } } };
+    const r = computeHoldingsAccretion({ state, stateKey: 'acct', cpiRate: 0.03 });
+    const a = r.holdingActions[0];
+    assert.equal(a.marketValueDelta, 300);
+    assert.equal(a.auBaseDelta, 300);
+    // AUD base = 10,000 × 1.50 + 300 × 1.55 = 15,465 over 10,300.
+    assert.ok(Math.abs(a.auFxBasisRate * 10_300 - 15_465) < 1e-4);
+  });
+
+  test('no AU leg for a non-resident\'s accretion', () => {
+    const h = tips();
+    const state = { ...stateWith(h, { residency: 'US' }), currentPeriods: { US: { startMs: ms(2028) } } };
+    const a = computeHoldingsAccretion({ state, stateKey: 'acct', cpiRate: 0.03 }).holdingActions[0];
+    assert.equal(a.auBaseDelta, undefined);
+  });
+
+  test('maturity books the currency movement on principal and uplift, and nothing twice', () => {
+    // After the uplift above: AU base 10,300 at a rate worth 15,465 AUD. Redeemed at the
+    // indexed principal, 10,300, at 1.60: 16,480 − 15,465 = 1,015 AUD
+    // (1,000 on the principal from 1.50, and 15 on the uplift from 1.55).
+    const rate = 15_465 / 10_300;
+    const h = tips({ marketValue: 10_300, faceValue: 10_000, costBasis: 10_300,
+      costBaseByCountry: { AU: 10_300 }, auFxBasisRate: rate, units: null });
+    const r = auRedemptionResult(h, 10_300, { auSpot: 1.6 }, ms(2030));
+    assert.ok(Math.abs(r.trad * 1.6 - 1015) < 0.01);
+  });
+
+  test('a sale is ordinary (the traditional slice), with no CGT discount', () => {
+    const h = tips({ marketValue: 10_300, costBasis: 10_300, auFxBasisRate: 1.5 });
+    const r = consumeHoldings([h], 10_300, { terms: { asOfMs: ms(2028), countries: ['US', 'AU'] }, auSpot: 1.6 });
+    const t = r.traditionalSecurityByCountry?.AU;
+    assert.ok(t, 'the Div 230 lot is in the ordinary slice');
+    assert.ok(Math.abs((t.proceeds - t.basis) * 1.6 - (10_300 * 1.6 - 10_300 * 1.5)) < 0.01);
+  });
+
+  test('a TIPS bought with 12 months or less to run keeps the CGT treatment (Q6)', () => {
+    const h = tips({ purchaseDate: new Date(ms(2029, 3)), marketValue: 10_300, costBasis: 10_000 });
+    const r = consumeHoldings([h], 10_300, { terms: { asOfMs: ms(2029, 6), countries: ['US', 'AU'] } });
+    assert.equal(r.traditionalSecurityByCountry, undefined);
+  });
+
+  test('the 2027 deemed sale skips a Div 230 lot', () => {
+    assert.equal(isDeemedSaleLot(tips({ purchaseDate: new Date(ms(2020)) })), false);
+    assert.equal(isDeemedSaleLot(lot({ purchaseDate: new Date(ms(2020)) })), true, 'a nominal bond is still reached');
   });
 });

@@ -15,6 +15,7 @@ import { primaryResidencyState }    from '../residency-utils.js';
 import { resolveYield }             from '../economic-regimes/yield-curve.js';
 import { couponlessYield }          from '../economic-regimes/couponless-yield.js';
 import { addValue, isUnitised } from './holding-utils.js';
+import { auAccretionLeg, auResidentFxContext } from './au-fx-basis.js';
 import { RATE_KEYS }                from '../economic-regimes/rate-keys.js';
 import { frankingCreditOn }         from '../tax/au/franking.js';
 import { currencyOverlay, incomeHedgeSplit, fxExposureOf } from './currency-overlay.js';
@@ -973,6 +974,9 @@ export function computeHoldingsAccretion({ state, stateKey, cpiRate = 0, current
   let federalTaxable = 0;
   let stateTaxable   = 0;
   const holdingActions = [];
+  // Design 142 phase 4 — Australia assesses an AU resident's accretion as it accrues (the
+  // BOND_COUPON_TAX chain books it at spot), so the lot's AU base follows it.
+  const auCtx = account == null ? null : auResidentFxContext(state, account);
   for (const h of holdings) {
     if (!h || h.allocation !== 'BOND') continue;
     const inst  = instrumentOf(h, securities);
@@ -1038,6 +1042,7 @@ export function computeHoldingsAccretion({ state, stateKey, cpiRate = 0, current
       // The indexation itself. Carried on the same action as the value and basis moves
       // so a replay cannot apply two of the three (see HoldingTransactAction).
       cpiIndexRatioFactor: indexRatioFactor,
+      ...(auAccretionLeg(h, accretion, auCtx) ?? {}),
     }));
   }
   return {

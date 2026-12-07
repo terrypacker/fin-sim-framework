@@ -15,7 +15,7 @@ import { resize, addValue, promoteToUnitised, prevailingPrice, instrumentOf } fr
 import { identityGroupOf } from '../holdings/security.js';
 import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
 import { ALLOCATION } from '../holdings/allocation.js';
-import { auBaseMul, auFxContext, auFxStampRate, withAuFxRate } from '../holdings/au-fx-basis.js';
+import { auBaseMul, auFxContext, auFxStampRate, withAuFxRate, isAuOrdinaryBond } from '../holdings/au-fx-basis.js';
 
 /**
  * StockHarvestApplyReducer — dedicated sell+rebuy path for tax-loss and tax-gain
@@ -142,8 +142,8 @@ export class StockHarvestApplyReducer extends Reducer {
 
     // #806 — a nominal bond is a traditional security for Australia (s26BB / s70B ITAA
     // 1936): its AU gain or loss is ordinary, so none of it rides the AU CGT fields.
-    const isTradSec = source.allocation === ALLOCATION.BOND
-      && !instrumentOf(source, state.securities ?? null).inflationLinked;
+    // #806 / design 142 phase 4 — a nominal bond or a Div 230 bond: ordinary for Australia.
+    const isTradSec = isAuOrdinaryBond(source, instrumentOf(source, state.securities ?? null));
 
     // Reduce/remove source holding
     const afterSell = holdings.map(h => {

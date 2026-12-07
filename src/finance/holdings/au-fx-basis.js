@@ -207,3 +207,83 @@ export function mergedAuFxRate(lots) {
   const any = lots.find(h => h?.[AU_FX_BASIS_RATE] > 0);
   return any ? any[AU_FX_BASIS_RATE] : undefined;
 }
+
+// ─── Design 142 phase 4 — Div 230 bonds ─────────────────────────────────────────────
+
+const DIV230_TERM_MS = 365.25 * 24 * 3600 * 1000;
+
+function _ms(d) {
+  if (d == null) return null;
+  const t = d instanceof Date ? d.getTime() : new Date(d).getTime();
+  return Number.isFinite(t) ? t : null;
+}
+
+/**
+ * The translation context for an AU resident's foreign-currency brokerage, or null when
+ * Australia has nothing to measure there (the lot-stamp scope, `auFxStampRate`, plus a rate
+ * in state). Used by the maturity leg (phase 3) and the accretion leg (phase 4).
+ * @param {object} state
+ * @param {object} account
+ * @returns {{ auSpot: number, auOpeningRate?: number }|null}
+ */
+export function auResidentFxContext(state, account) {
+  if (auFxStampRate(state, account) == null) return null;
+  const ctx = auFxContext(state, account);
+  return ctx.auSpot > 0 ? ctx : null;
+}
+
+/**
+ * Whether a bond lot is a Div 230 financial arrangement for an individual (design 142 §6A).
+ * s230-455(1)(e): an individual is outside Div 230 only if the arrangement ends within 12
+ * months of when they start to have it, or is not a qualifying security. s159GP ITAA 1936
+ * makes an accreting security (capital indexed, or issued at a discount) with a term over a
+ * year a qualifying security. So: a TIPS or zero-coupon lot with more than 12 months from its
+ * purchase to maturity. A lot with no purchase date is a seed lot of unknown age and counts
+ * as bought long ago; one with no maturity (a scalar sleeve) is not tested and stays out.
+ * @param {object} h    - the lot (position)
+ * @param {object} inst - its instrument (`instrumentOf`)
+ * @returns {boolean}
+ */
+export function isDiv230Bond(h, inst) {
+  if (h?.allocation !== 'BOND' || inst == null) return false;
+  if (!(inst.inflationLinked || inst.zeroCoupon)) return false;
+  const mat = _ms(inst.maturityDate);
+  if (mat == null) return false;
+  const buy = _ms(h.purchaseDate);
+  return buy == null || mat - buy > DIV230_TERM_MS;
+}
+
+/**
+ * Whether Australia taxes a bond lot's disposal as ORDINARY income: a nominal bond (s26BB /
+ * s70B, #806) or a Div 230 bond (s230-15). Everything else (a TIPS outside Div 230, Q6) is
+ * a CGT asset.
+ * @param {object} h
+ * @param {object} inst
+ * @returns {boolean}
+ */
+export function isAuOrdinaryBond(h, inst) {
+  return h?.allocation === 'BOND' && (!inst?.inflationLinked || isDiv230Bond(h, inst));
+}
+
+/**
+ * The AU half of an accretion step (design 142 phase 4): Australia assesses the accretion as
+ * it accrues, at today's rate, so the lot's AU base takes the same step and its rate blends
+ * toward today's, weighted by AU base. The AUD base is then what was paid plus what has
+ * been assessed. A deflation step (negative) unwinds at today's rate the same way.
+ *
+ * A lot with no rate of its own uses the plan's opening rate (Q1) as its current one.
+ * Null when there is no context or no step.
+ *
+ * @param {object} h         - the lot BEFORE the step
+ * @param {number} accretion - the step, account currency (signed)
+ * @param {{ auSpot: number, auOpeningRate?: number }|null} ctx - `auResidentFxContext`
+ * @returns {{ auBaseDelta: number, auFxBasisRate: number }|null}
+ */
+export function auAccretionLeg(h, accretion, ctx) {
+  if (ctx == null || !(ctx.auSpot > 0) || !accretion) return null;
+  const cur  = h?.[AU_FX_BASIS_RATE] > 0 ? h[AU_FX_BASIS_RATE] : (ctx.auOpeningRate > 0 ? ctx.auOpeningRate : ctx.auSpot);
+  const base = _auBase(h);
+  const next = base + accretion;
+  const rate = next > 0 ? +(((base * cur) + (accretion * ctx.auSpot)) / next).toFixed(10) : ctx.auSpot;
+  return { auBaseDelta: accretion, auFxBasisRate: rate };
+}

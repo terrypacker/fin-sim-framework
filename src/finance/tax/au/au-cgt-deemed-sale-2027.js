@@ -35,7 +35,8 @@ import { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, auAcquisitionMs as _auAcquisitionMs,
   from './au-cgt-2027-constants.js';
 
 import { isDeemedSaleProperty, stampDeemedSaleProperty } from './au-cgt-2027-property.js';
-import { assetCurrency, auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
+import { assetCurrency, auBaseMul, auFxContext, isDiv230Bond } from '../../holdings/au-fx-basis.js';
+import { instrumentOf } from '../../holdings/holding-utils.js';
 
 export { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, scalarDeferredGainFields };
 
@@ -44,8 +45,11 @@ export { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, scalarDeferredGainFields };
  * purposes) before 1 July 2027. A lot with no date at all is a seed lot of unknown age and
  * is treated as held before the date — the scenario authored it as already owned.
  */
-export function isDeemedSaleLot(h) {
+export function isDeemedSaleLot(h, securities = null) {
   if (!h || h.allocation === ALLOCATION.CASH) return false;
+  // Design 142 phase 4 — a Div 230 bond's gain is not a capital gain (s230-20), so the
+  // CGT deemed sale does not reach it; its accrued gain is assessed as it accrues.
+  if (h.allocation === ALLOCATION.BOND && isDiv230Bond(h, instrumentOf(h, securities))) return false;
   if (!((h.marketValue ?? 0) > 0)) return false;
   if (h.costBaseByCountry?.[AU_PRE2027_KEY] != null) return false;
   const acq = _auAcquisitionMs(h);
@@ -162,12 +166,13 @@ export class AuCgtDeemedSale2027Reducer extends Reducer {
         continue;
       }
       if (a?.type !== ACCOUNT_TYPE.BROKERAGE || !Array.isArray(a.holdings)) continue;
-      if (!a.holdings.some(isDeemedSaleLot)) continue;
+      const sec = state.securities ?? null;
+      if (!a.holdings.some(h => isDeemedSaleLot(h, sec))) continue;
       if (!_ownedByAuResident(state, key)) continue;
       // Design 142 — a foreign-currency account's lots are translated at the deemed sale.
       const ccy = a.currency?.code ?? a.currency ?? null;
       const fx  = ccy != null && ccy !== 'AUD' ? auFxContext(state, a) : null;
-      patch[key] = { ...a, holdings: a.holdings.map(h => isDeemedSaleLot(h) ? stampDeemedSale(h, auLevel, fx) : h) };
+      patch[key] = { ...a, holdings: a.holdings.map(h => isDeemedSaleLot(h, sec) ? stampDeemedSale(h, auLevel, fx) : h) };
     }
     return this.newState(state, patch);
   }

@@ -8,7 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { auBaseMul } from './au-fx-basis.js';
+import { auBaseMul, isAuOrdinaryBond } from './au-fx-basis.js';
 import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
 import { ALLOCATION, isCollectibleAllocation } from './allocation.js';
 import { buildHoldingsComparator } from './holdings-selection.js';
@@ -387,7 +387,8 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
         bucket[c][isLongTerm(c, termAsOfMs - acqTs) ? 'long' : 'short'] += take - cbShare;
       }
     }
-    if (h.allocation === ALLOCATION.BOND && !instrumentFieldOf(h, securityOf(h, securities), 'inflationLinked')) {
+    // #806 — a nominal bond (s26BB); design 142 phase 4 — or a Div 230 bond (s230-15).
+    if (h.allocation === ALLOCATION.BOND && isAuOrdinaryBond(h, instrumentOf(h, securities))) {
       trad ??= { proceeds: 0, basis: 0, indexedBasis: 0, discountable: 0, short: 0, long: 0 };
       const cbAu    = (h.costBaseByCountry?.AU ?? (h.costBasis ?? 0)) * fraction * auMul;
       const acqAuTs = h.acquisitionDateByCountry?.AU ?? _purchaseTs(h);
