@@ -32,6 +32,7 @@ import { realizeCurrencyDisposition } from '../account-rules/currency-basis.js';
 import { section988ForBondPrincipal } from '../account-rules/bond-currency-basis.js';
 import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
+import { AU_FX_BASIS_RATE, auFxStampRate } from '../holdings/au-fx-basis.js';
 
 // Cash/savings roles: drawn before investments (cash band) and liquid across the
 // currency border in replenishSavings, and only ever drawn down to minimumBalance.
@@ -432,6 +433,8 @@ export class AccountService extends AssetService {
     // a TIPS rung exactly as the real-yield gate read it).
     const allocation = (deposit && typeof deposit === 'object') ? deposit.allocation : deposit;
     if (!allocation) { this.transaction(targetAccount, amount, date); return; }
+    // Design 142 — the AUD rate of this purchase; null unless it is due.
+    const auFxRate = state ? auFxStampRate(state, targetAccount) : null;
 
     if (allocation === ALLOCATION.BOND && targetAccount.forwardLadder) {
       const ms = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : new Date(date).getTime());
@@ -439,6 +442,7 @@ export class AccountService extends AssetService {
         state, stateKey: targetAccount.stateKey ?? 'acct', purchaseMs: ms,
         acquisitionPriceLevel: auCpiLevel,
         inflationExpectation: (deposit && typeof deposit === 'object') ? (deposit.inflationExpectation ?? null) : null,
+        auFxRate,
       });
       targetAccount.holdings = holdings;
       targetAccount.balance  = (targetAccount.balance ?? 0) + (amount - leftover);
@@ -466,6 +470,7 @@ export class AccountService extends AssetService {
         purchaseDate: ms != null ? new Date(ms) : null,
         acquisitionPriceLevel: auCpiLevel,
         label:        'Pool flow purchase',
+        auFxBasisRate: auFxRate,
       })];
       return;
     }
@@ -476,6 +481,7 @@ export class AccountService extends AssetService {
       purchaseMs: ms,
       priceLevel: auCpiLevel,
       label:      'Pool flow purchase',
+      auFxRate,
     });
     let placed = false;
     const next = [];
@@ -507,7 +513,7 @@ export class AccountService extends AssetService {
    * @param {number} amount - positive, in the account's own currency
    * @param {{ date?: Date|number|null, priceLevel?: number, label?: string }} [opts]
    */
-  creditPurchase(account, amount, { date = null, priceLevel = 1, label = 'Purchase' } = {}) {
+  creditPurchase(account, amount, { date = null, priceLevel = 1, label = 'Purchase', auFxRate = null } = {}) {
     const holdings = account?.holdings;
     const ms = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : null);
     const invested = Array.isArray(holdings)
@@ -522,6 +528,7 @@ export class AccountService extends AssetService {
       priceLevel,
       label,
       ...(openingMix ? { openingMix } : {}),
+      ...(auFxRate != null ? { auFxRate } : {}),
     });
   }
 
@@ -818,13 +825,14 @@ export class AccountService extends AssetService {
    * country (TAP — handled by the RealPropertyService override) are not stepped up.
    *
    * @param {import('../account.js').Account} account
-   * @param {{ country?: string, stepUp?: boolean, priceLevel?: number, asOfMs?: number }} [opts]
+   * @param {{ country?: string, stepUp?: boolean, priceLevel?: number, asOfMs?: number,
+   *           auFxRate?: number|null }} [opts]  `auFxRate`: design 142, the move-date AUD rate
    *   destination country, its step-up policy, the destination country's price
    *   level at the move (for the AU CGT-reform indexation base, design 57 §6.3), and
    *   the move date in epoch ms (the CGT deemed-acquisition date — the ≥12-month
    *   discount/indexation clock restarts here, design 62 §4).
    */
-  recordResidencyChange(account, { country, stepUp, priceLevel, asOfMs } = {}) {
+  recordResidencyChange(account, { country, stepUp, priceLevel, asOfMs, auFxRate = null } = {}) {
     if ('balanceAtResidencyChange' in account && account.balanceAtResidencyChange === null) {
       account.balanceAtResidencyChange = account.balance;
     }
@@ -833,6 +841,8 @@ export class AccountService extends AssetService {
       // place, so a holdings array already recorded in the journal is never
       // rewritten after the fact (journal-immutability, enforced by state-utils'
       // freeze in dev/test). Unchanged lots pass through by reference.
+      const ccy = account.currency?.code ?? account.currency ?? null;
+      const fxNonAud = ccy != null && ccy !== 'AUD';
       account.holdings = account.holdings.map(h => {
         if (!h) return h;
         const existing = h.costBaseByCountry ?? {};
@@ -854,6 +864,10 @@ export class AccountService extends AssetService {
         if (priceLevel != null) {
           next.acquisitionPriceLevel = priceLevel;
         }
+        // Design 142 — s855-45(3) makes the move the AU acquisition, so the move-date rate
+        // is the lot's AUD rate (s960-50(6) item 5). Non-AUD accounts only; overwrites for
+        // the same reason the level above does.
+        if (country === 'AU' && auFxRate > 0 && fxNonAud) next[AU_FX_BASIS_RATE] = auFxRate;
         // Deemed-acquisition date (design 62 §4): the ≥12-month CGT-discount /
         // indexation clock for the destination country restarts at the move. Stamp
         // it per country so a later sale measures the holding period from the move,

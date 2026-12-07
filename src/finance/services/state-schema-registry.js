@@ -649,6 +649,8 @@ export class StateSchemaRegistry {
     this.registerPattern('*.holdings.*.tipsCouponMode',        ParameterValueType.text());
     this.registerPattern('*.holdings.*.cpiIndexRatio',         ParameterValueType.decimal(4));
     this.registerPattern('*.holdings.*.acquisitionPriceLevel', ParameterValueType.decimal(4));
+    // Design 142 — the AUD rate of a foreign-currency lot's AU acquisition.
+    this.registerPattern('*.holdings.*.auFxBasisRate', ParameterValueType.fxRate());
 
     // Account / asset settings that are not money.
     this.registerPattern('*.drawdownPriority',      ParameterValueType.integer());

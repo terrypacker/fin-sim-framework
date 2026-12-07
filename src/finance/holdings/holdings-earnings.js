@@ -859,9 +859,10 @@ export function couponBucketKey({ taxExemption, issuingState, rateKey, inflation
  *   simulation is CPI-indexed from its own acquisition rather than never indexed. The vintage
  *   lot keeps the level of the year's FIRST firing, matching how it keeps that firing's date.
  * @param {Object<string,object>|null} [opts.securities] - `state.securities`, for `instrumentOf`
+ * @param {number|null} [opts.auFxRate=null] - design 142: the AUD rate of this reinvestment
  * @returns {object[]} new holdings array
  */
-export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailingRate, year, purchaseMs = null, priceLevel = null, securities = null }) {
+export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailingRate, year, purchaseMs = null, priceLevel = null, securities = null, auFxRate = null }) {
   if (!Array.isArray(holdings) || !Array.isArray(buckets) || buckets.length === 0) return holdings ?? [];
   const next = holdings.slice();
   for (const b of buckets) {
@@ -874,7 +875,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
     const idx       = next.findIndex(h => h?.id === lotId);
     if (idx >= 0 && linked) {
       // A linked vintage floats on the real curve (no coupon to blend); only the money moves.
-      next[idx] = addValue(next[idx], amount);
+      next[idx] = addValue(next[idx], amount, { auFxRate });
     } else if (idx >= 0) {
       const cur   = next[idx];
       const curMv = cur.marketValue ?? 0;
@@ -886,7 +887,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
       // `addValue` owns the money and the par rule; this call only overrides the
       // instrument fields the blend changes (design 93 §4).
       const merged = {
-        ...addValue(cur, amount),
+        ...addValue(cur, amount, { auFxRate }),
         couponRate:  blended,
       };
       // `addValue` also raises every per-country base by the same money (see the doc above).
@@ -909,6 +910,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
         acquisitionPriceLevel: priceLevel,
         label:           `Reinvested coupons ${year}`,
       };
+      if (auFxRate > 0) lot.auFxBasisRate = auFxRate;   // design 142
       if (linked) lot.inflationLinked = true;
       next.push(lot);
     }

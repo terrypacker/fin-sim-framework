@@ -10,6 +10,7 @@
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { stepsUpCostBaseOnResidency } from '../tax/residency-cost-base-policy.js';
+import { auSpotRate } from '../holdings/au-fx-basis.js';
 
 /**
  * Handles CHANGE_RESIDENCY_APPLY actions.
@@ -71,12 +72,14 @@ export class ChangeResidencyApplyReducer extends Reducer {
     // discount / indexation clock for the destination country restarts here, so the
     // step-up stamps it per lot as acquisitionDateByCountry[country].
     const moveMs = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : null);
+    // Design 142 — the move-date USD→AUD rate, stamped on every stepped-up foreign-currency lot.
+    const auFxRate = auSpotRate(state, 'USD');
 
     // 1. Snapshot balanceAtResidencyChange on all registered accounts (and the
     //    residency cost-base step-up + indexation-base stamp where the destination
     //    country applies one).
     for (const account of this.stateRegistry.getAccounts(state)) {
-      this.accountService.recordResidencyChange(account, { country, stepUp, priceLevel, asOfMs: moveMs });
+      this.accountService.recordResidencyChange(account, { country, stepUp, priceLevel, asOfMs: moveMs, auFxRate });
     }
 
     // 1b. Gold collectibles get the same step-up (design 57 Part 2, Item C):

@@ -11,7 +11,7 @@ sources: [src/finance/behavioral/forward-ladder.js]
 stamps:
   param:liquidityGraph: af2f09
   panel:pools: 78458e
-  src/finance/behavioral/forward-ladder.js: b5e74a
+  src/finance/behavioral/forward-ladder.js: 6865b2
 ---
 
 A forward ladder pre-funds the next few years of spending in bonds that mature when the

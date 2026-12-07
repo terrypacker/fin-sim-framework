@@ -267,6 +267,8 @@ export class Holding {
     zeroCoupon           = false,
     inflationLinked      = false,
     fxBasisRate          = null,
+    // Design 142 — the AUD rate of the lot's AU acquisition; absent unless one is due.
+    auFxBasisRate        = null,
     // Design 121 §8 — a ladder-built TIPS rung's roll rule ('MARKET' | 'PINNED'); absent otherwise.
     tipsCouponMode       = null,
     // ── design 93 §5 (Option A): the UNITISED representation, bonds first ──────────
@@ -339,6 +341,7 @@ export class Holding {
     if (cpiIndexRatio != null) this.cpiIndexRatio = cpiIndexRatio;
     if (securityId    != null) this.securityId    = securityId;
     if (tipsCouponMode != null) this.tipsCouponMode = tipsCouponMode;
+    if (auFxBasisRate != null) this.auFxBasisRate = auFxBasisRate;
   }
 
   toJSON() {
@@ -388,6 +391,7 @@ export class Holding {
       ...(this.pricePerUnit  != null ? { pricePerUnit:  this.pricePerUnit }  : {}),
       ...(this.cpiIndexRatio != null ? { cpiIndexRatio: this.cpiIndexRatio } : {}),
       ...(this.securityId    != null ? { securityId:    this.securityId }    : {}),
+      ...(this.auFxBasisRate != null ? { auFxBasisRate: this.auFxBasisRate } : {}),
       ...(this.tipsCouponMode != null ? { tipsCouponMode: this.tipsCouponMode } : {}),
     };
   }
@@ -438,6 +442,7 @@ export class Holding {
       cpiIndexRatio:   d.cpiIndexRatio   ?? null,
       securityId:      d.securityId      ?? null,
       tipsCouponMode:  d.tipsCouponMode  ?? null,
+      auFxBasisRate:   d.auFxBasisRate   ?? null,
     });
   }
 }

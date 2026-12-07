@@ -22,6 +22,7 @@ import { resolveCashKey } from '../cash-routing.js';
 import { section988ForBondPrincipal } from '../bond-currency-basis.js';
 import { toMs } from '../main-residence.js';
 import { withoutTraditionalSecurity } from '../../tax/au/au-traditional-security.js';
+import { auFxStampRate } from '../../holdings/au-fx-basis.js';
 
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
@@ -216,6 +217,7 @@ export class BondCouponApplyReducer extends AccountServiceReducer {
           year: action._reinvestYear, purchaseMs: action._reinvestPurchaseMs,
           priceLevel: state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1,
           securities: state.securities ?? null,
+          auFxRate: auFxStampRate(state, sa),   // design 142
         })
       // pre-G10b fallback — still a purchase, so still its own vintage lot (§5.0a).
       : distributeHoldingsCredit(sa.holdings, amount, {

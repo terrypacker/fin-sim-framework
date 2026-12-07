@@ -475,6 +475,9 @@ function redeem(h, inst, asOfMs, effectiveRates, yieldCurve = {}, spot = null, s
       // debt leg. `?? h.fxBasisRate` keeps an authored rate alive when no spot is
       // available rather than silently discarding basis.
       fxBasisRate:     h.fxBasisRate == null ? null : (spot > 0 ? spot : h.fxBasisRate),
+      // Design 142 — `auFxBasisRate` rides through `...h` UNCHANGED, like `costBasis`: the
+      // roll carries the AU cost base, so it must carry the rate that base was translated
+      // at. Phase 3 re-stamps both together when it books the AU gain at maturity.
     };
   }
 
@@ -486,7 +489,9 @@ function redeem(h, inst, asOfMs, effectiveRates, yieldCurve = {}, spot = null, s
   // re-derive a cash balance from a bond's units for the rest of the run. Dropping (not
   // `: null`) because §5a's fields are assigned only when present: writing explicit nulls
   // would put four new keys on every redeemed sleeve in every fixture.
-  const { units: _u, parPerUnit: _p, pricePerUnit: _pp, cpiIndexRatio: _cpi, ...scalar } = h;
+  // Design 142 — `auFxBasisRate` goes too: a cash sleeve carries no per-lot AU basis (USD
+  // cash under Div 775 is #835), and dropping it keeps an unstamped plan's bytes unchanged.
+  const { units: _u, parPerUnit: _p, pricePerUnit: _pp, cpiIndexRatio: _cpi, auFxBasisRate: _afx, ...scalar } = h;
   // par-reviewed: redemption to CASH changes the allocation and clears every bond field
   // including faceValue, so there is no par left to desynchronise.
   return {

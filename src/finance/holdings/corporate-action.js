@@ -241,6 +241,9 @@ function applySpinOff(h, spec, ctx) {
     acquisitionDateByCountry: { ...(h.acquisitionDateByCountry ?? {}), AU: ctx.dateMs },
     // …and the CPI level that AU clock starts at, for design 57's indexation.
     acquisitionPriceLevel: ctx.auPriceLevel,
+    // Design 142 — the AU cost base is APPORTIONED from the parent, not bought, so its
+    // AUD rate is the parent's: the spun slice's AUD cost is that share of the parent's.
+    ...(h.auFxBasisRate > 0 ? { auFxBasisRate: h.auFxBasisRate } : {}),
     ...(units == null ? {} : { units, pricePerUnit: spunValue / units }),
   });
 
