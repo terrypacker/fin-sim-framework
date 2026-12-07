@@ -487,6 +487,10 @@ export const GOLDEN_SPECS = [
       + 'wash-sale.test.mjs is the detector for it.',
     params: {
       behavioralStrategies:      ['TAX_LOSS_HARVEST', 'TARGET_ALLOCATION'],
+      // The BOND order these fixtures were built on, before #771 put the Roth ahead of super.
+      // The §1091 fact pattern depends on WHICH wrappers the glidepath moves equity across,
+      // so the spec pins it rather than following the default.
+      allocationLocationPolicy:  { BOND: ['ira', 'k401', 'super', 'us-stock', 'au-stock'] },
       allocationStrategy:        'STATIC',
       // GLIDEPATH, not STATIC: a static mix relocates once and then sits still, and a
       // rebalancer that never trades again writes no §1091 entry after year one. A moving
@@ -574,6 +578,7 @@ export const GOLDEN_SPECS = [
     params: {
       // Identical to `wash-sale-harvest`; see it for why each of these is load-bearing.
       behavioralStrategies:      ['TAX_LOSS_HARVEST', 'TARGET_ALLOCATION'],
+      allocationLocationPolicy:  { BOND: ['ira', 'k401', 'super', 'us-stock', 'au-stock'] },
       allocationStrategy:        'STATIC',
       allocationSchedule:        'GLIDEPATH',
       allocationGlidepath: [

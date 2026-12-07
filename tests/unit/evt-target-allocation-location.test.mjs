@@ -324,3 +324,24 @@ test('LOC-15: the rebalancer does not shuttle a class between two same-role acco
   assert.ok(near(of('brokB', ALLOCATION.BOND), 400_000, 1), `bonds stay in brokB, got ${of('brokB', ALLOCATION.BOND)}`);
   assert.ok(near(of('brokA', ALLOCATION.EQUITY), 600_000, 1), 'brokA keeps its equity: no sale, no realised gain');
 });
+
+test('LOC-771: a Roth conversion does not move the bond sleeve into super (#771)', () => {
+  // Same household before and after converting $150k IRA → Roth. Bonds are 30% of the
+  // $500k book either way; the IRA can no longer hold all of them after the conversion.
+  const target = { EQUITY: 0.7, BOND: 0.3 };
+  const book = (ira, roth) => [
+    { stateKey: 'iraAccount',     role: ACCOUNT_ROLES.IRA,      total: ira },
+    { stateKey: 'rothAccount',    role: ACCOUNT_ROLES.ROTH,     total: roth },
+    { stateKey: 'usStockAccount', role: ACCOUNT_ROLES.US_STOCK, total: 100000 },
+    { stateKey: 'superAccount',   role: ACCOUNT_ROLES.SUPER,    total: 200000 },
+  ];
+  const superBond = (accounts) =>
+    planLocatedTargets({ accounts, portfolioTarget: target }).get('superAccount')[ALLOCATION.BOND] ?? 0;
+
+  const before = superBond(book(150000, 50000));
+  const after  = superBond(book(0, 200000));
+  assert.equal(before, 0, 'the IRA holds every bond before the conversion');
+  assert.equal(after, 0, 'after it, the displaced bonds go to the Roth, not to super');
+  assert.deepEqual(DEFAULT_LOCATION_POLICY[ALLOCATION.BOND].slice(0, 4),
+    [ACCOUNT_ROLES.IRA, ACCOUNT_ROLES.K401, ACCOUNT_ROLES.ROTH, ACCOUNT_ROLES.SUPER]);
+});

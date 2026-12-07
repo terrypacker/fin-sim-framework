@@ -87,8 +87,13 @@ export function roleCanHold(allocation, who, restrictions = null) {
  */
 export const DEFAULT_LOCATION_POLICY = Object.freeze({
   // Interest is taxed annually at ordinary rates → shelter bonds in tax-deferred first.
-  [ALLOCATION.BOND]:   [ACCOUNT_ROLES.IRA, ACCOUNT_ROLES.K401, ACCOUNT_ROLES.SUPER,
-                        ACCOUNT_ROLES.US_STOCK, ACCOUNT_ROLES.AU_STOCK],
+  // The Roth comes next, ahead of super (#771): without it, anything that shrinks the US
+  // pre-tax wrappers (a Roth conversion, RMDs, an early withdrawal) moved the bond sleeve
+  // into the other country's wrapper and pushed super's equity out — a large relocation
+  // nobody chose, as a side effect of a tax lever. With the Roth here, the bonds a
+  // conversion displaces follow the money into the Roth instead.
+  [ALLOCATION.BOND]:   [ACCOUNT_ROLES.IRA, ACCOUNT_ROLES.K401, ACCOUNT_ROLES.ROTH,
+                        ACCOUNT_ROLES.SUPER, ACCOUNT_ROLES.US_STOCK, ACCOUNT_ROLES.AU_STOCK],
   // Equity: Roth (tax-free growth) and taxable (preferential LTCG + step-up) first;
   // keep it OUT of tax-deferred where growth would convert to ordinary income.
   [ALLOCATION.EQUITY]: [ACCOUNT_ROLES.ROTH, ACCOUNT_ROLES.US_STOCK, ACCOUNT_ROLES.AU_STOCK,
