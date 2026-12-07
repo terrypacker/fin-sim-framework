@@ -27,6 +27,7 @@ import { auBaseMul, auFxContext, auFxStampRate, blendedAuFxRate, mergedAuFxRate,
 import { addValue, distributeHoldingsCredit, compactLots, LOT_POLICIES, lotVintage, establish } from '../../src/finance/holdings/holding-utils.js';
 import { ladderCarryover } from '../../src/finance/behavioral/bond-ladder-reducer.js';
 import { consumeHoldings } from '../../src/finance/holdings/holdings-fifo.js';
+import { stampDeemedSale, AU_PRE2027_KEY } from '../../src/finance/tax/au/au-cgt-deemed-sale-2027.js';
 import { AccountService } from '../../src/finance/services/account-service.js';
 import { Graph } from '../../src/graph/graph.js';
 import { GraphQueryApi } from '../../src/graph/graph-query-api.js';
@@ -231,5 +232,40 @@ describe('design 142 Q1 — a plan that starts AU-resident', () => {
     const ctx = auFxContext({ effectiveExchangeRates: { USD_AUD: 1.6 } }, { currency: { code: 'USD' } });
     assert.equal('auOpeningRate' in ctx, false);
     assert.equal(auBaseMul({ allocation: 'EQUITY' }, ctx), 1);
+  });
+});
+
+describe('design 142 / #790 — the 1 July 2027 deemed sale fixes the deferred gain in AUD', () => {
+  // Held across the date: 1,000 USD value on an 800 USD cost bought at 1.50; on 30 June 2027
+  // the rate is 1.60. s112-160's deferred gain is 1,000 × 1.60 − 800 × 1.50 = 400 AUD.
+  const lot = {
+    id: 'a', allocation: 'EQUITY', marketValue: 1000, costBasis: 800,
+    purchaseDate: new Date(Date.UTC(2020, 0, 1)), auFxBasisRate: 1.5,
+  };
+
+  test('the deemed sale re-expresses the pre-2027 base at that day\'s rate and stamps it', () => {
+    const s = stampDeemedSale(lot, 1.2, { auSpot: 1.6 });
+    assert.equal(s.costBaseByCountry.AU, 1000);
+    assert.equal(s.costBaseByCountry[AU_PRE2027_KEY], 750);
+    assert.equal(s.auFxBasisRate, 1.6);
+    assert.equal((s.costBaseByCountry.AU - s.costBaseByCountry[AU_PRE2027_KEY]) * 1.6, 400);
+  });
+
+  test('a sale years later at a different rate still books 400 AUD of deferred gain', () => {
+    const s = { ...stampDeemedSale(lot, 1.2, { auSpot: 1.6 }), marketValue: 1100 };
+    const r = consumeHoldings([s], 1100, {
+      terms: { asOfMs: NOW, countries: ['US', 'AU'] }, auSpot: 1.4,
+      indexation: { level: 1.2, asOfMs: NOW, country: 'AU', cpiRate: 0 },
+    });
+    // The FIFO rounds its tallies to the cent in USD, so the AUD figure is good to a cent.
+    assert.ok(Math.abs(r.deferredGainByCountry.AU.gain * 1.4 - 400) <= 0.015);
+    // …and the post-2027 part carries the movement after the date: 1,540 − 1,600 = −60 AUD.
+    assert.ok(Math.abs((1100 - r.realizedBasisByCountry.AU) * 1.4 - -60) <= 0.015);
+  });
+
+  test('an AUD account (no fx) is stamped exactly as before', () => {
+    const s = stampDeemedSale({ ...lot, auFxBasisRate: undefined }, 1.2);
+    assert.equal(s.costBaseByCountry[AU_PRE2027_KEY], 800);
+    assert.equal(s.auFxBasisRate, undefined);
   });
 });

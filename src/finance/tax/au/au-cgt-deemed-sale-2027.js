@@ -35,6 +35,7 @@ import { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, auAcquisitionMs as _auAcquisitionMs,
   from './au-cgt-2027-constants.js';
 
 import { isDeemedSaleProperty, stampDeemedSaleProperty } from './au-cgt-2027-property.js';
+import { auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
 
 export { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, scalarDeferredGainFields };
 
@@ -55,10 +56,23 @@ export function isDeemedSaleLot(h) {
  * The stamped lot. `costBaseByCountry.AU` falls back to `costBasis` exactly as the FIFO
  * does for an un-stepped-up lot, so the pre-2027 base is the one the old regime would
  * have measured the gain from.
+ *
+ * Design 142 (#790) — in a foreign-currency account the deemed reacquisition is also a
+ * translation event: the new AU base is the market value at 30 June 2027's rate, so the
+ * lot's AUD rate becomes that day's. The pre-2027 base is re-expressed at the same rate
+ * (base × old rate ÷ 2027 rate), which fixes the s112-160 deferred gain in AUD on the day
+ * of the deemed sale: (value − pre-2027 base) × 2027 rate = value × 2027 rate − base ×
+ * old rate. The FIFO then translates that difference like every other AU figure, so the
+ * sale books exactly the AUD fixed here. `fx` absent (an AUD account) ⇒ as before.
+ *
+ * @param {object} h
+ * @param {number} auLevel
+ * @param {{ auSpot?: number|null, auOpeningRate?: number|null }|null} [fx]
  */
-export function stampDeemedSale(h, auLevel) {
-  const preBase = h.costBaseByCountry?.AU ?? h.costBasis ?? 0;
-  return {
+export function stampDeemedSale(h, auLevel, fx = null) {
+  const mul = fx ? auBaseMul(h, fx) : 1;
+  const preBase = (h.costBaseByCountry?.AU ?? h.costBasis ?? 0) * mul;
+  const out = {
     ...h,
     costBaseByCountry: {
       ...(h.costBaseByCountry ?? {}),
@@ -67,6 +81,8 @@ export function stampDeemedSale(h, auLevel) {
     },
     acquisitionPriceLevel: auLevel,
   };
+  if (fx?.auSpot > 0 && (h.auFxBasisRate > 0 || fx.auOpeningRate > 0)) out.auFxBasisRate = fx.auSpot;
+  return out;
 }
 
 /**
@@ -139,7 +155,10 @@ export class AuCgtDeemedSale2027Reducer extends Reducer {
       if (a?.type !== ACCOUNT_TYPE.BROKERAGE || !Array.isArray(a.holdings)) continue;
       if (!a.holdings.some(isDeemedSaleLot)) continue;
       if (!_ownedByAuResident(state, key)) continue;
-      patch[key] = { ...a, holdings: a.holdings.map(h => isDeemedSaleLot(h) ? stampDeemedSale(h, auLevel) : h) };
+      // Design 142 — a foreign-currency account's lots are translated at the deemed sale.
+      const ccy = a.currency?.code ?? a.currency ?? null;
+      const fx  = ccy != null && ccy !== 'AUD' ? auFxContext(state, a) : null;
+      patch[key] = { ...a, holdings: a.holdings.map(h => isDeemedSaleLot(h) ? stampDeemedSale(h, auLevel, fx) : h) };
     }
     return this.newState(state, patch);
   }
