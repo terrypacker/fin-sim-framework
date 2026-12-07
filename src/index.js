@@ -16,26 +16,33 @@ import { AuHouseSaleApplyReducer, AuHouseSaleHandler } from './finance/account-r
 import { AuSavingsContributionApplyReducer, AuSavingsWithdrawalApplyReducer, AuSavingsEarningsApplyReducer, AuSavingsContributionHandler, AuSavingsWithdrawalHandler, AuSavingsEarningsHandler } from './finance/account-rules/au/au-savings-classes.js';
 import { SuperContributionApplyReducer, SuperSacrificeApplyReducer, SuperNonConcessionalApplyReducer, AuSuperCapsAccumulateReducer, SuperWithdrawalContribApplyReducer, SuperWithdrawalEarningsApplyReducer, SuperEarningsApplyReducer, SUPER_CGT_DISCOUNT, superNetCapitalGain, superFundTaxRateOn, SuperCapitalGainApplyReducer, SuperContributionHandler, SuperWithdrawalContributionsHandler, SuperWithdrawalEarningsHandler, SuperEarningsDirectHandler } from './finance/account-rules/au/au-super-classes.js';
 import { DOWNSIZER_MIN_AGE, DOWNSIZER_CAP_AUD, DOWNSIZER_MIN_OWNERSHIP_YEARS, downsizerContributions, SuperDownsizerContributionApplyReducer } from './finance/account-rules/au/downsizer-contribution.js';
+import { MsbsFundedEarningsHandler, MsbsFundedEarningsApplyReducer, MsbsUnfundedIndexReducer, MsbsPensionHandler, MsbsElectionApplyReducer, MsbsPensionApplyReducer, MsbsPensionRevertReducer } from './finance/account-rules/au/msbs-classes.js';
+import { MSBS_PRESERVED_FACTORS, MSBS_PENSION_FACTORS } from './finance/account-rules/au/msbs-valuation-factors.js';
+import { MSBS_SCHEME, MSBS_DEFAULT_FUNDED_ALLOCATION, isMsbs, msbsDrawWindow, msbsElectionMs, indexUnfundedBenefit, fundedSleeveReturn, fundedSleeveParts, completedAge, msbsPreservedValue, msbsPensionFactor, msbsTotalSuperBalance, MSBS_PENSION_MINIMUM, MSBS_SPOUSE_SHARE, MSBS_FULL_RATE_PAYMENTS, isValidPensionShare, normalizePensionShare, validateMsbsAccounts, msbsConversionFactor, msbsElection, partYearIncrease, msbsPensionIncrease, pensionPaymentTax, superIncomeStreamTax, lumpSumTax } from './finance/account-rules/au/msbs.js';
+import { auSuperKeyFor, auSuperKeysOf } from './finance/account-rules/au/super-fund-key.js';
+import { preservationAge, auSuperReleaseMs, auSuperDrawStartMs, superMemberKey, superDrawStartIn } from './finance/account-rules/au/super-release.js';
 import { BaseAccountModule } from './finance/account-rules/base-account-module.js';
 import { bondPrincipalUnits, isForeignBondAccount, section988ForBondPrincipal, section988ForRedemption } from './finance/account-rules/bond-currency-basis.js';
+import { hasCashFloor, cashFloorOf, floorTopUp, restoreFloorActions } from './finance/account-rules/cash-floor.js';
 import { resolveCashKey, resolveDestinationCashKey, resolveSaleDestinationKey, resolvePresentCash, creditSaleProceeds } from './finance/account-rules/cash-routing.js';
 import { accountCurrencyCode, isForeignCurrencyPool, computeCurrencyDisposition, blendCurrencyBasisRate, currencyPoolBusinessFraction, propertyExpenseBusinessFraction, blendExpenseBusinessFraction, realizeCurrencyDisposition, acquireCurrencyBasis } from './finance/account-rules/currency-basis.js';
 import { isCurrencyLotPool, createCurrencyLotObserver } from './finance/account-rules/currency-lot-observer.js';
 import { LEDGER_METHOD, POOLING, LONG_TERM_DAYS, PERSONAL_DE_MINIMIS_USD, PERSONAL_CHARACTER, CurrencyLotPool, allocateGain } from './finance/account-rules/currency-lots.js';
 import { InheritHandler, InheritApplyReducer, InheritanceNeTaxApplyReducer, InheritedRaDistributionHandler, InheritedRaDistributionApplyReducer } from './finance/account-rules/inheritance-classes.js';
 import { INHERITED_RA_WINDOW, INHERITED_RA_DISTRIBUTION_STRATEGY, inheritedRaStrategy } from './finance/account-rules/inherited-ra-distribution-strategy.js';
-import { loanKeyForProperty, findLoanForProperty, findLoansForProperty, LOAN_RATE_TYPE, inFixedWindow, fixedWindowEndMonth, offsetApplies, loanClock, boundaryMonth, LOAN_RATE_TERM_FIELDS, loanRateTerms, mortgageRateTerms, synthesizeLoanForProperty, propertyNeedsLoanPayment, accountNeedsLoanPayment, offsetBalanceForLoan, effectivePrincipal, resolveLoanRate, capFixedExtraRepayment, loanBreakCost, propertyLoanPayoffs, scheduledLoanPayment, postFixedReamortises, PAYMENT_SCHEDULE_PHASE, paymentSchedulePhase, resolvePaymentSchedule, SECTION_988_PERSONAL_DE_MINIMIS_USD, section988BusinessFraction, computeSection988Gain, blendSection988BookingRate, investmentInterestAction, LoanPaymentHandler, UsLoanPaymentHandler, AuLoanPaymentHandler, LoanPaymentApplyReducer, section988Residence } from './finance/account-rules/loan-classes.js';
+import { loanKeyForProperty, findLoanForProperty, findLoansForProperty, LOAN_RATE_TYPE, boundaryMonth, loanClock, inFixedWindow, fixedWindowEndMonth, offsetApplies, LOAN_RATE_TERM_FIELDS, loanRateTerms, mortgageRateTerms, synthesizeLoanForProperty, propertyNeedsLoanPayment, accountNeedsLoanPayment, offsetBalanceForLoan, effectivePrincipal, resolveLoanRate, capFixedExtraRepayment, loanBreakCost, propertyLoanPayoffs, scheduledLoanPayment, postFixedReamortises, PAYMENT_SCHEDULE_PHASE, paymentSchedulePhase, resolvePaymentSchedule, SECTION_988_PERSONAL_DE_MINIMIS_USD, section988BusinessFraction, computeSection988Gain, blendSection988BookingRate, investmentInterestAction, LoanPaymentHandler, UsLoanPaymentHandler, AuLoanPaymentHandler, LoanPaymentApplyReducer, section988Residence } from './finance/account-rules/loan-classes.js';
 import { US_PRIMARY_HOME_EXCLUSION_MFJ, US_PRIMARY_HOME_EXCLUSION_SINGLE, toMs, isMainResidenceThroughout, mainResidenceWindow, auMainResidenceExemption, us121Exclusion, unrecaptured1250Gain, cgtDiscountFraction } from './finance/account-rules/main-residence.js';
 import { UsMortgagePaymentHandler, UsMortgagePaymentApplyReducer, AuMortgagePaymentHandler, AuMortgagePaymentApplyReducer } from './finance/account-rules/mortgage-payment-classes.js';
 import { decimalAgeAt, hasAgeGate, isAgeEligible, drawableBalance, penaltyFreeSliceOf, penaltyFreeAvailableFor, penaltyBearingSliceOf, penaltyFreeAvailable, unlocksAt } from './finance/account-rules/penalty-free-availability.js';
 import { PROPERTY_PURCHASE_ORDER, resolvePurchasePrice, propertyNeedsPurchase, PropertyPurchaseHandler, UsPropertyPurchaseHandler, AuPropertyPurchaseHandler, PropertyPurchaseApplyReducer } from './finance/account-rules/property-purchase.js';
 import { computeRentalMonth, UsRentalIncomeHandler, UsRentalIncomeApplyReducer, AuRentalIncomeHandler, AuRentalIncomeApplyReducer } from './finance/account-rules/rental-income-classes.js';
+import { escalateShortfall, hasCounterpartAccount } from './finance/account-rules/shortfall-escalation.js';
 import { ScheduledEarlyWithdrawalApplyReducer, EarlyWithdrawalPolicyHandler } from './finance/account-rules/us/early-withdrawal-classes.js';
 import { IraContributionApplyReducer, IraWithdrawalContribApplyReducer, IraWithdrawalEarningsApplyReducer, IraEarningsApplyReducer, IraContributionHandler, IraWithdrawalContributionsHandler, IraWithdrawalEarningsHandler, IraEarningsHandler } from './finance/account-rules/us/ira-classes.js';
 import { proRataIraSplit, debitIra, IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer, IraRolloverWithdrawalHandler, IraRmdHandler, IraAnnualRmdHandler } from './finance/account-rules/us/ira-rollover-classes.js';
 import { K401ContributionApplyReducer, K401EarningsApplyReducer, K401WithdrawalApplyReducer, K401ContributionHandler, K401EarningsHandler, K401WithdrawalHandler, K401RmdApplyReducer, K401AnnualRmdHandler, K401ToIraConversionApplyReducer, K401ToIraConversionHandler } from './finance/account-rules/us/k401-classes.js';
 import { RothContributionApplyReducer, RothWithdrawalContribApplyReducer, RothWithdrawalEarningsApplyReducer, RothEarningsApplyReducer, RothContributionHandler, RothWithdrawalContributionsHandler, RothWithdrawalEarningsHandler, RothEarningsHandler } from './finance/account-rules/us/roth-classes.js';
-import { RothConversionApplyReducer, RothConversionHandler, RothConversionPolicyHandler } from './finance/account-rules/us/roth-conversion-classes.js';
+import { RothConversionApplyReducer, RothConversionHandler, usBracketFillIncome, ltcgBandRoom, resolveFillCeilings, RothConversionPolicyHandler } from './finance/account-rules/us/roth-conversion-classes.js';
 import { PENALTY_RATE, AGE_THRESHOLD, computeConversionRecapture } from './finance/account-rules/us/roth-conversion-lots.js';
 import { RothRolloverContributionApplyReducer, RothRolloverEarningsApplyReducer, RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer, RothRolloverContributionHandler, RothRolloverEarningsHandler, RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler } from './finance/account-rules/us/roth-rollover-classes.js';
 import { UsAccountModule2024 } from './finance/account-rules/us/us-account-module-2024.js';
@@ -44,44 +51,47 @@ import { UsAccountModule2026 } from './finance/account-rules/us/us-account-modul
 import { FixedIncomeContributionApplyReducer, FixedIncomeWithdrawalApplyReducer, FixedIncomeEarningsApplyReducer, StockContributionApplyReducer, StockDividendApplyReducer, BondCouponApplyReducer, StockEarningsApplyReducer, StockWithdrawalApplyReducer, FixedIncomeContributionHandler, FixedIncomeWithdrawalHandler, FixedIncomeEarningsHandler, StockContributionHandler, StockDividendHandler, StockEarningsHandler, StockWithdrawalHandler } from './finance/account-rules/us/us-brokerage-classes.js';
 import { CollectibleSaleApplyReducer, CollectibleValueChangeApplyReducer, CollectibleSaleHandler, CollectibleValueChangeHandler } from './finance/account-rules/us/us-collectible-classes.js';
 import { getUsEarlyWithdrawalRules, supportsEarlyWithdrawal } from './finance/account-rules/us/us-early-withdrawal-rules.js';
-import { SsIncomeApplyReducer, WagesIncomeApplyReducer, WagesWithheldApplyReducer, SeIncomeUsApplyReducer, BonusApplyReducer, CompanySaleApplyReducer, SsIncomeHandler, WagesIncomeHandler, WagesWithheldHandler, SeIncomeUsHandler, resolveBonusEarner, BonusHandler, CompanySaleHandler, BusinessIncomeApplyReducer, BusinessIncomeHandler } from './finance/account-rules/us/us-income-classes.js';
+import { SsIncomeApplyReducer, WagesIncomeApplyReducer, WagesWithheldApplyReducer, SeIncomeUsApplyReducer, BusinessIncomeApplyReducer, BonusApplyReducer, CompanySaleApplyReducer, SsIncomeHandler, WagesIncomeHandler, WagesWithheldHandler, SeIncomeUsHandler, BusinessIncomeHandler, resolveBonusEarner, BonusHandler, CompanySaleHandler } from './finance/account-rules/us/us-income-classes.js';
 import { auMainResidenceExemptFraction, UsHouseSaleApplyReducer, UsHouseSaleHandler } from './finance/account-rules/us/us-real-property-classes.js';
-import { getUniformDistributionPeriod } from './finance/account-rules/us/us-rmd-uniform-table.js';
-import { CUBE_SOURCE, buildAllocationCube } from './finance/allocation-reporting/allocation-cube.js';
+import { usRmdApplicableAge, getUniformDistributionPeriod } from './finance/account-rules/us/us-rmd-uniform-table.js';
+import { SS_MIN_CLAIM_AGE, SS_MAX_CLAIM_AGE, SS_CLAIM_AGES, FRA_OWN_TABLE, FRA_SURVIVOR_TABLE, DRC_TABLE, monthIndex, monthIndexToMs, attainDate, attainMonth, fullRetirementAge, fraMonth, normalizeClaimAge, entitlementMonth, drcMonthlyRate, earlyReduction, ownFactor, spousalReduction, spousalFactor, spousalPayable, SURVIVOR_RIB_LIM_FLOOR, claimMonthOf, survivorReduction, survivorFactor, survivorStartMonth, survivorBaseRatio, survivorBenefit } from './finance/account-rules/us/us-social-security-rules.js';
+import { CUBE_SOURCE, isCubeAccount, buildAllocationCube } from './finance/allocation-reporting/allocation-cube.js';
 import { buildAllocationSeries, mixAt } from './finance/allocation-reporting/allocation-grouping.js';
 import { ASSET_CLASS_COLOR, ASSET_CLASS_COLOR_DARK, colorForSeriesKey } from './finance/allocation-reporting/allocation-palette.js';
 import { createAllocationSampler, summarizeSamples, lastYearEndIndex, samplesToRows, samplesToTargetRows } from './finance/allocation-reporting/allocation-sampler.js';
 import { ASSET_CLASS, ASSET_CLASS_VALUES, LIABILITY_CLASSES, assetClassForAllocation, exposureCountryForRateKey } from './finance/allocation-reporting/asset-class.js';
+import { BOND_TYPE, BOND_TYPE_LABEL, bondTypeOf, rollupBonds, buildMaturityLadder } from './finance/allocation-reporting/bond-rollup.js';
 import { MIX_CLASSES, ILLIQUID_CLASSES, mixPoint, buildMixSeries, mixSeriesFromRuns, mixBands, DEFAULT_MIX_THRESHOLDS, thresholdProbability, thresholdProbabilities, mixByOutcome, outcomeGapAt } from './finance/allocation-reporting/mix-distribution.js';
 import { rollupBySecurity, totalSecurityRollup } from './finance/allocation-reporting/security-rollup.js';
 import { buildTargetCube, targetedStateKeys, driftAgainstTarget } from './finance/allocation-reporting/target-cube.js';
 import { USD, AUD, ACCOUNT_TYPE, InsufficientFundsError, Account, CheckingAccount, SavingsAccount, LoanAccount, OffsetAccount } from './finance/assets/account.js';
-import { Asset, assertSpeculativeConsistency, isSpeculative } from './finance/assets/asset.js';
+import { Asset, rejectRetiredYearFields, assertSpeculativeConsistency, isSpeculative } from './finance/assets/asset.js';
 import { Bequest } from './finance/assets/bequest.js';
 import { Collectible } from './finance/assets/collectible.js';
 import { CompanyEquity } from './finance/assets/company-equity.js';
 import { INHERITANCE_META_FIELDS, applyInheritanceMeta, serializeInheritanceMeta } from './finance/assets/inheritance-meta.js';
-import { reconcileLedgerToBalance, debitLedgerForLoss, creditDerivedIncome, drawDerivedProRata, realiseDerivedGain, revalueLedger, deriveEarningsBasis, InvestmentAccount, BrokerageAccount, RetirementAccount, FourOhOneKAccount, RothAccount, TraditionalIRAAccount, SuperannuationAccount, MsbsAccount } from './finance/assets/investment-account.js';
+import { reconcileLedgerToBalance, debitLedgerForLoss, creditDerivedIncome, drawDerivedProRata, realiseDerivedGain, revalueLedger, deriveEarningsBasis, InvestmentAccount, BrokerageAccount, RetirementAccount, FourOhOneKAccount, RothAccount, TraditionalIRAAccount, SuperannuationAccount, MSBS_FIELDS, MsbsAccount } from './finance/assets/investment-account.js';
 import { RealProperty } from './finance/assets/real-property.js';
-import { DEFAULT_LOCATION_POLICY, GOLD_PREFERENCE_BY_RESIDENCY, resolveLocationPolicy, planLocatedTargets } from './finance/behavioral/allocation-location.js';
+import { roleCanHold, DEFAULT_LOCATION_POLICY, GOLD_PREFERENCE_BY_RESIDENCY, resolveLocationPolicy, RESTRICTABLE_CLASSES, normalizeClassRestrictions, collectClassRestrictionProblems, restrictMixForRole, planLocatedTargets } from './finance/behavioral/allocation-location.js';
 import { BehavioralPanicSellApplyReducer } from './finance/behavioral/behavioral-panic-sell-apply-reducer.js';
 import { BEHAVIORAL_STRATEGY_REGISTRY } from './finance/behavioral/behavioral-strategy-registry.js';
-import { BondLadderReducer, materializeLadder, ladderCarryover, absorbIntoLadder, buyIntoLadder, ladderSlots, ladderSlotYield, _compactLadderLots } from './finance/behavioral/bond-ladder-reducer.js';
+import { BondLadderReducer, DEFAULT_MIN_SLOT_BUY, ladderMarketYield, ladderSlotYield, ladderSlots, _slotLot, _freshLotId, buyIntoLadder, materializeLadder, ladderCarryover, absorbIntoLadder, _compactLadderLots } from './finance/behavioral/bond-ladder-reducer.js';
 import { CashBucketDrawdownReducer } from './finance/behavioral/cash-bucket-drawdown-reducer.js';
 import { ContributionSuspensionToggleReducer } from './finance/behavioral/contribution-suspension-toggle-reducer.js';
 import { DownturnRothConversionReducer } from './finance/behavioral/downturn-roth-conversion-reducer.js';
+import { DEFAULT_MIN_TOP_UP, normalizeForwardLadder, forwardLadderDates, forwardLadderGaps, forwardLadderCapacity, buyForward } from './finance/behavioral/forward-ladder.js';
 import { OpportunisticRebalanceApplyReducer } from './finance/behavioral/opportunistic-rebalance-apply-reducer.js';
 import { OpportunisticRebalanceReducer } from './finance/behavioral/opportunistic-rebalance-reducer.js';
 import { PanicSellReducer } from './finance/behavioral/panic-sell-reducer.js';
-import { RebalanceToTargetApplyReducer, _sweepDust, _compactSeasonedLots } from './finance/behavioral/rebalance-to-target-apply-reducer.js';
-import { ALLOCATION_LOCATION, TAX_ADVANTAGED_ROLES, TAXABLE_ROLES, US_TAX_ADVANTAGED_ROLES, countryForRole, roleCanHoldGold, ALLOCATION_SCHEDULE, REGIME_TARGET_PRIORITY, assertAuthoredMixes, collectAuthoredMixProblems, ageAsOf, interpolateGlidepath, resolveRegimeTarget, RebalanceToTargetReducer } from './finance/behavioral/rebalance-to-target-reducer.js';
+import { REBALANCE_LOT_INHERIT, REBALANCE_LOT_STRATEGIES, RebalanceToTargetApplyReducer, _sweepDust, _planEquityMarkets, _compactSeasonedLots } from './finance/behavioral/rebalance-to-target-apply-reducer.js';
+import { ALLOCATION_LOCATION, TAX_ADVANTAGED_ROLES, TAXABLE_ROLES, US_TAX_ADVANTAGED_ROLES, countryForRole, roleCanHoldGold, ALLOCATION_SCHEDULE, REGIME_TARGET_PRIORITY, assertAuthoredMixes, collectAuthoredMixProblems, ageAsOf, interpolateGlidepath, resolveRegimeTarget, RebalanceToTargetReducer, _intlShareDrift } from './finance/behavioral/rebalance-to-target-reducer.js';
 import { StockHarvestApplyReducer } from './finance/behavioral/stock-harvest-apply-reducer.js';
 import { resolveSubstitute, resolveSubstituteSecurity } from './finance/behavioral/substitute-holding.js';
 import { TaxGainHarvestHandler } from './finance/behavioral/tax-gain-harvest-handler.js';
 import { tlhNoSubstituteRecordReducer, TaxLossHarvestHandler } from './finance/behavioral/tax-loss-harvest-handler.js';
 import { AccountBuilder } from './finance/builders/account-builder.js';
 import { PersonBuilder } from './finance/builders/person-builder.js';
-import { US, AU, COUNTRY_CODES, currencyForCountry, defaultCurrencyForCountry, normalizeCountryCode } from './finance/country-codes.js';
+import { US, AU, COUNTRY_CODES, currencyForCountry, defaultCurrencyForCountry, countryForCurrency, normalizeCountryCode } from './finance/country-codes.js';
 import { buildDecisionGraphCsv } from './finance/decision-graph/decision-graph-csv.js';
 import { DecisionPoint, DecisionGraph } from './finance/decision-graph/decision-graph-models.js';
 import { DecisionGraphRegistry } from './finance/decision-graph/decision-graph-registry.js';
@@ -89,60 +99,83 @@ import { DecisionGraphResultStorage } from './finance/decision-graph/decision-gr
 import { DecisionGraphRunner } from './finance/decision-graph/decision-graph-runner.js';
 import { DecisionGraphStorage } from './finance/decision-graph/decision-graph-storage.js';
 import { makeLeafEntry, resolveLeafEntry } from './finance/decision-graph/leaf-entry.js';
-import { TAX_CLASS, taxClassForRole, defaultRateProvider, afterTaxOptionsFromParams, afterTaxRateWarnings, liquidationRateProvider, computeAfterTaxValue, computeAfterTaxNetWorth, computeAfterTaxNetLiquidity, deriveAfterTaxNetWorth, deriveAfterTaxNetLiquidity } from './finance/derived-metrics/after-tax.js';
+import { TAX_CLASS, taxClassForRole, defaultRateProvider, afterTaxOptionsFromParams, afterTaxRateWarnings, warnAfterTaxRate, liquidationRateProvider, computeAfterTaxValue, computeAfterTaxNetWorth, computeAfterTaxNetLiquidity, deriveAfterTaxNetWorth, deriveAfterTaxNetLiquidity } from './finance/derived-metrics/after-tax.js';
+import { metricRecords, deriveHouseholdMetrics } from './finance/derived-metrics/household-metrics.js';
 import { isDrawdownAccessible, computeNetLiquidity, deriveNetLiquidity } from './finance/derived-metrics/net-liquidity.js';
 import { computeNetWorth, computeNetWorthInclSpeculative, computeMsbsUnfundedBenefit, deriveNetWorth } from './finance/derived-metrics/net-worth.js';
 import { computeOffsetCapacity, deriveOffsetCapacity } from './finance/derived-metrics/offset-capacity.js';
 import { AddRegimeReducer } from './finance/economic-regimes/add-regime-reducer.js';
-import { BondMaturityReducer, BondMaturityHandler, nextBondMaturityWakeMs, BOND_MATURITY_ORDER } from './finance/economic-regimes/bond-maturity-reducer.js';
+import { BOND_MATURITY_ORDER, BOND_MATURITY_EVENT, BondMaturityReducer, nextBondMaturityWakeMs, buildBondMaturitySeed, BondMaturityHandler } from './finance/economic-regimes/bond-maturity-reducer.js';
 import { BondPriceAdjustReducer } from './finance/economic-regimes/bond-price-adjust-reducer.js';
+import { HISTORICAL_LAST_YEAR, HISTORICAL_FIRST_YEAR, MIN_BOOTSTRAP_WINDOW_YEARS, LATEST_BOOTSTRAP_FROM, JOINT_FIRST_YEAR, authoredBootstrapFrom, bootstrapActive, bootstrapWindowName, bootstrapWindowWarning, describeBootstrapWindow, authoredBootstrapStart, bootstrapPinnedRun, describeBootstrapStart, bootstrapStartWarning, ROLLING_SHADE_YEARS, rollingStartYears, applyRollingStart, pinnedHistorySpan } from './finance/economic-regimes/bootstrap-window.js';
 import { BOND_YEAR_MS, yearsToMaturity, couponlessYield } from './finance/economic-regimes/couponless-yield.js';
 import { EconomicRecoveryTickHandler } from './finance/economic-regimes/economic-recovery-tick-handler.js';
 import { EconomicShockHandler } from './finance/economic-regimes/economic-shock-handler.js';
+import { EQUITY_NEAR_TERM_BASES, EQUITY_NEAR_TERM_BASIS_LABELS, DEFAULT_EQUITY_NEAR_TERM_YEARS, DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS, DEFAULT_EQUITY_ANCHOR_NEAR_SHARE, anchorWeight, capeFitReal, valuationGap, equityAnchorPlan, anchorRatesFor, EquityAnchorReducer } from './finance/economic-regimes/equity-anchor.js';
 import { EquityReturnReducer } from './finance/economic-regimes/equity-return-reducer.js';
-import { fxLongRunPlan, fxLongRunShiftAt, DEFAULT_USD_AUD_RATE, DEFAULT_FX_LONG_RUN_USD_AUD } from './finance/fx/fx-long-run.js';
-import { StartingRatesReducer, startingRatesPlan, startingDeviationsAt, startingInflationAt, inflationAnchorsFor, STARTING_RATE_PARAMS, STARTING_INFLATION_PARAMS } from './finance/economic-regimes/starting-rates.js';
-import { EquityAnchorReducer, equityAnchorPlan, anchorWeight, anchorRatesFor, capeFitReal, valuationGap, EQUITY_NEAR_TERM_BASES } from './finance/economic-regimes/equity-anchor.js';
 import { EquityReturnStepReducer } from './finance/economic-regimes/equity-return-step-reducer.js';
-import { EQUITY_RETURN_MODEL_IDS, EQUITY_RETURN_MODEL_LABELS, HISTORICAL_BOOTSTRAP_WINDOWS, HISTORICAL_BOOTSTRAP_SERIES, HISTORICAL_AU_SERIES, EquityReturnTickHandler } from './finance/economic-regimes/equity-return-tick-handler.js';
+import { EQUITY_RETURN_MODEL_IDS, EQUITY_RETURN_MODEL_LABELS, HISTORICAL_BOOTSTRAP_WINDOWS, bootstrapWindowFrom, HISTORICAL_BOOTSTRAP_SERIES, HISTORICAL_AU_SERIES, HISTORICAL_GOLD_SERIES, DEFAULT_GOLD_RETURN_VOL, MONTHLY_AVERAGE_SD_RATIO, EquityReturnTickHandler } from './finance/economic-regimes/equity-return-tick-handler.js';
+import { EQUITY_YEAR_OPEN_ORDER, buildEquityYearOpenSeries, EquityYearOpenHandler } from './finance/economic-regimes/equity-year-open.js';
 import { HISTORICAL_EQUITY_RETURNS } from './finance/economic-regimes/historical-equity-returns.js';
+import { HISTORICAL_GOLD_RETURNS } from './finance/economic-regimes/historical-gold.js';
 import { HISTORICAL_MACRO } from './finance/economic-regimes/historical-macro.js';
+import { INFLATION_LEDGER_WINDOWS, openInflationLedger, accrueInflationLedger, creditedInflationRate, resetInflationLedgerWindow } from './finance/economic-regimes/inflation-ledger.js';
 import { InflationPathReducer } from './finance/economic-regimes/inflation-path-reducer.js';
 import { InflationStepReducer } from './finance/economic-regimes/inflation-step-reducer.js';
-import { INFLATION_MODEL_IDS, INFLATION_MODEL_LABELS, HISTORICAL_JOINT_WINDOW, jointInflationActive, jointWindowIndex, skewedInflationDeviation, InflationTickHandler } from './finance/economic-regimes/inflation-tick-handler.js';
-import { INDEX_BASE, indexMarkets, lastYearEndBefore, yearEndsBetween, seedIndexLevels, stepIndexLevels, markDownIndexLevels, MarketIndexReducer } from './finance/economic-regimes/market-index.js';
-import { MARKET_GROWTH_PARAMS, marketReturnFor } from './finance/economic-regimes/market-returns.js';
+import { INFLATION_MODEL_IDS, INFLATION_MODEL_LABELS, HISTORICAL_JOINT_WINDOW, jointInflationActive, jointWindowIndex, skewedInflationDeviation, combineInflationLatent, expectedInflationDeviation, inflationProcessConfig, InflationTickHandler } from './finance/economic-regimes/inflation-tick-handler.js';
+import { INDEX_BASE, indexMarkets, lastYearEndBefore, yearEndsBetween, seedIndexLevels, stepIndexLevels, markDownIndexLevels, MarketIndexReducer, MARKET_INDEX_STEP_ORDER, buildMarketIndexStepSeries, MarketIndexStepHandler } from './finance/economic-regimes/market-index.js';
+import { MARKET_GROWTH_PARAMS, marketReturnFor, CAPE_FIT, DEFAULT_INFLATION_ANCHOR } from './finance/economic-regimes/market-returns.js';
 import { PrimeRelinkReducer } from './finance/economic-regimes/prime-relink-reducer.js';
 import { PropertyReturnStepReducer } from './finance/economic-regimes/property-return-step-reducer.js';
 import { PropertyReturnTickHandler } from './finance/economic-regimes/property-return-tick-handler.js';
-import { RATE_KEYS, RATE_KEY_META, RATE_KEY_CLASS_MEMBERS, EQUITY_SLEEVES, EQUITY_SLEEVE_COUNTRY, DEFAULT_EQUITY_BETA, DEFAULT_EQUITY_IDIO, PROPERTY_SLEEVES, DEFAULT_RE_BETA, DEFAULT_RE_IDIO, ROLE_TO_RATE_KEY, MEMBER_RATE_KEY_BY_ROLE, INTEREST_RATE_KEYS, CASH_PRIME_KEY_BY_RATE_KEY, SAVINGS_KEY_BY_COUNTRY, PRIME_KEY_BY_COUNTRY } from './finance/economic-regimes/rate-keys.js';
+import { RATE_KEYS, RATE_KEY_META, RATE_KEY_CLASS_MEMBERS, EQUITY_SLEEVES, EQUITY_SLEEVE_COUNTRY, DEFAULT_EQUITY_BETA, DEFAULT_EQUITY_IDIO, DEFAULT_EQUITY_IDIO_LOCAL, PROPERTY_SLEEVES, DEFAULT_RE_BETA, DEFAULT_RE_IDIO, ROLE_TO_RATE_KEY, MEMBER_RATE_KEY_BY_ROLE, INTEREST_RATE_KEYS, CASH_PRIME_KEY_BY_RATE_KEY, SAVINGS_KEY_BY_COUNTRY, PRIME_KEY_BY_COUNTRY } from './finance/economic-regimes/rate-keys.js';
 import { RecoveryCurves } from './finance/economic-regimes/recovery-curves.js';
 import { RegimeApplyReducer } from './finance/economic-regimes/regime-apply-reducer.js';
 import { STRESS_TAGS, regimeMeetsSeverity, stressRegimes, isStressed } from './finance/economic-regimes/regime-stress.js';
 import { REGIME_TAG } from './finance/economic-regimes/regime-tag.js';
 import { RemoveRegimeReducer } from './finance/economic-regimes/remove-regime-reducer.js';
 import { RevalueAssetReducer } from './finance/economic-regimes/revalue-asset-reducer.js';
+import { STARTING_RATE_PARAMS, STARTING_INFLATION_PARAMS, ALL_STARTING_PARAMS, anyStartingParam, DEFAULT_RATE_REVERSION_SPEED, startingRatesPlan, startingInflationAt, applyStartingInflation, inflationAnchorsFor, expectedMeanInflationFor, expectedPriceFactor, priceFactorForParams, expectedMeanInflation, startingDeviationsAt, applyStartingDeviations, openingInterestRates, StartingRatesReducer } from './finance/economic-regimes/starting-rates.js';
+import { stockBondCorrelationOf, stockBondCorrelationActive, stockBondCorrelationWarnings } from './finance/economic-regimes/stock-bond-correlation.js';
 import { YieldCurveReducer } from './finance/economic-regimes/yield-curve-reducer.js';
 import { YieldCurveStepReducer } from './finance/economic-regimes/yield-curve-step-reducer.js';
 import { YieldCurveTickHandler } from './finance/economic-regimes/yield-curve-tick-handler.js';
-import { stockBondCorrelationOf, stockBondCorrelationActive, stockBondCorrelationWarnings } from './finance/economic-regimes/stock-bond-correlation.js';
-import { countryOfRateKey, interpolateSpread, resolveYield, composeYieldCurve, shapeDelta } from './finance/economic-regimes/yield-curve.js';
+import { countryOfRateKey, interpolateSpread, resolveYield, trailingInflation, TIPS_EXPECTED_INFLATION_MODES, tipsExpectationSpec, expectedInflation, tipsRealYield, composeYieldCurve, shapeDelta } from './finance/economic-regimes/yield-curve.js';
+import { ARRIVAL_MODES, shockArrivalKeys, isRandomArrival, validateArrival, drawWindowArrival, drawRateArrivals, drawShockArrivals, firstArrival, applyShockArrivals } from './finance/economic-shocks/shock-arrival.js';
 import { SHOCK_LIBRARY, SHOCK_PRESET_OPTIONS } from './finance/economic-shocks/shock-library.js';
+import { ols, skewness, sd, trendDeviations, sharedYears, countyYieldStats, plantingToHarvestLogChange, annualizedVol, priceYieldBeta, quartiles, calibrateFromNass, FARM_CALIBRATION } from './finance/farm/farm-calibration.js';
+import { poolJob, FARM_ACTION_TYPES, FarmPostHandler, FarmGrainInHandler, FarmGrainOutHandler, FarmPaymentHandler, FarmLedgerReducer } from './finance/farm/farm-classes.js';
+import { FARM_RESULT_VERSION, communityCollegeTaxPaid, exportYear, exportOperators, buildFarmExport, validateFarmExport, fullYearRow } from './finance/farm/farm-export.js';
+import { FARM_MC_SCENARIO, FARM_BASES, farmPathMetrics } from './finance/farm/farm-mc-scenario.js';
+import { FarmMcConfig, FARM_MC_SPREADS, buildYieldMcConfigs, buildPriceMcConfigs, buildMultiplierMcConfigs, calibratedPriceVolFor, withPriceVol, FarmMcRunner, isFarmIncomeMetric, summarizeFarmMetrics, farmPathBag, applyFarmPath, snapshotFarmPriceVol, restoreFarmPriceVol } from './finance/farm/farm-mc.js';
+import { FARM_EVENT, operatorJob, fieldJob, poolKey, compileFarmEvents, contractedByPool } from './finance/farm/farm-postings.js';
+import { FARM_PRICE_HISTORY } from './finance/farm/farm-price-history-data.js';
+import { PRICE_HISTORY_CROPS, PRICE_HISTORY_LIMITS, parseNassMonthlyPrices, priceHistoryData, renderPriceHistoryModule, nextMonth, priceHistory, priceHistoryBetween, latestPriceMonth } from './finance/farm/farm-price-history.js';
+import { harvestPrice, settleInsurance, REFERENCE_PRICES, LOAN_RATES, ARC_YEARS, ARC_PAYMENT_ACRES_SHARE, ARC_PLC_PAYMENT_LIMIT, arcTerms, loanRate, olympicAverage, arcBenchmarkPrice, arcCountyRate, nationalPrice, settleArc } from './finance/farm/farm-programs.js';
+import { FARM_TABLES, TRUCKING_LEGS, SEASON_TABLES, TENURE, OVERHEAD_BASIS, SEASON_MULTIPLIERS, categoryMultiplierField, INTEREST_CATEGORIES, INSURANCE_PLANS, INSURANCE_UNITS, ARC_PRACTICES, ARC_CROPS, INSURABLE_CROPS, CROPS, DEFAULT_PREPAY_CATEGORIES, defaultCalendar, seasonWindow, normalizeFarm, validateFarm, realizedYield, farmAdvisories, harvestDateFor, priceOn, applyPricePath } from './finance/farm/farm-records.js';
+import { farmLedger, farmGrainMoves, farmGrainSales, jobCostReport, breakevens, sumPlanRows, farmCashSeries, cashReport, section451f, section464 } from './finance/farm/farm-reports.js';
+import { runFarm, planFarm, farmReports } from './finance/farm/farm-run.js';
+import { WORKBOOK_SHEETS, PRO_RATA, parseCsv, cellNumber, importFarmWorkbook } from './finance/farm/farm-workbook.js';
+import { FARM_YIELD_HISTORY } from './finance/farm/farm-yield-history-data.js';
+import { OWN_COUNTY_MIN_YEARS, POOL_MIN_YEARS, parseNassCountyCornYields, yieldHistoryData, renderYieldHistoryModule, farmCounty, yieldYearPool, expandYieldYears } from './finance/farm/farm-yield-history.js';
+import { SCHEDULE_F_LINES, SCHEDULE_F_LINE_ORDER, PRODUCT_CATEGORIES, COST_CATEGORIES, INCOME_CATEGORIES, COSTING_CATEGORIES, categoryLine, categoryLabel, isProductCategory } from './finance/farm/schedule-f.js';
 import { CurrencyConverter } from './finance/fx/currency-converter.js';
 import { USD_AUD_H10_MONTHLY } from './finance/fx/data/usd-aud-h10-monthly.js';
-import { convertExpenseToAccount } from './finance/fx/expense-fx.js';
+import { convertExpenseToAccount, rebaseAtAnchor } from './finance/fx/expense-fx.js';
 import { fxRate, fxFeeIn, convertNetOfFee, grossUpForTarget } from './finance/fx/fx-conversion.js';
 import { CurrencyPair, FxEngine } from './finance/fx/fx-engine.js';
+import { DEFAULT_USD_AUD_RATE, DEFAULT_FX_LONG_RUN_USD_AUD, FX_LONG_RUN_SOURCES, backOutFxLongRun, fxLongRunOf, fxLongRunPlan, fxLongRunShiftAt } from './finance/fx/fx-long-run.js';
+import { pppIndexUsdAud, pppSampleAdvance, FxPppReducer } from './finance/fx/fx-ppp-reducer.js';
 import { FX_PROCESS_MODELS, FX_PROCESS_MODEL_IDS, gaussianFrom } from './finance/fx/fx-process-models.js';
 import { FxProcessReducer } from './finance/fx/fx-process-reducer.js';
-import { FxPppReducer } from './finance/fx/fx-ppp-reducer.js';
-import { AuCgtDeemedSale2027Reducer } from './finance/tax/au/au-cgt-deemed-sale-2027.js';
 import { FxRefreshReducer } from './finance/fx/fx-refresh-reducer.js';
-import { FxService } from './finance/fx/fx-service.js';
+import { DEFAULT_FX_EQUITY_CORRELATION, regimesContributesFxProcess, crossBorderContributesFxProcess, FxService } from './finance/fx/fx-service.js';
 import { FxStepApplyReducer } from './finance/fx/fx-step-apply-reducer.js';
 import { FxTickHandler } from './finance/fx/fx-tick-handler.js';
 import { FxTransferApplyReducer } from './finance/fx/fx-transfer-apply-reducer.js';
 import { FxTransferToHandler } from './finance/fx/fx-transfer-handler.js';
+import { HEDGE_YEAR_END_ORDER, buildHedgeYearEndSeries, HedgeYearEndHandler, HedgeYearEndReducer } from './finance/fx/hedge-year-end.js';
+import { realRatesOf, realFromUsd } from './finance/fx/real-basis.js';
 import { toBaseCurrency, currencyOf } from './finance/fx/to-base-currency.js';
 import { UsdAudPair } from './finance/fx/usd-aud-pair.js';
 import { AssetAppreciationHandler, AssetAppreciateReducer } from './finance/handlers/asset-appreciation-handler.js';
@@ -169,46 +202,47 @@ import { resolveScheduledRate } from './finance/holdings/appreciation-schedule-u
 import { bootstrapHoldingSplit } from './finance/holdings/bootstrap-holding-split.js';
 import { CorporateActionHandler, CorporateActionApplyReducer } from './finance/holdings/corporate-action-classes.js';
 import { CORPORATE_ACTION_KIND, normalizeCorporateAction, applyCorporateAction, registryPatchFor } from './finance/holdings/corporate-action.js';
+import { FX_EXPOSURE_BY_MARKET, DEFAULT_GOLD_HEDGE_RATIO, DEFAULT_HEDGE_RATIO_BY_ROLE, HEDGE_TAX_TREATMENTS, DEFAULT_HEDGE_TAX_TREATMENT, DEFAULT_HEDGE_FOREIGN_CASH_RATE, DEFAULT_HEDGE_COST, hedgeRatioOf, fxExposureOf, fxMoveFor, expectedFxMoveFor, hedgeCarryFor, currencyOverlay, incomeHedgeSplit, nextCarriedLoss } from './finance/holdings/currency-overlay.js';
 import { DEFAULT_ALLOCATION_BY_ROLE, DEFAULT_ALLOCATION_BY_TYPE, resolveDefaultAllocation, CLASS_KEYS_BY_ALLOCATION, EQUITY_MARKETS_BY_COUNTRY, DEFAULT_EQUITY_MARKET_MIX_BY_ROLE, resolveEquityMarketMix, resolveRateKey, INTEREST_BEARING_ALLOCATIONS, assertInterestBearingHoldings } from './finance/holdings/default-allocations.js';
 import { normalizeDrawdownSequence } from './finance/holdings/drawdown-sequence.js';
+import { EQUITY_EARNINGS_CADENCES, DEFAULT_EQUITY_EARNINGS_CADENCE, MONTHLY_GROWTH_ORDER, MONTHLY_DIVIDEND_ORDER, MONTHLY_ACCRETION_ORDER, DIVIDENDS_PER_YEAR, equityEarningsCadence, isMonthlyEarnings, earningsSchedule, withEarningsCadence, periodRate, shapedPeriodRate, sleeveOfRateKey, multiplicativePrice, isQuarterEnd } from './finance/holdings/earnings-cadence.js';
 import { effectiveEquityReturn } from './finance/holdings/effective-return.js';
-import { HOLDING_ACTION_TYPES, VALUE_KIND, HOLDING_ACTION_ENTRIES, HoldingTransactAction, HoldingRevalueAction, HoldingSetBasisAction, HoldingSplitAction, HoldingRetitleAction, HOLDING_ACTION_CLASSES, registerHoldingActionTypes } from './finance/holdings/holding-actions.js';
+import { HOLDING_ACTION_TYPES, VALUE_KIND, HOLDING_ACTION_ENTRIES, HoldingTransactAction, batchHoldingActions, HoldingRevalueAction, HoldingSetBasisAction, HoldingSplitAction, HoldingRetitleAction, HOLDING_ACTION_CLASSES, registerHoldingActionTypes } from './finance/holdings/holding-actions.js';
 import { UNALLOCATED, HOLDING_ACTIVITY_KIND, snapshotHoldings, totalSnapshot, groupSnapshotByAllocation, buildHoldingActivity } from './finance/holdings/holding-activity.js';
 import { YEAR_MS, LONG_TERM_TEST, isLongTerm, disposalTermFields, singleAssetTermFields, auIndexedCostBase, auCpiRate, auCpiLevel } from './finance/holdings/holding-period.js';
 import { HoldingTransactReducer, HoldingRevalueReducer, HoldingSetBasisReducer, HoldingSplitReducer, HoldingRetitleReducer, HOLDING_REDUCER_CLASSES, _syncBalance } from './finance/holdings/holding-reducers.js';
-import { instrumentOf, isUnitised, PAR_PER_UNIT, unitiseBond, unitiseEquity, prevailingPrice, syncHolding, indexedRedemptionValue, promoteToUnitised, projectHoldingsToState, resize, addValue, reprice, split, establish, scaleHoldings, rescaleHoldingsToBalance, lotVintage, distributeHoldingsCredit, reinvestDividend, holdingsOutOfSync, LOT_POLICIES, compactLots } from './finance/holdings/holding-utils.js';
+import { instrumentOf, securityOf, instrumentFieldOf, isUnitised, PAR_PER_UNIT, unitiseBond, unitiseEquity, prevailingPrice, syncHolding, indexedRedemptionValue, redemptionValue, promoteToUnitised, projectHoldingsToState, resize, addValue, addToCountryBases, reprice, split, establish, scaleHoldings, rescaleHoldingsToBalance, lotVintage, openingMixOf, openingMixShares, distributeHoldingsCredit, reinvestDividend, holdingsOutOfSync, LOT_POLICIES, compactLots } from './finance/holdings/holding-utils.js';
 import { applyCashBasisInvariant, Holding } from './finance/holdings/holding.js';
-import { couponFederalExempt, couponStateExempt, baseDividendYield, priceOf, computeHoldingsGrowth, computeHoldingsDividends, computeFundIncome, computeHoldingsCoupons, couponFiringFraction, couponFiringIndex, resolvePrevailingCouponRate, mergeCouponReinvestLots, computeHoldingsAccretion, computeHoldingsCashInterest } from './finance/holdings/holdings-earnings.js';
+import { couponFederalExempt, couponStateExempt, baseDividendYield, dividendYieldFor, priceOf, computeHoldingsGrowth, computeHoldingsDividends, computeFundIncome, computeHoldingsCoupons, couponFiringFraction, couponFiringIndex, resolvePrevailingCouponRate, couponBucketKey, mergeCouponReinvestLots, computeHoldingsAccretion, computeHoldingsCashInterest } from './finance/holdings/holdings-earnings.js';
 import { consumeHoldings, consumeHoldingsFifo } from './finance/holdings/holdings-fifo.js';
-import { SLEEVE_ORDER, LOT_STRATEGY, purchaseTs, SLEEVE_ORDER_MODES, LOT_STRATEGIES, DRAWDOWN_SLEEVE_CLASSES, SLEEVE_WEIGHT_PREFIX, SLEEVE_WEIGHT_SEP, SLEEVE_WEIGHT_MODE, sleeveWeightKey, sleeveWeightsFromParams, resolveDrawdownSelection, withSleeveInclude, withRebalanceCoupling, buildHoldingsComparator } from './finance/holdings/holdings-selection.js';
+import { SLEEVE_ORDER, LOT_STRATEGY, purchaseTs, SLEEVE_ORDER_MODES, LOT_STRATEGIES, DRAWDOWN_SLEEVE_CLASSES, SLEEVE_WEIGHT_PREFIX, SLEEVE_WEIGHT_SEP, SLEEVE_WEIGHT_MODE, sleeveWeightKey, sleeveWeightsFromParams, resolveDrawdownSelection, withSleeveInclude, withRebalanceCoupling, LONG_TERM_GAIN_WEIGHT, buildHoldingsComparator } from './finance/holdings/holdings-selection.js';
 import { SECURITY_FIELDS, makeSecurity, buildSecurityRegistry, assertAllocationMatch, identityGroupOf, SYNTHETIC_SECURITY_PREFIX, syntheticSecurityId, syntheticEquitySecurities, scenarioSecurityRegistry } from './finance/holdings/security.js';
 import { JournalDataSource } from './finance/journal-data-source.js';
 import { JournalQueryApi } from './finance/journal-query-api.js';
 import { exportDrillReports } from './finance/journal-reporting/drill-report-export.js';
-import { PRICE_LEVEL_PATHS, JournalPriceLevels } from './finance/journal-reporting/journal-price-levels.js';
+import { PRICE_LEVEL_PATHS, JournalPriceLevels, PriceLevelPoints, liveJournalPriceLevels } from './finance/journal-reporting/journal-price-levels.js';
 import { buildReportRows, rowsToCsv, generateReportCsv } from './finance/journal-reporting/report-csv.js';
-import { USD_AUD_PATH, JournalFxRates, normalizeAggregateCurrency } from './finance/journal-reporting/report-currency.js';
+import { USD_AUD_PATH, JournalFxRates, normalizeAggregateCurrency, realFieldName, deflateAggregateFields, FxRatePoints } from './finance/journal-reporting/report-currency.js';
 import { ReportDefinition, ReportDefinitionRegistry } from './finance/journal-reporting/report-definition-registry.js';
 import { createReportApis, apiFor, runReport } from './finance/journal-reporting/run-report.js';
 import { JournalReportingService } from './finance/journal-reporting-service.js';
-import { DEFAULT_MC_VARIABLE_CONFIGS, CENTER_SOURCES, refineCenterSource, variablesMissingCenter, IntlRetirementMcConfig } from './finance/monte-carlo/intl-retirement-mc-config.js';
-import { summarizeProvenance, IntlRetirementMcRunner } from './finance/monte-carlo/intl-retirement-mc-runner.js';
-import { McConfig } from './finance/monte-carlo/mc-config.js';
-import { McRunner } from './finance/monte-carlo/mc-runner.js';
-import { FarmMcConfig, FarmMcRunner } from './finance/farm/farm-mc.js';
+import { DEFAULT_ALPHA, BoundedMeanSequence, signedMeanSequence, pairedSequences } from './finance/monte-carlo/confidence-sequence.js';
+import { DEFAULT_MC_VARIABLE_CONFIGS, IntlRetirementMcConfig } from './finance/monte-carlo/intl-retirement-mc-config.js';
+import { mcInertWarnings, IntlRetirementMcRunner } from './finance/monte-carlo/intl-retirement-mc-runner.js';
 import { CDC_2024, AU_2022, lookupLifeTable } from './finance/monte-carlo/life-tables.js';
-import { RETURN_BAND_EDGES, runsToRows, pairedRescues, pairedMetric, pairingMismatches, sharedSeedCount, failureRate, failureByBand, failureDrivers } from './finance/monte-carlo/mc-analysis.js';
-import { BoundedMeanSequence, signedMeanSequence, pairedSequences } from './finance/monte-carlo/confidence-sequence.js';
+import { RETURN_BAND_EDGES, runsToRows, startYearFields, byStartYear, pairedRescues, pairedMetric, sharedSeedCount, pairingMismatches, failureRate, failureByBand, failureDrivers } from './finance/monte-carlo/mc-analysis.js';
+import { mcRowFor, CENTER_SOURCES, refineCenterSource, variablesMissingCenter, McConfig } from './finance/monte-carlo/mc-config.js';
 import { GRID_STATS, GRID_READINGS, FAILURE_RATE, GRID_METRICS, gridMetric, normalizeGridReading, GRID_CONSTRAINT_OPS, DEFAULT_GRID_COLUMNS, betterOp, normalizeGridConstraints, activeConstraints, normalizeGridColumns, constraintThreshold, gridConstraintCheck, gridCellMetric, rankCells } from './finance/monte-carlo/mc-grid-metrics.js';
 import { gridCellRuns, McGridRunner } from './finance/monte-carlo/mc-grid-runner.js';
-import { GRID_MODES, MAX_AXIS_VALUES, nearestIndex, cellIndexOf, referenceCellOf, percentile, summarizeGridCell } from './finance/monte-carlo/mc-grid.js';
+import { GRID_MODES, MAX_AXIS_VALUES, nearestIndex, cellIndexOf, referenceCellOf, summarizeGridCell } from './finance/monte-carlo/mc-grid.js';
 import { get, set } from './finance/monte-carlo/mc-param-paths.js';
+import { McRunner, summarizeProvenance, median, percentile } from './finance/monte-carlo/mc-runner.js';
 import { computeNetWorthUsd, computeHouseValueUsd, MC_SAMPLER_CADENCE, createMcSampler, extractYearlyTimeSeries, computePathShape } from './finance/monte-carlo/mc-sampling.js';
-import { perturbParams, mcPrimeModel, mcInflationModel, mcEquityModel, samplingSignature, buildIterationRunner, initMcContext, runMcIteration, gridCellParams, runGridTask, MC_SCENARIOS, mcScenarioFor } from './finance/monte-carlo/parallel/mc-worker-core.js';
+import { DEFAULT_MC_SCENARIO_KIND, MC_SCENARIOS, mcScenarioFor, MC_PARAM_STREAM, perturbParams, applyMcPaths, mcReturnPaths, mcEquityWindow, mcEquityStart, mcPrimeModel, mcInflationModel, mcEquityModel, samplingSignature, createIterationSimulation, buildIteration, buildIterationRunner, spendingCubeOf, initMcContext, runMcIteration, gridCellParams, runGridTask } from './finance/monte-carlo/parallel/mc-worker-core.js';
 import { browserMcSpawn, McWorkerPool } from './finance/monte-carlo/parallel/mc-worker-pool.js';
 import { adviceSignals } from './finance/mpc/advice-signals.js';
 import { rollForwardWithControls, recordDecisionRecord, readDecisionRecords, readDecisionRuns } from './finance/mpc/apply-forward.js';
-import { COCKPIT_CONTROLS, CockpitController } from './finance/mpc/cockpit-controller.js';
+import { COCKPIT_CONTROLS, endPoolSession, CockpitController } from './finance/mpc/cockpit-controller.js';
 import { DecisionRecordRegistry } from './finance/mpc/decision-record-registry.js';
 import { DecisionRecordStorage } from './finance/mpc/decision-record-storage.js';
 import { applyHarvestPlan, paramKeyOf, readParamValue, upsertParam, inferParamType, withIncluded } from './finance/mpc/harvest-apply.js';
@@ -222,15 +256,14 @@ import { runMpc, makeInitialSnapshot } from './finance/mpc/mpc-controller.js';
 import { MpcDecisionScheduleReducer } from './finance/mpc/mpc-decision-schedule-reducer.js';
 import { replayDecisions } from './finance/mpc/replay.js';
 import { RUN_AXIS_PROBLEM_KIND, pinnedParamsOf, runAxisProblems } from './finance/mpc/run-axis-hygiene.js';
-import { assertRunIsPlayable, foldQueueLeverRuns } from './finance/mpc/run-compile-fold.js';
+import { assertRunIsPlayable, collectRunPlayability, foldQueueLeverRuns } from './finance/mpc/run-compile-fold.js';
 import { decisionsFromRecords, buildRunEntry, checkRunFeasibility, saveRunToScenario } from './finance/mpc/run-record.js';
 import { resolveActiveMpcRun, activeDecisionsAt, allDecisionsOf, truncateActiveRunAt, describeRunSource, makeRunKey, mpcRunOptions } from './finance/mpc/run-schedule.js';
-import { DEFAULT_OPTIMIZATION_CONFIGS, buildOptVariables, buildGridAxes } from './finance/optimization/intl-retirement-opt-config.js';
+import { optRowFor, DEFAULT_OPTIMIZATION_CONFIGS, buildOptVariables, buildGridAxes } from './finance/optimization/intl-retirement-opt-config.js';
 import { IntlRetirementOptimizer } from './finance/optimization/intl-retirement-optimizer.js';
+import { OPT_DATE_TYPE, parseDateAnchor, toUtcDate, isoDay, dateOrdinal, ordinalToIso, isDateVariable, dateSolverView, dateParamValue, dateSolverValue, paramCandidate, formatDateValue } from './finance/optimization/opt-date.js';
 import { valuesForConfig, cartesianProduct } from './finance/optimization/opt-values.js';
-import { isIntegralVariable } from './finance/optimization/optimization-objectives.js';
-import { dateSolverView, paramCandidate as optDateParamCandidate, ordinalToIso, dateOrdinal } from './finance/optimization/opt-date.js';
-import { OPT_PARAM_TYPES, DEFAULT_TERMINAL_WEALTH_PENALTY, DEFAULT_DEFICIT_PENALTY, windowedDeficit, infeasibilityOf, isFeasibleResult, INFEASIBLE_OFFSET, DIE_WITH_TARGET_FAMILY, DIE_WITH_TARGET_AXES, resolveTerminalKey, terminalAxesFor, OPTIMIZATION_OBJECTIVES, OBJECTIVE_FAMILY_LABELS, objectivePrimaryMetric, objectiveIsWindowable, resolveDieWithTargetKey, groupedObjectiveOptions } from './finance/optimization/optimization-objectives.js';
+import { OPT_PARAM_TYPES, isIntegralVariable, DEFAULT_TERMINAL_WEALTH_PENALTY, DEFAULT_DEFICIT_PENALTY, windowedDeficit, infeasibilityOf, isFeasibleResult, INFEASIBLE_OFFSET, DIE_WITH_TARGET_FAMILY, DIE_WITH_TARGET_AXES, resolveTerminalKey, terminalAxesFor, OPTIMIZATION_OBJECTIVES, OBJECTIVE_FAMILY_LABELS, objectivePrimaryMetric, objectiveIsWindowable, resolveDieWithTargetKey, groupedObjectiveOptions } from './finance/optimization/optimization-objectives.js';
 import { OptimizationProblem } from './finance/optimization/optimization-problem.js';
 import { initProblem, runTask, runSeriesTask } from './finance/optimization/parallel/rollout-worker-core.js';
 import { rolloutContext, browserRolloutSpawn, RolloutWorkerPool } from './finance/optimization/parallel/rollout-worker-pool.js';
@@ -242,11 +275,13 @@ import { qpPolish, QpPolishSolver } from './finance/optimization/solvers/qp-poli
 import { RandomSolver } from './finance/optimization/solvers/random-solver.js';
 import { SimulatedAnnealingSolver } from './finance/optimization/solvers/simulated-annealing-solver.js';
 import { SOLVER_REGISTRY, createSolver } from './finance/optimization/solvers/solver-registry.js';
-import { makeSeededRng, EvalLedger } from './finance/optimization/solvers/solver-support.js';
+import { makeSeededRng, presentEntries, EvalLedger } from './finance/optimization/solvers/solver-support.js';
 import { ownershipFractions, splitByOwnership, resolveAttributionAsset, resolveAttributionFractions, accumulateByOwnership } from './finance/ownership-utils.js';
-import { defaultPoolSize, WorkerPool } from './finance/parallel/worker-pool.js';
+import { CANCELLED, defaultPoolSize, WorkerPool } from './finance/parallel/worker-pool.js';
 import { isParamVisible, visibleWhenControllers, controllableVariables, scenarioParamValues, primeRatesOf, marketRatesOf, paramSchemaDefaults, indexParamSchema, resolveSweepVariables, groupWithAliasSuccessor, SWEEP_KINDS, sweepKindOf, harvestSweepVariables } from './finance/param-schema-utils.js';
 import { auFinancialYearOf, monthlyAuSuper } from './finance/payroll/au-super-caps.js';
+import { BUSINESS_INCOME_KINDS, DEFAULT_PAYMENT_DAY, validateBusinessIncome, validateBusinessIncomePaths, validateUsPriorReturns, businessIncomeDates, businessIncomeAmounts } from './finance/payroll/business-income.js';
+import { JOB_EMPLOYER_TERMS, JOB_DATE_FIELDS, wageIndexCountry, spellsOf, hasSpells, wholeYearsSince, spellAt, wageAt, earnerView, anySpellTerm, everEarns, lastWorkDate, buildSpells, buildSpellsByPerson, JOB_DATE_REACH_MONTHS, JOB_MIN_LENGTH_MONTHS, jobDateLevers, jobDateRangeConflicts, bonusJobProblem, validateBonuses, validateJobs } from './finance/payroll/employment.js';
 import { DEFAULT_MATCH_TIERS, matchedFraction, resolveMatchTiers, monthlyK401 } from './finance/payroll/k401-limits.js';
 import { WAGE_APPLY_TYPES, WITHHELD_TYPE, CONTRIBUTION_STREAMS, monthKeyOf, listPaycheques, buildPaycheque, buildContributionsByYear, buildSuperCapRows } from './finance/payroll/paycheque-report.js';
 import { ELECTION_KIND, PAYROLL_ELECTION_META, PAYROLL_ELECTION_META_BY_FIELD, householdParamFor, inheritedValue } from './finance/payroll/payroll-election-meta.js';
@@ -254,20 +289,22 @@ import { SPLIT_MODE, DEPOSITABLE_ROLES, isDepositable, _resetSplitWarnings, spli
 import { buildMonthPeriod, buildUsCalendarYear, buildAuFiscalYear, applyTo } from './finance/period/period-builder.js';
 import { Period, PeriodRelationship, PeriodService } from './finance/period/period-service.js';
 import { Person, PAYROLL_ELECTION_FIELDS } from './finance/person.js';
-import { POOL_TARGET_MODE, POOL_SPEND_BASIS, POOL_ACCESS_MODE, POOL_CAPACITY_MODE, FLOW_CADENCE, POOL_DRAWDOWN_BASIS, POOL_GATE_SCOPE, PROBLEM_SEVERITY, blockingProblems, FLOW_EXECUTOR, depositKeyFor, purchaseTargetFor, normalizeLiquidityGraph, compileToDrawdownSequence, poolsClaimingClass, resolveLiquidityGraph, collectAuthoredGraphProblems, resolveLiquidityGraphSchedule, activeGraphAt } from './finance/pools/liquidity-graph.js';
+import { LIQUIDITY_AXIS_TARGET_PARAMS, isLiquidityAxisKey, bakeLiquidityAxes } from './finance/pools/liquidity-axis-bake.js';
+import { POOL_TARGET_MODE, graphUsesRealYield, isRemainderTarget, POOL_SPEND_BASIS, POOL_ACCESS_MODE, POOL_CAPACITY_MODE, FLOW_CADENCE, POOL_DRAWDOWN_BASIS, POOL_GATE_SCOPE, PROBLEM_SEVERITY, blockingProblems, FLOW_EXECUTOR, depositKeyFor, purchaseTargetFor, normalizeLiquidityGraph, compileToDrawdownSequence, poolsClaimingClass, resolveLiquidityGraph, collectAuthoredGraphProblems, resolveLiquidityGraphSchedule, activeGraphAt } from './finance/pools/liquidity-graph.js';
 import { POOL_AXIS_PROBLEM_KIND, poolAxisProblems, targetVocabularyProblems } from './finance/pools/pool-axis-hygiene.js';
 import { PoolFlowApplyReducer } from './finance/pools/pool-flow-apply-reducer.js';
 import { PoolFlowReducer } from './finance/pools/pool-flow-reducer.js';
 import { GATE_KEY_PREFIX, GATE_AXIS_FIELD, GATE_DWELL_DEFAULT, GATE_THRESHOLD_RANGES, GATE_DWELL_RANGE, GATE_CLAUSE_ID_RE, gateAxisKey, parseGateAxisKey, gateOverridesFrom, applyGateOverridesToGate, applyGateOverridesToGraph, applyGateOverridesToShapes, gateClauseAxes, gateAxisLabel, resolveGateAxisCenters } from './finance/pools/pool-gate-axis.js';
 import { POOL_CUBE_FIELDS, POOL_EVENT_KIND, buildPoolHistory, poolHistoryRows, poolShapeSpans, poolTargetScaleSteps, poolTopology, poolSeries, reserveSeries, tiePoolHistory, latestPools } from './finance/pools/pool-history.js';
-import { poolMarketReturn, claimValueNative, loanForOffset, loansForOffset, annualSpendBase, poolMetrics, allPoolMetrics, poolContext, RESERVE_CLASSES, householdReserve } from './finance/pools/pool-metrics.js';
+import { poolMarketReturn, householdSleeveReturn, graphAccountKeys, claimValueNative, loanForOffset, loansForOffset, annualSpendBase, priceLevelFor, poolMetrics, allPoolMetrics, poolContext, RESERVE_CLASSES, householdReserve } from './finance/pools/pool-metrics.js';
+import { SESSION_END, authoredFactorAt, authoredShapeAt, sessionTails, describeSessionTail, lastSessionYear, endSessionRows } from './finance/pools/pool-session-end.js';
 import { BASE_SHAPE_ID, ShapeExpansionError, isDeltaShape, expandLiquidityShapes, applyShapeDelta, shapeLineage, liquidityShapeIds, expandedShapesOf, poolGraphEntries, poolGraphFor, sameGraphValue, shapeDeltaAgainst } from './finance/pools/pool-shape-expansion.js';
 import { PoolShapeScheduleReducer, liquidityStateAt } from './finance/pools/pool-shape-schedule-reducer.js';
 import { SHAPE_KEY_PREFIX, SHAPE_YEAR_SHIFT_FIELD, SHAPE_YEAR_SHIFT_DEFAULT, SHAPE_YEAR_SHIFT_RANGE, shapeYearShiftKey, parseShapeYearShiftKey, shapeYearShiftsFrom, applyShapeYearShifts, scheduledShapeAxes, shapeYearShiftLabel, resolveShapeYearShiftCenters } from './finance/pools/pool-shape-year-axis.js';
 import { POOL_KEY_PREFIX, POOL_TARGET_SCALE_FIELD, POOL_TARGET_SCALE_DEFAULT, POOL_TARGET_SCALE_RANGE, poolTargetScaleKey, parsePoolTargetScaleKey, poolTargetScalesFrom, scaleRawPoolGraph, scaleRawPoolShapes, scalablePoolTargets, authoredParamValue, authoredPoolGraphs, resolvePoolTargetScaleCenters, resolveLiquidityAxisCenters, withLiquidityAxisCenters, poolTargetScaleLabel, describeScaledTarget, scaledTargetDescriptor, describeScaledDescriptor } from './finance/pools/pool-target-scale.js';
 import { normalizeTargetSchedule, scalesInForceAt, appliedScales, stepKeyOf, composeScales, knownPoolIds, collapseTargetRuns } from './finance/pools/pool-target-schedule.js';
 import { AccountRetitleApplyReducer } from './finance/reducers/account-retitle-apply-reducer.js';
-import { AccumulateConsumptionReducer } from './finance/reducers/accumulate-consumption-reducer.js';
+import { realBaseYearUsd, AccumulateConsumptionReducer } from './finance/reducers/accumulate-consumption-reducer.js';
 import { AccumulateConsumptionUtilityReducer } from './finance/reducers/accumulate-consumption-utility-reducer.js';
 import { AccumulateDeficitReducer } from './finance/reducers/accumulate-deficit-reducer.js';
 import { AccumulateTaxesPaidReducer } from './finance/reducers/accumulate-taxes-paid-reducer.js';
@@ -301,22 +338,25 @@ import { AssetService } from './finance/services/asset-service.js';
 import { promotedRetirementMeta, inheritedAssetMeta, BequestService } from './finance/services/bequest-service.js';
 import { CollectibleService } from './finance/services/collectible-service.js';
 import { CompanyEquityService } from './finance/services/company-equity-service.js';
+import { DRAW_TAX_CLASS, drawTaxClassOf, rothAheadOfTaxed, drawdownOrderAdvisory } from './finance/services/drawdown-order-advisory.js';
 import { PersonService } from './finance/services/person-service.js';
 import { RealPropertyService } from './finance/services/real-property-service.js';
 import { StateRegistry } from './finance/services/state-registry.js';
-import { ParameterValueType, StateSchemaRegistry } from './finance/services/state-schema-registry.js';
+import { ParameterValueType, LOAN_MONEY_STAMPS, EXPENSE_FIGURE_PATHS, StateSchemaRegistry } from './finance/services/state-schema-registry.js';
 import { ageBandStartAge, ageSpendingFactor } from './finance/spending/age-spending-factor.js';
-import { blendExpensePriceLevel, residencePriceLevel } from './finance/spending/expense-price-level.js';
-import { computeGuardrailPortfolioValue } from './finance/spending/guardrail-portfolio-value.js';
+import { essentialRealMonthly } from './finance/spending/essential-floor.js';
+import { blendExpensePriceLevel, residencePriceLevel, livingExpenseDeflator } from './finance/spending/expense-price-level.js';
+import { computeGuardrailPortfolioValue, usdToExpenseUnits, guardrailPortfolioInExpenseUnits } from './finance/spending/guardrail-portfolio-value.js';
 import { SPEND_CATEGORY, SPEND_CATEGORIES, blendCapitalFraction } from './finance/spending/spend-category.js';
 import { SpendingStrategyApplyReducer } from './finance/spending/spending-strategy-apply-reducer.js';
 import { SPENDING_STRATEGY_REGISTRY } from './finance/spending/spending-strategy-registry.js';
 import { DEFAULT_AGE_BANDS, AgeBandedSpendingReducer } from './finance/spending/strategies/age-banded-spending-reducer.js';
+import { annuityDueFactor, socialSecurityPv, AmortizedSpendingReducer } from './finance/spending/strategies/amortized-spending-reducer.js';
 import { ExpenseEventApplyReducer } from './finance/spending/strategies/expense-event-apply-reducer.js';
 import { buildExpenseEventSchedule, ExpenseEventHandler } from './finance/spending/strategies/expense-event-handler.js';
 import { DEFAULT_EXPENSE_BANDS, pinExpensesForBand, repinExpensesIfChanged, ExplicitBandsSpendingReducer } from './finance/spending/strategies/explicit-bands-spending-reducer.js';
 import { GuardrailAdjustApplyReducer } from './finance/spending/strategies/guardrail-adjust-apply-reducer.js';
-import { GuardrailAnnualCheckReducer } from './finance/spending/strategies/guardrail-annual-check-reducer.js';
+import { GUARDRAIL_MIN_CHECK_GAP_MS, GuardrailAnnualCheckReducer } from './finance/spending/strategies/guardrail-annual-check-reducer.js';
 import { GuardrailBaselineApplyReducer } from './finance/spending/strategies/guardrail-baseline-apply-reducer.js';
 import { LateLifeCareApplyReducer } from './finance/spending/strategies/late-life-care-apply-reducer.js';
 import { LateLifeCareHandler } from './finance/spending/strategies/late-life-care-handler.js';
@@ -324,14 +364,19 @@ import { RegimeAwareSpendingReducer } from './finance/spending/strategies/regime
 import { RetirementDateHandler } from './finance/spending/strategies/retirement-date-handler.js';
 import { createBalanceSampler, withBalances, buildAccountFlows, checkJournalContinuity, checkFlowTiesToStock, checkFlowInvariant } from './finance/spending-reporting/account-flow-tie.js';
 import { SPEND_TIER, REPORT_CATEGORY, CATEGORY_TIER, classifyDebit, classifiedActionTypes } from './finance/spending-reporting/spending-classification.js';
-import { loanBalanceKeys, buildSpendingCube, checkClassificationTotal, spendingSummary, categoriesByValue } from './finance/spending-reporting/spending-cube.js';
-import { TAX_CATEGORIES, summarizeSpendingForRun, percentiles, aggregateSpendingRuns, exceedanceRate, describeSpendingDistribution } from './finance/spending-reporting/spending-distribution.js';
+import { loanBalanceKeys, buildSpendingCube, SpendingCubeBuilder, checkClassificationTotal, spendingSummary, categoriesByValue } from './finance/spending-reporting/spending-cube.js';
+import { TAX_CATEGORIES, summarizeSpendingForRun, spendingByYear, percentiles, aggregateSpendingRuns, exceedanceRate, describeSpendingDistribution } from './finance/spending-reporting/spending-distribution.js';
 import { CATEGORY_ORDER, buildSpendingSeries, bySpendingTier, intentVsRealized } from './finance/spending-reporting/spending-grouping.js';
+import { CE_SUBSISTENCE_ANNUAL, FLOOR_TOLERANCE, CE_GAMMA_CHOICES, DEFAULT_CRRA_GAMMA, ADAPTIVE_SPENDING_STRATEGIES, consumptionByYear, consumptionYears, fullYearWindow, spendingSeriesFromRuns, percentileOf, spendBands, floorLine, yearsBelowFloor, crraUtility, crraInverse, ceSpending, deepestCutOf, deepestCutAcrossDeaths, survivorStepOf, pathSpendingQuality, spendingQualitySummary, PAIRED_TIE, pairedSpendingDeltas, anchorUsdAudOf, isAdaptiveSpending, CUBE_MEASURE, cubeSeriesFromRuns, meanComposition } from './finance/spending-reporting/spending-over-time.js';
 import { CATEGORY_COLOR, CATEGORY_COLOR_DARK, colorForCategory } from './finance/spending-reporting/spending-palette.js';
 import { ACCOUNT_ROLES, INHERITED_RETIREMENT_ROLES, DIVIDEND_ELECTION_ROLES } from './finance/state/account-roles.js';
 import { InternationalRetirementFinancialState } from './finance/state/intl-retirement-state.js';
 import { projectPerson, projectPeople } from './finance/state/person-projection.js';
 import { StateTaxService } from './finance/state-tax-service.js';
+import { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, deferredGainFields, auAcquisitionMs, scalarDeferredGainFields } from './finance/tax/au/au-cgt-2027-constants.js';
+import { S115_105_EPOCH_MS, propertyAuAcquisitionMs, ownerPassesS112_155d, isDeemedSaleProperty, deemedSaleExclusion, stampDeemedSaleProperty, deemedSaleHolds, pre2027BaseUnindexed, auDwellingTaxableFractions, usDwellingAuTaxableFractions } from './finance/tax/au/au-cgt-2027-property.js';
+import { isDeemedSaleLot, stampDeemedSale, isDeemedSaleScalar, stampDeemedSaleScalar, AuCgtDeemedSale2027Reducer } from './finance/tax/au/au-cgt-deemed-sale-2027.js';
+import { AU_DEFERRED_PERSON_FIELD, bookAuDeferredGain } from './finance/tax/au/au-deferred-gain-booking.js';
 import { AU_CONCESSIONAL_CAP_BY_FY, AU_TRANSFER_BALANCE_CAP_BY_FY, SG_CHARGE_PERCENTAGE, CARRY_FORWARD_TSB_THRESHOLD, CARRY_FORWARD_YEARS, CARRY_FORWARD_FIRST_ACCRUAL_FY, BRING_FORWARD_MAX_AGE, FIRST_PUBLISHED_FY, LAST_PUBLISHED_FY, concessionalCap, generalNonConcessionalCap, transferBalanceCap, maxContributionsBase, countableQualifyingEarnings, superGuaranteeAmount, concessionalCapWithCarryForward, rollUnusedConcessionalCap, nonConcessionalCap } from './finance/tax/au/au-super-limits.js';
 import { AuTaxDocument2024 } from './finance/tax/au/au-tax-document-2024.js';
 import { AuTaxDocument2025 } from './finance/tax/au/au-tax-document-2025.js';
@@ -356,7 +401,7 @@ import { applyBracketsDetailed, applyBrackets, marginalBracketRate, subtractBand
 import { characterizeCapitalGain, characterizeAuCapitalGain, signedAuCapitalGain, auRealCapitalGain, basketCapGainPatch } from './finance/tax/capital-gain-character.js';
 import { DynamicTaxReducer } from './finance/tax/dynamic-tax-reducer.js';
 import { FxTimeline, convertAtRate } from './finance/tax/fx-timeline.js';
-import { BRACKET_INDEX_SERIES, bracketIndexationFactor, InflationAdjustedUsTaxRates, InflationAdjustedAuTaxRates } from './finance/tax/inflation-adjusted-tax-rates.js';
+import { BRACKET_INDEX_SERIES, DEFAULT_BRACKET_INDEX_SPREADS, bracketIndexationFactor, InflationAdjustedUsTaxRates, InflationAdjustedAuTaxRates } from './finance/tax/inflation-adjusted-tax-rates.js';
 import { UsPeriodAdvanceReducer, AuPeriodAdvanceReducer, UsPeriodAdvanceHandler, AuPeriodAdvanceHandler } from './finance/tax/period-advance-classes.js';
 import { RESIDENCY_COST_BASE_STEP_UP, stepsUpCostBaseOnResidency } from './finance/tax/residency-cost-base-policy.js';
 import { BaseStateTaxRatesModule } from './finance/tax/state/base-state-tax-rates-module.js';
@@ -372,7 +417,7 @@ import { InflationAdjustedStateTaxRates } from './finance/tax/state/inflation-ad
 import { NeStateTaxRates2024 } from './finance/tax/state/ne/ne-state-tax-rates-2024.js';
 import { NeStateTaxRates2025 } from './finance/tax/state/ne/ne-state-tax-rates-2025.js';
 import { SdStateTaxRates2024 } from './finance/tax/state/sd/sd-state-tax-rates-2024.js';
-import { STATE_INCOME_ROUTING, STATE_YTD_FIELDS, StateIncomeClassificationReducer, buildStateClassificationReducers } from './finance/tax/state/state-income-classification.js';
+import { STATE_INCOME_ROUTING, STATE_YTD_FIELDS, STATE_CREDIT_YTD_FIELDS, StateIncomeClassificationReducer, buildStateClassificationReducers } from './finance/tax/state/state-income-classification.js';
 import { StateTaxDocumentReporter } from './finance/tax/state/state-tax-document.js';
 import { StateTaxSettleHandler, StateTaxSettleApplyReducer, StateTaxPaymentDebitReducer, StateTaxRefundCreditReducer } from './finance/tax/state/state-tax-settle-classes.js';
 import { StateTaxSettleService } from './finance/tax/state/state-tax-settle-service.js';
@@ -380,9 +425,9 @@ import { US_STATES, US_STATE_CODES, usStateName, usStateOptionPairs } from './fi
 import { indexLimit, ROUNDING } from './finance/tax/statutory-indexation.js';
 import { TaxDocumentRegistry } from './finance/tax/tax-document-registry.js';
 import { TaxEngine } from './finance/tax/tax-engine.js';
-import { toCcy, toUSD, toAUD, TAX_FX_PAIR, taxFxRate } from './finance/tax/tax-fx.js';
+import { toCcy, toUSD, toAUD, TAX_FX_PAIR, taxFxRate, disposalCurrency, isAuDomiciledDisposal } from './finance/tax/tax-fx.js';
 import { US_DE_MINIMIS_TAX, instalmentIncrement, usRequiredAnnualPayment, auGdpAdjustedNotionalTax, TaxInstalmentHandlerBase, UsTaxInstalmentHandler, AuTaxInstalmentHandler, TaxInstalmentDebitReducerBase, UsTaxInstalmentDebitReducer, AuTaxInstalmentDebitReducer, TaxRefundCreditReducerBase, UsTaxRefundCreditReducer, AuTaxRefundCreditReducer } from './finance/tax/tax-instalment-classes.js';
-import { withoutUsSourceIncome, UsTaxSettleHandler, AuTaxSettleHandler, PENDING_RETURN_KEY, filedReturnState, UsTaxSettleApplyReducer, AuTaxSettleApplyReducer, DRAWDOWN_TAX_ACTION_TYPES, UsTaxPaymentDebitReducer, AuTaxPaymentDebitReducer } from './finance/tax/tax-settle-classes.js';
+import { withoutUsSourceIncome, UsTaxSettleHandler, AuTaxSettleHandler, PENDING_RETURN_KEY, filedReturnState, UsTaxSettleApplyReducer, AuTaxSettleApplyReducer, DRAWDOWN_TAX_ACTION_TYPES, UsTaxPaymentDebitReducer, AuTaxPaymentDebitReducer, nextReturnHistory } from './finance/tax/tax-settle-classes.js';
 import { TAX_SETTLE_ACTION_TYPES, settleActionTypeFor, isTaxSettleEntry, primaryTaxSettleEntries } from './finance/tax/tax-settle-entries.js';
 import { WORKSHEET_COLUMNS, buildTaxWorksheetRows, worksheetRowsFromDocuments, verifyWorksheetRows, toCsv, cellText, tableDocumentToCsv } from './finance/tax/tax-worksheet-export.js';
 import { taxYearLabel, auFyLabel } from './finance/tax/tax-year-label.js';
@@ -394,37 +439,43 @@ import { UsTaxDocument2025 } from './finance/tax/us/us-tax-document-2025.js';
 import { UsTaxDocument2026 } from './finance/tax/us/us-tax-document-2026.js';
 import { UsTaxModule2024 } from './finance/tax/us/us-tax-module-2024.js';
 import { UsTaxModule2025 } from './finance/tax/us/us-tax-module-2025.js';
-import { UsTaxModule2026 } from './finance/tax/us/us-tax-module-2026.js';
+import { isPersonalPropertyGainForeignSource, UsTaxModule2026 } from './finance/tax/us/us-tax-module-2026.js';
 import { UsTaxRates2024 } from './finance/tax/us/us-tax-rates-2024.js';
 import { UsTaxRates2025 } from './finance/tax/us/us-tax-rates-2025.js';
 import { UsTaxRates2026 } from './finance/tax/us/us-tax-rates-2026.js';
 import { UsTaxRates2027 } from './finance/tax/us/us-tax-rates-2027.js';
-import { UsTaxRatesBase, _computeInvestmentInterestLimitation, ORDINARY_CAPITAL_LOSS_CAP, _computeCapitalLossLimitation, _computeCapitalLossBasketAdjustment, _computeRateDifferentialAdjustment, _computePassiveLossLimitation, _drawDownBasket } from './finance/tax/us/us-tax-rates-base.js';
+import { UsTaxRatesBase, _computeBusinessLossLimits, _regularTaxOn, _farmingLossCarryback, _computeFarmIncomeAveraging, _computeQbiDeduction, _computeInvestmentInterestLimitation, ORDINARY_CAPITAL_LOSS_CAP, _computeCapitalLossLimitation, _computeCapitalLossBasketAdjustment, _computeRateDifferentialAdjustment, _computePassiveLossLimitation, _drawDownBasket } from './finance/tax/us/us-tax-rates-base.js';
 import { resolveWashSales } from './finance/tax/us/wash-sale.js';
 import { PERIOD_ADVANCE_ORDER, TaxService } from './finance/tax-service.js';
-import { TaxSettleService, US_BRACKET_BASE_YEAR, usRatesForYear, usBracketGrossIncomeCeiling } from './finance/tax-settle-service.js';
+import { TaxSettleService, US_BRACKET_BASE_YEAR, usRatesForYear, usBracketGrossIncomeCeiling, usLtcgZeroBandGrossCeiling } from './finance/tax-settle-service.js';
 import { EDGE_TYPES, createEdgeId, Edge } from './graph/edge.js';
 import { GraphQueryApi } from './graph/graph-query-api.js';
 import { Graph } from './graph/graph.js';
 import { SimGraphNode } from './graph/sim-graph-node.js';
 import { QueryApi } from './query/query-api.js';
-import { AU_SINGLE_HOMEOWNER_DEFAULTS, AU_SINGLE_HOMEOWNER_PARAM_SCHEMA, AuSingleHomeownerScenario } from './scenarios/au-single-homeowner-scenario.js';
+import { AU_SINGLE_HOMEOWNER_DEFAULTS, AU_SINGLE_HOMEOWNER_SECURITIES, AU_SINGLE_HOMEOWNER_PARAM_SCHEMA, AuSingleHomeownerScenario } from './scenarios/au-single-homeowner-scenario.js';
 import { BaseScenario } from './scenarios/base-scenario.js';
 import { BlankScenario } from './scenarios/blank-scenario.js';
+import { FarmScenario, demoFarm } from './scenarios/farm-scenario.js';
 import { buildDrawdownWeightSchema, DEFAULT_DRAWDOWN_WEIGHT_PARAMS, DEFAULT_SLEEVE_WEIGHTS, buildSleeveWeightSchema, DEFAULT_SLEEVE_WEIGHT_PARAMS, buildAllocWeightSchema, DEFAULT_ALLOC_WEIGHT_PARAMS, INTL_RETIREMENT_DEFAULTS, INTL_RETIREMENT_PARAM_SCHEMA, INTL_RETIREMENT_PARAM_ALIASES, IntlRetirementScenario } from './scenarios/intl-retirement-scenario.js';
 import { GENERATED_KEY_PREFIXES, isGeneratedParamKey } from './scenarios/params/generated-param-keys.js';
 import { DRAWDOWN_STRATEGIES, DRAWDOWN_ROLES, DRAWDOWN_WEIGHT_MODE, DRAWDOWN_WEIGHT_PREFIX, DRAWDOWN_WEIGHT_SEP, drawdownWeightKey, DRAWDOWN_WEIGHT_ROLES, DRAWDOWN_CASH_ROLES, DRAWDOWN_ROLE_LABELS, presentDrawdownWeightRoles, drawdownWeightsFromStrategy, DEFAULT_DRAWDOWN_WEIGHTS, synthesizeWeightedPriorities, ALLOCATION_OPTIMIZED_MODE, ALLOC_WEIGHT_CLASSES, ALLOC_WEIGHT_PREFIX, ALLOC_WEIGHT_SEP, allocWeightKey, ALLOC_WEIGHT_CLASS_LABELS, ALLOCATION_PRESETS, DEFAULT_ALLOC_WEIGHTS, synthesizeTargetAllocation, allocWeightsFromMix, allocWeightsFromPreset, presentAllocations, DRAWDOWN_OWNER_MODES, DRAWDOWN_OWNER_DEFAULT, resolveOwnerBanding } from './scenarios/params/lever-weights.js';
-import { WHOLE_NUMBER_RECORD_FIELDS, roundRecordField } from './scenarios/params/record-field-rounding.js';
-import { BALANCE_TARGET, ACCOUNT_PARAM_TEMPLATES, PERSON_PARAM_TEMPLATE, REAL_PROPERTY_PARAM_TEMPLATE, COLLECTIBLE_PARAM_TEMPLATE, COMPANY_EQUITY_PARAM_TEMPLATE, BEQUEST_PARAM_TEMPLATE, INHERITED_RA_PARAM_TEMPLATE } from './scenarios/params/record-param-templates.js';
+import { WHOLE_NUMBER_RECORD_FIELDS, DATE_RECORD_FIELDS, roundRecordField } from './scenarios/params/record-field-rounding.js';
+import { BALANCE_TARGET, ACCOUNT_PARAM_TEMPLATES, PERSON_PARAM_TEMPLATE, JOB_PARAM_TEMPLATE, JOB_DATE_PARAM_FIELDS, REAL_PROPERTY_PARAM_TEMPLATE, COLLECTIBLE_PARAM_TEMPLATE, COMPANY_EQUITY_PARAM_TEMPLATE, BEQUEST_PARAM_TEMPLATE, INHERITED_RA_PARAM_TEMPLATE, FARM_PARAM_TEMPLATES, FARM_PARAM_TABLES } from './scenarios/params/record-param-templates.js';
 import { decodeGeneratedParamKey, ScenarioParamGenerator } from './scenarios/params/scenario-param-generator.js';
+import { fillScenarioSchemaBag } from './scenarios/params/scenario-schema-bag.js';
+import { RECORD_FIELDS, RECORD_PARAM_PREFIXES, isRecordParamKey, mergeRecordEdits } from './scenarios/record-edits.js';
 import { RETIRED_RATE_PARAMS, INTEREST_DEFAULTS, retireRateParams } from './scenarios/retired-rate-params.js';
-import { migrateYearFieldsToDates, migrateParamBag, migrateMcVariableConfig, migrateOptVariableConfig, migratedParamKey, toSaleDate, saleDateToUtc, yearOfDate, RETIRED_SALE_YEAR_KEYS } from './scenarios/year-date-migration.js';
+import { RETIRED_ROTH_CONVERSION_DATE_PARAMS, retireRothConversionDate } from './scenarios/retired-roth-conversion-date.js';
+import { RETIRED_BEHAVIORAL_STRATEGIES, RETIRED_REDUCER_TYPES, retireBehavioralStrategies } from './scenarios/retired-strategies.js';
+import { listScenarioJobs, listPersonJobs, nextJobId, replacePersonJobs, deletePersonJobs, listScenarioBonuses, listPersonBonuses, replacePersonBonuses } from './scenarios/scenario-jobs.js';
 import { ScenarioLoader } from './scenarios/scenario-loader.js';
-import { resolveRecordCenters, resolveAliasCenters, applyParamBagToConfig } from './scenarios/scenario-param-apply.js';
+import { resolveRecordCenters, resolveAliasCenters, applyParamBagToConfig, snapshotParamStores, restoreParamStores } from './scenarios/scenario-param-apply.js';
 import { ScenarioRegistry } from './scenarios/scenario-registry.js';
 import { listScenarioSecurities, upsertScenarioSecurity, deleteScenarioSecurity, scenarioSecurityUsage } from './scenarios/scenario-securities.js';
 import { ScenarioSerializer } from './scenarios/scenario-serializer.js';
 import { ScenarioStorage } from './scenarios/scenario-storage.js';
+import { startingShockNote } from './scenarios/starting-shock-note.js';
 import { toolsetParamKeys, forwardToolsetOverrides } from './scenarios/toolset-param-forwarding.js';
 import { accountToStatePlain } from './scenarios/toolsets/account-state-projection.js';
 import { AU_BANKING } from './scenarios/toolsets/au-banking-toolset.js';
@@ -435,23 +486,25 @@ import { AU_RETIREMENT } from './scenarios/toolsets/au-retirement-toolset.js';
 import { AU_TAX } from './scenarios/toolsets/au-tax-toolset.js';
 import { CORPORATE_ACTIONS } from './scenarios/toolsets/corporate-actions-toolset.js';
 import { collectDerivedManifest, applyDerivedStateAt, captureDerivedState, applyDerivedState, captureDerivedEvents, spliceDerivedEvents } from './scenarios/toolsets/derived-manifest.js';
-import { resolvePropertyRateKey, ECONOMIC_REGIMES } from './scenarios/toolsets/economic-regimes-toolset.js';
+import { resolvePropertyRateKey, applySeverity, shockSpanMonths, ECONOMIC_REGIMES } from './scenarios/toolsets/economic-regimes-toolset.js';
 import { INHERITANCE } from './scenarios/toolsets/inheritance-toolset.js';
-import { ScenarioCompiler } from './scenarios/toolsets/scenario-compiler.js';
+import { ScenarioCompiler, resolveRunSeed } from './scenarios/toolsets/scenario-compiler.js';
 import { ToolsetRegistry } from './scenarios/toolsets/toolset-registry.js';
 import { US_AU_CROSS_BORDER } from './scenarios/toolsets/us-au-cross-border-toolset.js';
 import { US_BANKING } from './scenarios/toolsets/us-banking-toolset.js';
 import { US_BROKERAGE } from './scenarios/toolsets/us-brokerage-toolset.js';
 import { US_COLLECTIBLES } from './scenarios/toolsets/us-collectibles-toolset.js';
 import { US_COMPANY_SALE } from './scenarios/toolsets/us-company-sale-toolset.js';
-import { resolveDecantDestination, retargetEarlyWithdrawalEvents, US_EARLY_WITHDRAWAL } from './scenarios/toolsets/us-early-withdrawal-toolset.js';
+import { EARLY_WITHDRAWAL_ORDER, EARLY_WITHDRAWAL_DEFAULT_MONTH, EARLY_WITHDRAWAL_DEFAULT_DAY, earlyWithdrawalDate, resolveDecantDestination, retargetEarlyWithdrawalEvents, US_EARLY_WITHDRAWAL } from './scenarios/toolsets/us-early-withdrawal-toolset.js';
+import { US_FARM_OPERATIONS } from './scenarios/toolsets/us-farm-operations-toolset.js';
 import { US_INCOME } from './scenarios/toolsets/us-income-toolset.js';
 import { US_REAL_PROPERTY } from './scenarios/toolsets/us-real-property-toolset.js';
 import { US_RETIREMENT } from './scenarios/toolsets/us-retirement-toolset.js';
-import { BRACKET_BASE_YEAR, retargetRothConversionEvents, US_ROTH_CONVERSION } from './scenarios/toolsets/us-roth-conversion-toolset.js';
+import { BRACKET_BASE_YEAR, ROTH_CONVERSION_ORDER, rothConversionDate, retargetRothConversionEvents, US_ROTH_CONVERSION } from './scenarios/toolsets/us-roth-conversion-toolset.js';
 import { US_STATE_TAX } from './scenarios/toolsets/us-state-tax-toolset.js';
 import { US_TAX } from './scenarios/toolsets/us-tax-toolset.js';
-import { US_SINGLE_HOMEOWNER_DEFAULTS, US_SINGLE_HOMEOWNER_PARAM_SCHEMA, UsSingleHomeownerScenario } from './scenarios/us-single-homeowner-scenario.js';
+import { US_SINGLE_HOMEOWNER_DEFAULTS, US_SINGLE_HOMEOWNER_SECURITIES, US_SINGLE_HOMEOWNER_PARAM_SCHEMA, UsSingleHomeownerScenario } from './scenarios/us-single-homeowner-scenario.js';
+import { SALE_MONTH0, SALE_DAY, RECORD_FIELD_RENAMES, RETIRED_ROLLOVER_KEYS, RETIRED_SALE_YEAR_KEYS, DATE_ANCHORS, RETIRED_MOVE_YEAR_KEYS, yearToIsoDate, saleDateFromYear, fractionalYearToIsoDate, dateFromYearFor, toDateFor, assertOnAnchor, toSaleDate, saleDateToUtc, yearOfDate, migratedParamKey, migrateParamBag, rolloverDatesFor, LOAN_TERM_RENAMES, MORTGAGE_TERM_RENAMES, loanTermDateFromYear, migrateYearFieldsToDates, migrateMcVariableConfig, migrateOptVariableConfig } from './scenarios/year-date-migration.js';
 import { ActionService } from './services/action-service.js';
 import { BaseService } from './services/base-service.js';
 import { EVENT_CLASSES, EventService } from './services/event-service.js';
@@ -467,10 +520,10 @@ import { ActionBuilder } from './simulation-framework/builders/action-builder.js
 import { EventBuilder } from './simulation-framework/builders/event-builder.js';
 import { HandlerBuilder } from './simulation-framework/builders/handler-builder.js';
 import { ReducerBuilder } from './simulation-framework/builders/reducer-builder.js';
-import { EXECUTION_KINDS, EXECUTION_PHASES, SIMULATION_BUS_MESSAGES, BusMessage, SimulationBusMessage, ExecutionBusMessage, BreakpointHitMessage, ServiceActionEvent, ServiceBulkActionEvent, ServiceEdgeActionEvent } from './simulation-framework/bus-messages.js';
+import { EXECUTION_KINDS, EXECUTION_PHASES, SIMULATION_BUS_MESSAGES, BusMessage, SimulationBusMessage, ExecutionBusMessage, BreakpointHitMessage, SimRewoundMessage, keptByRewind, onSimStateChange, ServiceActionEvent, ServiceBulkActionEvent, ServiceEdgeActionEvent } from './simulation-framework/bus-messages.js';
 import { DateUtils } from './simulation-framework/date-utils.js';
 import { DerivedMetricsRegistry } from './simulation-framework/derived-metrics-registry.js';
-import { ConstantDistribution, UniformDistribution, NormalDistribution, LogNormalDistribution, BernoulliDistribution, UniformDateDistribution, NormalDateDistribution, ActuarialLifespanDistribution, DISTRIBUTION_TYPES, createDistribution } from './simulation-framework/distributions.js';
+import { ConstantDistribution, UniformDistribution, NormalDistribution, SkewNormalDistribution, SKEW_NORMAL_MAX_SKEW, LogNormalDistribution, BernoulliDistribution, EmpiricalDistribution, UniformDateDistribution, NormalDateDistribution, ActuarialLifespanDistribution, DISTRIBUTION_TYPES, createDistribution } from './simulation-framework/distributions.js';
 import { EventBus } from './simulation-framework/event-bus.js';
 import { BaseEvent } from './simulation-framework/events/base-event.js';
 import { EventSeries } from './simulation-framework/events/event-series.js';
@@ -478,20 +531,23 @@ import { OneOffEvent } from './simulation-framework/events/one-off-event.js';
 import { EXECUTION_EDGE_TYPES, ExecutionGraph } from './simulation-framework/execution-graph.js';
 import { buildExecutionId, parentIdOf, nodeIdOf, executionIndexOf } from './simulation-framework/execution-utils.js';
 import { GraphRecorder } from './simulation-framework/graph-recorder.js';
-import { HandlerEntry, HANDLER_CLASSES, HandlerRegistry } from './simulation-framework/handlers.js';
+import { HandlerEntry, HANDLER_CLASSES, HandlerRegistry, markQueueOnly, handlerMayWriteInPlace } from './simulation-framework/handlers.js';
 import { IndexedMinHeap } from './simulation-framework/indexed-min-heap.js';
 import { JournalEntry, Journal } from './simulation-framework/journal.js';
 import { MinHeap } from './simulation-framework/min-heap.js';
+import { mulberry32Cursor, mulberry32 } from './simulation-framework/prng.js';
 import { ReducerObserverRegistry } from './simulation-framework/reducer-observer-registry.js';
-import { ReducerPipeline, PRIORITY, Reducer, NoOpReducer, FieldReducer, MetricReducer, BalanceSnapshotReducer, FieldValueReducer, ArrayReducer, NumericSumReducer, MultiplicativeReducer, AccountTransactionReducer, REDUCER_CLASSES, RepeatingReducer, ScriptedReducer, AccountServiceReducer } from './simulation-framework/reducers.js';
+import { swapEmitSink, ReducerPipeline, PRIORITY, NO_IN_PLACE, inPlacePredicateFor, Reducer, NoOpReducer, FieldReducer, MetricReducer, BalanceSnapshotReducer, FieldValueReducer, ArrayReducer, NumericSumReducer, MultiplicativeReducer, AccountTransactionReducer, REDUCER_CLASSES, RepeatingReducer, ScriptedReducer, AccountServiceReducer } from './simulation-framework/reducers.js';
 import { ScenarioRunner } from './simulation-framework/scenario.js';
 import { intervalFns, startSnapFns, SimulationAdapter } from './simulation-framework/simulation/simulation-adapter.js';
 import { SimulationHistory } from './simulation-framework/simulation-history.js';
 import { SimulationState } from './simulation-framework/simulation-state.js';
-import { BreakpointSignal, SimulationHorizonError, TELEMETRY_LEVELS, Simulation } from './simulation-framework/simulation.js';
-import { deepClone, cloneState, snapshotForDiff, MutationTracker, diffStates } from './simulation-framework/state-utils.js';
+import { keyedRng, BreakpointSignal, SimulationHorizonError, TELEMETRY_LEVELS, Simulation } from './simulation-framework/simulation.js';
+import { deepClone, cloneState, snapshotForDiff, MutationTracker, diffStates, captureForDiff, captureForEventDiff, diffCaptured } from './simulation-framework/state-utils.js';
 import { ValueType, TypeRegistry } from './simulation-framework/type-registry.js';
-import { getAppStorage, hydrateAppStorage, clearMigratedLegacyKeys, _resetAppStorage } from './storage/create-storage.js';
+import { UndoLog } from './simulation-framework/undo-log.js';
+import { work, resetWork, workSnapshot, uncounted } from './simulation-framework/work-counters.js';
+import { getAppStorage, hydrateAppStorage, clearMigratedLegacyKeys, requestPersistentStorage, _resetAppStorage } from './storage/create-storage.js';
 import { InMemoryStorage } from './storage/in-memory-storage.js';
 import { IndexedDbStorage } from './storage/indexed-db-storage.js';
 import { LocalStorageAdapter } from './storage/local-storage-adapter.js';
@@ -500,7 +556,7 @@ import { STORAGE_KEYS, ALL_STORAGE_KEYS } from './storage/storage-keys.js';
 import { AccountEditor } from './visualization/accounts/account-editor.js';
 import { AccountsController } from './visualization/accounts/accounts-controller.js';
 import { RATE_KEY_GROUPS, KNOWN_RATE_KEYS, rateKeyOptionsHtml } from './visualization/accounts/rate-key-options.js';
-import { APP_EVENTS, AppDisplaySettings } from './visualization/app-display-settings.js';
+import { APP_EVENTS, VALUE_BASES, AppDisplaySettings } from './visualization/app-display-settings.js';
 import { BEQUEST_FORM_FIELDS, BequestEditor } from './visualization/assets/bequest-editor.js';
 import { CollectibleEditor } from './visualization/assets/collectible-editor.js';
 import { CompanyEquityEditor } from './visualization/assets/company-equity-editor.js';
@@ -559,15 +615,16 @@ import { GraphNodeLineage } from './visualization/graph-builder/graph-node-linea
 import { groupMergeTargets, routeEdge, computeFanOutOffsets, computeLaneOffsets } from './visualization/graph-builder/orthogonal-edge-router.js';
 import { loadHelpIndex, peekHelpIndex, _resetHelpIndex } from './visualization/help/help-index-source.js';
 import { decorateNodeFields } from './visualization/help/node-field-help.js';
-import { sweepRowHelp, decorateSweepRows } from './visualization/help/sweep-row-help.js';
-import { fmtCompact, fmtWhole } from './visualization/money-format.js';
-import { McConfigPanel } from './visualization/monte-carlo/mc-config-panel.js';
+import { matchRecordParam, sweepRowHelp, decorateSweepRows } from './visualization/help/sweep-row-help.js';
+import { fmtCompact, fmtWhole, presentTerminalUsd, fmtTerminalWhole, fmtTerminalCompact } from './visualization/money-format.js';
+import { formatReturnPaths, McConfigPanel } from './visualization/monte-carlo/mc-config-panel.js';
 import { formatAxisValue, formatDuration } from './visualization/monte-carlo/mc-grid-format.js';
 import { McResultsPanel } from './visualization/monte-carlo/mc-results-panel.js';
+import { RETURN_SETTING_NAMES, visibleReturnSettings, renderReturnSettings } from './visualization/monte-carlo/mc-return-settings.js';
 import { flattenParams, buildParamStats, paramRowsForRun, fmtParamValue, fmtParamDelta } from './visualization/monte-carlo/mc-run-params.js';
-import { McRunsPanel } from './visualization/monte-carlo/mc-runs-panel.js';
+import { leanestSpendingRun, McRunsPanel } from './visualization/monte-carlo/mc-runs-panel.js';
 import { MonteCarloController } from './visualization/monte-carlo/monte-carlo-controller.js';
-import { MonteCarloPresenter } from './visualization/monte-carlo/monte-carlo-presenter.js';
+import { PARTIAL_MIN_PATHS, PARTIAL_REDRAW_MS, MonteCarloPresenter } from './visualization/monte-carlo/monte-carlo-presenter.js';
 import { MonteCarloView } from './visualization/monte-carlo/monte-carlo-view.js';
 import { OptConfigPanel } from './visualization/optimization/opt-config-panel.js';
 import { OptResultsPanel } from './visualization/optimization/opt-results-panel.js';
@@ -575,17 +632,20 @@ import { OptRunsPanel } from './visualization/optimization/opt-runs-panel.js';
 import { OptimizationController } from './visualization/optimization/optimization-controller.js';
 import { OptimizationPresenter } from './visualization/optimization/optimization-presenter.js';
 import { OptimizationView } from './visualization/optimization/optimization-view.js';
+import { BONUS_FORM_FIELDS, BONUS_ID_PREFIX, BonusesSection } from './visualization/people/bonuses-section.js';
+import { JOB_FORM_FIELDS, JOB_ID_PREFIX, superFundOptions, JobsSection } from './visualization/people/jobs-section.js';
 import { PayrollSection, electionFieldId, nullableNum } from './visualization/people/payroll-section.js';
 import { PeopleController } from './visualization/people/people-controller.js';
 import { PersonEditor } from './visualization/people/person-editor.js';
+import { PARAM_EDITED_EVENT, ADVISORY_INPUTS, hasAdvisory, paramAdvisory } from './visualization/scenario/param-advisories.js';
 import { CSV_SCALAR_TYPES, paramsToCsv, csvToParamUpdates, coerceParamValue } from './visualization/scenario/param-csv.js';
 import { ParamFieldLinks } from './visualization/scenario/param-field-links.js';
 import { bindParamLinkedField } from './visualization/scenario/param-linked-field.js';
-import { showScenarioLoadError } from './visualization/scenario/scenario-load-error-overlay.js';
+import { storedCopyProblems, persistThenReload, showScenarioLoadError } from './visualization/scenario/scenario-load-error-overlay.js';
 import { ScenarioTabController } from './visualization/scenario/scenario-tab-controller.js';
 import { ScenarioTabPresenter } from './visualization/scenario/scenario-tab-presenter.js';
 import { ScenarioTabView } from './visualization/scenario/scenario-tab-view.js';
-import { buildMixListEditor, buildAllocationGlidepathEditor, buildAllocationRegimeTargetsEditor, buildLocationPolicyEditor, buildYieldCurveShapeEditor, buildYieldCurveScheduleEditor, buildRateKeyMapEditor, buildDrawdownSequenceEditor, buildLiquidityGraphScheduleEditor, buildLiquidityTargetScheduleEditor, buildLiquidityShapesEditor, buildLiquidityGraphEditor, buildMpcRunSelect, buildMpcRunsEditor } from './visualization/scenario/structured-param-editors.js';
+import { buildMixListEditor, buildAllocationGlidepathEditor, buildAllocationRegimeTargetsEditor, buildLocationPolicyEditor, buildClassRestrictionsEditor, buildYieldCurveShapeEditor, buildYieldCurveScheduleEditor, buildRateKeyMapEditor, buildDrawdownSequenceEditor, buildLiquidityGraphScheduleEditor, buildLiquidityTargetScheduleEditor, buildLiquidityShapesEditor, buildLiquidityGraphEditor, buildMpcRunSelect, buildMpcRunsEditor } from './visualization/scenario/structured-param-editors.js';
 import { ScenarioComparePresenter } from './visualization/scenario-compare/scenario-compare-presenter.js';
 import { DashCardsComponent } from './visualization/simulation/dash-cards-component.js';
 import { PlaybackProgressComponent } from './visualization/simulation/playback-progress-component.js';
@@ -609,9 +669,10 @@ import { WATCHLIST_FORMAT, WATCHLIST_FORMAT_VERSION, toDefinition, parseDefiniti
 import { OVERVIEW_NAME, LEGACY_LIST_NAME, OVERVIEW_SEED_PATH, WATCH_AXES, balanceCopyKeys, aliasWatchPath, WatchlistModel } from './visualization/watchlist/watchlist-model.js';
 import { WorkbenchComponent } from './visualization/workbench/component.js';
 import { WorkbenchLayoutModel } from './visualization/workbench/layout-model.js';
+import { PanelMenu } from './visualization/workbench/panel-menu.js';
 import { PluginRegistry } from './visualization/workbench/plugin-registry.js';
-import { PLUGIN_CATEGORIES, PLUGIN_PANES, definePlugin } from './visualization/workbench/plugin-sdk.js';
-import { ScenarioPlugin, ParametersPlugin, ConfigGraphPlugin, ConfigListPlugin, InspectorPlugin, TimelinePlugin, ChartPlugin, StatePanelPlugin, WatchlistPlugin, DashboardPlugin, McConfigPlugin, McResultsPlugin, McRunsPlugin, OptConfigPlugin, OptResultsPlugin, OptRunsPlugin, ExecHistoryPlugin, LineagePlugin, PerfPlugin, ActionDetailPlugin, JournalReportPlugin, ScenarioComparePlugin, DgConfigPlugin, DgResultsPlugin, CrossActionQueryPlugin, HoldingsPlugin, AllocationPlugin, SecuritiesPlugin, SpendingPlugin, LiquidityPoolsPlugin, PaychequePlugin, MpcCockpitPlugin, HelpPlugin, FINANCE_PLUGINS, FINANCE_DEFAULT_LAYOUT } from './visualization/workbench/plugins/finance/finance-plugin-package.js';
+import { PLUGIN_CATEGORIES, PLUGIN_CATEGORY_LABELS, PLUGIN_PANES, definePlugin } from './visualization/workbench/plugin-sdk.js';
+import { ScenarioPlugin, ParametersPlugin, ConfigGraphPlugin, ConfigListPlugin, InspectorPlugin, TimelinePlugin, ChartPlugin, StatePanelPlugin, WatchlistPlugin, DashboardPlugin, McConfigPlugin, McResultsPlugin, McRunsPlugin, OptConfigPlugin, OptResultsPlugin, OptRunsPlugin, ExecHistoryPlugin, LineagePlugin, PerfPlugin, ActionDetailPlugin, JournalReportPlugin, ScenarioComparePlugin, DgConfigPlugin, DgResultsPlugin, CrossActionQueryPlugin, HoldingsPlugin, AllocationPlugin, SecuritiesPlugin, BondsPlugin, FieldPnlPlugin, FarmMcPlugin, FarmMcResultsPlugin, SpendingPlugin, LiquidityPoolsPlugin, PaychequePlugin, MpcCockpitPlugin, HelpPlugin, FINANCE_PLUGINS, FINANCE_DEFAULT_LAYOUT, FINANCE_VIEW_TEMPLATES, FINANCE_INITIAL_VIEW } from './visualization/workbench/plugins/finance/finance-plugin-package.js';
 import { SplitPane } from './visualization/workbench/split-pane.js';
 import { TabGroup } from './visualization/workbench/tab-group.js';
 import { WB_EVENTS, WorkbenchRuntime } from './visualization/workbench/workbench-runtime.js';
@@ -690,11 +751,56 @@ export const Finance = {
   DOWNSIZER_MIN_OWNERSHIP_YEARS,
   downsizerContributions,
   SuperDownsizerContributionApplyReducer,
+  MsbsFundedEarningsHandler,
+  MsbsFundedEarningsApplyReducer,
+  MsbsUnfundedIndexReducer,
+  MsbsPensionHandler,
+  MsbsElectionApplyReducer,
+  MsbsPensionApplyReducer,
+  MsbsPensionRevertReducer,
+  MSBS_PRESERVED_FACTORS,
+  MSBS_PENSION_FACTORS,
+  MSBS_SCHEME,
+  MSBS_DEFAULT_FUNDED_ALLOCATION,
+  isMsbs,
+  msbsDrawWindow,
+  msbsElectionMs,
+  indexUnfundedBenefit,
+  fundedSleeveReturn,
+  fundedSleeveParts,
+  completedAge,
+  msbsPreservedValue,
+  msbsPensionFactor,
+  msbsTotalSuperBalance,
+  MSBS_PENSION_MINIMUM,
+  MSBS_SPOUSE_SHARE,
+  MSBS_FULL_RATE_PAYMENTS,
+  isValidPensionShare,
+  normalizePensionShare,
+  validateMsbsAccounts,
+  msbsConversionFactor,
+  msbsElection,
+  partYearIncrease,
+  msbsPensionIncrease,
+  pensionPaymentTax,
+  superIncomeStreamTax,
+  lumpSumTax,
+  auSuperKeyFor,
+  auSuperKeysOf,
+  preservationAge,
+  auSuperReleaseMs,
+  auSuperDrawStartMs,
+  superMemberKey,
+  superDrawStartIn,
   BaseAccountModule,
   bondPrincipalUnits,
   isForeignBondAccount,
   section988ForBondPrincipal,
   section988ForRedemption,
+  hasCashFloor,
+  cashFloorOf,
+  floorTopUp,
+  restoreFloorActions,
   resolveCashKey,
   resolveDestinationCashKey,
   resolveSaleDestinationKey,
@@ -730,11 +836,11 @@ export const Finance = {
   findLoanForProperty,
   findLoansForProperty,
   LOAN_RATE_TYPE,
+  boundaryMonth,
+  loanClock,
   inFixedWindow,
   fixedWindowEndMonth,
-  boundaryMonth,
   offsetApplies,
-  loanClock,
   LOAN_RATE_TERM_FIELDS,
   loanRateTerms,
   mortgageRateTerms,
@@ -796,6 +902,8 @@ export const Finance = {
   UsRentalIncomeApplyReducer,
   AuRentalIncomeHandler,
   AuRentalIncomeApplyReducer,
+  escalateShortfall,
+  hasCounterpartAccount,
   ScheduledEarlyWithdrawalApplyReducer,
   EarlyWithdrawalPolicyHandler,
   IraContributionApplyReducer,
@@ -833,6 +941,9 @@ export const Finance = {
   RothEarningsHandler,
   RothConversionApplyReducer,
   RothConversionHandler,
+  usBracketFillIncome,
+  ltcgBandRoom,
+  resolveFillCeilings,
   RothConversionPolicyHandler,
   PENALTY_RATE,
   AGE_THRESHOLD,
@@ -873,22 +984,51 @@ export const Finance = {
   WagesIncomeApplyReducer,
   WagesWithheldApplyReducer,
   SeIncomeUsApplyReducer,
-  BonusApplyReducer,
   BusinessIncomeApplyReducer,
+  BonusApplyReducer,
   CompanySaleApplyReducer,
   SsIncomeHandler,
   WagesIncomeHandler,
   WagesWithheldHandler,
   SeIncomeUsHandler,
+  BusinessIncomeHandler,
   resolveBonusEarner,
   BonusHandler,
-  BusinessIncomeHandler,
   CompanySaleHandler,
   auMainResidenceExemptFraction,
   UsHouseSaleApplyReducer,
   UsHouseSaleHandler,
+  usRmdApplicableAge,
   getUniformDistributionPeriod,
+  SS_MIN_CLAIM_AGE,
+  SS_MAX_CLAIM_AGE,
+  SS_CLAIM_AGES,
+  FRA_OWN_TABLE,
+  FRA_SURVIVOR_TABLE,
+  DRC_TABLE,
+  monthIndex,
+  monthIndexToMs,
+  attainDate,
+  attainMonth,
+  fullRetirementAge,
+  fraMonth,
+  normalizeClaimAge,
+  entitlementMonth,
+  drcMonthlyRate,
+  earlyReduction,
+  ownFactor,
+  spousalReduction,
+  spousalFactor,
+  spousalPayable,
+  SURVIVOR_RIB_LIM_FLOOR,
+  claimMonthOf,
+  survivorReduction,
+  survivorFactor,
+  survivorStartMonth,
+  survivorBaseRatio,
+  survivorBenefit,
   CUBE_SOURCE,
+  isCubeAccount,
   buildAllocationCube,
   buildAllocationSeries,
   mixAt,
@@ -905,6 +1045,11 @@ export const Finance = {
   LIABILITY_CLASSES,
   assetClassForAllocation,
   exposureCountryForRateKey,
+  BOND_TYPE,
+  BOND_TYPE_LABEL,
+  bondTypeOf,
+  rollupBonds,
+  buildMaturityLadder,
   MIX_CLASSES,
   ILLIQUID_CLASSES,
   mixPoint,
@@ -931,6 +1076,7 @@ export const Finance = {
   LoanAccount,
   OffsetAccount,
   Asset,
+  rejectRetiredYearFields,
   assertSpeculativeConsistency,
   isSpeculative,
   Bequest,
@@ -953,30 +1099,49 @@ export const Finance = {
   RothAccount,
   TraditionalIRAAccount,
   SuperannuationAccount,
+  MSBS_FIELDS,
   MsbsAccount,
   RealProperty,
+  roleCanHold,
   DEFAULT_LOCATION_POLICY,
   GOLD_PREFERENCE_BY_RESIDENCY,
   resolveLocationPolicy,
+  RESTRICTABLE_CLASSES,
+  normalizeClassRestrictions,
+  collectClassRestrictionProblems,
+  restrictMixForRole,
   planLocatedTargets,
   BehavioralPanicSellApplyReducer,
   BEHAVIORAL_STRATEGY_REGISTRY,
   BondLadderReducer,
+  DEFAULT_MIN_SLOT_BUY,
+  ladderMarketYield,
+  ladderSlotYield,
+  ladderSlots,
+  _slotLot,
+  _freshLotId,
+  buyIntoLadder,
   materializeLadder,
   ladderCarryover,
   absorbIntoLadder,
-  buyIntoLadder,
-  ladderSlots,
-  ladderSlotYield,
   _compactLadderLots,
   CashBucketDrawdownReducer,
   ContributionSuspensionToggleReducer,
   DownturnRothConversionReducer,
+  DEFAULT_MIN_TOP_UP,
+  normalizeForwardLadder,
+  forwardLadderDates,
+  forwardLadderGaps,
+  forwardLadderCapacity,
+  buyForward,
   OpportunisticRebalanceApplyReducer,
   OpportunisticRebalanceReducer,
   PanicSellReducer,
+  REBALANCE_LOT_INHERIT,
+  REBALANCE_LOT_STRATEGIES,
   RebalanceToTargetApplyReducer,
   _sweepDust,
+  _planEquityMarkets,
   _compactSeasonedLots,
   ALLOCATION_LOCATION,
   TAX_ADVANTAGED_ROLES,
@@ -992,6 +1157,7 @@ export const Finance = {
   interpolateGlidepath,
   resolveRegimeTarget,
   RebalanceToTargetReducer,
+  _intlShareDrift,
   StockHarvestApplyReducer,
   resolveSubstitute,
   resolveSubstituteSecurity,
@@ -1005,6 +1171,7 @@ export const Finance = {
   COUNTRY_CODES,
   currencyForCountry,
   defaultCurrencyForCountry,
+  countryForCurrency,
   normalizeCountryCode,
   buildDecisionGraphCsv,
   DecisionPoint,
@@ -1020,60 +1187,89 @@ export const Finance = {
   defaultRateProvider,
   afterTaxOptionsFromParams,
   afterTaxRateWarnings,
+  warnAfterTaxRate,
   liquidationRateProvider,
   computeAfterTaxValue,
   computeAfterTaxNetWorth,
   computeAfterTaxNetLiquidity,
   deriveAfterTaxNetWorth,
   deriveAfterTaxNetLiquidity,
+  metricRecords,
+  deriveHouseholdMetrics,
   isDrawdownAccessible,
   computeNetLiquidity,
   deriveNetLiquidity,
   computeNetWorth,
   computeNetWorthInclSpeculative,
-  deriveNetWorth,
   computeMsbsUnfundedBenefit,
+  deriveNetWorth,
   computeOffsetCapacity,
   deriveOffsetCapacity,
   AddRegimeReducer,
-  BondMaturityReducer,
-  BondMaturityHandler,
-  nextBondMaturityWakeMs,
   BOND_MATURITY_ORDER,
+  BOND_MATURITY_EVENT,
+  BondMaturityReducer,
+  nextBondMaturityWakeMs,
+  buildBondMaturitySeed,
+  BondMaturityHandler,
   BondPriceAdjustReducer,
+  HISTORICAL_LAST_YEAR,
+  HISTORICAL_FIRST_YEAR,
+  MIN_BOOTSTRAP_WINDOW_YEARS,
+  LATEST_BOOTSTRAP_FROM,
+  JOINT_FIRST_YEAR,
+  authoredBootstrapFrom,
+  bootstrapActive,
+  bootstrapWindowName,
+  bootstrapWindowWarning,
+  describeBootstrapWindow,
+  authoredBootstrapStart,
+  bootstrapPinnedRun,
+  describeBootstrapStart,
+  bootstrapStartWarning,
+  ROLLING_SHADE_YEARS,
+  rollingStartYears,
+  applyRollingStart,
+  pinnedHistorySpan,
   BOND_YEAR_MS,
   yearsToMaturity,
   couponlessYield,
   EconomicRecoveryTickHandler,
   EconomicShockHandler,
-  EquityAnchorReducer,
-  StartingRatesReducer,
-  startingRatesPlan,
-  fxLongRunPlan,
-  fxLongRunShiftAt,
-  DEFAULT_USD_AUD_RATE,
-  DEFAULT_FX_LONG_RUN_USD_AUD,
-  startingDeviationsAt,
-  startingInflationAt,
-  inflationAnchorsFor,
-  STARTING_RATE_PARAMS,
-  STARTING_INFLATION_PARAMS,
-  equityAnchorPlan,
+  EQUITY_NEAR_TERM_BASES,
+  EQUITY_NEAR_TERM_BASIS_LABELS,
+  DEFAULT_EQUITY_NEAR_TERM_YEARS,
+  DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS,
+  DEFAULT_EQUITY_ANCHOR_NEAR_SHARE,
   anchorWeight,
-  anchorRatesFor,
   capeFitReal,
   valuationGap,
-  EQUITY_NEAR_TERM_BASES,
+  equityAnchorPlan,
+  anchorRatesFor,
+  EquityAnchorReducer,
   EquityReturnReducer,
   EquityReturnStepReducer,
   EQUITY_RETURN_MODEL_IDS,
   EQUITY_RETURN_MODEL_LABELS,
   HISTORICAL_BOOTSTRAP_WINDOWS,
+  bootstrapWindowFrom,
   HISTORICAL_BOOTSTRAP_SERIES,
   HISTORICAL_AU_SERIES,
+  HISTORICAL_GOLD_SERIES,
+  DEFAULT_GOLD_RETURN_VOL,
+  MONTHLY_AVERAGE_SD_RATIO,
   EquityReturnTickHandler,
+  EQUITY_YEAR_OPEN_ORDER,
+  buildEquityYearOpenSeries,
+  EquityYearOpenHandler,
   HISTORICAL_EQUITY_RETURNS,
+  HISTORICAL_GOLD_RETURNS,
   HISTORICAL_MACRO,
+  INFLATION_LEDGER_WINDOWS,
+  openInflationLedger,
+  accrueInflationLedger,
+  creditedInflationRate,
+  resetInflationLedgerWindow,
   InflationPathReducer,
   InflationStepReducer,
   INFLATION_MODEL_IDS,
@@ -1082,6 +1278,9 @@ export const Finance = {
   jointInflationActive,
   jointWindowIndex,
   skewedInflationDeviation,
+  combineInflationLatent,
+  expectedInflationDeviation,
+  inflationProcessConfig,
   InflationTickHandler,
   INDEX_BASE,
   indexMarkets,
@@ -1091,8 +1290,13 @@ export const Finance = {
   stepIndexLevels,
   markDownIndexLevels,
   MarketIndexReducer,
+  MARKET_INDEX_STEP_ORDER,
+  buildMarketIndexStepSeries,
+  MarketIndexStepHandler,
   MARKET_GROWTH_PARAMS,
   marketReturnFor,
+  CAPE_FIT,
+  DEFAULT_INFLATION_ANCHOR,
   PrimeRelinkReducer,
   PropertyReturnStepReducer,
   PropertyReturnTickHandler,
@@ -1103,6 +1307,7 @@ export const Finance = {
   EQUITY_SLEEVE_COUNTRY,
   DEFAULT_EQUITY_BETA,
   DEFAULT_EQUITY_IDIO,
+  DEFAULT_EQUITY_IDIO_LOCAL,
   PROPERTY_SLEEVES,
   DEFAULT_RE_BETA,
   DEFAULT_RE_IDIO,
@@ -1121,40 +1326,222 @@ export const Finance = {
   REGIME_TAG,
   RemoveRegimeReducer,
   RevalueAssetReducer,
-  YieldCurveReducer,
-  YieldCurveStepReducer,
-  YieldCurveTickHandler,
+  STARTING_RATE_PARAMS,
+  STARTING_INFLATION_PARAMS,
+  ALL_STARTING_PARAMS,
+  anyStartingParam,
+  DEFAULT_RATE_REVERSION_SPEED,
+  startingRatesPlan,
+  startingInflationAt,
+  applyStartingInflation,
+  inflationAnchorsFor,
+  expectedMeanInflationFor,
+  expectedPriceFactor,
+  priceFactorForParams,
+  expectedMeanInflation,
+  startingDeviationsAt,
+  applyStartingDeviations,
+  openingInterestRates,
+  StartingRatesReducer,
   stockBondCorrelationOf,
   stockBondCorrelationActive,
   stockBondCorrelationWarnings,
+  YieldCurveReducer,
+  YieldCurveStepReducer,
+  YieldCurveTickHandler,
   countryOfRateKey,
   interpolateSpread,
   resolveYield,
+  trailingInflation,
+  TIPS_EXPECTED_INFLATION_MODES,
+  tipsExpectationSpec,
+  expectedInflation,
+  tipsRealYield,
   composeYieldCurve,
   shapeDelta,
+  ARRIVAL_MODES,
+  shockArrivalKeys,
+  isRandomArrival,
+  validateArrival,
+  drawWindowArrival,
+  drawRateArrivals,
+  drawShockArrivals,
+  firstArrival,
+  applyShockArrivals,
   SHOCK_LIBRARY,
   SHOCK_PRESET_OPTIONS,
+  ols,
+  skewness,
+  sd,
+  trendDeviations,
+  sharedYears,
+  countyYieldStats,
+  plantingToHarvestLogChange,
+  annualizedVol,
+  priceYieldBeta,
+  quartiles,
+  calibrateFromNass,
+  FARM_CALIBRATION,
+  poolJob,
+  FARM_ACTION_TYPES,
+  FarmPostHandler,
+  FarmGrainInHandler,
+  FarmGrainOutHandler,
+  FarmPaymentHandler,
+  FarmLedgerReducer,
+  FARM_RESULT_VERSION,
+  communityCollegeTaxPaid,
+  exportYear,
+  exportOperators,
+  buildFarmExport,
+  validateFarmExport,
+  fullYearRow,
+  FARM_MC_SCENARIO,
+  FARM_BASES,
+  farmPathMetrics,
+  FarmMcConfig,
+  FARM_MC_SPREADS,
+  buildYieldMcConfigs,
+  buildPriceMcConfigs,
+  buildMultiplierMcConfigs,
+  calibratedPriceVolFor,
+  withPriceVol,
+  FarmMcRunner,
+  isFarmIncomeMetric,
+  summarizeFarmMetrics,
+  farmPathBag,
+  applyFarmPath,
+  snapshotFarmPriceVol,
+  restoreFarmPriceVol,
+  FARM_EVENT,
+  operatorJob,
+  fieldJob,
+  poolKey,
+  compileFarmEvents,
+  contractedByPool,
+  FARM_PRICE_HISTORY,
+  PRICE_HISTORY_CROPS,
+  PRICE_HISTORY_LIMITS,
+  parseNassMonthlyPrices,
+  priceHistoryData,
+  renderPriceHistoryModule,
+  nextMonth,
+  priceHistory,
+  priceHistoryBetween,
+  latestPriceMonth,
+  harvestPrice,
+  settleInsurance,
+  REFERENCE_PRICES,
+  LOAN_RATES,
+  ARC_YEARS,
+  ARC_PAYMENT_ACRES_SHARE,
+  ARC_PLC_PAYMENT_LIMIT,
+  arcTerms,
+  loanRate,
+  olympicAverage,
+  arcBenchmarkPrice,
+  arcCountyRate,
+  nationalPrice,
+  settleArc,
+  FARM_TABLES,
+  TRUCKING_LEGS,
+  SEASON_TABLES,
+  TENURE,
+  OVERHEAD_BASIS,
+  SEASON_MULTIPLIERS,
+  categoryMultiplierField,
+  INTEREST_CATEGORIES,
+  INSURANCE_PLANS,
+  INSURANCE_UNITS,
+  ARC_PRACTICES,
+  ARC_CROPS,
+  INSURABLE_CROPS,
+  CROPS,
+  DEFAULT_PREPAY_CATEGORIES,
+  defaultCalendar,
+  seasonWindow,
+  normalizeFarm,
+  validateFarm,
+  realizedYield,
+  farmAdvisories,
+  harvestDateFor,
+  priceOn,
+  applyPricePath,
+  farmLedger,
+  farmGrainMoves,
+  farmGrainSales,
+  jobCostReport,
+  breakevens,
+  sumPlanRows,
+  farmCashSeries,
+  cashReport,
+  section451f,
+  section464,
+  runFarm,
+  planFarm,
+  farmReports,
+  WORKBOOK_SHEETS,
+  PRO_RATA,
+  parseCsv,
+  cellNumber,
+  importFarmWorkbook,
+  FARM_YIELD_HISTORY,
+  OWN_COUNTY_MIN_YEARS,
+  POOL_MIN_YEARS,
+  parseNassCountyCornYields,
+  yieldHistoryData,
+  renderYieldHistoryModule,
+  farmCounty,
+  yieldYearPool,
+  expandYieldYears,
+  SCHEDULE_F_LINES,
+  SCHEDULE_F_LINE_ORDER,
+  PRODUCT_CATEGORIES,
+  COST_CATEGORIES,
+  INCOME_CATEGORIES,
+  COSTING_CATEGORIES,
+  categoryLine,
+  categoryLabel,
+  isProductCategory,
   CurrencyConverter,
   USD_AUD_H10_MONTHLY,
   convertExpenseToAccount,
+  rebaseAtAnchor,
   fxRate,
   fxFeeIn,
   convertNetOfFee,
   grossUpForTarget,
   CurrencyPair,
   FxEngine,
+  DEFAULT_USD_AUD_RATE,
+  DEFAULT_FX_LONG_RUN_USD_AUD,
+  FX_LONG_RUN_SOURCES,
+  backOutFxLongRun,
+  fxLongRunOf,
+  fxLongRunPlan,
+  fxLongRunShiftAt,
+  pppIndexUsdAud,
+  pppSampleAdvance,
+  FxPppReducer,
   FX_PROCESS_MODELS,
   FX_PROCESS_MODEL_IDS,
   gaussianFrom,
   FxProcessReducer,
-  FxPppReducer,
-  AuCgtDeemedSale2027Reducer,
   FxRefreshReducer,
+  DEFAULT_FX_EQUITY_CORRELATION,
+  regimesContributesFxProcess,
+  crossBorderContributesFxProcess,
   FxService,
   FxStepApplyReducer,
   FxTickHandler,
   FxTransferApplyReducer,
   FxTransferToHandler,
+  HEDGE_YEAR_END_ORDER,
+  buildHedgeYearEndSeries,
+  HedgeYearEndHandler,
+  HedgeYearEndReducer,
+  realRatesOf,
+  realFromUsd,
   toBaseCurrency,
   currencyOf,
   UsdAudPair,
@@ -1210,6 +1597,21 @@ export const Finance = {
   normalizeCorporateAction,
   applyCorporateAction,
   registryPatchFor,
+  FX_EXPOSURE_BY_MARKET,
+  DEFAULT_GOLD_HEDGE_RATIO,
+  DEFAULT_HEDGE_RATIO_BY_ROLE,
+  HEDGE_TAX_TREATMENTS,
+  DEFAULT_HEDGE_TAX_TREATMENT,
+  DEFAULT_HEDGE_FOREIGN_CASH_RATE,
+  DEFAULT_HEDGE_COST,
+  hedgeRatioOf,
+  fxExposureOf,
+  fxMoveFor,
+  expectedFxMoveFor,
+  hedgeCarryFor,
+  currencyOverlay,
+  incomeHedgeSplit,
+  nextCarriedLoss,
   DEFAULT_ALLOCATION_BY_ROLE,
   DEFAULT_ALLOCATION_BY_TYPE,
   resolveDefaultAllocation,
@@ -1221,11 +1623,27 @@ export const Finance = {
   INTEREST_BEARING_ALLOCATIONS,
   assertInterestBearingHoldings,
   normalizeDrawdownSequence,
+  EQUITY_EARNINGS_CADENCES,
+  DEFAULT_EQUITY_EARNINGS_CADENCE,
+  MONTHLY_GROWTH_ORDER,
+  MONTHLY_DIVIDEND_ORDER,
+  MONTHLY_ACCRETION_ORDER,
+  DIVIDENDS_PER_YEAR,
+  equityEarningsCadence,
+  isMonthlyEarnings,
+  earningsSchedule,
+  withEarningsCadence,
+  periodRate,
+  shapedPeriodRate,
+  sleeveOfRateKey,
+  multiplicativePrice,
+  isQuarterEnd,
   effectiveEquityReturn,
   HOLDING_ACTION_TYPES,
   VALUE_KIND,
   HOLDING_ACTION_ENTRIES,
   HoldingTransactAction,
+  batchHoldingActions,
   HoldingRevalueAction,
   HoldingSetBasisAction,
   HoldingSplitAction,
@@ -1254,6 +1672,8 @@ export const Finance = {
   HOLDING_REDUCER_CLASSES,
   _syncBalance,
   instrumentOf,
+  securityOf,
+  instrumentFieldOf,
   isUnitised,
   PAR_PER_UNIT,
   unitiseBond,
@@ -1261,16 +1681,20 @@ export const Finance = {
   prevailingPrice,
   syncHolding,
   indexedRedemptionValue,
+  redemptionValue,
   promoteToUnitised,
   projectHoldingsToState,
   resize,
   addValue,
+  addToCountryBases,
   reprice,
   split,
   establish,
   scaleHoldings,
   rescaleHoldingsToBalance,
   lotVintage,
+  openingMixOf,
+  openingMixShares,
   distributeHoldingsCredit,
   reinvestDividend,
   holdingsOutOfSync,
@@ -1281,6 +1705,7 @@ export const Finance = {
   couponFederalExempt,
   couponStateExempt,
   baseDividendYield,
+  dividendYieldFor,
   priceOf,
   computeHoldingsGrowth,
   computeHoldingsDividends,
@@ -1289,6 +1714,7 @@ export const Finance = {
   couponFiringFraction,
   couponFiringIndex,
   resolvePrevailingCouponRate,
+  couponBucketKey,
   mergeCouponReinvestLots,
   computeHoldingsAccretion,
   computeHoldingsCashInterest,
@@ -1308,6 +1734,7 @@ export const Finance = {
   resolveDrawdownSelection,
   withSleeveInclude,
   withRebalanceCoupling,
+  LONG_TERM_GAIN_WEIGHT,
   buildHoldingsComparator,
   SECURITY_FIELDS,
   makeSecurity,
@@ -1323,22 +1750,32 @@ export const Finance = {
   exportDrillReports,
   PRICE_LEVEL_PATHS,
   JournalPriceLevels,
+  PriceLevelPoints,
+  liveJournalPriceLevels,
   buildReportRows,
   rowsToCsv,
   generateReportCsv,
   USD_AUD_PATH,
   JournalFxRates,
   normalizeAggregateCurrency,
+  realFieldName,
+  deflateAggregateFields,
+  FxRatePoints,
   ReportDefinition,
   ReportDefinitionRegistry,
   createReportApis,
   apiFor,
   runReport,
   JournalReportingService,
-  DEFAULT_MC_VARIABLE_CONFIGS,
+  DEFAULT_ALPHA,
+  BoundedMeanSequence,
+  signedMeanSequence,
+  pairedSequences,
+  mcRowFor,
   CENTER_SOURCES,
   refineCenterSource,
   variablesMissingCenter,
+  DEFAULT_MC_VARIABLE_CONFIGS,
   IntlRetirementMcConfig,
   computeNetWorthUsd,
   computeHouseValueUsd,
@@ -1347,26 +1784,23 @@ export const Finance = {
   extractYearlyTimeSeries,
   computePathShape,
   summarizeProvenance,
+  mcInertWarnings,
   IntlRetirementMcRunner,
-  McConfig,
-  McRunner,
-  FarmMcConfig,
-  FarmMcRunner,
   CDC_2024,
   AU_2022,
   lookupLifeTable,
   RETURN_BAND_EDGES,
   runsToRows,
+  startYearFields,
+  byStartYear,
   pairedRescues,
   pairedMetric,
-  pairingMismatches,
   sharedSeedCount,
-  BoundedMeanSequence,
-  signedMeanSequence,
-  pairedSequences,
+  pairingMismatches,
   failureRate,
   failureByBand,
   failureDrivers,
+  McConfig,
   GRID_STATS,
   GRID_READINGS,
   FAILURE_RATE,
@@ -1394,15 +1828,26 @@ export const Finance = {
   summarizeGridCell,
   get,
   set,
+  McRunner,
+  median,
+  DEFAULT_MC_SCENARIO_KIND,
+  MC_SCENARIOS,
+  mcScenarioFor,
+  MC_PARAM_STREAM,
   perturbParams,
+  applyMcPaths,
+  mcReturnPaths,
+  mcEquityWindow,
+  mcEquityStart,
   mcPrimeModel,
   mcInflationModel,
   mcEquityModel,
   samplingSignature,
+  createIterationSimulation,
+  buildIteration,
   buildIterationRunner,
+  spendingCubeOf,
   initMcContext,
-  MC_SCENARIOS,
-  mcScenarioFor,
   runMcIteration,
   gridCellParams,
   runGridTask,
@@ -1414,6 +1859,7 @@ export const Finance = {
   readDecisionRecords,
   readDecisionRuns,
   COCKPIT_CONTROLS,
+  endPoolSession,
   CockpitController,
   DecisionRecordRegistry,
   DecisionRecordStorage,
@@ -1480,6 +1926,7 @@ export const Finance = {
   pinnedParamsOf,
   runAxisProblems,
   assertRunIsPlayable,
+  collectRunPlayability,
   foldQueueLeverRuns,
   decisionsFromRecords,
   buildRunEntry,
@@ -1492,18 +1939,27 @@ export const Finance = {
   allDecisionsOf,
   truncateActiveRunAt,
   mpcRunOptions,
+  optRowFor,
   DEFAULT_OPTIMIZATION_CONFIGS,
   buildOptVariables,
   buildGridAxes,
   IntlRetirementOptimizer,
+  OPT_DATE_TYPE,
+  parseDateAnchor,
+  toUtcDate,
+  isoDay,
+  dateOrdinal,
+  ordinalToIso,
+  isDateVariable,
+  dateSolverView,
+  dateParamValue,
+  dateSolverValue,
+  paramCandidate,
+  formatDateValue,
   valuesForConfig,
   cartesianProduct,
   OPT_PARAM_TYPES,
   isIntegralVariable,
-  dateSolverView,
-  optDateParamCandidate,
-  ordinalToIso,
-  dateOrdinal,
   DEFAULT_TERMINAL_WEALTH_PENALTY,
   DEFAULT_DEFICIT_PENALTY,
   windowedDeficit,
@@ -1538,12 +1994,14 @@ export const Finance = {
   SOLVER_REGISTRY,
   createSolver,
   makeSeededRng,
+  presentEntries,
   EvalLedger,
   ownershipFractions,
   splitByOwnership,
   resolveAttributionAsset,
   resolveAttributionFractions,
   accumulateByOwnership,
+  CANCELLED,
   defaultPoolSize,
   WorkerPool,
   isParamVisible,
@@ -1561,6 +2019,34 @@ export const Finance = {
   harvestSweepVariables,
   auFinancialYearOf,
   monthlyAuSuper,
+  BUSINESS_INCOME_KINDS,
+  DEFAULT_PAYMENT_DAY,
+  validateBusinessIncome,
+  validateBusinessIncomePaths,
+  validateUsPriorReturns,
+  businessIncomeDates,
+  businessIncomeAmounts,
+  JOB_EMPLOYER_TERMS,
+  JOB_DATE_FIELDS,
+  wageIndexCountry,
+  spellsOf,
+  hasSpells,
+  wholeYearsSince,
+  spellAt,
+  wageAt,
+  earnerView,
+  anySpellTerm,
+  everEarns,
+  lastWorkDate,
+  buildSpells,
+  buildSpellsByPerson,
+  JOB_DATE_REACH_MONTHS,
+  JOB_MIN_LENGTH_MONTHS,
+  jobDateLevers,
+  jobDateRangeConflicts,
+  bonusJobProblem,
+  validateBonuses,
+  validateJobs,
   DEFAULT_MATCH_TIERS,
   matchedFraction,
   resolveMatchTiers,
@@ -1593,7 +2079,12 @@ export const Finance = {
   PeriodService,
   Person,
   PAYROLL_ELECTION_FIELDS,
+  LIQUIDITY_AXIS_TARGET_PARAMS,
+  isLiquidityAxisKey,
+  bakeLiquidityAxes,
   POOL_TARGET_MODE,
+  graphUsesRealYield,
+  isRemainderTarget,
   POOL_SPEND_BASIS,
   POOL_ACCESS_MODE,
   POOL_CAPACITY_MODE,
@@ -1644,15 +2135,25 @@ export const Finance = {
   tiePoolHistory,
   latestPools,
   poolMarketReturn,
+  householdSleeveReturn,
+  graphAccountKeys,
   claimValueNative,
   loanForOffset,
   loansForOffset,
   annualSpendBase,
+  priceLevelFor,
   poolMetrics,
   allPoolMetrics,
   poolContext,
   RESERVE_CLASSES,
   householdReserve,
+  SESSION_END,
+  authoredFactorAt,
+  authoredShapeAt,
+  sessionTails,
+  describeSessionTail,
+  lastSessionYear,
+  endSessionRows,
   BASE_SHAPE_ID,
   ShapeExpansionError,
   isDeltaShape,
@@ -1705,6 +2206,7 @@ export const Finance = {
   knownPoolIds,
   collapseTargetRuns,
   AccountRetitleApplyReducer,
+  realBaseYearUsd,
   AccumulateConsumptionReducer,
   AccumulateConsumptionUtilityReducer,
   AccumulateDeficitReducer,
@@ -1759,16 +2261,26 @@ export const Finance = {
   BequestService,
   CollectibleService,
   CompanyEquityService,
+  DRAW_TAX_CLASS,
+  drawTaxClassOf,
+  rothAheadOfTaxed,
+  drawdownOrderAdvisory,
   PersonService,
   RealPropertyService,
   StateRegistry,
   ParameterValueType,
+  LOAN_MONEY_STAMPS,
+  EXPENSE_FIGURE_PATHS,
   StateSchemaRegistry,
   ageBandStartAge,
   ageSpendingFactor,
+  essentialRealMonthly,
   blendExpensePriceLevel,
   residencePriceLevel,
+  livingExpenseDeflator,
   computeGuardrailPortfolioValue,
+  usdToExpenseUnits,
+  guardrailPortfolioInExpenseUnits,
   SPEND_CATEGORY,
   SPEND_CATEGORIES,
   blendCapitalFraction,
@@ -1776,6 +2288,9 @@ export const Finance = {
   SPENDING_STRATEGY_REGISTRY,
   DEFAULT_AGE_BANDS,
   AgeBandedSpendingReducer,
+  annuityDueFactor,
+  socialSecurityPv,
+  AmortizedSpendingReducer,
   ExpenseEventApplyReducer,
   buildExpenseEventSchedule,
   ExpenseEventHandler,
@@ -1784,6 +2299,7 @@ export const Finance = {
   repinExpensesIfChanged,
   ExplicitBandsSpendingReducer,
   GuardrailAdjustApplyReducer,
+  GUARDRAIL_MIN_CHECK_GAP_MS,
   GuardrailAnnualCheckReducer,
   GuardrailBaselineApplyReducer,
   LateLifeCareApplyReducer,
@@ -1803,11 +2319,13 @@ export const Finance = {
   classifiedActionTypes,
   loanBalanceKeys,
   buildSpendingCube,
+  SpendingCubeBuilder,
   checkClassificationTotal,
   spendingSummary,
   categoriesByValue,
   TAX_CATEGORIES,
   summarizeSpendingForRun,
+  spendingByYear,
   percentiles,
   aggregateSpendingRuns,
   exceedanceRate,
@@ -1816,6 +2334,34 @@ export const Finance = {
   buildSpendingSeries,
   bySpendingTier,
   intentVsRealized,
+  CE_SUBSISTENCE_ANNUAL,
+  FLOOR_TOLERANCE,
+  CE_GAMMA_CHOICES,
+  DEFAULT_CRRA_GAMMA,
+  ADAPTIVE_SPENDING_STRATEGIES,
+  consumptionByYear,
+  consumptionYears,
+  fullYearWindow,
+  spendingSeriesFromRuns,
+  percentileOf,
+  spendBands,
+  floorLine,
+  yearsBelowFloor,
+  crraUtility,
+  crraInverse,
+  ceSpending,
+  deepestCutOf,
+  deepestCutAcrossDeaths,
+  survivorStepOf,
+  pathSpendingQuality,
+  spendingQualitySummary,
+  PAIRED_TIE,
+  pairedSpendingDeltas,
+  anchorUsdAudOf,
+  isAdaptiveSpending,
+  CUBE_MEASURE,
+  cubeSeriesFromRuns,
+  meanComposition,
   CATEGORY_COLOR,
   CATEGORY_COLOR_DARK,
   colorForCategory,
@@ -1826,6 +2372,28 @@ export const Finance = {
   projectPerson,
   projectPeople,
   StateTaxService,
+  AU_DEEMED_SALE_MS,
+  AU_PRE2027_KEY,
+  deferredGainFields,
+  auAcquisitionMs,
+  scalarDeferredGainFields,
+  S115_105_EPOCH_MS,
+  propertyAuAcquisitionMs,
+  ownerPassesS112_155d,
+  isDeemedSaleProperty,
+  deemedSaleExclusion,
+  stampDeemedSaleProperty,
+  deemedSaleHolds,
+  pre2027BaseUnindexed,
+  auDwellingTaxableFractions,
+  usDwellingAuTaxableFractions,
+  isDeemedSaleLot,
+  stampDeemedSale,
+  isDeemedSaleScalar,
+  stampDeemedSaleScalar,
+  AuCgtDeemedSale2027Reducer,
+  AU_DEFERRED_PERSON_FIELD,
+  bookAuDeferredGain,
   AU_CONCESSIONAL_CAP_BY_FY,
   AU_TRANSFER_BALANCE_CAP_BY_FY,
   SG_CHARGE_PERCENTAGE,
@@ -1882,6 +2450,7 @@ export const Finance = {
   FxTimeline,
   convertAtRate,
   BRACKET_INDEX_SERIES,
+  DEFAULT_BRACKET_INDEX_SPREADS,
   bracketIndexationFactor,
   InflationAdjustedUsTaxRates,
   InflationAdjustedAuTaxRates,
@@ -1906,6 +2475,7 @@ export const Finance = {
   SdStateTaxRates2024,
   STATE_INCOME_ROUTING,
   STATE_YTD_FIELDS,
+  STATE_CREDIT_YTD_FIELDS,
   StateIncomeClassificationReducer,
   buildStateClassificationReducers,
   StateTaxDocumentReporter,
@@ -1927,6 +2497,8 @@ export const Finance = {
   toAUD,
   TAX_FX_PAIR,
   taxFxRate,
+  disposalCurrency,
+  isAuDomiciledDisposal,
   US_DE_MINIMIS_TAX,
   instalmentIncrement,
   usRequiredAnnualPayment,
@@ -1950,6 +2522,7 @@ export const Finance = {
   DRAWDOWN_TAX_ACTION_TYPES,
   UsTaxPaymentDebitReducer,
   AuTaxPaymentDebitReducer,
+  nextReturnHistory,
   TAX_SETTLE_ACTION_TYPES,
   settleActionTypeFor,
   isTaxSettleEntry,
@@ -1981,12 +2554,18 @@ export const Finance = {
   UsTaxDocument2026,
   UsTaxModule2024,
   UsTaxModule2025,
+  isPersonalPropertyGainForeignSource,
   UsTaxModule2026,
   UsTaxRates2024,
   UsTaxRates2025,
   UsTaxRates2026,
   UsTaxRates2027,
   UsTaxRatesBase,
+  _computeBusinessLossLimits,
+  _regularTaxOn,
+  _farmingLossCarryback,
+  _computeFarmIncomeAveraging,
+  _computeQbiDeduction,
   _computeInvestmentInterestLimitation,
   ORDINARY_CAPITAL_LOSS_CAP,
   _computeCapitalLossLimitation,
@@ -2001,6 +2580,7 @@ export const Finance = {
   US_BRACKET_BASE_YEAR,
   usRatesForYear,
   usBracketGrossIncomeCeiling,
+  usLtcgZeroBandGrossCeiling,
 };
 
 export const Engine = {
@@ -2034,6 +2614,9 @@ export const Engine = {
   SimulationBusMessage,
   ExecutionBusMessage,
   BreakpointHitMessage,
+  SimRewoundMessage,
+  keptByRewind,
+  onSimStateChange,
   ServiceActionEvent,
   ServiceBulkActionEvent,
   ServiceEdgeActionEvent,
@@ -2042,8 +2625,11 @@ export const Engine = {
   ConstantDistribution,
   UniformDistribution,
   NormalDistribution,
+  SkewNormalDistribution,
+  SKEW_NORMAL_MAX_SKEW,
   LogNormalDistribution,
   BernoulliDistribution,
+  EmpiricalDistribution,
   UniformDateDistribution,
   NormalDateDistribution,
   ActuarialLifespanDistribution,
@@ -2063,13 +2649,20 @@ export const Engine = {
   HandlerEntry,
   HANDLER_CLASSES,
   HandlerRegistry,
+  markQueueOnly,
+  handlerMayWriteInPlace,
   IndexedMinHeap,
   JournalEntry,
   Journal,
   MinHeap,
+  mulberry32Cursor,
+  mulberry32,
   ReducerObserverRegistry,
+  swapEmitSink,
   ReducerPipeline,
   PRIORITY,
+  NO_IN_PLACE,
+  inPlacePredicateFor,
   Reducer,
   NoOpReducer,
   FieldReducer,
@@ -2090,6 +2683,7 @@ export const Engine = {
   SimulationAdapter,
   SimulationHistory,
   SimulationState,
+  keyedRng,
   BreakpointSignal,
   SimulationHorizonError,
   TELEMETRY_LEVELS,
@@ -2099,11 +2693,20 @@ export const Engine = {
   snapshotForDiff,
   MutationTracker,
   diffStates,
+  captureForDiff,
+  captureForEventDiff,
+  diffCaptured,
   ValueType,
   TypeRegistry,
+  UndoLog,
+  work,
+  resetWork,
+  workSnapshot,
+  uncounted,
   getAppStorage,
   hydrateAppStorage,
   clearMigratedLegacyKeys,
+  requestPersistentStorage,
   _resetAppStorage,
   InMemoryStorage,
   IndexedDbStorage,
@@ -2115,10 +2718,13 @@ export const Engine = {
 
 export const Scenarios = {
   AU_SINGLE_HOMEOWNER_DEFAULTS,
+  AU_SINGLE_HOMEOWNER_SECURITIES,
   AU_SINGLE_HOMEOWNER_PARAM_SCHEMA,
   AuSingleHomeownerScenario,
   BaseScenario,
   BlankScenario,
+  FarmScenario,
+  demoFarm,
   DRAWDOWN_STRATEGIES,
   DRAWDOWN_ROLES,
   DRAWDOWN_WEIGHT_MODE,
@@ -2161,33 +2767,49 @@ export const Scenarios = {
   GENERATED_KEY_PREFIXES,
   isGeneratedParamKey,
   WHOLE_NUMBER_RECORD_FIELDS,
+  DATE_RECORD_FIELDS,
   roundRecordField,
   BALANCE_TARGET,
   ACCOUNT_PARAM_TEMPLATES,
   PERSON_PARAM_TEMPLATE,
+  JOB_PARAM_TEMPLATE,
+  JOB_DATE_PARAM_FIELDS,
   REAL_PROPERTY_PARAM_TEMPLATE,
   COLLECTIBLE_PARAM_TEMPLATE,
   COMPANY_EQUITY_PARAM_TEMPLATE,
   BEQUEST_PARAM_TEMPLATE,
   INHERITED_RA_PARAM_TEMPLATE,
+  FARM_PARAM_TEMPLATES,
+  FARM_PARAM_TABLES,
   decodeGeneratedParamKey,
   ScenarioParamGenerator,
+  fillScenarioSchemaBag,
+  RECORD_FIELDS,
+  RECORD_PARAM_PREFIXES,
+  isRecordParamKey,
+  mergeRecordEdits,
   RETIRED_RATE_PARAMS,
   INTEREST_DEFAULTS,
   retireRateParams,
-  migrateYearFieldsToDates,
-  migrateParamBag,
-  migrateMcVariableConfig,
-  migrateOptVariableConfig,
-  migratedParamKey,
-  toSaleDate,
-  saleDateToUtc,
-  yearOfDate,
-  RETIRED_SALE_YEAR_KEYS,
+  RETIRED_ROTH_CONVERSION_DATE_PARAMS,
+  retireRothConversionDate,
+  RETIRED_BEHAVIORAL_STRATEGIES,
+  RETIRED_REDUCER_TYPES,
+  retireBehavioralStrategies,
+  listScenarioJobs,
+  listPersonJobs,
+  nextJobId,
+  replacePersonJobs,
+  deletePersonJobs,
+  listScenarioBonuses,
+  listPersonBonuses,
+  replacePersonBonuses,
   ScenarioLoader,
   resolveRecordCenters,
   resolveAliasCenters,
   applyParamBagToConfig,
+  snapshotParamStores,
+  restoreParamStores,
   ScenarioRegistry,
   listScenarioSecurities,
   upsertScenarioSecurity,
@@ -2195,6 +2817,7 @@ export const Scenarios = {
   scenarioSecurityUsage,
   ScenarioSerializer,
   ScenarioStorage,
+  startingShockNote,
   toolsetParamKeys,
   forwardToolsetOverrides,
   accountToStatePlain,
@@ -2214,29 +2837,65 @@ export const Scenarios = {
   resolvePropertyRateKey,
   MARKET_GROWTH_PARAMS,
   marketReturnFor,
+  applySeverity,
+  shockSpanMonths,
   ECONOMIC_REGIMES,
   INHERITANCE,
   ScenarioCompiler,
+  resolveRunSeed,
   ToolsetRegistry,
   US_AU_CROSS_BORDER,
   US_BANKING,
   US_BROKERAGE,
   US_COLLECTIBLES,
   US_COMPANY_SALE,
+  EARLY_WITHDRAWAL_ORDER,
+  EARLY_WITHDRAWAL_DEFAULT_MONTH,
+  EARLY_WITHDRAWAL_DEFAULT_DAY,
+  earlyWithdrawalDate,
   resolveDecantDestination,
   retargetEarlyWithdrawalEvents,
   US_EARLY_WITHDRAWAL,
+  US_FARM_OPERATIONS,
   US_INCOME,
   US_REAL_PROPERTY,
   US_RETIREMENT,
   BRACKET_BASE_YEAR,
+  ROTH_CONVERSION_ORDER,
+  rothConversionDate,
   retargetRothConversionEvents,
   US_ROTH_CONVERSION,
   US_STATE_TAX,
   US_TAX,
   US_SINGLE_HOMEOWNER_DEFAULTS,
+  US_SINGLE_HOMEOWNER_SECURITIES,
   US_SINGLE_HOMEOWNER_PARAM_SCHEMA,
   UsSingleHomeownerScenario,
+  SALE_MONTH0,
+  SALE_DAY,
+  RECORD_FIELD_RENAMES,
+  RETIRED_ROLLOVER_KEYS,
+  RETIRED_SALE_YEAR_KEYS,
+  DATE_ANCHORS,
+  RETIRED_MOVE_YEAR_KEYS,
+  yearToIsoDate,
+  saleDateFromYear,
+  fractionalYearToIsoDate,
+  dateFromYearFor,
+  toDateFor,
+  assertOnAnchor,
+  toSaleDate,
+  saleDateToUtc,
+  yearOfDate,
+  migratedParamKey,
+  migrateParamBag,
+  rolloverDatesFor,
+  LOAN_TERM_RENAMES,
+  MORTGAGE_TERM_RENAMES,
+  loanTermDateFromYear,
+  migrateYearFieldsToDates,
+  migrateMcVariableConfig,
+  migrateOptVariableConfig,
 };
 
 export const Services = {
@@ -2259,6 +2918,7 @@ export const Visualization = {
   KNOWN_RATE_KEYS,
   rateKeyOptionsHtml,
   APP_EVENTS,
+  VALUE_BASES,
   AppDisplaySettings,
   BEQUEST_FORM_FIELDS,
   BequestEditor,
@@ -2354,21 +3014,32 @@ export const Visualization = {
   peekHelpIndex,
   _resetHelpIndex,
   decorateNodeFields,
+  matchRecordParam,
   sweepRowHelp,
   decorateSweepRows,
   fmtCompact,
   fmtWhole,
+  presentTerminalUsd,
+  fmtTerminalWhole,
+  fmtTerminalCompact,
+  formatReturnPaths,
   McConfigPanel,
   formatAxisValue,
   formatDuration,
   McResultsPanel,
+  RETURN_SETTING_NAMES,
+  visibleReturnSettings,
+  renderReturnSettings,
   flattenParams,
   buildParamStats,
   paramRowsForRun,
   fmtParamValue,
   fmtParamDelta,
+  leanestSpendingRun,
   McRunsPanel,
   MonteCarloController,
+  PARTIAL_MIN_PATHS,
+  PARTIAL_REDRAW_MS,
   MonteCarloPresenter,
   MonteCarloView,
   OptConfigPanel,
@@ -2377,17 +3048,30 @@ export const Visualization = {
   OptimizationController,
   OptimizationPresenter,
   OptimizationView,
+  BONUS_FORM_FIELDS,
+  BONUS_ID_PREFIX,
+  BonusesSection,
+  JOB_FORM_FIELDS,
+  JOB_ID_PREFIX,
+  superFundOptions,
+  JobsSection,
   PayrollSection,
   electionFieldId,
   nullableNum,
   PeopleController,
   PersonEditor,
+  PARAM_EDITED_EVENT,
+  ADVISORY_INPUTS,
+  hasAdvisory,
+  paramAdvisory,
   CSV_SCALAR_TYPES,
   paramsToCsv,
   csvToParamUpdates,
   coerceParamValue,
   ParamFieldLinks,
   bindParamLinkedField,
+  storedCopyProblems,
+  persistThenReload,
   showScenarioLoadError,
   ScenarioTabController,
   ScenarioTabPresenter,
@@ -2396,6 +3080,7 @@ export const Visualization = {
   buildAllocationGlidepathEditor,
   buildAllocationRegimeTargetsEditor,
   buildLocationPolicyEditor,
+  buildClassRestrictionsEditor,
   buildYieldCurveShapeEditor,
   buildYieldCurveScheduleEditor,
   buildRateKeyMapEditor,
@@ -2456,8 +3141,10 @@ export const Visualization = {
 export const Workbench = {
   WorkbenchComponent,
   WorkbenchLayoutModel,
+  PanelMenu,
   PluginRegistry,
   PLUGIN_CATEGORIES,
+  PLUGIN_CATEGORY_LABELS,
   PLUGIN_PANES,
   definePlugin,
   SplitPane,
@@ -2496,6 +3183,10 @@ export const FinancePlugins = {
   HoldingsPlugin,
   AllocationPlugin,
   SecuritiesPlugin,
+  BondsPlugin,
+  FieldPnlPlugin,
+  FarmMcPlugin,
+  FarmMcResultsPlugin,
   SpendingPlugin,
   LiquidityPoolsPlugin,
   PaychequePlugin,
@@ -2503,6 +3194,8 @@ export const FinancePlugins = {
   HelpPlugin,
   FINANCE_PLUGINS,
   FINANCE_DEFAULT_LAYOUT,
+  FINANCE_VIEW_TEMPLATES,
+  FINANCE_INITIAL_VIEW,
 };
 
 // =========================================================
