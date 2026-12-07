@@ -228,7 +228,7 @@ test('buildVariables: falls back to the hardcoded default when the param is abse
   const cfg  = new IntlRetirementMcConfig();
   const vars = cfg.buildVariables({ shocks: [] });   // sparse params: nothing resolves
   const gr = vars.find(v => v.paramKey === 'usEquityGrowthRate');
-  assert.strictEqual(gr.mean, 0.07, 'unresolvable lever keeps its template default mean');
+  assert.strictEqual(gr.mean, 0.072, 'unresolvable lever keeps its template default mean');
 });
 
 test('buildVariables: explicit shock severity is used as mean', () => {

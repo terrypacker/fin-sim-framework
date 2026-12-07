@@ -20,8 +20,8 @@ import { SHOCK_LIBRARY }                   from '../finance/economic-shocks/shoc
 import { isRandomArrival }                 from '../finance/economic-shocks/shock-arrival.js';
 
 /**
- * Design 141 §9 — the note for a plan that both starts equity below its long-run value (a
- * long-run return, or the Valuation basis) and dates an equity shock inside the near term.
+ * Design 141 §9 — the note for a plan that both starts equity below its long-run value (an
+ * authored long-run return above the near term, or the Valuation basis) and dates an equity shock inside the near term.
  * Both express the same overvaluation, so the plan counts it twice. A note, not a warning:
  * a stress study places an early shock on purpose. Random-arrival entries are not dated, so
  * they are not counted. Null when there is nothing to say.
@@ -33,8 +33,11 @@ import { isRandomArrival }                 from '../finance/economic-shocks/shoc
 export function startingShockNote(p, start) {
   if (start == null || !p) return null;
   const valuation = (p.equityNearTermBasis ?? 'FORECAST') === 'VALUATION';
+  // An AUTHORED long-run above the near term: the plan says equity starts low. The library's
+  // own term structure (phase 1b) is the forecasters' view, not a starting overvaluation, so
+  // it alone draws no note.
   const longRun   = MARKET_GROWTH_PARAMS.some(m => p[m.longRunKey] != null
-    && p[m.longRunKey] !== (p[m.key] ?? m.defaultValue));
+    && p[m.longRunKey] > (p[m.key] ?? m.defaultValue));
   if (!valuation && !longRun) return null;
   const startMs = new Date(start).getTime();
   const years   = p.equityNearTermYears ?? DEFAULT_EQUITY_NEAR_TERM_YEARS;

@@ -48,8 +48,8 @@ Re-fetch the scripted sources with `docs/market-returns/fetch-sources.sh` (into 
 
 | market (model key) | index | Vanguard | BlackRock | J.P. Morgan |
 |---|---|---|---|---|
-| US — `usEquityGrowthRate` (USD) | MSCI USA | 4.2%–6.2% range; midpoint 5.2%* | 8.97% | 6.7% (U.S. Large Cap) |
-| Developed ex-US — `intlExUsEquityGrowthRate` (USD) | MSCI World ex-US | 4.5%–6.5% range; midpoint 5.5%* | 7.77% | 7.5% (EAFE Equity)† |
+| US — `usEquityGrowthRate` (USD) | MSCI USA | 5.8% (median, 30 Sep 2026 run)* | 8.97% | 6.7% (U.S. Large Cap) |
+| Developed ex-US — `intlExUsEquityGrowthRate` (USD) | MSCI World ex-US | 6.3% (median, 30 Sep 2026 run)* | 7.77% | 7.5% (EAFE Equity)† |
 | Australia — `auEquityGrowthRate` (AUD) | MSCI Australia | 6.2% (median) | 6.87% | 7.0% (Australian Equity) |
 | International ex-AU — `intlExAuEquityGrowthRate` (AUD) | MSCI World ex Australia | 5.9% (median, "Global Equity (unhedged)") | 9.00% | no ex-Australia row‡ |
 
@@ -67,8 +67,12 @@ and F reproduces the 2025 edition's EAFE 8.1%. The report's own printed matrix a
 The COMPOUND column is the one used — the same basis as BlackRock's geometric figures and
 Vanguard's annualised medians.
 
-\* Vanguard's US page publishes ranges only. The midpoint is OUR computation, not a
-median Vanguard published. The same page gives emerging markets at 2%–4%, unused here.
+\* Design 141 Q6 (7 Dec 2026): the 50th percentile of Vanguard's 30 Sep 2026 run, from the
+10-year table in `Vanguard-US-VCMM-10yr-2026-09-30.txt` ("U.S. equities" and "Developed
+markets ex-U.S. equities (unhedged)"). Until then these cells held the midpoint of the June
+page's ranges (4.2%–6.2% → 5.2%; 4.5%–6.5% → 5.5%): that page published ranges only, and the
+midpoint was OUR computation, not a median Vanguard published. Vanguard's US index is the
+MSCI US Broad Market Index, the nearest to MSCI USA.
 
 BlackRock's figures are the 10-year column of the "Starting point" sheet, rounded here to
 two places; the workbook holds them to full precision. Its "Post-tax" sheets carry
@@ -83,7 +87,7 @@ different numbers (e.g. 7.00% for World ex-US) and are not used.
 | Australia — `auEquityDividendYield` | MSCI Australia | 3.43% (cash yield; franking is applied by the AU dividend handler) |
 | International ex-AU — `intlExAuEquityDividendYield` | MSCI World ex Australia (AUD) | 1.47% |
 
-## Adopted defaults (design 99 P5b, 10 Sep 2026)
+## Adopted defaults (design 99 P5b, 10 Sep 2026; US and developed ex-US refreshed by design 141 Q6, 7 Dec 2026)
 
 Total = the equal-weighted mean of the providers above, rounded to 0.1% — the precision
 the sources publish at (BlackRock's workbook carries more digits, not more certainty).
@@ -93,12 +97,14 @@ as a proxy (user decision). Yields are MSCI's, to the 0.01% MSCI publishes.
 
 | market | mean | total | yield | price (taxable lot = total − yield) |
 |---|---|---|---|---|
-| US | (5.2 + 8.968 + 6.7) / 3 = 6.956 | **7.0%** | **1.10%** | 5.90% |
-| Developed ex-US | (5.5 + 7.768 + 7.5) / 3 = 6.923 | **6.9%** | **2.53%** | 4.37% |
+| US | (5.8 + 8.968 + 6.7) / 3 = 7.156 | **7.2%** | **1.10%** | 6.10% |
+| Developed ex-US | (6.3 + 7.768 + 7.5) / 3 = 7.189 | **7.2%** | **2.53%** | 4.67% |
 | Australia | (6.2 + 6.873 + 7.0) / 3 = 6.691 | **6.7%** | **3.43%** | 3.27% |
 | International ex-AU | (5.9 + 9.002) / 2 = 7.451 | **7.5%** | **1.47%** | 6.03% |
 
-Previous defaults: 7% total everywhere; yields US 2%, AU 4%, ex-US 2%, ex-AU 2%.
+Previous defaults: 7% total everywhere; yields US 2%, AU 4%, ex-US 2%, ex-AU 2%. Before
+design 141 Q6: US 7.0% ((5.2 + 8.968 + 6.7) / 3 = 6.956) and developed ex-US 6.9%
+((5.5 + 7.768 + 7.5) / 3 = 6.923).
 
 ### Vanguard 10- vs 30-year medians (design 141 phase 1 input, 7 Dec 2026)
 From the two September 30, 2026 PDFs, 50th percentile, nominal, USD. "Years 11–30" is OUR
@@ -114,8 +120,31 @@ computation, the forward rate the pair implies: ((1 + r30)^30 / (1 + r10)^10)^(1
 | U.S. inflation | 2.0% | 2.0% | 2.0% |
 
 This run also publishes a 10-year **median** for U.S. equities (5.8%), where the June page gave
-only a range (4.2%–6.2%, midpoint 5.2% used above). The adopted defaults were NOT re-averaged
-here; refreshing them is a separate decision.
+only a range. Design 141 Q6 took both 10-year medians into the adopted defaults above.
+
+### Long-run defaults (design 141 phase 1b, 7 Dec 2026)
+The rule (owner's decision, 7 Dec 2026): a blank `<market>LongRunReturn` is the near-term
+total plus `longRunChange` = the mean, over the providers that publish a 30-year figure, of
+(that provider's years-11–30 forward − its own 10-year figure). Taking each provider's CHANGE
+keeps one provider mix in both values. The mean of the forwards themselves (design 141 §4.5
+as first written) would mix a change of providers into the term structure: J.P. Morgan
+publishes no 30-year figure, and Vanguard none in AUD. International ex-AU would then have
+RISEN from 7.5% to 8.7%, although BlackRock, its only long-run source, has it falling.
+
+BlackRock: the "Starting point" sheet of `BlackRock-CMA-2026.xlsx`, column G (10 year) and
+K (30 year), full precision. Vanguard: the 30 Sep 2026 tables above. Forward =
+((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.
+
+| market | provider: 10 y → 30 y → years 11–30, change | mean change | near (above) | long = near + change | adopted |
+|---|---|--:|--:|--:|--:|
+| US | Vanguard 5.8 → 5.9 → 5.950, +0.150; BlackRock 8.968 → 8.435 → 8.170, −0.798 | −0.324 | 7.156 | 6.832 | **6.8%** (−0.4) |
+| Developed ex-US | Vanguard 6.3 → 7.2 → 7.653, +1.353; BlackRock 7.768 → 8.660 → 9.109, +1.341 | +1.347 | 7.189 | 8.536 | **8.5%** (+1.3) |
+| Australia (AUD) | BlackRock 6.873 → 6.860 → 6.853, −0.020 | −0.020 | 6.691 | 6.671 | **6.7%** (0) |
+| International ex-AU (AUD) | BlackRock 9.002 → 8.830 → 8.744, −0.258 | −0.258 | 7.451 | 7.192 | **7.2%** (−0.3) |
+
+`longRunChange` in `market-returns.js` is the adopted long run less the adopted near term
+(rounded figures), so a library plan lands exactly on the adopted value. A plan that sets
+its own near-term total but no long run gets its own figure plus the same change.
 
 ### Shiller CAPE and the subsequent real return (design 141 phases 0–1, 7 Dec 2026)
 Input for the `VALUATION` basis (design 141 §4.3). Source: Shiller's `ie_data.xls`, fetched

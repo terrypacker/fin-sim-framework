@@ -1,6 +1,6 @@
 # 141 — Starting conditions: a near-term and a long-run value for every market
 
-**Status:** ACCEPTED 7 Dec 2026; phases 0 and 1 built (§12). Owner decisions so far (§13): all four markets, **equity first**;
+**Status:** ACCEPTED 7 Dec 2026; phases 0, 1 and 1b built (§12). Owner decisions so far (§13): all four markets, **equity first**;
 long-run values are **sourced from the forecasters' horizon tables** (Vanguard's 30-year table,
 downloaded by hand); and for the first decade of equity the **forecasters are the base case**,
 with a built-in, selectable **valuation** basis from the historical CAPE record beside it
@@ -97,7 +97,7 @@ Reading 3 is why the first-decade equity value has two **bases** (§4.3) rather 
 | param | meaning | default |
 |---|---|---|
 | `<market>GrowthRate` (existing, four) | **Near-term** total return: the 10-year forecast, as sourced by design 99 P5b. Label becomes "… Total Return (near term)". | unchanged |
-| `<market>LongRunReturn` (new, four) | **Long-run** total return, after the near-term horizon. | `null` ⇒ the near-term value, so a plan that sets nothing is byte-identical |
+| `<market>LongRunReturn` (new, four) | **Long-run** total return, after the near-term horizon. | `null` ⇒ the near-term value in phase 1 (byte-identical); from phase 1b, the near-term value + the sourced `longRunChange` (§4.5) |
 | `equityNearTermYears` (new) | The near-term horizon: the forecasts' own. | 10 |
 | `equityAnchorGlideYears` (new) | A linear glide centred on the horizon, so there is no cliff. 4 ⇒ years 8–12. | 4 |
 | `equityNearTermBasis` (new) | `FORECAST` or `VALUATION` (§4.3). | `FORECAST` |
@@ -183,6 +183,19 @@ Proposal: keep **one** draw z (one systematic factor, as design 98 M2 argued), a
 values, is about 2/3 (Q1).
 
 ### 4.5 Library defaults
+
+**Superseded as built (phase 1b, owner's decision 7 Dec 2026).** The rule below mixes a change
+of PROVIDERS into the term structure. The near-term defaults average three providers, but
+only Vanguard and BlackRock publish a 30-year figure, and only BlackRock in AUD. Taking the
+mean of the forwards, International ex-AU would RISE from 7.5 % to 8.7 %, though BlackRock, its
+only long-run source, has it falling. The rule built instead: a blank long run is the
+near-term value plus `longRunChange`, the mean over the long-horizon providers of (their
+years-11–30 forward − their own 10-year figure). That gives US 7.2 → 6.8, developed ex-US
+7.2 → 8.5, AU 6.7 → 6.7 and ex-AU 7.5 → 7.2 (SOURCES.md has the arithmetic). Because it is a
+change, a plan that sets its own near-term total keeps its own level and gets the sourced
+term structure. `equityAnchorNearShare` defaults to 2/3 with it (Q1).
+
+The rule as first written:
 
 Design 99 made the sourced values the library defaults, and a plan that sets nothing gets them.
 The same rule here: `<market>LongRunReturn` defaults to the equal-weighted mean of the sourced
@@ -276,7 +289,7 @@ long-run idea; every new parameter's description goes in the toolset, and the he
 | 0 | Refresh the Shiller data; commit the CAPE/fit lab tool; record the fit, the sample and the starting CAPE in SOURCES.md. **Built 7 Dec 2026.** | no |
 | 0b | Extend the bundled historical series (bootstrap, macro, gold) with the refreshed data, 2024–2025 (#830) | yes, reviewed |
 | 1 | Equity near/long/glide, the MC draw split, and the `VALUATION` basis (§4); help (`starting-conditions` topic). **Built 7 Dec 2026.** | no (defaults = today) |
-| 1b | Library long-run defaults (§4.5), and `equityAnchorNearShare` to about 2/3 with them (Q1) | yes, reviewed |
+| 1b | Library long-run defaults (§4.5, as built), `equityAnchorNearShare` 2/3 (Q1), and the Q6 near-term refresh. **Built 7 Dec 2026;** 16 goldens regolded: most +0.2 to +0.5 % net worth (higher near term), the three 40-year plans −0.3 to −4.1 % (lower US and ex-AU long run); no plan runs out of money. | yes, reviewed |
 | 2 | Bonds and cash: sourced start and long-run levels; seeded curve deviation (§5) | when defaults land |
 | 3 | Inflation: sourced start and anchor; seeded latent (§6) | when defaults land |
 | 4 | USD/AUD: sourced long-run rate; seeded deviation (§7) | when defaults land |
@@ -296,6 +309,7 @@ long-run idea; every new parameter's description goes in the toolset, and the he
   through the inflation-linked prime model?
 - **Q5.** Inflation start in joint mode: seed the latent and let the replayed surprises add to
   it (recommended), or ignore the start there?
-- **Q6.** The 10-year anchors themselves: Vanguard's September run publishes a US median (5.8 %)
-  where design 99 used the June range's midpoint (5.2 %). Refresh the near-term values from the
-  newer run as part of phase 1?
+- **Q6. Decided (7 Dec): yes, in phase 1b.** The Vanguard part of the US and developed ex-US
+  near-term totals now comes from the 30 Sep 2026 medians (5.8 %, 6.3 %) instead of the June
+  ranges' midpoints (5.2 %, 5.5 %): US 7.0 → 7.2 %, developed ex-US 6.9 → 7.2 %. The AUD markets'
+  Vanguard figures come from the Australian report and are unchanged.

@@ -33,22 +33,26 @@ import { RATE_KEYS } from './rate-keys.js';
 // default there first. "International ex-US" is DEVELOPED ex-US (MSCI World ex USA).
 //
 // Design 141 §4: the total is the NEAR-TERM value (the forecasts' 10 years). `longRunKey` names
-// the value after it; unset, it is the near-term value, and the market keeps one rate for the
-// whole run, as before design 141.
+// the value after it. Unset, the long run is the near-term value plus `longRunChange`: the
+// mean, across the providers that publish a 30-year figure, of each one's years-11–30 forward
+// less its own 10-year figure (design 141 phase 1b, owner's rule, 7 Dec 2026). Adding a CHANGE
+// keeps one provider mix in both values, and keeps a plan's own near-term level. Design 141
+// Q6 refreshed the Vanguard part of the US and developed ex-US totals from its September 2026
+// run. The arithmetic is in SOURCES.md.
 export const MARKET_GROWTH_PARAMS = Object.freeze([
-  { key: 'usEquityGrowthRate',       rateKey: RATE_KEYS.EQUITY_US,         defaultValue: 0.070,
+  { key: 'usEquityGrowthRate',       rateKey: RATE_KEYS.EQUITY_US,         defaultValue: 0.072, longRunChange: -0.004,
     label: 'US Equity Total Return (near term)', name: 'US Equity',
     longRunKey: 'usEquityLongRunReturn', longRunLabel: 'US Equity Total Return (long run)',
     yieldKey: 'usEquityDividendYield',       yieldDefault: 0.0110, yieldLabel: 'US Equity Dividend Yield' },
-  { key: 'auEquityGrowthRate',       rateKey: RATE_KEYS.EQUITY_AU,         defaultValue: 0.067,
+  { key: 'auEquityGrowthRate',       rateKey: RATE_KEYS.EQUITY_AU,         defaultValue: 0.067, longRunChange: 0,
     label: 'AU Equity Total Return (near term)', name: 'AU Equity',
     longRunKey: 'auEquityLongRunReturn', longRunLabel: 'AU Equity Total Return (long run)',
     yieldKey: 'auEquityDividendYield',       yieldDefault: 0.0343, yieldLabel: 'AU Equity Dividend Yield' },
-  { key: 'intlExUsEquityGrowthRate', rateKey: RATE_KEYS.EQUITY_INTL_EX_US, defaultValue: 0.069,
+  { key: 'intlExUsEquityGrowthRate', rateKey: RATE_KEYS.EQUITY_INTL_EX_US, defaultValue: 0.072, longRunChange: 0.013,
     label: 'International ex-US Equity Total Return (near term)', name: 'International ex-US Equity',
     longRunKey: 'intlExUsEquityLongRunReturn', longRunLabel: 'International ex-US Equity Total Return (long run)',
     yieldKey: 'intlExUsEquityDividendYield', yieldDefault: 0.0253, yieldLabel: 'International ex-US Equity Dividend Yield' },
-  { key: 'intlExAuEquityGrowthRate', rateKey: RATE_KEYS.EQUITY_INTL_EX_AU, defaultValue: 0.075,
+  { key: 'intlExAuEquityGrowthRate', rateKey: RATE_KEYS.EQUITY_INTL_EX_AU, defaultValue: 0.075, longRunChange: -0.003,
     label: 'International ex-AU Equity Total Return (near term)', name: 'International ex-AU Equity',
     longRunKey: 'intlExAuEquityLongRunReturn', longRunLabel: 'International ex-AU Equity Total Return (long run)',
     yieldKey: 'intlExAuEquityDividendYield', yieldDefault: 0.0147, yieldLabel: 'International ex-AU Equity Dividend Yield' },

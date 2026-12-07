@@ -28,12 +28,13 @@ import { DEFAULT_EQUITY_BETA }                 from './rate-keys.js';
  *
  *   near  = the sourced 10-year forecast (`FORECAST`), or under `VALUATION` the forecast plus
  *           β × the gap between the CAPE fit and the US forecast (§4.3);
- *   long  = `<market>LongRunReturn`, or the forecast when unset;
+ *   long  = `<market>LongRunReturn`, or when unset the forecast plus the market's sourced
+ *           `longRunChange` (phase 1b);
  *   shift = the Monte Carlo draw z (`equityAnchorShift`), split z · s on the near value and
  *           z on the long one (§4.4), with s = `equityAnchorNearShare`.
  *
- * When near equals long in every market (the default), there is no schedule: the anchor is
- * one constant, as before design 141, and the run is byte-identical.
+ * When near equals long in every market, there is no schedule: the anchor is one constant,
+ * as before design 141.
  */
 
 export const EQUITY_NEAR_TERM_BASES = Object.freeze(['FORECAST', 'VALUATION']);
@@ -43,6 +44,8 @@ export const EQUITY_NEAR_TERM_BASIS_LABELS = Object.freeze({
 });
 export const DEFAULT_EQUITY_NEAR_TERM_YEARS  = 10;
 export const DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS = 4;
+/** The near-term share of the Monte Carlo shift (§4.4, Q1): the near term is better known. */
+export const DEFAULT_EQUITY_ANCHOR_NEAR_SHARE = 2 / 3;
 
 /** The weight on the long-run value in plan year k (1-based). */
 export function anchorWeight(k, nearYears, glideYears) {
@@ -81,7 +84,7 @@ export function valuationGap(p) {
  */
 export function equityAnchorPlan(p, start) {
   const z     = p.equityAnchorShift ?? 0;
-  const share = p.equityAnchorNearShare ?? 1;
+  const share = p.equityAnchorNearShare ?? DEFAULT_EQUITY_ANCHOR_NEAR_SHARE;
   const gap   = (p.equityNearTermBasis ?? 'FORECAST') === 'VALUATION' ? valuationGap(p) : null;
   const near = {}, long = {};
   let differs = false;
@@ -89,7 +92,7 @@ export function equityAnchorPlan(p, start) {
     const forecast = p[m.key] ?? m.defaultValue;
     const beta     = p.equityReturnBeta?.[m.rateKey] ?? DEFAULT_EQUITY_BETA[m.rateKey];
     near[m.rateKey] = (gap === null ? forecast : forecast + beta * gap) + (share === 1 ? z : z * share);
-    long[m.rateKey] = (p[m.longRunKey] ?? forecast) + z;
+    long[m.rateKey] = (p[m.longRunKey] ?? forecast + m.longRunChange) + z;
     if (near[m.rateKey] !== long[m.rateKey]) differs = true;
   }
   if (!differs) return { near, schedule: null };

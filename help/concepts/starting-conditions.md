@@ -9,27 +9,29 @@ tools: [scripts/lab/cape-horizon.mjs]
 design: [141-starting-conditions.md, 99-market-total-return-model.md]
 sources: [src/finance/economic-regimes/equity-anchor.js]
 stamps:
-  param:usEquityLongRunReturn: e8016e
-  param:auEquityLongRunReturn: f52446
-  param:intlExUsEquityLongRunReturn: 74ab36
-  param:intlExAuEquityLongRunReturn: 691ba6
+  param:usEquityLongRunReturn: b9a358
+  param:auEquityLongRunReturn: fdaee7
+  param:intlExUsEquityLongRunReturn: 7649ae
+  param:intlExAuEquityLongRunReturn: 53a517
   param:equityNearTermYears: 063f1b
   param:equityAnchorGlideYears: 07651c
-  param:equityAnchorNearShare: 59059d
+  param:equityAnchorNearShare: 103528
   param:equityNearTermBasis: 8e1ac5
   param:equityStartingCape: 88fd5c
-  src/finance/economic-regimes/equity-anchor.js: c2c9bd
+  src/finance/economic-regimes/equity-anchor.js: 7b8eba
 ---
 
 Markets do not start a plan at their long-run average. Yields, valuations and inflation
 today differ from where they settle, and the published forecasts say so: their next decade
 and the decades after are different numbers.
 
-Each equity market can carry two figures: where it starts and where it settles. The
-first is the forecasters' ten-year view, the default market total. The second comes from
-their long-horizon tables. Leave it blank and the market keeps one figure for the whole
-plan, as before. There are two figures and never more, because nothing published separates
-the second decade from the fourth. The move between them is gradual, so no year jumps.
+Each equity market carries two figures: where it starts and where it settles. The first
+is the forecasters' ten-year view, the default market total. The second comes from their
+long-horizon tables: by default, the change they forecast after the first decade, added to
+whatever near-term figure the plan uses. For the US they see a slightly lower long run; for
+developed markets outside the US, a markedly higher one. There are two figures and never
+more, because nothing published separates the second decade from the fourth. The move
+between them is gradual, so no year jumps.
 
 **Two views of the first decade.** Today's valuations are high. Forecasters such as
 Vanguard hold that valuations say little about the next ten years. The historical record
@@ -46,8 +48,7 @@ still arrive on top of the lower path.
 
 **Uncertainty sits mostly on the long run.** Monte Carlo's equity shift stands for not
 knowing the true expected return. The next decade is pinned down by today's prices, and
-the decades after are not, so once long-run figures are set the near term can take a
-smaller share of the shift.
+the decades after are not, so the near term takes a smaller share of the shift.
 
 Bonds, cash, inflation and the exchange rate get the same two figures in later phases of
 design 141.

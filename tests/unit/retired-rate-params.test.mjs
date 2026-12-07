@@ -54,7 +54,7 @@ test('RRP-2: a retired param that differs is dropped WITH a warning naming the e
   assert.equal(msgs.length, 1);
   assert.match(msgs[0], /brokerageGrowthRate/);
   assert.match(msgs[0], /6%/);
-  assert.match(msgs[0], /5\.9%/, 'names the equivalent (the US total − its yield)');
+  assert.match(msgs[0], /6\.1%/, 'names the equivalent (the US total − its yield)');
   assert.equal('brokerageGrowthRate' in cfg.parameters, false);
   assert.deepEqual(cfg.params.map(p => p.name), ['monthlyExpenses'], 'typed entry removed, others kept');
 });

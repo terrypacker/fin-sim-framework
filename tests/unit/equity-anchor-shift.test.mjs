@@ -19,6 +19,7 @@ import { runGolden, normalizeState } from '../helpers/golden-harness.js';
 import { MARKET_GROWTH_PARAMS }      from '../../src/scenarios/toolsets/economic-regimes-toolset.js';
 import { DEFAULT_MC_VARIABLE_CONFIGS } from '../../src/finance/monte-carlo/intl-retirement-mc-config.js';
 import { RATE_KEYS }                 from '../../src/finance/economic-regimes/rate-keys.js';
+import { DEFAULT_EQUITY_ANCHOR_NEAR_SHARE } from '../../src/finance/economic-regimes/equity-anchor.js';
 
 const SPEC = { name: 'equity-anchor-shift',
   simStart: new Date(Date.UTC(2026, 0, 1)), simEnd: new Date(Date.UTC(2028, 0, 1)) };
@@ -26,11 +27,14 @@ const withShift = shift => runGolden({ ...SPEC, mutateCfg: cfg => {
   if (shift != null) cfg.parameters.equityAnchorShift = shift;
 } });
 
+// Design 141 §4.4: in the near term the shift applies at its near-term share (2/3 by default);
+// the long run takes all of it (equity-anchor.test.mjs).
 test('EAS-1: the shift moves every market total by the same amount, and gold not at all', () => {
   const base  = withShift(null).state.baseGrowthRates;
   const moved = withShift(0.02).state.baseGrowthRates;
   for (const m of MARKET_GROWTH_PARAMS) {
-    assert.equal(+(moved[m.rateKey] - base[m.rateKey]).toFixed(12), 0.02, `${m.rateKey} shifts by the anchor`);
+    assert.equal(+(moved[m.rateKey] - base[m.rateKey]).toFixed(12), +(0.02 * DEFAULT_EQUITY_ANCHOR_NEAR_SHARE).toFixed(12),
+      `${m.rateKey} shifts by the anchor's near-term share`);
   }
   assert.equal(moved[RATE_KEYS.GOLD], base[RATE_KEYS.GOLD], 'gold is not an equity market');
   for (const [k, v] of Object.entries(base)) {

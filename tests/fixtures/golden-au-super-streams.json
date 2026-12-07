@@ -527,8 +527,8 @@
  "baseGrowthRates": {
   "EQUITY_AU": 0.067,
   "EQUITY_INTL_EX_AU": 0.075,
-  "EQUITY_INTL_EX_US": 0.069,
-  "EQUITY_US": 0.07,
+  "EQUITY_INTL_EX_US": 0.072,
+  "EQUITY_US": 0.072,
   "GOLD": 0.05
  },
  "baseInflationRates": {
@@ -748,8 +748,8 @@
  "effectiveGrowthRates": {
   "EQUITY_AU": 0.067,
   "EQUITY_INTL_EX_AU": 0.075,
-  "EQUITY_INTL_EX_US": 0.069,
-  "EQUITY_US": 0.07,
+  "EQUITY_INTL_EX_US": 0.072,
+  "EQUITY_US": 0.072,
   "GOLD": 0.05
  },
  "effectiveInflationRates": {
@@ -764,6 +764,23 @@
   "SAVINGS_AU::auSavingsAccount": 0.045,
   "SAVINGS_AU::checkingAccount": 0,
   "SAVINGS_US": 0.03
+ },
+ "equityAnchor": {
+  "glideYears": 4,
+  "long": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.072,
+   "EQUITY_INTL_EX_US": 0.085,
+   "EQUITY_US": 0.068
+  },
+  "near": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.075,
+   "EQUITY_INTL_EX_US": 0.072,
+   "EQUITY_US": 0.072
+  },
+  "nearYears": 10,
+  "startYear": 2026
  },
  "equityReturnDev": {},
  "equityReturnDriftComp": {},
@@ -851,12 +868,12 @@
    "total": 165.904914006
   },
   "EQUITY_INTL_EX_US": {
-   "price": 133.93288837,
-   "total": 159.530577177
+   "price": 136.586191604,
+   "total": 162.690988346
   },
   "EQUITY_US": {
-   "price": 148.740197788,
-   "total": 160.578147648
+   "price": 150.697278175,
+   "total": 162.690988346
   },
   "GOLD": {
    "price": 140.710042266,
@@ -1261,12 +1278,12 @@
    "total": 165.904914006
   },
   "sec-auto-EQUITY_INTL_EX_US": {
-   "price": 133.93288837,
-   "total": 159.530577177
+   "price": 136.586191604,
+   "total": 162.690988346
   },
   "sec-auto-EQUITY_US": {
-   "price": 148.740197788,
-   "total": 160.578147648
+   "price": 150.697278175,
+   "total": 162.690988346
   },
   "sec-rest-au-index": {
    "price": 124.344122881,

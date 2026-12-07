@@ -20,7 +20,7 @@ import { ACCOUNT_ROLES } from '../../finance/state/account-roles.js';
 import { MARKET_GROWTH_PARAMS, marketReturnFor, CAPE_FIT } from '../../finance/economic-regimes/market-returns.js';
 import { startingShockNote }              from '../starting-shock-note.js';
 import { EquityAnchorReducer, equityAnchorPlan, EQUITY_NEAR_TERM_BASES, EQUITY_NEAR_TERM_BASIS_LABELS,
-         DEFAULT_EQUITY_NEAR_TERM_YEARS, DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS } from '../../finance/economic-regimes/equity-anchor.js';
+         DEFAULT_EQUITY_NEAR_TERM_YEARS, DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS, DEFAULT_EQUITY_ANCHOR_NEAR_SHARE } from '../../finance/economic-regimes/equity-anchor.js';
 import { RegimeApplyReducer }             from '../../finance/economic-regimes/regime-apply-reducer.js';
 import { PrimeRelinkReducer }             from '../../finance/economic-regimes/prime-relink-reducer.js';
 import { AddRegimeReducer }               from '../../finance/economic-regimes/add-regime-reducer.js';
@@ -1759,11 +1759,14 @@ export const ECONOMIC_REGIMES = {
         mc:           true,
         opt:          false,
         defaultValue: null,
-        description:  `Expected annual TOTAL return of the ${m.name} market after the near term (design 141). Blank `
-          + '(default) keeps the near-term return for the whole run. Set, the market glides from the near-term '
-          + 'value to this one across Anchor Glide Years, centred on the Near-Term Horizon. Source it from the '
-          + 'forecasters\' long horizons: the rate years 11–30 imply, given a 10-year and a 30-year figure, is '
-          + '((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.',
+        description:  `Expected annual TOTAL return of the ${m.name} market after the near term (design 141). The `
+          + 'market glides from the near-term value to this one across Anchor Glide Years, centred on the Near-Term '
+          + 'Horizon. Blank (default) is the near-term return '
+          + (m.longRunChange === 0 ? 'unchanged: the forecasters see no change for this market after the first decade. '
+            : `${m.longRunChange > 0 ? 'plus' : 'minus'} ${Math.round(Math.abs(m.longRunChange) * 1000) / 10} points: the `
+              + 'change the forecasters see after the first decade. ')
+          + 'Setting it replaces that. Source it from the forecasters\' long horizons: the rate years 11–30 '
+          + 'imply, given a 10-year and a 30-year figure, is ((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.',
       }, {
         key:          m.yieldKey,
         label:        m.yieldLabel,
@@ -1800,12 +1803,12 @@ export const ECONOMIC_REGIMES = {
         group:        'Market Rates',
         mc:           false,
         opt:          false,
-        defaultValue: 1,
+        defaultValue: DEFAULT_EQUITY_ANCHOR_NEAR_SHARE,
         description:  'How much of the Equity Return Shift applies to the near-term return, from 0 to 1; the '
           + 'long-run return always takes all of it (design 141 §4.4). The shift stands for not knowing the true '
           + 'expected return. The near term is pinned down by today\'s yields and valuations, and the long run '
-          + 'is not, so the near term should take less of it: about 2/3 once long-run returns are set. 1 (default) '
-          + 'shifts the whole run by the same amount.',
+          + 'is not, so the near term takes less of it: 2/3 by default (design 141 Q1). 1 shifts the whole run '
+          + 'by the same amount, as before design 141.',
       },
       {
         key:          'equityNearTermYears',

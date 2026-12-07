@@ -305,7 +305,7 @@ test('D55-15: the three dead spouse growth rates are dropped, not carried forwar
   // saved 0.19 was never doing anything, and turning it into the whole household's
   // Roth/IRA/401(k) growth rate on upgrade would silently rewrite the plan's result.
   for (const rateKey of ['EQUITY_US', 'EQUITY_US', 'EQUITY_US']) {
-    assert.strictEqual(sim.state.effectiveGrowthRates[rateKey], 0.07,
+    assert.strictEqual(sim.state.effectiveGrowthRates[rateKey], 0.072,   // the near-term US default (design 141 Q6)
       `${rateKey} keeps its own rate — a retired key is dropped, not promoted`);
   }
 });

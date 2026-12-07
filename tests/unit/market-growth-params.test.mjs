@@ -30,11 +30,12 @@ import { computeHoldingsGrowth }   from '../../src/finance/holdings/holdings-ear
 import { runGolden }               from '../helpers/golden-harness.js';
 
 // Design 99 P2: these are TOTAL returns, and each market also declares the dividend yield
-// inside it. Design 99 P5b: the defaults are sourced — docs/market-returns/SOURCES.md.
+// inside it. Design 99 P5b: the defaults are sourced — docs/market-returns/SOURCES.md (US and
+// developed ex-US refreshed by design 141 Q6).
 const MARKET = [
-  ['usEquityGrowthRate',       RATE_KEYS.EQUITY_US,         0.070, 'usEquityDividendYield',       0.0110],
+  ['usEquityGrowthRate',       RATE_KEYS.EQUITY_US,         0.072, 'usEquityDividendYield',       0.0110],
   ['auEquityGrowthRate',       RATE_KEYS.EQUITY_AU,         0.067, 'auEquityDividendYield',       0.0343],
-  ['intlExUsEquityGrowthRate', RATE_KEYS.EQUITY_INTL_EX_US, 0.069, 'intlExUsEquityDividendYield', 0.0253],
+  ['intlExUsEquityGrowthRate', RATE_KEYS.EQUITY_INTL_EX_US, 0.072, 'intlExUsEquityDividendYield', 0.0253],
   ['intlExAuEquityGrowthRate', RATE_KEYS.EQUITY_INTL_EX_AU, 0.075, 'intlExAuEquityDividendYield', 0.0147],
 ];
 
@@ -87,7 +88,7 @@ test('W1-3: unset ⇒ the seeded bare market rates and yields are the defaults',
 test('W1-4: set through buildDefaultConfig (toolset passthrough) ⇒ the bare key moves', () => {
   const rates = runGolden({ ...SPEC, params: { auEquityGrowthRate: 0.09 } }).state.baseGrowthRates;
   assert.strictEqual(rates[RATE_KEYS.EQUITY_AU], 0.09);
-  assert.strictEqual(rates[RATE_KEYS.EQUITY_US], 0.07, 'other markets untouched');
+  assert.strictEqual(rates[RATE_KEYS.EQUITY_US], 0.072, 'other markets untouched');
 });
 
 test('W1-5: set in cfg.parameters (the MC/Opt layer) ⇒ the bare key moves', () => {

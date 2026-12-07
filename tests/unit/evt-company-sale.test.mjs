@@ -254,6 +254,14 @@ function usCompanyConfigWithBrokerage(saleDestinationAccount) {
   return cfg;
 }
 
+/**
+ * The journal's delta is new balance − old, so on an account that has already grown it carries
+ * float residue (500000.00000000006): compare to the cent.
+ */
+function assertCredit(actual, expected) {
+  assert.ok(Math.abs(actual - expected) < 0.005, `credited ${actual}, expected ${expected}`);
+}
+
 /** Balance delta the COMPANY_SALE_APPLY entry wrote to `key`. */
 function saleCreditTo(sim, key) {
   const [entry] = sim.journal.getActions('COMPANY_SALE_APPLY');
@@ -265,7 +273,7 @@ test('D72-2: sale destination given as a stateKey credits that account', () => {
   const { sim } = loadToolsetScenario(usCompanyConfigWithBrokerage('sharedBrokerageAccount'));
   assert.doesNotThrow(() => sim.stepTo(Q1_2028));
 
-  assert.strictEqual(saleCreditTo(sim, 'sharedBrokerageAccount'), 500_000);
+  assertCredit(saleCreditTo(sim, 'sharedBrokerageAccount'), 500_000);
   assert.strictEqual(saleCreditTo(sim, 'usSavingsAccount'), 0);
 });
 
@@ -273,7 +281,7 @@ test('D72-2: sale destination given as an account id credits that account, not c
   const { sim } = loadToolsetScenario(usCompanyConfigWithBrokerage('ac45'));
   assert.doesNotThrow(() => sim.stepTo(Q1_2028));
 
-  assert.strictEqual(saleCreditTo(sim, 'sharedBrokerageAccount'), 500_000);
+  assertCredit(saleCreditTo(sim, 'sharedBrokerageAccount'), 500_000);
   assert.strictEqual(saleCreditTo(sim, 'usSavingsAccount'), 0);
 });
 

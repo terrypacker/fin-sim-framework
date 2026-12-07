@@ -1,7 +1,7 @@
 {
  "activeRegimes": [],
  "auCapitalGainsYTD": 0,
- "auCgtEffectiveRate": 0.0724799265986,
+ "auCgtEffectiveRate": 0.069320382256,
  "auDeductibleSuperYTD": 0,
  "auDiscountAllowanceYTD": 0,
  "auDiscountApportionedBaseYTD": 0,
@@ -150,15 +150,15 @@
  },
  "auPersonSuperStreamYTD": {
   "primary": {
-   "assessable": 20153.8302,
+   "assessable": 20153.8206,
    "offset": 0,
-   "offset60": 2015.3832,
-   "taxed60": 5648.2098,
-   "total60": 25802.04
+   "offset60": 2015.382,
+   "taxed60": 5615.5194,
+   "total60": 25769.34
   }
  },
  "auPersonSuperTaxYTD": {
-  "primary": -13487.18
+  "primary": -12875.49
  },
  "auPersonTaxLossPool": {
   "primary": 0
@@ -244,7 +244,7 @@
    "nonConcessionalYTD": 0,
    "qualifyingEarningsYTD": 0,
    "sgYTD": 0,
-   "tsbAtFyStart": 4129221.67,
+   "tsbAtFyStart": 3827473.18,
    "unusedByFy": {
     "2060": 87500,
     "2061": 90000,
@@ -259,9 +259,9 @@
  "baseAppreciationRates": {},
  "baseGrowthRates": {
   "EQUITY_AU": 0.067,
-  "EQUITY_INTL_EX_AU": 0.075,
-  "EQUITY_INTL_EX_US": 0.069,
-  "EQUITY_US": 0.07,
+  "EQUITY_INTL_EX_AU": 0.072,
+  "EQUITY_INTL_EX_US": 0.085,
+  "EQUITY_US": 0.068,
   "GOLD": 0.05
  },
  "baseInflationRates": {
@@ -567,7 +567,7 @@
  },
  "checkingAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 9300.34,
+  "balance": 9294.89,
   "country": "AU",
   "currency": {
    "code": "AUD",
@@ -583,7 +583,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 9300.34,
+    "costBasis": 9294.89,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -594,7 +594,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 9300.34,
+    "marketValue": 9294.89,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_AU",
@@ -622,7 +622,7 @@
  "cumulativeConsumptionUtility": 948.52580535,
  "cumulativeConsumptionUtilityCount": 480,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 378847.48979,
+ "cumulativeTaxesPaid": 385233.459486,
  "currentPeriods": {
   "AU": {
    "endMs": 3045168000000,
@@ -645,9 +645,9 @@
  "effectiveDividendAdjustments": {},
  "effectiveGrowthRates": {
   "EQUITY_AU": 0.067,
-  "EQUITY_INTL_EX_AU": 0.075,
-  "EQUITY_INTL_EX_US": 0.069,
-  "EQUITY_US": 0.07,
+  "EQUITY_INTL_EX_AU": 0.072,
+  "EQUITY_INTL_EX_US": 0.085,
+  "EQUITY_US": 0.068,
   "GOLD": 0.05
  },
  "effectiveInflationRates": {
@@ -663,6 +663,23 @@
   "SAVINGS_AU::checkingAccount": 0,
   "SAVINGS_US": 0.03
  },
+ "equityAnchor": {
+  "glideYears": 4,
+  "long": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.072,
+   "EQUITY_INTL_EX_US": 0.085,
+   "EQUITY_US": 0.068
+  },
+  "near": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.075,
+   "EQUITY_INTL_EX_US": 0.072,
+   "EQUITY_US": 0.072
+  },
+  "nearYears": 10,
+  "startYear": 2026
+ },
  "equityReturnDev": {},
  "equityReturnDriftComp": {},
  "equityReturnMarketDev": 0,
@@ -670,9 +687,9 @@
   "discretionary": 6850.2793632,
   "essential": 15983.9851808
  },
- "foreignGeneralIncomeYTD": 6066665.00036,
- "foreignPassiveCapGainsYTD": 66765.02,
- "foreignPassiveIncomeYTD": 607675.16,
+ "foreignGeneralIncomeYTD": 6058444.87129,
+ "foreignPassiveCapGainsYTD": 66263.43,
+ "foreignPassiveIncomeYTD": 607131.02,
  "ftcCurrentForeignTax": 0,
  "ftcCurrentGeneral": 0,
  "ftcCurrentPassive": 0,
@@ -824,16 +841,16 @@
    "total": 1338.371799
   },
   "EQUITY_INTL_EX_AU": {
-   "price": 1006.54258792,
-   "total": 1804.42389698
+   "price": 925.599164981,
+   "total": 1659.31702481
   },
   "EQUITY_INTL_EX_US": {
-   "price": 530.969913709,
-   "total": 1442.47471222
+   "price": 852.753273684,
+   "total": 2316.65674702
   },
   "EQUITY_US": {
-   "price": 966.729304911,
-   "total": 1497.44578392
+   "price": 931.196418623,
+   "total": 1442.40600133
   },
   "GOLD": {
    "price": 703.998871212,
@@ -843,15 +860,15 @@
  "marketIndexAsOfMs": 3029443200000,
  "metrics": {
   "msbsUnfundedBenefit": 0,
-  "netLiquidity": 4966675.94,
-  "netWorth": 7757155.15,
+  "netLiquidity": 4651284.34,
+  "netWorth": 7441763.55,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
  "monthlyExpenses": 22834.264544,
  "msbsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 1113473.15,
+  "balance": 1063261.06,
   "balanceAtResidencyChange": null,
   "contributionBasis": 60000,
   "costBaseStepUpByCountry": null,
@@ -863,7 +880,7 @@
   "derivedIncomeBasis": 0,
   "drawStartDate": "2041-07-01",
   "drawdownPriority": 3,
-  "earningsBasis": 1053473.15,
+  "earningsBasis": 1003261.06,
   "employerBenefit": {
    "cpiPeak": 1.5579674166,
    "electedMs": 2256249600000,
@@ -908,7 +925,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 151685.4,
+    "costBasis": 145694.89,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -919,9 +936,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 624342.66,
+    "marketValue": 574130.57,
     "maturityDate": null,
-    "pricePerUnit": 1009.36978926,
+    "pricePerUnit": 928.10401947,
     "purchaseDate": null,
     "rateKey": "EQUITY_INTL_EX_AU",
     "rollAtMaturity": false,
@@ -929,7 +946,7 @@
     "securityId": "sec-auto-EQUITY_INTL_EX_AU",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 618.54700492,
+    "units": 618.60584369,
     "zeroCoupon": false
    }
   ],
@@ -940,14 +957,14 @@
   "ownerId": "primary",
   "ownershipType": "sole",
   "pension": {
-   "annual": 51604.03,
+   "annual": 51538.66,
    "cpiPeak": 3.262037792,
    "fullRatePaymentsLeft": 0,
    "recipientKey": "primary",
    "reversionAnnual": null,
    "startMs": 2256249600000,
    "survivor": false,
-   "taxedShare": 0.218905545328
+   "taxedShare": 0.217914759102
   },
   "pensionShare": 1,
   "role": "super",
@@ -1088,7 +1105,7 @@
  "scenarioFailed": false,
  "secondSuperAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 1183179.64,
+  "balance": 1139112.67,
   "balanceAtResidencyChange": null,
   "contributionBasis": 191404.08,
   "costBaseStepUpByCountry": null,
@@ -1099,7 +1116,7 @@
   },
   "derivedIncomeBasis": 0,
   "drawdownPriority": 2,
-  "earningsBasis": 991775.56,
+  "earningsBasis": 947708.59,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -1107,7 +1124,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 340605.888615,
+    "costBasis": 343129.953626,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1118,9 +1135,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 513885,
+    "marketValue": 517643.59,
     "maturityDate": null,
-    "pricePerUnit": 250.47893163,
+    "pricePerUnit": 250.48129989,
     "purchaseDate": null,
     "rateKey": "EQUITY_AU",
     "rollAtMaturity": false,
@@ -1128,7 +1145,7 @@
     "securityId": "sec-auto-EQUITY_AU",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 2051.60967693,
+    "units": 2066.5957508,
     "zeroCoupon": false
    },
    {
@@ -1137,7 +1154,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 225344.361385,
+    "costBasis": 219352.676374,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1148,9 +1165,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 669294.64,
+    "marketValue": 621469.08,
     "maturityDate": null,
-    "pricePerUnit": 547.51535337,
+    "pricePerUnit": 504.65226613,
     "purchaseDate": null,
     "rateKey": "EQUITY_INTL_EX_AU",
     "rollAtMaturity": false,
@@ -1158,7 +1175,7 @@
     "securityId": "sec-auto-EQUITY_INTL_EX_AU",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 1222.42168349,
+    "units": 1231.47981633,
     "zeroCoupon": false
    }
   ],
@@ -1245,43 +1262,43 @@
    "total": 1338.371799
   },
   "sec-auto-EQUITY_INTL_EX_AU": {
-   "price": 1006.54258792,
-   "total": 1804.42389698
+   "price": 925.599164981,
+   "total": 1659.31702481
   },
   "sec-auto-EQUITY_INTL_EX_US": {
-   "price": 530.969913709,
-   "total": 1442.47471222
+   "price": 852.753273684,
+   "total": 2316.65674702
   },
   "sec-auto-EQUITY_US": {
-   "price": 966.729304911,
-   "total": 1497.44578392
+   "price": 931.196418623,
+   "total": 1442.40600133
   },
   "sec-rest-au-index": {
    "price": 347.30880172,
    "total": 1338.371799
   },
   "sec-rest-os-index": {
-   "price": 1006.54258792,
-   "total": 1804.42389698
+   "price": 925.599164981,
+   "total": 1659.31702481
   },
   "sec-vas": {
    "price": 347.30880172,
    "total": 1338.371799
   },
   "sec-vgad": {
-   "price": 1006.54258792,
-   "total": 1804.42389698
+   "price": 925.599164981,
+   "total": 1659.31702481
   },
   "sec-vgs": {
-   "price": 1006.54258792,
-   "total": 1804.42389698
+   "price": 925.599164981,
+   "total": 1659.31702481
   }
  },
  "superAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 1601123.38112,
+  "balance": 1380016.29112,
   "balanceAtResidencyChange": null,
-  "contributionBasis": 93998.910803,
+  "contributionBasis": 84105.1917271,
   "costBaseStepUpByCountry": null,
   "country": "AU",
   "currency": {
@@ -1290,7 +1307,7 @@
   },
   "derivedIncomeBasis": 0,
   "drawdownPriority": 2,
-  "earningsBasis": 1507124.4524,
+  "earningsBasis": 1295911.11147,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -1298,7 +1315,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 181377.645542,
+    "costBasis": 156011.090488,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1309,9 +1326,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "REST OS Index",
-    "marketValue": 731123.493058,
+    "marketValue": 601572.062593,
     "maturityDate": null,
-    "pricePerUnit": 1009.36823399,
+    "pricePerUnit": 928.10356298,
     "purchaseDate": null,
     "rateKey": "EQUITY_INTL_EX_AU",
     "rollAtMaturity": false,
@@ -1319,7 +1336,7 @@
     "securityId": "sec-rest-os-index",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 724.337730224,
+    "units": 648.173425031,
     "zeroCoupon": false
    },
    {
@@ -1328,7 +1345,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 541030.396366,
+    "costBasis": 484094.47123,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1339,9 +1356,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "REST AU Index",
-    "marketValue": 869999.888064,
+    "marketValue": 778444.228529,
     "maturityDate": null,
-    "pricePerUnit": 348.52619198,
+    "pricePerUnit": 348.5263279,
     "purchaseDate": null,
     "rateKey": "EQUITY_AU",
     "rollAtMaturity": false,
@@ -1349,7 +1366,7 @@
     "securityId": "sec-rest-au-index",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 2496.22526709,
+    "units": 2233.5306251,
     "zeroCoupon": false
    }
   ],
@@ -1374,26 +1391,26 @@
  "taxInstalmentsPaid": {
   "AU": 0
  },
- "usCapitalGainsYTD": 112482.63,
+ "usCapitalGainsYTD": 111962.62,
  "usCollectibleGainsYTD": 84875.75,
  "usFilingSingle": true,
  "usFilingSingleBase": true,
  "usNegativeIncomeYTD": 0,
- "usNetInvestmentIncomeYTD": 540910.14,
- "usOrdinaryIncomeYTD": 6607575.14036,
+ "usNetInvestmentIncomeYTD": 540867.59,
+ "usOrdinaryIncomeYTD": 6599312.46129,
  "usPenaltyYTD": 0,
  "usPersonHousehold": false,
  "usSeEarningsYTD": 0,
- "usShortTermCapitalGainsYTD": 10.76,
+ "usShortTermCapitalGainsYTD": 10.37,
  "usSourceCapGainsAudYTD": 0,
- "usSourceCapGainsUsdYTD": 130604.12,
+ "usSourceCapGainsUsdYTD": 130585.31,
  "usSourceDividendsUsdYTD": 0,
  "usSourceGeneralUsdYTD": 0,
  "usSourceInterestUsdYTD": 0,
  "usSourceOrdinaryAudYTD": 0,
  "usSourceOrdinaryUsdYTD": 0,
- "usSourcePassiveCapGainsUsdYTD": 130604.12,
- "usSourcePassiveUsdYTD": 130604.12,
+ "usSourcePassiveCapGainsUsdYTD": 130585.31,
+ "usSourcePassiveUsdYTD": 130585.31,
  "usSourceRealCapGainsAudYTD": 0,
  "usSsWagesYTD": 0,
  "usTaxPaidOnUsSourceAud": 0,

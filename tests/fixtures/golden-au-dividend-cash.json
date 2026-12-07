@@ -164,7 +164,7 @@
   "spouse": 0
  },
  "auPersonOrdinaryIncomeYTD": {
-  "primary": 120524.901088,
+  "primary": 120558.968588,
   "spouse": 45785.0577938
  },
  "auPersonRealCapitalGainsYTD": {
@@ -184,7 +184,7 @@
   "spouse": 0
  },
  "auPersonUsSourceOrdinaryAudYTD": {
-  "primary": 118144.301088,
+  "primary": 118178.368588,
   "spouse": 45751.3077938
  },
  "auPersonUsSourceRealCapGainsAudYTD": {
@@ -336,9 +336,9 @@
  },
  "baseGrowthRates": {
   "EQUITY_AU": 0.067,
-  "EQUITY_INTL_EX_AU": 0.075,
-  "EQUITY_INTL_EX_US": 0.069,
-  "EQUITY_US": 0.07,
+  "EQUITY_INTL_EX_AU": 0.074625,
+  "EQUITY_INTL_EX_US": 0.073625,
+  "EQUITY_US": 0.0715,
   "GOLD": 0.05
  },
  "baseInflationRates": {
@@ -518,7 +518,7 @@
  "cumulativeConsumptionUtility": 189.521290658,
  "cumulativeConsumptionUtilityCount": 96,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 420931.262283,
+ "cumulativeTaxesPaid": 420971.521403,
  "currentPeriods": {
   "AU": {
    "endMs": 2035324800000,
@@ -561,9 +561,9 @@
  },
  "effectiveGrowthRates": {
   "EQUITY_AU": 0.067,
-  "EQUITY_INTL_EX_AU": 0.075,
-  "EQUITY_INTL_EX_US": 0.069,
-  "EQUITY_US": 0.07,
+  "EQUITY_INTL_EX_AU": 0.074625,
+  "EQUITY_INTL_EX_US": 0.073625,
+  "EQUITY_US": 0.0715,
   "GOLD": 0.05
  },
  "effectiveInflationRates": {
@@ -579,6 +579,23 @@
   "SAVINGS_AU::auSavingsAccount": 0.045,
   "SAVINGS_US": 0.03,
   "SAVINGS_US::usSavingsAccount": 0.03
+ },
+ "equityAnchor": {
+  "glideYears": 4,
+  "long": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.072,
+   "EQUITY_INTL_EX_US": 0.085,
+   "EQUITY_US": 0.068
+  },
+  "near": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.075,
+   "EQUITY_INTL_EX_US": 0.072,
+   "EQUITY_US": 0.072
+  },
+  "nearYears": 10,
+  "startYear": 2026
  },
  "equityReturnDev": {},
  "equityReturnDriftComp": {},
@@ -664,8 +681,8 @@
  },
  "iraAccount": {
   "allowsEarlyWithdrawal": true,
-  "balance": 343637.21,
-  "balanceAtResidencyChange": 290162.15,
+  "balance": 348809.49,
+  "balanceAtResidencyChange": 293157.7,
   "contributionBasis": 150000,
   "costBaseStepUpByCountry": null,
   "country": "US",
@@ -673,9 +690,9 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 73170.34,
+  "derivedIncomeBasis": 73358.07,
   "drawdownPriority": 3,
-  "earningsBasis": 193637.21,
+  "earningsBasis": 198809.49,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -694,9 +711,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 343637.21,
+    "marketValue": 348809.49,
     "maturityDate": null,
-    "pricePerUnit": 171.818605,
+    "pricePerUnit": 174.404745,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -719,8 +736,8 @@
  },
  "k401Account": {
   "allowsEarlyWithdrawal": true,
-  "balance": 474007.81,
-  "balanceAtResidencyChange": 410350.89,
+  "balance": 478662.73,
+  "balanceAtResidencyChange": 413046.84,
   "contributionBasis": 200000,
   "costBaseStepUpByCountry": null,
   "country": "US",
@@ -728,9 +745,9 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 165587.57,
+  "derivedIncomeBasis": 165756.5,
   "drawdownPriority": 4,
-  "earningsBasis": 274007.81,
+  "earningsBasis": 278662.73,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -749,9 +766,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "401(k) Equity",
-    "marketValue": 309273.57,
+    "marketValue": 313928.49,
     "maturityDate": null,
-    "pricePerUnit": 171.81865,
+    "pricePerUnit": 174.40471667,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -931,12 +948,12 @@
    "total": 178.347782556
   },
   "EQUITY_INTL_EX_US": {
-   "price": 139.641331969,
-   "total": 170.538187002
+   "price": 142.807370915,
+   "total": 174.404739507
   },
   "EQUITY_US": {
-   "price": 157.420387372,
-   "total": 171.818617983
+   "price": 159.789794465,
+   "total": 174.404739507
   },
   "GOLD": {
    "price": 147.745544379,
@@ -945,8 +962,8 @@
  },
  "marketIndexAsOfMs": 2019600000000,
  "metrics": {
-  "netLiquidity": 3090291.76,
-  "netWorth": 5895104.33,
+  "netLiquidity": 3112232.46,
+  "netWorth": 5917045.03,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1091,8 +1108,8 @@
  "propertyReturnMarketDev": 0,
  "rothAccount": {
   "allowsEarlyWithdrawal": true,
-  "balance": 137454.9,
-  "balanceAtResidencyChange": 116064.85,
+  "balance": 139523.81,
+  "balanceAtResidencyChange": 117263.12,
   "contributionBasis": 60000,
   "costBaseStepUpByCountry": null,
   "country": "US",
@@ -1100,9 +1117,9 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 29268.07,
+  "derivedIncomeBasis": 29343.23,
   "drawdownPriority": 5,
-  "earningsBasis": 77454.9,
+  "earningsBasis": 79523.81,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -1121,9 +1138,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 137454.9,
+    "marketValue": 139523.81,
     "maturityDate": null,
-    "pricePerUnit": 171.818625,
+    "pricePerUnit": 174.4047625,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -1189,18 +1206,18 @@
    "total": 178.347782556
   },
   "sec-auto-EQUITY_INTL_EX_US": {
-   "price": 139.641331969,
-   "total": 170.538187002
+   "price": 142.807370915,
+   "total": 174.404739507
   },
   "sec-auto-EQUITY_US": {
-   "price": 157.420387372,
-   "total": 171.818617983
+   "price": 159.789794465,
+   "total": 174.404739507
   }
  },
  "spouseIraAccount": {
   "allowsEarlyWithdrawal": true,
-  "balance": 171818.54,
-  "balanceAtResidencyChange": 145081.04,
+  "balance": 174404.69,
+  "balanceAtResidencyChange": 146578.81,
   "contributionBasis": 75000,
   "costBaseStepUpByCountry": null,
   "country": "US",
@@ -1208,9 +1225,9 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 36585.16,
+  "derivedIncomeBasis": 36679.07,
   "drawdownPriority": 103,
-  "earningsBasis": 96818.54,
+  "earningsBasis": 99404.69,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -1229,9 +1246,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 171818.54,
+    "marketValue": 174404.69,
     "maturityDate": null,
-    "pricePerUnit": 171.81854,
+    "pricePerUnit": 174.40469,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -1254,8 +1271,8 @@
  },
  "spouseK401Account": {
   "allowsEarlyWithdrawal": true,
-  "balance": 257727.92,
-  "balanceAtResidencyChange": 217621.62,
+  "balance": 261607.11,
+  "balanceAtResidencyChange": 219868.28,
   "contributionBasis": 100000,
   "costBaseStepUpByCountry": null,
   "country": "US",
@@ -1263,9 +1280,9 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 67377.75,
+  "derivedIncomeBasis": 67518.5,
   "drawdownPriority": 104,
-  "earningsBasis": 157727.92,
+  "earningsBasis": 161607.11,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -1284,9 +1301,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 257727.92,
+    "marketValue": 261607.11,
     "maturityDate": null,
-    "pricePerUnit": 171.81861333,
+    "pricePerUnit": 174.40474,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -1309,8 +1326,8 @@
  },
  "spouseRothAccount": {
   "allowsEarlyWithdrawal": true,
-  "balance": 68727.42,
-  "balanceAtResidencyChange": 58032.41,
+  "balance": 69761.92,
+  "balanceAtResidencyChange": 58631.56,
   "contributionBasis": 30000,
   "costBaseStepUpByCountry": null,
   "country": "US",
@@ -1318,9 +1335,9 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 14634.08,
+  "derivedIncomeBasis": 14671.63,
   "drawdownPriority": 105,
-  "earningsBasis": 38727.42,
+  "earningsBasis": 39761.92,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -1339,9 +1356,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 68727.42,
+    "marketValue": 69761.92,
     "maturityDate": null,
-    "pricePerUnit": 171.81855,
+    "pricePerUnit": 174.4048,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -1540,7 +1557,7 @@
  "taxBasis": {
   "AU": {
    "primary": {
-    "instalmentBase": 224858.58,
+    "instalmentBase": 224917.88,
     "year": 2032
    },
    "spouse": {
@@ -1549,8 +1566,8 @@
    }
   },
   "US": {
-   "agi": 227777,
-   "tax": 116112.02,
+   "agi": 227820.24,
+   "tax": 116115.86,
    "year": 2033
   }
  },
@@ -1630,7 +1647,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 1279042.73616,
+  "balance": 1279168.17704,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -1644,7 +1661,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 1279042.73616,
+    "costBasis": 1279168.17704,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1655,7 +1672,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 1279042.73616,
+    "marketValue": 1279168.17704,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -1691,7 +1708,7 @@
  "usSsWagesYTD": 0,
  "usStockAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 195277.88,
+  "balance": 197697.19,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -1707,7 +1724,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
-     "AU": 73768.85
+     "AU": 74530.47
     },
     "costBasis": 65000,
     "couponFrequency": 2,
@@ -1720,9 +1737,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "US Equity (Domestic)",
-    "marketValue": 85006.99,
+    "marketValue": 86286.53,
     "maturityDate": null,
-    "pricePerUnit": 157.42035185,
+    "pricePerUnit": 159.78987037,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -1741,7 +1758,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
-     "AU": 45289.71
+     "AU": 45993.2
     },
     "costBasis": 25000,
     "couponFrequency": 2,
@@ -1754,9 +1771,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "International Equity (ex-US)",
-    "marketValue": 50270.89,
+    "marketValue": 51410.66,
     "maturityDate": null,
-    "pricePerUnit": 139.64136111,
+    "pricePerUnit": 142.80738889,
     "purchaseDate": null,
     "rateKey": "EQUITY_INTL_EX_US",
     "rollAtMaturity": false,
@@ -1871,7 +1888,7 @@
   "stateKey": "usStockAccount",
   "type": "brokerage"
  },
- "usTaxPaidOnUsSourceAud": 89344.2445819,
+ "usTaxPaidOnUsSourceAud": 89352.0291469,
  "usWithheldYTD": 0,
  "withinTierDraw": "SEQUENTIAL",
  "yieldCurve": {
