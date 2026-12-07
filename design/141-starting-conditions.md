@@ -1,6 +1,6 @@
 # 141 — Starting conditions: a near-term and a long-run value for every market
 
-**Status:** PROPOSED 7 Dec 2026. Owner decisions so far (§13): all four markets, **equity first**;
+**Status:** ACCEPTED 7 Dec 2026; phase 0 built (§12). Owner decisions so far (§13): all four markets, **equity first**;
 long-run values are **sourced from the forecasters' horizon tables** (Vanguard's 30-year table,
 downloaded by hand); and for the first decade of equity the **forecasters are the base case**,
 with a built-in, selectable **valuation** basis from the historical CAPE record beside it
@@ -80,10 +80,10 @@ Three readings shape the design:
 2. **For US and Australian equity the forecasters are flat or falling.** Vanguard 5.8 % → 6.0 %,
    BlackRock 9.0 % → 8.2 %, Australia flat. A two-value anchor sourced from them changes US equity
    very little.
-3. **The historical record disagrees about the next decade.** On Shiller's S&P data (1881–2024,
-   on disk), starts with a CAPE above 30 were followed by a median real return of −1.1 % a year
-   over 10 years, and an OLS fit of the 10-year real return on ln CAPE (R² 0.28) gives about 0 %
-   at CAPE 40. Over 30–40 years the effect fades to roughly 3–6 % real, but there are only about
+3. **The historical record disagrees about the next decade.** On Shiller's S&P data (refreshed
+   to 2026 in phase 0), starts with a CAPE above 30 were followed by a median real return of
+   −1.1 % a year over 10 years. An OLS fit of the 10-year real return on ln CAPE (R² 0.25) gives
+   0.5 % at today's CAPE of 40.0 (SOURCES.md records the fit and its sample). Over 30–40 years the effect fades to roughly 3–6 % real, but there are only about
    four independent 30-year windows and none from a CAPE this high. Vanguard states the opposite
    view directly: "valuations tend to be poor predictors of performance over the short or even
    intermediate term."
@@ -135,8 +135,10 @@ are not touched.
 The fit is not hand-copied into code. A committed lab tool computes it from the Shiller file on
 disk; the coefficients, the sample and the starting CAPE are recorded in
 `docs/market-returns/SOURCES.md`, and `market-returns.js` carries them as a sourced constant,
-the way it carries the MSCI dividend yields. The starting CAPE needs the Shiller data refreshed
-(the file on disk ends Sep 2024): phase 0.
+the way it carries the MSCI dividend yields. Phase 0 refreshed the Shiller data and committed
+the tool (`scripts/lab/cape-horizon.mjs`). Phase 1 decides which starting CAPE is the default:
+our computation at the latest month with earnings (40.0, Sep 2026), or Shiller's own figure at
+the latest price (38.3, Dec 2026). The two give 0.5 % and 0.8 % real.
 
 `equityNearTermBasis` is an MC grid axis, so one Monte Carlo run can show both bases side by
 side, paired seed for seed.
@@ -240,7 +242,8 @@ long-run idea; every new parameter's description goes in the toolset, and the he
 
 | phase | scope | moves goldens? |
 |---|---|---|
-| 0 | Refresh the Shiller data; commit the CAPE/fit lab tool; record the fit, the sample and the starting CAPE in SOURCES.md | no |
+| 0 | Refresh the Shiller data; commit the CAPE/fit lab tool; record the fit, the sample and the starting CAPE in SOURCES.md. **Built 7 Dec 2026.** | no |
+| 0b | Extend the bundled historical series (bootstrap, macro, gold) with the refreshed data, 2024–2025 (#830) | yes, reviewed |
 | 1 | Equity near/long/glide, the MC draw split, and the `VALUATION` basis (§4); help | no (defaults = today) |
 | 1b | Library long-run defaults (§4.5) | yes, reviewed |
 | 2 | Bonds and cash: sourced start and long-run levels; seeded curve deviation (§5) | when defaults land |
@@ -251,6 +254,9 @@ long-run idea; every new parameter's description goes in the toolset, and the he
 
 - **Decided (7 Dec):** all four markets, equity first; long-run values from the forecasters'
   horizon tables; forecasters as the first-decade base with a selectable `VALUATION` basis.
+- **Decided (7 Dec), Q1, Q2, Q3 and Q5 as recommended:** s_near about 2/3; `VALUATION`
+  β-scaled; library long-run defaults set (phase 1b regolds); in joint mode the seeded latent
+  and the replayed surprises add. Q4 and Q6 stay open and are settled at their phases.
 - **Q1.** The MC draw's near-term share s_near: recommend about 2/3 once long-run values are set.
 - **Q2.** `VALUATION` across markets: β-scaled (recommended) or the same gap for all four?
 - **Q3.** Library long-run defaults (§4.5): set them, moving every plan that uses defaults

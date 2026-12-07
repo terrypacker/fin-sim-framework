@@ -87,9 +87,11 @@ echo "S&P 500 monthly, 1871- (Shiller)"
 # shillerdata.com serves the workbook behind a CDN blob URL; it is the .xls that
 # accompanies *Irrational Exuberance*, and it carries the S&P 500 DIVIDEND series
 # that no free FRED series does. Stored as the derived CSV only; the conversion
-# needs python3 + xlrd (`python3 -m pip install xlrd`).
+# needs python3 + xlrd (`python3 -m pip install xlrd`). The blob path carries a per-upload id:
+# the bare .../downloads/ie_data.xls still serves an old copy (ending 2024-09), so when the
+# data looks stale, take the current ie_data link from https://shillerdata.com/ (checked Dec 2026).
 curl -sSL --fail --max-time 120 -o /tmp/shiller-ie_data.xls \
-  "https://img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/ie_data.xls"
+  "https://img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/0d0587e6-7cac-4f90-aca1-314aab25f4ae/ie_data.xls"
 python3 ../shiller-to-csv.py /tmp/shiller-ie_data.xls Shiller-SP500-monthly.csv
 
 echo "Gold, annual, 1968-1995 (MeasuringWorth)"

@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 106 tools · 382 state field types · 86 topics · 149 design docs
+253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 107 tools · 382 state field types · 86 topics · 149 design docs
 
 ---
 
@@ -1312,11 +1312,11 @@ Explained in [`help/nodes`](nodes/reducer.md). 0 field(s) described by a record 
 
 ---
 
-## Headless tools (106)
+## Headless tools (107)
 
 Command-line entry points under `scripts/`. **Purpose** is harvested from each script's
 docblock, not re-authored here. Arguments come from each script's declarative
-`parseFlags` spec: 90 of 90 entry points carry one (design 108 D6 — all of them).
+`parseFlags` spec: 91 of 91 entry points carry one (design 108 D6 — all of them).
 6 scripts carry no docblock naming themselves and show `(undocumented)`.
 
 ### scripts/config-converters/
@@ -1455,6 +1455,12 @@ docblock, not re-authored here. Arguments come from each script's declarative
     - `--from` (string) — window start YYYY-MM (default: the post-float month)
     - `--to` (string) — window end YYYY-MM (default: the last observation)
     - `--compare` (flag) — fit the standard window set instead of one window
+    - `--json` (flag) — machine-readable output
+- **`scripts/lab/cape-horizon.mjs`**
+  the S&P 500's real return over the next 10–40 years against its
+    - `--csv` (string) — the Shiller monthly CSV (relative to the repo root)
+    - `--horizons` (list, default `10,20,30,40`) — horizons in years
+    - `--cape` (list, default `25,35,40,45`) — CAPE values to evaluate each fit at
     - `--json` (flag) — machine-readable output
 - **`scripts/lab/energy-share-measurement.mjs`**
   design 126 §4.4, G2 step 0
