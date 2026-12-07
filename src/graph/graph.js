@@ -58,8 +58,8 @@ export class Graph {
     return [...this.nodes.values()];
   }
 
-  //TODO Fix up to integrate as a Query API Data Source Cleanly
-  //  inconsistencies.md #1.5 getAll() aliasing on Graph
+  // The QueryApi data-source contract: GraphQueryApi (via QueryApi) reads every
+  // item through dataSource.getAll(), the same method the services expose.
   getAll() {
     return this.getNodes();
   }

@@ -26,7 +26,6 @@ export class GraphQueryApi extends QueryApi {
 
   constructor(graph) {
     super(graph);
-    this._graph = graph; //TODO This is also in the parent as _dataSource
     this._kindIndex = new Map();  // kind  → Set<node>
     this._layerIndex = new Map(); // layer → Set<node>
     graph.setIndexObserver(this);
@@ -38,6 +37,11 @@ export class GraphQueryApi extends QueryApi {
    * @return {*}
    * @private
    */
+  /** The graph is QueryApi's data source; one reference, not two. */
+  get _graph() {
+    return this._dataSource;
+  }
+
   _createDataSource(where) {
     const kind = this._extractKind(where);
     return kind

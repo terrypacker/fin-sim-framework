@@ -91,11 +91,7 @@ export class ServiceRegistry {
 
     this.simulationSync     = new SimulationSync({
       bus: this.bus,
-      simulationRegistry: this.simulationRegistry,
-      eventService: this.eventService,
-      handlerService: this.handlerService,
-      actionService: this.actionService,
-      reducerService: this.reducerService
+      simulationRegistry: this.simulationRegistry
     });
 
     this.simulationContext = {
