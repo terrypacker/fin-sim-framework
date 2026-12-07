@@ -375,6 +375,7 @@ import { ACCOUNT_ROLES, INHERITED_RETIREMENT_ROLES, DIVIDEND_ELECTION_ROLES } fr
 import { InternationalRetirementFinancialState } from './finance/state/intl-retirement-state.js';
 import { projectPerson, projectPeople } from './finance/state/person-projection.js';
 import { StateTaxService } from './finance/state-tax-service.js';
+import { AU_TRADITIONAL_SECURITY_REDEMPTION, auRedemptionContext, isNominalBondLot, auRedemptionResult, auRebaseRolledLot } from './finance/tax/au/au-bond-redemption.js';
 import { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, deferredGainFields, auAcquisitionMs, scalarDeferredGainFields } from './finance/tax/au/au-cgt-2027-constants.js';
 import { S115_105_EPOCH_MS, propertyAuAcquisitionMs, ownerPassesS112_155d, isDeemedSaleProperty, deemedSaleExclusion, stampDeemedSaleProperty, deemedSaleHolds, pre2027BaseUnindexed, auDwellingTaxableFractions, usDwellingAuTaxableFractions } from './finance/tax/au/au-cgt-2027-property.js';
 import { isDeemedSaleLot, stampDeemedSale, isDeemedSaleScalar, stampDeemedSaleScalar, AuCgtDeemedSale2027Reducer } from './finance/tax/au/au-cgt-deemed-sale-2027.js';
@@ -2389,6 +2390,11 @@ export const Finance = {
   projectPerson,
   projectPeople,
   StateTaxService,
+  AU_TRADITIONAL_SECURITY_REDEMPTION,
+  auRedemptionContext,
+  isNominalBondLot,
+  auRedemptionResult,
+  auRebaseRolledLot,
   AU_DEEMED_SALE_MS,
   AU_PRE2027_KEY,
   deferredGainFields,

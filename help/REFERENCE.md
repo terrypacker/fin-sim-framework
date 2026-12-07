@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 187 action types · 108 tools · 405 state field types · 88 topics · 150 design docs
+269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 108 tools · 405 state field types · 88 topics · 150 design docs
 
 ---
 
@@ -2093,7 +2093,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (187)
+## Journal action types (188)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2138,6 +2138,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `AU_TAX_PAYMENT_DEBIT` | amount: currency(AUD), escalated: boolean, section988: any | AU_TAX |
 | `AU_TAX_REFUND_CREDIT` | amount: currency(AUD) | AU_TAX |
 | `AU_TAX_SETTLE_APPLY` | tax: number, taxDetail: any, personTaxDetails: any, fxRate: number, fundTax: currency(AUD), fyStartYear: number, limitIndexFactor: number | AU_TAX |
+| `AU_TRADITIONAL_SECURITY_REDEMPTION` | stateKey: text, currency: text, residency: text, auTraditionalGain: number, auDeferredGain: number, auDeferredDiscountableGain: number | US_AU_CROSS_BORDER |
 | `AU_WAGES_INCOME_APPLY` | amount: currency(AUD), residency: text, personKey: text, targetKey: text, workCountry: text, netAmount: currency(AUD), splits: any, sacrificed: currency(AUD) | AU_INCOME |
 | `AU_WAGES_INCOME_TAX` | amount: currency(AUD), residency: text, personKey: text, workCountry: text | AU_INCOME |
 | `BEHAVIORAL_PANIC_SELL_APPLY` | stateKey: text, sourceHoldingId: text, sellAmount: number | ECONOMIC_REGIMES |

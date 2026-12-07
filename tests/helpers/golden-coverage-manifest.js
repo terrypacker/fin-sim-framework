@@ -177,6 +177,9 @@ export const COVERED = [
   // the rate comes back. Its SIBLINGS remain gaps: an authored `fxBasisRate` is still what
   // FX_STEP / FX_TRANSFER / INTL_TRANSFER need.
   'SECTION_988_GAIN',
+  // Design 142 phase 3 (#805): the same goldens hold USD nominal bonds that mature while the
+  // household is AU-resident, so Australia's s26BB redemption result fires.
+  'AU_TRADITIONAL_SECURITY_REDEMPTION',
   'SUPER_WITHDRAWAL_EARNINGS_TAX',
   'US_HOUSE_SALE_APPLY',
   'US_HOUSE_SALE_TAX',

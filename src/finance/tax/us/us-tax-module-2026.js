@@ -618,6 +618,20 @@ export class UsTaxModule2026 extends BaseTaxModule {
         }
         return next;
       }],
+      // Design 142 phase 3 (#805) — an AU resident's foreign-currency nominal bond
+      // redeemed at maturity. s26BB / s70B: the AUD proceeds less the AUD cost is ordinary
+      // income or a deduction, booked to the owner exactly as the #806 sale slice is, with
+      // the 2027 deferred gain beside it. Not in the Art. 22(2) removal set: the US imposes
+      // no tax on a par redemption beyond §988 (design 87 §G9), which SECTION_988_GAIN
+      // books on its own, so there is no US tax on this amount for Australia to credit.
+      ['AU_TRADITIONAL_SECURITY_REDEMPTION', (state, action) => {
+        if (action.residency !== 'AU') return state;
+        const ccy     = disposalCurrency(action);
+        const tradAud = toAUD(action.auTraditionalGain ?? 0, ccy, state);
+        let next = state;
+        if (tradAud !== 0) next = bookAuResident(state, { ...state }, action, 'usStockAccount', { auOrdinaryIncomeYTD: tradAud });
+        return bookAuDeferredGain(state, next, action, 'usStockAccount', ccy);
+      }],
     ];
   }
 

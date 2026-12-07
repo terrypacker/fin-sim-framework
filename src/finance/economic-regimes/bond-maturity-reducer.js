@@ -17,6 +17,8 @@ import { _syncBalance }       from '../holdings/holding-reducers.js';
 import { section988ForRedemption } from '../account-rules/bond-currency-basis.js';
 import { unitiseBond, redemptionValue, instrumentOf } from '../holdings/holding-utils.js';
 import { ACCOUNT_ROLES }      from '../state/account-roles.js';
+import { AU_TRADITIONAL_SECURITY_REDEMPTION, auRebaseRolledLot, auRedemptionContext,
+  auRedemptionResult, isNominalBondLot } from '../tax/au/au-bond-redemption.js';
 
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
 const DAY_MS  = 24 * 60 * 60 * 1000;
@@ -116,7 +118,7 @@ export class BondMaturityReducer extends Reducer {
     super('Bond Maturity', PRIORITY.PRE_PROCESS + 3);
     this.inflationExpectation = inflationExpectation;
     this.reducedActionTypes = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE', 'BOND_MATURITY_APPLY'];
-    this.generatedActionTypes = ['SUPER_CAPITAL_GAIN'];
+    this.generatedActionTypes = ['SUPER_CAPITAL_GAIN', AU_TRADITIONAL_SECURITY_REDEMPTION];
   }
 
   reduce(state, action, currentDate) {
@@ -153,11 +155,24 @@ export class BondMaturityReducer extends Reducer {
       const spot = state.effectiveExchangeRates?.USD_AUD ?? null;
       const isSuper = account.role === ACCOUNT_ROLES.SUPER;
       let revenueGain = 0;
+      // Design 142 phase 3 (#805) — Australia's s26BB result on an AU resident's
+      // foreign-currency nominal bond, measured from the same pre-redemption lot and par.
+      const auCtx = isSuper ? null : auRedemptionContext(state, account);
+      const au = { trad: 0, deferred: 0, deferredDiscountable: 0, hasDeferred: false, any: false };
       const nextHoldings = account.holdings.map(h => {
         const inst = instrumentOf(h, securities);
         if (!isMatured(h, inst, asOfMs)) return h;
         const out = redeem(h, inst, asOfMs, effectiveRates, yieldCurve, spot, securities, state,
           this.inflationExpectation);
+        if (auCtx && (h.marketValue ?? 0) > 0.005 && isNominalBondLot(h, securities)) {
+          const par = redemptionValue(h, securities);
+          const r = auRedemptionResult(h, par, auCtx, asOfMs);
+          au.any = true;
+          au.trad += r.trad; au.deferred += r.deferred; au.deferredDiscountable += r.deferredDiscountable;
+          au.hasDeferred ||= r.hasDeferred;
+          // A roll is a redemption and a fresh purchase for Australia too.
+          return h.rollAtMaturity ? auRebaseRolledLot(out, par, auCtx, state, asOfMs) : out;
+        }
         if (!isSuper || (h.marketValue ?? 0) <= 0.005) return out;
         // Design 105 §8.6 — the fund's revenue gain on the matured bond, measured against
         // the SAME redemption value `redeem` just paid.
@@ -166,6 +181,18 @@ export class BondMaturityReducer extends Reducer {
         return h.rollAtMaturity ? { ...out, costBasis: par } : out;
       });
       accountUpdates[key] = _syncBalance({ ...account, holdings: nextHoldings });
+      if (au.any) {
+        const trad = +au.trad.toFixed(2);
+        if (trad !== 0 || au.hasDeferred) {
+          s988Actions.push({
+            type: AU_TRADITIONAL_SECURITY_REDEMPTION, stateKey: key,
+            currency: account.currency?.code ?? account.currency ?? 'USD',
+            residency: 'AU', auTraditionalGain: trad,
+            ...(au.hasDeferred ? { auDeferredGain: +au.deferred.toFixed(2),
+              auDeferredDiscountableGain: +au.deferredDiscountable.toFixed(2) } : {}),
+          });
+        }
+      }
       revenueGain = +revenueGain.toFixed(2);
       if (revenueGain !== 0) {
         s988Actions.push({
@@ -475,9 +502,10 @@ function redeem(h, inst, asOfMs, effectiveRates, yieldCurve = {}, spot = null, s
       // debt leg. `?? h.fxBasisRate` keeps an authored rate alive when no spot is
       // available rather than silently discarding basis.
       fxBasisRate:     h.fxBasisRate == null ? null : (spot > 0 ? spot : h.fxBasisRate),
-      // Design 142 — `auFxBasisRate` rides through `...h` UNCHANGED, like `costBasis`: the
-      // roll carries the AU cost base, so it must carry the rate that base was translated
-      // at. Phase 3 re-stamps both together when it books the AU gain at maturity.
+      // Design 142 — `auFxBasisRate` rides through `...h` UNCHANGED here, like `costBasis`.
+      // For an AU resident's foreign-currency nominal bond the reducer then books the AU
+      // redemption and re-bases both together (`auRebaseRolledLot`); anywhere else (a TIPS,
+      // a non-resident) the carried pair stays consistent.
     };
   }
 
