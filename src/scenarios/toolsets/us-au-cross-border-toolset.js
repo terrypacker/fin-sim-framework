@@ -269,6 +269,11 @@ export const US_AU_CROSS_BORDER = {
       ...(p.auRmdTreatment && p.auRmdTreatment !== 'ART18_FULL'
         ? { auRmdTreatment: p.auRmdTreatment } : {}),
       ...fxPatches,
+      // Design 142 Q1 — a plan that STARTS AU-resident opened with lots whose AU
+      // acquisition rate is unknown; the plan's opening rate stands in for it. Absent for
+      // a plan starting in the US, whose lots get the move-date rate at the step-up.
+      ...(startingResidency === 'AU'
+        ? { auFxOpeningRate: p.exchangeRateUsdToAud ?? DEFAULT_USD_AUD_RATE } : {}),
     };
 
     if (Object.keys(people).length > 0) patches.people = people;

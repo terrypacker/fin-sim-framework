@@ -101,7 +101,7 @@
   }
  ],
  "auCapitalGainsYTD": 0,
- "auCgtEffectiveRate": 0.348150030681,
+ "auCgtEffectiveRate": null,
  "auDeductibleSuperYTD": 0,
  "auDiscountAllowanceYTD": 0,
  "auDiscountApportionedBaseYTD": 0,
@@ -220,12 +220,12 @@
  "auNrWithholdingUnfrankedDividendYTD": 0,
  "auOrdinaryIncomeYTD": 0,
  "auPersonCapitalGainsYTD": {
-  "primary": -27145.7627331,
-  "spouse": -47564.4576529
+  "primary": -46706.4237164,
+  "spouse": -69107.2845855
  },
  "auPersonCapitalLossPool": {
-  "primary": 0,
-  "spouse": 0
+  "primary": 1690.47,
+  "spouse": 5136.3
  },
  "auPersonDeductibleSuperYTD": {
   "primary": 0,
@@ -240,8 +240,8 @@
   "spouse": 0
  },
  "auPersonDiscountableGainsYTD": {
-  "primary": -27145.7627331,
-  "spouse": -47564.4576529
+  "primary": -46706.4237164,
+  "spouse": -69107.2845855
  },
  "auPersonEarnedIncomeYTD": {
   "primary": 0,
@@ -252,8 +252,8 @@
   "spouse": 0
  },
  "auPersonGrossCapitalLossesYTD": {
-  "primary": 28536.7727331,
-  "spouse": 47564.4576529
+  "primary": 48097.4337164,
+  "spouse": 69107.2845855
  },
  "auPersonNonResidentWithholdingYTD": {
   "primary": 0,
@@ -272,8 +272,8 @@
   "spouse": 44488.366645
  },
  "auPersonRealCapitalGainsYTD": {
-  "primary": -27145.7627331,
-  "spouse": -47564.4576529
+  "primary": -46706.4237164,
+  "spouse": -69107.2845855
  },
  "auPersonSuperTaxYTD": {
   "primary": 1286.8985,
@@ -305,8 +305,8 @@
    "symbol": "A$"
   },
   "drawdownPriority": 0,
-  "fxBasisRate": 1.46991766598,
-  "fxBasisUsd": 2042.88993152,
+  "fxBasisRate": 1.46991766888,
+  "fxBasisUsd": 2042.88992749,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -648,7 +648,7 @@
  "cumulativeConsumptionUtility": 165.831129326,
  "cumulativeConsumptionUtilityCount": 84,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 255787.312711,
+ "cumulativeTaxesPaid": 250493.425152,
  "currentPeriods": {
   "AU": {
    "endMs": 2003788800000,
@@ -797,7 +797,7 @@
  "ftcCurrentPassive": 0,
  "ftcCurrentResourced": 0,
  "ftcPoolGeneral": {
-  "2032": 21321.1815037
+  "2032": 16027.293944
  },
  "ftcPoolPassive": {},
  "ftcPoolResourced": {},
@@ -1246,8 +1246,8 @@
  },
  "marketIndexAsOfMs": 1988064000000,
  "metrics": {
-  "netLiquidity": 3154460.82,
-  "netWorth": 6713291.41,
+  "netLiquidity": 3159754.71,
+  "netWorth": 6718585.3,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -2520,7 +2520,7 @@
   "foreignGeneralIncomeYTD": 0,
   "foreignPassiveCapGainsYTD": -51778.4873122,
   "foreignPassiveIncomeYTD": -50785.1910213,
-  "ftcCurrentForeignTax": 38597.4470498,
+  "ftcCurrentForeignTax": 33303.5594901,
   "ftcCurrentGeneral": 0,
   "ftcCurrentPassive": 0,
   "ftcCurrentResourced": 0,
@@ -2580,7 +2580,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 470692.670066,
+  "balance": 475986.557626,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -2594,7 +2594,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 470692.670066,
+    "costBasis": 475986.557626,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -2605,7 +2605,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 470692.670066,
+    "marketValue": 475986.557626,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",

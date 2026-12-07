@@ -15,7 +15,7 @@ import { resize, addValue, promoteToUnitised, prevailingPrice, instrumentOf } fr
 import { identityGroupOf } from '../holdings/security.js';
 import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
 import { ALLOCATION } from '../holdings/allocation.js';
-import { auFxStampRate, withAuFxRate } from '../holdings/au-fx-basis.js';
+import { auBaseMul, auFxContext, auFxStampRate, withAuFxRate } from '../holdings/au-fx-basis.js';
 
 /**
  * StockHarvestApplyReducer — dedicated sell+rebuy path for tax-loss and tax-gain
@@ -93,7 +93,9 @@ export class StockHarvestApplyReducer extends Reducer {
     // omission silently assessed an AU resident's harvest on the US cost base with a
     // blanket 50% discount (design/inconsistencies §4.11). Held-period test runs from
     // the lot's purchaseDate, matching consumeHoldings.
-    const auBasisShare = +(((source.costBaseByCountry?.AU ?? source.costBasis) ?? 0) * basisFrac).toFixed(2);
+    // Design 142 — the AU base at the rate of its AU acquisition, re-expressed at today's.
+    const auMul = auBaseMul(source, auFxContext(state, account));
+    const auBasisShare = +(((source.costBaseByCountry?.AU ?? source.costBasis) ?? 0) * basisFrac * auMul).toFixed(2);
     const auGainLoss   = +(consume - auBasisShare).toFixed(2);
     const purchasedMs  = source.purchaseDate != null ? new Date(source.purchaseDate).getTime() : null;
     // Design 83 G7 (F3) — the CGT event date, not the start of the AU financial year

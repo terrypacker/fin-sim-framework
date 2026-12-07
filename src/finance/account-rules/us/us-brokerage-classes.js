@@ -22,7 +22,7 @@ import { resolveCashKey } from '../cash-routing.js';
 import { section988ForBondPrincipal } from '../bond-currency-basis.js';
 import { toMs } from '../main-residence.js';
 import { withoutTraditionalSecurity } from '../../tax/au/au-traditional-security.js';
-import { auFxStampRate } from '../../holdings/au-fx-basis.js';
+import { auFxStampRate, auFxContext } from '../../holdings/au-fx-basis.js';
 
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
@@ -319,7 +319,10 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
     // Design 90 §9 step 2 — the signed, §1222-charactered split rides alongside the
     // AU indexation context. Unlike `indexation` it is not AU-specific: the US
     // short/long test applies to every disposal a US person makes.
-    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null });
+    // Design 142 — the AU base is translated only when the lots ARE the basis; an
+    // action-supplied `costBasis` (the bare-event API) names no lots and so no rate.
+    const auFx = action.costBasis == null ? auFxContext(state, sa) : {};
+    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null, ...auFx });
     const realizedBasis = action.costBasis != null ? action.costBasis : r.realizedBasis;
     const newHoldings   = r.newHoldings;
     // AU cost-base reset (design 36 §12.2): the realized AU basis sums each lot's

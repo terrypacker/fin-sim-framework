@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { auBaseMul } from './au-fx-basis.js';
 import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
 import { ALLOCATION, isCollectibleAllocation } from './allocation.js';
 import { buildHoldingsComparator } from './holdings-selection.js';
@@ -109,6 +110,13 @@ import { instrumentOf, instrumentFieldOf, securityOf } from './holding-utils.js'
  *   account holds more. That shortfall is the pool boundary.
  * @param {{ asOfMs: number, countries: string[] }|null} [opts.terms=null]
  *   Disposal date + the countries to characterize for; absent ⇒ no term tally.
+ * @param {number|null} [opts.auSpot=null]
+ *   Design 142: today's AUD per unit of the account's currency. A lot carrying
+ *   `auFxBasisRate` then has every AU figure measured from base × (rate ÷ spot), the
+ *   s960-50(4) translation. Absent ⇒ every AU figure as before.
+ * @param {number|null} [opts.auOpeningRate=null]
+ *   Design 142 Q1: the opening rate of a plan that started AU-resident, for lots with no
+ *   rate of their own (`auFxContext` supplies both).
  * §988 bond principal (design 87 G9): `section988` is `{ principal, usdBasis, weightedDays }`
  * when the disposal consumed any BOND lot in a foreign currency carrying an authored
  * `fxBasisRate`, and **null** otherwise. It reports the PRINCIPAL (par) share consumed and
@@ -176,7 +184,7 @@ function _emptyTermTally(countries) {
   return out;
 }
 
-export function consumeHoldings(holdings, amount, { indexation = null, selection = null, terms = null, securities = null } = {}) {
+export function consumeHoldings(holdings, amount, { indexation = null, selection = null, terms = null, securities = null, auSpot = null, auOpeningRate = null } = {}) {
   if (!Array.isArray(holdings) || holdings.length === 0 || amount <= 0) {
     return { realizedBasis: 0, realizedBasisByCountry: {}, realizedIndexedBasisByCountry: {}, realizedDiscountableGainByCountry: {}, realizedGainByCountryAndTerm: {}, collectibleGainByCountryAndTerm: {}, collectibleProceeds: 0, collectibleBasis: 0, collectibleBasisByCountry: {}, collectibleIndexedBasisByCountry: {}, section988: null, newHoldings: holdings ?? [], consumed: 0 };
   }
@@ -185,6 +193,9 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
   const countries = new Set();
   for (const h of holdings) {
     if (h?.costBaseByCountry) for (const c of Object.keys(h.costBaseByCountry)) countries.add(c);
+    // Design 142 — a lot bought after the move has a rate but no stepped-up AU base, and its
+    // AU basis still differs from the US one once translated, so AU must be tallied.
+    if (auSpot > 0 && (h?.auFxBasisRate > 0 || auOpeningRate > 0)) countries.add('AU');
   }
   // Design 132 — the pre-2027 AU base is a deferred-gain input, not a country: it gets its
   // own tally below rather than a `realizedBasisByCountry` entry that would fall back to
@@ -290,6 +301,12 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     // `fxBasisRate`, which is the whole point of design 87.
     const isCash     = h.allocation === ALLOCATION.CASH;
     const basisShare = isCash ? take : (h.costBasis ?? 0) * fraction;
+    // Design 142 phase 2 — s960-50(4): the AU cost base goes in at the rate of the lot's AU
+    // acquisition and the proceeds at today's. Every AU figure below is in the account's
+    // currency and converted at today's rate downstream, so the AU base is re-expressed at
+    // today's rate: base × (lot rate ÷ spot). Exactly 1 for a lot with no rate, a caller
+    // that passes no spot, or a rate equal to spot, so all three are today's arithmetic.
+    const auMul = auBaseMul(h, { auSpot, auOpeningRate });
     realizedBasis += basisShare;
     if (isCollectibleAllocation(h.allocation)) {
       collectibleProceeds += take;
@@ -297,7 +314,7 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     }
     for (const c of countries) {
       const cb = h.costBaseByCountry?.[c] ?? (h.costBasis ?? 0);
-      realizedBasisByCountry[c] += isCash ? take : cb * fraction;
+      realizedBasisByCountry[c] += isCash ? take : cb * fraction * (c === 'AU' ? auMul : 1);
     }
     if (idxCountry) {
       const cb        = h.costBaseByCountry?.[idxCountry] ?? (h.costBasis ?? 0);
@@ -313,7 +330,7 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
       const factor    = held12mo ? _indexFactor(lotLevel, acqMs, indexation) : 1;
       // Cash is never indexed either: ratcheting a currency balance's basis up would
       // manufacture a capital LOSS out of inflation on money that cannot have one.
-      const idxBasisShare = isCash ? take : cb * fraction;
+      const idxBasisShare = isCash ? take : cb * fraction * (idxCountry === 'AU' ? auMul : 1);
       realizedIndexedBasisByCountry[idxCountry] += isCash ? take : idxBasisShare * factor;
       // Discountable gain (design 62 §4): EQUITY/BOND (non-collectible) lots held
       // ≥12mo from the deemed-acquisition date are eligible for the pre-2027 Division
@@ -359,7 +376,7 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
       const bucket = isColl ? collectibleGainByCountryAndTerm : realizedGainByCountryAndTerm;
       for (const c of termCountries) {
         const cb       = h.costBaseByCountry?.[c] ?? (h.costBasis ?? 0);
-        const cbShare  = isCash ? take : cb * fraction;
+        const cbShare  = isCash ? take : cb * fraction * (c === 'AU' ? auMul : 1);
         // The country's own acquisition date: the deemed one where a residency step-up
         // stamped it (AU, s855-45), else the real purchase date. Only AU steps up
         // (`residency-cost-base-policy.js`), so the US arm of this reads the true
@@ -370,7 +387,7 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     }
     if (h.allocation === ALLOCATION.BOND && !instrumentFieldOf(h, securityOf(h, securities), 'inflationLinked')) {
       trad ??= { proceeds: 0, basis: 0, indexedBasis: 0, discountable: 0, short: 0, long: 0 };
-      const cbAu    = (h.costBaseByCountry?.AU ?? (h.costBasis ?? 0)) * fraction;
+      const cbAu    = (h.costBaseByCountry?.AU ?? (h.costBasis ?? 0)) * fraction * auMul;
       const acqAuTs = h.acquisitionDateByCountry?.AU ?? _purchaseTs(h);
       trad.proceeds += take;
       trad.basis    += cbAu;

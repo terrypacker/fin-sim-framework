@@ -505,6 +505,8 @@ export class StateSchemaRegistry {
     this.register('usTaxPaidOnUsSourceAud',      ParameterValueType.currency('AUD'));
     // FEIE election (param): whether the Foreign Earned Income Exclusion is elected.
     this.register('usFeieElected',               ParameterValueType.boolean());
+    // Design 142 Q1 — the opening USD→AUD rate of a plan that starts AU-resident.
+    this.register('auFxOpeningRate',             ParameterValueType.fxRate());
 
     // US state income tax YTD (design 34) — USD
     this.register('stateOrdinaryIncomeYTD',      ParameterValueType.currency('USD'));

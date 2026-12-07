@@ -32,7 +32,7 @@ import { realizeCurrencyDisposition } from '../account-rules/currency-basis.js';
 import { section988ForBondPrincipal } from '../account-rules/bond-currency-basis.js';
 import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
-import { AU_FX_BASIS_RATE, auFxStampRate } from '../holdings/au-fx-basis.js';
+import { AU_FX_BASIS_RATE, auFxStampRate, auFxContext } from '../holdings/au-fx-basis.js';
 
 // Cash/savings roles: drawn before investments (cash band) and liquid across the
 // currency border in replenishSavings, and only ever drawn down to minimumBalance.
@@ -1862,7 +1862,7 @@ export class AccountService extends AssetService {
       // a stamped design-61 target, bias the sleeve order toward its over-weight class.
       const acctSelection = withRebalanceCoupling(selection, account);
       const brokerageFifo = account.type === ACCOUNT_TYPE.BROKERAGE
-        ? consumeHoldings(account.holdings ?? [], withdraw, { indexation: auCtx, selection: acctSelection, terms: termCtx, securities: state?.securities ?? null })
+        ? consumeHoldings(account.holdings ?? [], withdraw, { indexation: auCtx, selection: acctSelection, terms: termCtx, securities: state?.securities ?? null, ...auFxContext(state, account) })
         : null;
 
       this._creditTarget(targetAccount, +credited, date, depositAllocation, auCpiLevel, state);
