@@ -8,7 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { isParamVisible, visibleWhenControllers } from '../../finance/param-schema-utils.js';
+import { isParamVisible, visibleWhenControllers, isParamInert, inertWhenControllers } from '../../finance/param-schema-utils.js';
 import { paramAdvisory, hasAdvisory, ADVISORY_INPUTS, PARAM_EDITED_EVENT } from './param-advisories.js';
 import { scenarioSecurityRegistry } from '../../finance/holdings/security.js';
 import { normalizeFilter, matchesFilter, FilteredFoldState } from '../components/text-filter.js';
@@ -355,6 +355,7 @@ export class ScenarioTabView {
     if (!container) return;
     container.innerHTML = '';
     this._advisoryEls = new Map();
+    this._inertEls = new Map();
     this._activeScenario = scenario;
     this._refreshRunGuard(scenario);
     if (!scenario?.params?.length) return;
@@ -379,6 +380,9 @@ export class ScenarioTabView {
       ...scenario.params.flatMap(p => visibleWhenControllers(p)),
       ...scenario.params.map(p => p.dynamicOptionsFrom).filter(Boolean),
     ]);
+    // inertWhen (#767) needs no re-render: the row stays, and `_refreshInert` re-marks it in
+    // place, so an edit inside a list editor (the Roth schedule) keeps its focus.
+    this._inertControllers = new Set(scenario.params.flatMap(p => inertWhenControllers(p)));
 
     // Group visible params (preserving original index for delete) by group label.
     const groups = new Map();   // group label → [{ param, index }]
@@ -561,6 +565,23 @@ export class ScenarioTabView {
   /** The live accounts, for the pool editors' account selects. `[]` when unavailable. */
   _accounts() {
     return (typeof this.accountsProvider === 'function' ? this.accountsProvider() : null) ?? [];
+  }
+
+  /**
+   * #767 — mark every rendered row whose `inertWhen` holds: dimmed, with `inertReason` said
+   * under it and on hover. The input stays editable, because the value is read again once
+   * the condition stops holding (an OVERLAY switch, an emptied schedule).
+   */
+  _refreshInert(scenario) {
+    if (!this._inertEls?.size) return;
+    const valueByName = new Map(scenario.params.map(p => [p.name, p.value]));
+    for (const { row, note, param } of this._inertEls.values()) {
+      const inert = isParamInert(param, (n) => valueByName.get(n));
+      row.classList.toggle('param-row--inert', inert);
+      note.hidden = !inert;
+      note.textContent = inert ? (param.inertReason ?? 'Not read with the current settings.') : '';
+      row.title = inert ? note.textContent : '';
+    }
   }
 
   _maybeRerenderForController(param, scenario) {
@@ -1015,6 +1036,24 @@ export class ScenarioTabView {
           this._renderParamsList(scenario);
         });
         row.appendChild(delBtn);
+      }
+
+      // ── Inert (#767) — sibling params make the run ignore this one ─────────
+      if (param.inertWhen) {
+        const note = document.createElement('div');
+        note.className = 'param-inert-note';
+        note.dataset.id = `inert-${param.name}`;
+        note.hidden = true;
+        row.appendChild(note);
+        this._inertEls.set(param.name, { row, note, param });
+        this._refreshInert(scenario);
+      }
+      if (this._inertControllers?.has(param.name)) {
+        // `click` too: a list editor's add and remove buttons change the value with no
+        // `change` event.
+        const redraw = () => this._refreshInert(scenario);
+        row.addEventListener('change', redraw);
+        row.addEventListener('click',  redraw);
       }
 
       // ── Advisory (param-advisories.js) — what the compile would warn, said here ─

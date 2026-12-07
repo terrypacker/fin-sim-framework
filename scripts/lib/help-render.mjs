@@ -72,6 +72,7 @@ function renderParams(params) {
 
       out.push(`- **\`${p.key}\`** — ${esc(p.label ?? p.key)} · ${bits.join(' · ')}`);
       if (p.description) out.push(`  ${esc(p.description)}`);
+      if (p.inertReason) out.push(`  *${esc(p.inertReason)}*`);
     }
     out.push('');
   }

@@ -84,6 +84,7 @@ export async function collectParams() {
     max:           p.max ?? null,
     step:          p.step ?? null,
     visibleWhen:   p.visibleWhen ? String(p.visibleWhen) : null,
+    inertReason:   p.inertReason ?? null,
     mc:            Boolean(p.mc),
     opt:           Boolean(p.opt),
     node:          p.node ?? null,

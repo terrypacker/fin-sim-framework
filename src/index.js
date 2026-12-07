@@ -278,7 +278,7 @@ import { SOLVER_REGISTRY, createSolver } from './finance/optimization/solvers/so
 import { makeSeededRng, presentEntries, EvalLedger } from './finance/optimization/solvers/solver-support.js';
 import { ownershipFractions, splitByOwnership, resolveAttributionAsset, resolveAttributionFractions, accumulateByOwnership } from './finance/ownership-utils.js';
 import { CANCELLED, defaultPoolSize, WorkerPool } from './finance/parallel/worker-pool.js';
-import { isParamVisible, visibleWhenControllers, controllableVariables, scenarioParamValues, primeRatesOf, marketRatesOf, paramSchemaDefaults, indexParamSchema, resolveSweepVariables, groupWithAliasSuccessor, SWEEP_KINDS, sweepKindOf, harvestSweepVariables } from './finance/param-schema-utils.js';
+import { isParamVisible, visibleWhenControllers, isParamInert, inertWhenControllers, controllableVariables, scenarioParamValues, primeRatesOf, marketRatesOf, paramSchemaDefaults, indexParamSchema, resolveSweepVariables, groupWithAliasSuccessor, SWEEP_KINDS, sweepKindOf, harvestSweepVariables } from './finance/param-schema-utils.js';
 import { auFinancialYearOf, monthlyAuSuper } from './finance/payroll/au-super-caps.js';
 import { BUSINESS_INCOME_KINDS, DEFAULT_PAYMENT_DAY, validateBusinessIncome, validateBusinessIncomePaths, validateUsPriorReturns, businessIncomeDates, businessIncomeAmounts } from './finance/payroll/business-income.js';
 import { JOB_EMPLOYER_TERMS, JOB_DATE_FIELDS, wageIndexCountry, spellsOf, hasSpells, wholeYearsSince, spellAt, wageAt, earnerView, anySpellTerm, everEarns, lastWorkDate, buildSpells, buildSpellsByPerson, JOB_DATE_REACH_MONTHS, JOB_MIN_LENGTH_MONTHS, jobDateLevers, jobDateRangeConflicts, bonusJobProblem, validateBonuses, validateJobs } from './finance/payroll/employment.js';
@@ -2006,6 +2006,8 @@ export const Finance = {
   WorkerPool,
   isParamVisible,
   visibleWhenControllers,
+  isParamInert,
+  inertWhenControllers,
   controllableVariables,
   scenarioParamValues,
   primeRatesOf,

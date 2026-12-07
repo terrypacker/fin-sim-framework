@@ -1289,6 +1289,8 @@ export class ScenarioLoader {
       // `ordered` promotes a multi-select from a SET to a SEQUENCE (design 94 step 10).
       if (s.ordered)     entry.ordered     = s.ordered;
       if (s.visibleWhen) entry.visibleWhen = s.visibleWhen;
+      if (s.inertWhen)   entry.inertWhen   = s.inertWhen;
+      if (s.inertReason) entry.inertReason = s.inertReason;
       if (s.hidden)      entry.hidden      = s.hidden;
       // A date pinned to one day of the year (design 117 D5): the editor offers the year.
       if (s.dateAnchor)  entry.dateAnchor  = s.dateAnchor;
@@ -1403,6 +1405,12 @@ export class ScenarioLoader {
       // so re-sync it too — adopt new conditions and clear ones the schema dropped.
       if (s.visibleWhen)         p.visibleWhen = s.visibleWhen;
       else if (p.visibleWhen)    delete p.visibleWhen;
+      // inertWhen / inertReason (#767): the same kind of schema-owned UI metadata — when
+      // sibling params make the run ignore this one, and the sentence that says why.
+      if (s.inertWhen)           p.inertWhen   = s.inertWhen;
+      else if (p.inertWhen)      delete p.inertWhen;
+      if (s.inertReason)         p.inertReason = s.inertReason;
+      else if (p.inertReason)    delete p.inertReason;
       // Design 55 §6 harvest: a generated per-record param is a linked field whose
       // record is authoritative after the param→record cascade + compile
       // re-snapshot. `s.defaultValue` is the current record value, so refresh

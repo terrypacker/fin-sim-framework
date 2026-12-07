@@ -50,6 +50,7 @@ function _evalLeaf(cond, valueOf) {
   if ('notIn'     in cond) return !(Array.isArray(cond.notIn) && cond.notIn.includes(v));
   if ('exists'    in cond) return (v != null && v !== '') === !!cond.exists;
   if ('truthy'    in cond) return (!!v) === !!cond.truthy;
+  if ('nonEmpty'  in cond) return (Array.isArray(v) && v.length > 0) === !!cond.nonEmpty;
   if ('gt'  in cond) return Number(v) >  Number(cond.gt);
   if ('gte' in cond) return Number(v) >= Number(cond.gte);
   if ('lt'  in cond) return Number(v) <  Number(cond.lt);
@@ -78,6 +79,7 @@ function _evalCond(cond, valueOf) {
  *   includes | excludes — array membership (EnumMulti controllers)
  *   in | notIn — value is (not) one of an array
  *   exists — value is (not) set  ·  truthy — value is (not) truthy
+ *   nonEmpty — value is (not) an array with at least one entry
  *   gt | gte | lt | lte — numeric comparison
  * A bare `{ param }` with no operator imposes no constraint.
  *
@@ -106,6 +108,10 @@ export function isParamVisible(meta, valueOf) {
  * @returns {string[]} distinct controller param names (empty when unconditional)
  */
 export function visibleWhenControllers(meta) {
+  return _condControllers(meta?.visibleWhen);
+}
+
+function _condControllers(root) {
   const names = new Set();
   const walk = (cond) => {
     if (cond == null) return;
@@ -115,8 +121,30 @@ export function visibleWhenControllers(meta) {
     if (cond.not)   walk(cond.not);
     if (cond.param) names.add(cond.param);
   };
-  walk(meta?.visibleWhen);
+  walk(root);
   return [...names];
+}
+
+/**
+ * Evaluate a param's `inertWhen` condition (#767): true when sibling params make the run
+ * ignore this one. Same DSL as `visibleWhen`; NO condition means never inert. An inert
+ * param stays visible and editable — its value is kept, and is read again once the
+ * condition stops holding — and the panel says why it does nothing (`inertReason`).
+ *
+ * The condition must match what the param's reader actually does: it is a statement
+ * about the run, not a UI preference.
+ *
+ * @param {object}   meta     an object that may carry an `inertWhen` field
+ * @param {function} valueOf  (paramName) → current value of that param
+ * @returns {boolean}
+ */
+export function isParamInert(meta, valueOf) {
+  return meta?.inertWhen != null && _evalCond(meta.inertWhen, valueOf);
+}
+
+/** The controller param names a param's `inertWhen` depends on. */
+export function inertWhenControllers(meta) {
+  return _condControllers(meta?.inertWhen);
 }
 
 /**

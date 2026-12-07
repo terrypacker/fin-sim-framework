@@ -473,10 +473,12 @@ scenario's own schema), which is where to go to change it.
   Enable bracket-fill Roth conversion policy
 - **`rothConversionEndYear`** — Roth Conversion End Year · `Number` · default — · sweep: opt · via US_ROTH_CONVERSION
   Last year to convert; null = the year before the primary person's RMDs start (age 73, or 75 if born in 1960 or later)
+  *Not read: the Roth Conversion Schedule is non-empty and in REPLACE mode, so it decides every year. Empty the schedule or switch its mode to OVERLAY to use this.*
 - **`rothConversionLtcgAware`** — Roth Conversion Gain-Aware · `Boolean` · default `false` · via US_ROTH_CONVERSION
   Also cap each year's conversion so ordinary income plus the year's realised long-term gains stays inside the 0% capital-gains band. Ordinary income stacks under gains, so converting while gains sit in that band pushes them to 15% and a 10% conversion costs about 25%. A year with large gains then converts less or nothing
 - **`rothConversionMaxBracket`** — Roth Conversion Max Bracket Rate · `Number` · default `0.22` · sweep: opt · via US_ROTH_CONVERSION
   Fill ordinary income up to top of this marginal bracket
+  *Not read: the Roth Conversion Schedule is non-empty and in REPLACE mode, so it decides every year. Empty the schedule or switch its mode to OVERLAY to use this.*
 - **`rothConversionOwner`** — Roth Conversion Owner · `Enum` · default `primary` · one of `primary`, `spouse`, `both` · via US_ROTH_CONVERSION
   Whose IRA to convert: 'primary', 'spouse', or 'both'
 - **`rothConversionSchedule`** — Roth Conversion Schedule (per-year income targets) · `RothScheduleList` · default `` · via US_ROTH_CONVERSION
@@ -485,6 +487,7 @@ scenario's own schema), which is where to go to change it.
   How a non-empty Roth Conversion Schedule combines with the start/end/maxBracket window. REPLACE: the schedule is the whole plan, and a year it does not list is not converted. OVERLAY: the window converts every year in it, a schedule row overrides its own year, and a row with incomeTarget 0 skips that year. The MPC cockpit switches a window-form plan to OVERLAY when it first saves a Roth decision, so the years it never decided keep converting.
 - **`rothConversionStartYear`** — Roth Conversion Start Year · `Number` · default — · sweep: opt · via US_ROTH_CONVERSION
   First year to convert; null = primary person's retirement year
+  *Not read: the Roth Conversion Schedule is non-empty and in REPLACE mode, so it decides every year. Empty the schedule or switch its mode to OVERLAY to use this.*
 
 ### Spending (43)
 

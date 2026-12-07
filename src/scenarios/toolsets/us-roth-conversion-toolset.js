@@ -131,6 +131,17 @@ export const US_ROTH_CONVERSION = {
   },
 
   paramSchema(context) {
+    // A non-empty schedule in REPLACE mode is the whole plan: `schedules()` below returns
+    // before it reads the window (#767). Mode is compared as `schedules()` does, so a bag
+    // with no mode at all is REPLACE here too.
+    const scheduleReplacesWindow = {
+      inertWhen: [
+        { param: 'rothConversionSchedule',     nonEmpty:  true },
+        { param: 'rothConversionScheduleMode', notEquals: 'OVERLAY' },
+      ],
+      inertReason: 'Not read: the Roth Conversion Schedule is non-empty and in REPLACE mode, so it '
+        + 'decides every year. Empty the schedule or switch its mode to OVERLAY to use this.',
+    };
     return [
       {
         key: 'rothConversionEnabled', label: 'Roth Conversion Enabled',
@@ -143,12 +154,14 @@ export const US_ROTH_CONVERSION = {
         type: 'Number', group: 'Roth Conversion', mc: false, opt: true,
         defaultValue: null,
         description: 'First year to convert; null = primary person\'s retirement year',
+        ...scheduleReplacesWindow,
       },
       {
         key: 'rothConversionEndYear', label: 'Roth Conversion End Year',
         type: 'Number', group: 'Roth Conversion', mc: false, opt: true,
         defaultValue: null,
         description: 'Last year to convert; null = the year before the primary person\'s RMDs start (age 73, or 75 if born in 1960 or later)',
+        ...scheduleReplacesWindow,
       },
       {
         key: 'rothConversionMaxBracket', label: 'Roth Conversion Max Bracket Rate',
@@ -156,6 +169,7 @@ export const US_ROTH_CONVERSION = {
         controllable: true,
         defaultValue: 0.22,
         description: 'Fill ordinary income up to top of this marginal bracket',
+        ...scheduleReplacesWindow,
       },
       {
         key: 'rothConversionOwner', label: 'Roth Conversion Owner',

@@ -935,3 +935,66 @@ test('MPC run params stay cloneable after rendering (MC workers structured-clone
   document.querySelector('[data-id="mpc-run-0"] .mix-block-head button').click();
   assert.match(note(), /No recorded runs in this scenario/);
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// inertWhen (#767) — a param the run does not read is dimmed and says why
+// ═════════════════════════════════════════════════════════════════════════════
+
+function rothScenario(schedule, mode) {
+  const inert = {
+    inertWhen: [
+      { param: 'rothConversionSchedule',     nonEmpty:  true },
+      { param: 'rothConversionScheduleMode', notEquals: 'OVERLAY' },
+    ],
+    inertReason: 'Not read: schedule in control.',
+  };
+  return { params: [
+    { name: 'rothConversionMaxBracket', label: 'Max Bracket', type: 'Number', group: 'Roth Conversion',
+      value: 0.22, ...inert },
+    { name: 'rothConversionSchedule', label: 'Schedule', type: 'RothScheduleList', group: 'Roth Conversion',
+      value: schedule },
+    { name: 'rothConversionScheduleMode', label: 'Mode', type: 'Enum', group: 'Roth Conversion',
+      options: ['REPLACE', 'OVERLAY'], value: mode },
+  ] };
+}
+
+const bracketRow = () => document.querySelector('#paramsList .param-row[data-param-name="rothConversionMaxBracket"]');
+
+test('inertWhen: a REPLACE schedule dims the window fields and says why', () => {
+  const view = new ScenarioTabView();
+  view._expandedGroups.add('Roth Conversion');
+  view._renderParamsList(rothScenario([{ year: 2030, incomeTarget: 1 }], 'REPLACE'));
+  const row = bracketRow();
+  assert.ok(row.classList.contains('param-row--inert'));
+  const note = row.querySelector('.param-inert-note');
+  assert.equal(note.hidden, false);
+  assert.equal(note.textContent, 'Not read: schedule in control.');
+  assert.equal(row.title, 'Not read: schedule in control.');
+  assert.ok(!row.querySelector('input').disabled, 'still editable: the value is read again under OVERLAY');
+});
+
+test('inertWhen: an empty schedule or OVERLAY leaves the fields live', () => {
+  for (const [schedule, mode] of [[[], 'REPLACE'], [[{ year: 2030, incomeTarget: 1 }], 'OVERLAY']]) {
+    const view = new ScenarioTabView();
+    view._expandedGroups.add('Roth Conversion');
+    view._renderParamsList(rothScenario(schedule, mode));
+    const row = bracketRow();
+    assert.ok(!row.classList.contains('param-row--inert'), `${mode} ${schedule.length}`);
+    assert.equal(row.querySelector('.param-inert-note').hidden, true);
+  }
+});
+
+test('inertWhen: switching the mode re-marks the row in place', () => {
+  const view = new ScenarioTabView();
+  view._expandedGroups.add('Roth Conversion');
+  const scenario = rothScenario([{ year: 2030, incomeTarget: 1 }], 'REPLACE');
+  view._renderParamsList(scenario);
+  const row = bracketRow();
+  assert.ok(row.classList.contains('param-row--inert'));
+
+  const modeSelect = document.querySelector('#paramsList .param-row[data-param-name="rothConversionScheduleMode"] select');
+  modeSelect.value = 'OVERLAY';
+  modeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  assert.equal(scenario.params[2].value, 'OVERLAY');
+  assert.ok(!bracketRow().classList.contains('param-row--inert'), 'live once the schedule overlays the window');
+});

@@ -269,6 +269,7 @@ export class HelpPlugin extends WorkbenchComponent {
       record ? ['One per row of', record.record] : ['Contributed by', p.contributedBy ?? '—'],
       record?.conditional && ['Shown when', 'only on the rows it applies to'],
       p.visibleWhen && ['Shown when', p.visibleWhen],
+      p.inertReason && ['Not read when', p.inertReason],
     ].filter(Boolean);
 
     const topics = this._topicsForParam(key);

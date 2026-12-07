@@ -569,6 +569,16 @@
 }
 .param-link-badge:hover { opacity: 1; }
 
+/* #767 — a param the run does not read with the current sibling settings. Dimmed, not
+   disabled: the value is kept and read again once the condition stops holding. */
+.param-row--inert .param-field { opacity: 0.5; }
+.param-inert-note {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  padding: 2px 0 6px;
+}
+
 /* Params whose declared node could not be resolved in the current scenario. */
 .param-row--unlinked label { color: var(--warning); }
 
