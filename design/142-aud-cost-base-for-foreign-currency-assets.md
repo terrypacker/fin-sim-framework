@@ -1,0 +1,235 @@
+# 142 — An AUD cost base for an Australian resident's foreign-currency assets
+
+**Status:** ACCEPTED 8 Dec 2026, Q1–Q4 as recommended (§11). Phases 1–3 are in scope. The owner
+will decide phase 4 (TIPS under Div 230) once phases 1–3 are built and measured.
+
+**Issues:** #805 (no AU forex result when a USD bond matures). The design also covers #790 (the
+deferred 2027 gain converted at the sale-date rate) and the redemption half of #806 (a nominal
+bond's gain is ordinary income; commit 32a36aeb fixed sales only).
+
+**Related:**
+- design 36 §12.2 (the s855-45 step-up, `costBaseByCountry`, `recordResidencyChange`)
+- design 57 / design 132 (AU CGT reform: CPI indexation stamped per lot, the 1 July 2027 deemed sale)
+- design 62 (the per-country acquisition date and the 12-month discount clock)
+- design 87 (§988: the US-side currency basis rate on lots, `fxBasisRate`, and on maturity)
+- design 93 §5.0a (a credit is a purchase; `lotVintage` opens the new lot)
+- design 105 §8.6 (super's revenue gain on a matured bond)
+
+**Law on disk:** ITAA 1997 compilation 266 (`docs/au-tax/ITAA-1997`): s960-50 (vol 10), s855-45
+(vol 9), Div 775 incl. s775-15, s775-45, s775-168 (vol 9), Div 230 incl. s230-20, s230-455
+(vol 5), and the Dictionary's "this Act" (vol 10). ITAA 1936 compilation 192
+(`docs/au-tax/ITAA-1936`): s26BB (vol 1).
+
+## 1. The problem
+
+An Australian resident who holds a USD asset makes or loses money twice: on the asset's price
+in USD, and on the AUD value of the USD it is priced in. The model sees only the first.
+
+Every AU gain on a USD asset is worked out in USD (proceeds less the AU cost base, both in the
+account's currency) and converted to AUD **at the sale-date rate**. `us-tax-module-2026.js`
+(`STOCK_WITHDRAWAL_TAX`) calls `toAUD(auGain, …)`, and the other USD-asset emitters follow the
+same pattern. The cost base is effectively translated at the sale date too, so the currency
+movement since acquisition never appears.
+
+What follows from that:
+
+| holding | what Australia taxes | what the model books |
+|---|---|---|
+| USD equity, sold | capital gain in AUD, incl. the currency movement, discountable after 12 months | the USD gain × sale-date rate; no currency movement |
+| USD nominal bond, sold | ordinary income in AUD, incl. the currency movement (#806) | the USD gain × sale-date rate, as ordinary income since #806 |
+| USD nominal bond, matured | ordinary income in AUD, incl. the currency movement | **nothing at all** (`bond-maturity-reducer.js` books only §988 and super) |
+| USD asset held across 1 July 2027 | deferred gain fixed in AUD at 30 June 2027 | deferred gain converted at the sale-date rate (#790) |
+
+A plan that moves to Australia and holds US assets for decades, which is the case this model
+exists for, misses an assessable gain whenever the AUD falls over a holding's life and a loss
+whenever it rises. With the FX process on (the default is `MEAN_REVERTING`), that gap is
+neither rare nor small.
+
+## 2. What the law says
+
+**Translate each amount first, then compute.** s960-50(1) requires every foreign-currency amount
+to be translated into Australian currency "for the purposes of this Act". s960-50(4) sets the
+order: "first, translate any amounts that are elements in the calculation of other amounts …
+then, calculate the other amounts." For CGT, item 5 of the table in s960-50(6) translates an
+amount relevant to Part 3-1 or 3-3 "at the exchange rate applicable at the time of the
+transaction or event". So the cost base goes in at the acquisition-date rate and the capital
+proceeds at the disposal-date rate, and the difference between them is the AUD gain.
+
+**The step-up is an acquisition.** For an asset held when its owner becomes an Australian
+resident, s855-45(2) makes the first element of the cost base its market value at that time,
+and s855-45(3) treats the asset as acquired then. The translation date for those lots is
+therefore the residency date, not the original purchase.
+
+**The rule reaches s26BB.** The Dictionary's definition of "this Act" (s995-1) includes the
+Income Tax Assessment Act 1936, so s960-50 also translates the elements of a s26BB gain. A
+nominal bond's gain on disposal or redemption (s26BB(2)) is the AUD proceeds less the AUD cost,
+and it is ordinary income.
+
+**Div 775 and the bond.** Ceasing to hold a right to receive foreign currency is forex
+realisation event 2 (s775-45). Div 775 disregards a forex result on a traditional security only
+in the share-conversion cases of s26BB(4)/(5) (s775-168). Whichever provision carries the
+currency leg, an individual's total is the same, one ordinary amount: the AUD proceeds less the
+AUD cost. The model books that amount once. Phase 3 confirms in the Act that it is not counted
+twice (§7, task T1).
+
+**Which regime governs a TIPS** (phase 4, context only). An individual is outside Div 230 only if
+the arrangement ends within 12 months or is not a qualifying security (s230-455(1)(e)). A TIPS
+longer than 12 months fails both tests. Div 230 then applies and takes precedence over other
+provisions (s230-20). TOFA's commencement rules only matter for arrangements started before 1
+July 2010, so no simulated holding needs them.
+
+## 3. The principle
+
+**Each lot carries the AUD rate it was acquired at in Australia's eyes.** That is the
+purchase-date rate for a lot bought while AU-resident, and the residency-date rate for a lot
+stepped up under s855-45. The rate goes where the indexation base already goes:
+`acquisitionPriceLevel` is stamped on the same two occasions (`lotVintage` for a new lot,
+`recordResidencyChange` for a step-up), and the rate follows the same path.
+
+**A rate, not an amount.** A rate survives a partial sale unchanged, as design 87's
+`fxBasisRate` does: the AUD cost of the consumed slice is the slice's cost base × the lot's
+rate. An AUD amount would have to be rescaled at every consumption.
+
+**One change point.** Downstream code already takes the AU gain in the account's currency and
+converts it at the sale-date rate. So the lot's rate is folded into the **AU cost base the FIFO
+reports**, re-expressed at the sale-date rate:
+
+```
+AU basis (account ccy) = costBaseByCountry.AU × (lot AUD rate ÷ sale-date rate)
+⇒ toAUD(proceeds − that basis) = proceeds × spot − cost × lot rate      (s960-50(4))
+```
+
+Everything downstream (`auGain`, the discount slice, `auTraditionalGain`, the indexed basis,
+the 2027 split) then carries the currency movement with no change to its own arithmetic. The
+currency leg takes the character of the gain it sits in: discountable capital for equity,
+ordinary for a nominal bond. That is what s960-50 produces.
+
+## 4. Phase 1 — stamp the rate
+
+**Field.** `auFxBasisRate` on a lot: AUD per unit of the account's currency (the
+`effectiveExchangeRates.USD_AUD` convention, AUD per USD), at the AU acquisition. It exists only
+on a lot in a non-AUD account. Serializer, schema registry and `Holding` round-trip it like
+`fxBasisRate`.
+
+**When it is stamped.**
+1. **New lot while an owner is AU-resident.** `lotVintage(state, account)` gains the rate, and
+   every site that opens a lot from a vintage copies it next to `acquisitionPriceLevel`. That
+   is about 25 sites (bond ladder, forward ladder, rebalance, harvest, corporate actions,
+   reinvested earnings, `distributeHoldingsCredit`). Inventory them by grepping for the
+   `acquisitionPriceLevel` writes, not by memory.
+2. **Step-up on becoming resident.** `recordResidencyChange` stamps the residency-date rate on
+   every lot it steps up, in the same `map` that sets `costBaseByCountry.AU`. It is not stamped
+   when the lot was already stepped up.
+3. **Roll at maturity.** A rolled rung is a fresh acquisition: the spot `redeem` already
+   receives becomes the new lot's rate.
+
+**When it is not stamped:** an AUD account (the rate would be 1), a lot acquired while no owner
+is AU-resident (it gets the step-up rate later), and an AU-resident plan's opening lots, whose
+acquisition rate is unknown (Q1).
+
+**No effect yet.** Phase 1 only stamps; it changes no tax. It ships with an invariant test:
+after a run, every lot in a non-AUD account that has an AU cost base has a rate.
+
+## 5. Phase 2 — every AU gain on a foreign-currency lot measured in AUD
+
+**`consumeHoldings`.** For each consumed lot with an `auFxBasisRate`, the AU slice of
+`realizedBasisByCountry`, `realizedIndexedBasisByCountry`, the discountable tally and the
+traditional-security tally (#806) use `cb × (lotRate ÷ spot)` in place of `cb`. Spot is read
+once per call from state, the same way the §988 path reads it. A lot with no rate keeps today's
+figure exactly.
+
+**Nothing else in the holdings path changes.** The emitters (`us-brokerage-classes`,
+`au-brokerage-classes`, `account-service` drawdown, rebalance, harvest) and the tax modules
+already take their AU fields from those tallies and convert at spot.
+
+**Non-holding USD assets** (US real property, company equity, collectibles) keep a single
+AU cost base rather than lots. Each takes an asset-level `auFxBasisRate`, stamped at purchase
+or step-up and applied the same way in its own sale path (Q3).
+
+**#790 in passing.** The design 132 deemed sale fixes the deferred gain in AUD at 30 June 2027.
+`au-cgt-deemed-sale-2027.js` stamps the deferred gain together with the rate in force that day,
+and `bookAuDeferredGain` translates it at that stamped rate rather than at the sale date. The
+post-2027 gain then carries the currency movement after 30 June 2027, through the lot's rate,
+which the deemed sale also resets to that day's rate.
+
+**FTC and the Art. 22(2) removal set** (Q2). The currency leg is something the US does not tax,
+because a USD asset has no USD currency movement. Phase 2 keeps today's routing: the leg rides
+inside `auGain` / `auTraditionalGain` and goes wherever they go. Whether that is right for the
+§904 numerator and the US-source removal set is checked against the treaty and §904 text on
+disk before phase 2 is accepted, and the answer is recorded here.
+
+## 6. Phase 3 — book the AU result when a USD bond matures
+
+`bond-maturity-reducer.js` gets an AU leg beside the §988 leg, measured from the same
+pre-redemption holding and the same `spot`:
+
+- For each matured **nominal** BOND lot in a non-AUD account whose owner is AU-resident:
+  `auTraditionalGain = par − costBaseByCountry.AU × (lotRate ÷ spot)`, signed. This is the
+  s26BB(2) gain or s70B loss in the account's currency; the tax module converts it at spot.
+- It is emitted as a new `AU_TRADITIONAL_SECURITY_REDEMPTION` action, booked by the AU tax
+  module to AU ordinary income, per person when `state.people` exists. It is routed the same
+  way the #806 sale path routes `auTraditionalGain`, so a sale and a redemption of the same bond
+  cannot be taxed differently.
+- A TIPS rung is left out until phase 4. Super is left out because design 105 §8.6 already
+  books its revenue gain in AUD from an AUD account.
+- The US side is unchanged (design 87 §G9: no US event at par redemption beyond §988).
+
+**Tests:** a matured rung with the AUD up, down and flat; a lot with a non-par cost (s26BB
+without any currency movement); a non-resident owner gets no AU entry; FX pinned gives only the
+non-par gain.
+
+## 7. Tasks inside the phases
+
+- **T1 (phase 3).** Read Div 775's interaction provisions on disk (s775-65 "only one forex
+  realisation event", and the general rule against counting an amount twice) and record why one
+  ordinary amount is right for a traditional security. If the Act splits it, the split does
+  not change an individual's total, but the reasoning belongs here.
+- **T2 (phase 2).** Measure on the base plan with FX on, one path and then a small MC (n = 20):
+  the lifetime AU tax delta, split into equity, bond sales and the 2027 deferred gain. Results go
+  in the study directory, not here.
+- **T3 (phase 1).** Perf: one multiply per consumed lot. Confirm with
+  `scripts/lab/perf-path.mjs --ab` that the run is not slower.
+
+## 8. Byte identity
+
+- **US-only and AU-only plans:** byte-identical. No lot is stamped: a US-only plan has no AU
+  resident, and an AU-only plan has AUD accounts.
+- **Cross-border plans with FX pinned:** gains unchanged, because lot rate = spot, so the factor
+  is exactly 1 (applied only when the two differ). State gains the stamped field, so their
+  golden fixtures move by that field alone.
+- **Cross-border plans with FX on:** AU tax changes. This is the intended effect, measured by T2.
+  Old study results move, and that is accepted.
+- **Saved states** without the field read as "no rate", which is today's behaviour.
+
+## 9. Not doing
+
+- **Div 775 on USD cash** held by an AU resident (forex realisation event 1 when USD is converted
+  to AUD) is the AU mirror of design 87's §988 pools. It is a separate, real gap, filed as #835
+  and not built here.
+- **The s26BB measure for a stepped-up bond.** s26BB measures from cost; the model measures from
+  the s855-45 stepped-up base, a simplification already noted on #806. This design keeps it, and
+  the rate follows the stepped-up base.
+- **Authored historical rates for opening lots** (Q1, option b) can come later as an editor
+  field, like design 87's seeded `BasisRate` column.
+
+## 10. Phases
+
+| phase | scope | changes tax? |
+|---|---|---|
+| 1 | stamp `auFxBasisRate` (vintage, step-up, roll); serializer; invariant test | no |
+| 2 | `consumeHoldings` AU basis at the lot's rate; non-holding assets; #790; FTC routing check (Q2); T2 | yes |
+| 3 | AU leg at maturity for nominal bonds; T1 | yes |
+| 4 | TIPS under Div 230: decided after phase 3 | — |
+
+## 11. Questions
+
+- **Q1. Opening lots of a plan that starts AU-resident.** Their acquisition rate is unknown.
+  (a) Stamp the plan's start-date rate: no currency movement before the start, which is today's
+  behaviour for that history. (b) Let the author enter a rate per lot. **Decided (a)**, with (b) as a later editor field.
+- **Q2. FTC routing of the currency leg.** **Decided:** keep today's routing (the leg rides inside
+  `auGain`), verify it against the treaty and §904 on disk during phase 2, and change it only if
+  the text says to.
+- **Q3. Non-holding USD assets** (US property, company stake, collectibles). **Decided:** in
+  phase 2, so every AU gain on a USD asset follows one rule.
+- **Q4. #790.** **Decided:** fold it into phase 2. It uses the same rate machinery, and fixing
+  it separately would mean building that machinery twice.
