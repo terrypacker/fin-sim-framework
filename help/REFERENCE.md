@@ -1348,8 +1348,8 @@ Explained in [`help/nodes`](nodes/reducer.md). 0 field(s) described by a record 
 
 Command-line entry points under `scripts/`. **Purpose** is harvested from each script's
 docblock, not re-authored here. Arguments come from each script's declarative
-`parseFlags` spec: 92 of 92 entry points carry one (design 108 D6 — all of them).
-6 scripts carry no docblock naming themselves and show `(undocumented)`.
+`parseFlags` spec: 93 of 93 entry points carry one (design 108 D6 — all of them).
+5 scripts carry no docblock naming themselves and show `(undocumented)`.
 
 ### scripts/config-converters/
 
@@ -1369,7 +1369,8 @@ docblock, not re-authored here. Arguments come from each script's declarative
 - **`scripts/dev/build-historical-equity-returns.mjs`**
   designs 102 §4.1 / §6 and 103 §5.3
 - **`scripts/dev/build-index.js`** — `npm run build:index`
-  _(undocumented — no docblock names this file)_
+  regenerate src/index.js, the library entry point (`vite.lib.config.js`)
+    - `--check` (flag) — write nothing; exit 1 if src/index.js is not what this run would produce
 - **`scripts/dev/check-help.mjs`** — `npm run help:gate`
   the tier-2 gate (design 108 §6)
     - `--strict` (flag) — exit 1 on any structural error or stamp drift (design 108 D5)

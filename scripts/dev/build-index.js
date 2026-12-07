@@ -1,11 +1,36 @@
 #!/usr/bin/env node
 
+/**
+ * build-index.js — regenerate src/index.js, the library entry point (`vite.lib.config.js`).
+ *
+ * Walks every module under src/, sorts each into a namespace (`NAMESPACE_MAP`) and imports
+ * every name it exports. src/index.js is generated: never edit it by hand. To keep a
+ * module out of the library, add it to `EXCLUDE_PATTERNS`.
+ *
+ * Two modules that both DECLARE one exported name fail the build: rename one, or have one
+ * re-export the other's. `--check` writes nothing and exits 1 if src/index.js is not what
+ * this run would produce; `npm test` runs it (#827).
+ *
+ *   node scripts/dev/build-index.js
+ *   node scripts/dev/build-index.js --check
+ */
+
 import fs from 'fs';
 import path from 'path';
 import { parse } from '@babel/parser';
+import { parseFlags } from '../lib/cli.mjs';
 
 const SRC_DIR = path.resolve('./src');
 const OUTPUT_FILE = path.join(SRC_DIR, 'index.js');
+
+// `--check`: build the index in memory and exit 1 if it differs from the committed
+// src/index.js, writing nothing. `npm test` runs it, so a hand edit to the generated
+// file (or a new module nobody regenerated for) fails the suite instead of drifting (#827).
+const { check: CHECK } = parseFlags(process.argv.slice(2), {
+  usage: 'node scripts/dev/build-index.js [--check]\n\n'
+       + 'build-index — regenerate src/index.js, the library entry point, from every module under src/.',
+  check: { type: 'flag', help: 'write nothing; exit 1 if src/index.js is not what this run would produce' },
+});
 
 //
 // =========================================================
@@ -68,7 +93,8 @@ const NAMESPACE_MAP = [
 
 function walk(dir) {
   let results = [];
-  for (const file of fs.readdirSync(dir)) {
+  // Sorted, so the output never depends on the filesystem's directory order.
+  for (const file of fs.readdirSync(dir).sort()) {
     const full = path.join(dir, file);
     const stat = fs.statSync(full);
     if (stat.isDirectory()) {
@@ -168,6 +194,7 @@ const topLevel = [];
 // name to a single origin first, preferring the module that actually declares it over
 // any module that merely passes it through.
 const originOf = new Map();   // exported name → { file, isReExport }
+const collisions = [];
 for (const file of files) {
   const rel = relPath(file);
   if (isExcluded(rel) || !getNamespace(rel)) continue;
@@ -178,10 +205,18 @@ for (const file of files) {
     if (!prev) { originOf.set(name, { file, isReExport }); continue; }
     if (prev.isReExport && !isReExport) { originOf.set(name, { file, isReExport }); continue; }
     if (!prev.isReExport && !isReExport) {
-      console.warn(`⚠️  '${name}' is declared by two modules — ${relPath(prev.file)} and ${rel}. `
-        + `Keeping the first; rename one, or the namespace objects will disagree about which it means.`);
+      collisions.push(`  '${name}' is declared by both ${relPath(prev.file)} and ${rel}`);
     }
   }
+}
+
+// Two modules DECLARING one name is an error, not a warning: the index can import only
+// one of them, so `Finance.<name>` would silently mean whichever the walk met first. Rename
+// one, or have one re-export the other's (`export { x } from …`), which is not a collision.
+if (collisions.length > 0) {
+  console.error(`❌ build-index: ${collisions.length} exported name(s) declared by two modules:\n`
+    + collisions.join('\n'));
+  process.exit(1);
 }
 
 for (const file of files) {
@@ -256,5 +291,16 @@ for (const t of [...new Set(topLevel)]) out += `  ${t},\n`;
 for (const ns of Object.keys(namespaces))  out += `  ${ns},\n`;
 out += `};\n`;
 
-fs.writeFileSync(OUTPUT_FILE, out);
-console.log(`✅ index.js generated — ${Object.keys(namespaces).join(', ')}`);
+if (CHECK) {
+  const committed = fs.existsSync(OUTPUT_FILE) ? fs.readFileSync(OUTPUT_FILE, 'utf-8') : '';
+  if (committed !== out) {
+    console.error('❌ src/index.js is stale or hand-edited: it differs from what build-index generates.\n'
+      + '   Run `npm run build:index` and commit the result. Never edit src/index.js by hand;\n'
+      + '   to keep a module out of the library, add it to EXCLUDE_PATTERNS in scripts/dev/build-index.js.');
+    process.exit(1);
+  }
+  console.log('✅ src/index.js is up to date');
+} else {
+  fs.writeFileSync(OUTPUT_FILE, out);
+  console.log(`✅ index.js generated — ${Object.keys(namespaces).join(', ')}`);
+}

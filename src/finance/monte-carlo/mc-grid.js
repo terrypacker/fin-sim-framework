@@ -17,6 +17,7 @@
  */
 
 import { failureRate } from './mc-analysis.js';
+import { percentile } from './mc-runner.js';
 
 export const GRID_MODES = Object.freeze({ MC: 'mc', DETERMINISTIC: 'deterministic' });
 
@@ -78,21 +79,12 @@ export function referenceCellOf(axes, planValues) {
   };
 }
 
-function finite(xs) {
-  return xs.filter(x => x != null && Number.isFinite(x)).sort((a, b) => a - b);
-}
-
-/**
- * Linear-interpolated percentile, the runner's formula; null when empty. Exported so the
- * grid's ranking (`mc-grid-metrics.js`) and these summaries cannot use two formulas.
- */
-export function percentile(xs, p) {
-  const v = finite(xs);
-  if (!v.length) return null;
-  const idx = p * (v.length - 1);
-  const lo = Math.floor(idx), hi = Math.ceil(idx);
-  return lo === hi ? v[lo] : v[lo] * (hi - idx) + v[hi] * (idx - lo);
-}
+// The runner's linear-interpolated percentile (null when empty), re-exported so the grid's
+// ranking (`mc-grid-metrics.js`), these summaries and the batch summary share ONE formula.
+// This file used to carry its own copy, written `v[lo]·(hi−idx) + v[hi]·(idx−lo)`: equal
+// in exact arithmetic, but not always to the last bit, and a second `percentile` that
+// left `Finance.percentile` meaning whichever module build-index found first (#827).
+export { percentile };
 
 /**
  * One cell's summary, shaped like the batch summary where the panel reads both (the
