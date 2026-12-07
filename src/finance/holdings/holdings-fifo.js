@@ -352,7 +352,9 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     if (preBase != null && !isCash) {
       anyDeferred = true;
       const auBase = h.costBaseByCountry?.AU ?? (h.costBasis ?? 0);
-      const d      = (auBase - preBase) * fraction;
+      // Design 142 (#790) — at the lot's rate, like every AU figure: the deemed sale set
+      // that rate to 30 June 2027's, so this is the deferred gain fixed in AUD that day.
+      const d      = (auBase - preBase) * fraction * auMul;
       const acqMs  = h.acquisitionDateByCountry?.AU ?? _purchaseMs(h);
       const held12 = deferredAsOfMs == null || acqMs == null
         || (deferredAsOfMs - acqMs) >= TWELVE_MONTHS_MS;

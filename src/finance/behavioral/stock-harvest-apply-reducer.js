@@ -115,7 +115,7 @@ export class StockHarvestApplyReducer extends Reducer {
     const preBase = source.costBaseByCountry?.[AU_PRE2027_KEY];
     let deferredFields = {};
     if (preBase != null) {
-      const deferredGain = +(((source.costBaseByCountry?.AU ?? source.costBasis ?? 0) - preBase) * basisFrac).toFixed(2);
+      const deferredGain = +(((source.costBaseByCountry?.AU ?? source.costBasis ?? 0) - preBase) * basisFrac * auMul).toFixed(2);
       const auAcqMs = toMs(source.acquisitionDateByCountry?.AU) ?? purchasedMs;
       const deferredHeld12 = auAcqMs == null || asOfMs == null || (asOfMs - auAcqMs) >= 365 * 24 * 60 * 60 * 1000;
       if (deferredGain !== 0) {
