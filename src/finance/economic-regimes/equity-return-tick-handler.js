@@ -30,7 +30,7 @@ export const EQUITY_RETURN_MODEL_IDS = [...FX_PROCESS_MODEL_IDS, 'HISTORICAL_BOO
  */
 export const EQUITY_RETURN_MODEL_LABELS = Object.freeze({
   WHITE_NOISE:          'White noise — independent years (default)',
-  HISTORICAL_BOOTSTRAP: 'Historical bootstrap — replay market years in blocks (US 1871–2023, AU 1958–2023)',
+  HISTORICAL_BOOTSTRAP: 'Historical bootstrap — replay market years in blocks (US 1871–2025, AU 1958–2025)',
   MEAN_REVERTING:       'Persistent returns (momentum) — stress test only',
   RANDOM_WALK:          'Random walk of the return — unbounded, not for equities',
   NONE:                 'None — no deviation (the anchor every year)',

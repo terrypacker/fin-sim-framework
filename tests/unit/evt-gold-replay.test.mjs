@@ -12,12 +12,12 @@
  * Design 131 §3.2 / §3.5 — gold replays its own historical year under the equity bootstrap.
  *
  *   GRP-1  the packaged series matches the World Bank and Shiller CSVs
- *   GRP-2  the series is re-centred, and the default vol is its sd rounded (0.29)
+ *   GRP-2  the series is re-centred, and the default vol is its sd rounded (0.30)
  *   GRP-3  a gold-row year replays that year's deviation, rescaled, with no ε draw
  *   GRP-4  a pre-1969 year, replay off, and WHITE_NOISE all keep the correlated draw
  *   GRP-5  the drift compensation is the rescaled series' measured drag
  *   GRP-6  an authored vol rescales the replay; goldReplay false turns it off (e2e)
- *   GRP-7  e2e joint mode, defaults: every gold-row year replays its row at vol 0.29
+ *   GRP-7  e2e joint mode, defaults: every gold-row year replays its row at the default vol
  *
  * G2 (the in-model statistics against history) is `scripts/lab/gold-model-check.mjs`, recorded
  * in design 131 §3.2.1; it is too slow for the unit suite.
@@ -64,8 +64,9 @@ describe('design 131 — the gold series', () => {
 
   test('GRP-2 re-centred; the default vol is the sd rounded to the percent', () => {
     assert.ok(Math.abs(HISTORICAL_GOLD_SERIES.deviations.reduce((s, x) => s + x, 0)) < 1e-9);
-    assert.ok(Math.abs(HISTORICAL_GOLD_SERIES.sd - 0.2939) < 1e-3);
-    assert.equal(DEFAULT_GOLD_RETURN_VOL, 0.29);
+    // 0.2939 on 1969–2023; design 141 phase 0b added 2024 (+29%) and 2025 (+71%).
+    assert.ok(Math.abs(HISTORICAL_GOLD_SERIES.sd - 0.3026) < 1e-3);
+    assert.equal(DEFAULT_GOLD_RETURN_VOL, 0.30);
   });
 });
 
@@ -130,8 +131,8 @@ describe('design 131 — EquityReturnTickHandler gold replay', () => {
     assert.ok(off.mismatched > 10);
   });
 
-  test('GRP-7 e2e joint mode, defaults: each gold-row year replays its row at vol 0.29', () => {
-    const { replayed, mismatched } = replayedYears({}, 0.29);
+  test('GRP-7 e2e joint mode, defaults: each gold-row year replays its row at the default vol', () => {
+    const { replayed, mismatched } = replayedYears({}, DEFAULT_GOLD_RETURN_VOL);
     assert.ok(replayed > 10, `replayed ${replayed} years`);
     assert.equal(mismatched, 0);
   });

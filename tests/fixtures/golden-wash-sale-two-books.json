@@ -101,7 +101,7 @@
   }
  ],
  "auCapitalGainsYTD": 0,
- "auCgtEffectiveRate": 0.348146909726,
+ "auCgtEffectiveRate": 0.348150030681,
  "auDeductibleSuperYTD": 0,
  "auDiscountAllowanceYTD": 0,
  "auDiscountApportionedBaseYTD": 0,
@@ -220,8 +220,8 @@
  "auNrWithholdingUnfrankedDividendYTD": 0,
  "auOrdinaryIncomeYTD": 0,
  "auPersonCapitalGainsYTD": {
-  "primary": -27145.8215231,
-  "spouse": -47564.4135604
+  "primary": -27145.7627331,
+  "spouse": -47564.4576529
  },
  "auPersonCapitalLossPool": {
   "primary": 0,
@@ -240,8 +240,8 @@
   "spouse": 0
  },
  "auPersonDiscountableGainsYTD": {
-  "primary": -27145.8215231,
-  "spouse": -47564.4135604
+  "primary": -27145.7627331,
+  "spouse": -47564.4576529
  },
  "auPersonEarnedIncomeYTD": {
   "primary": 0,
@@ -252,8 +252,8 @@
   "spouse": 0
  },
  "auPersonGrossCapitalLossesYTD": {
-  "primary": 28536.8315231,
-  "spouse": 47564.4135604
+  "primary": 28536.7727331,
+  "spouse": 47564.4576529
  },
  "auPersonNonResidentWithholdingYTD": {
   "primary": 0,
@@ -269,15 +269,15 @@
  },
  "auPersonOrdinaryIncomeYTD": {
   "primary": 87898.7487631,
-  "spouse": 44488.7490224
+  "spouse": 44488.366645
  },
  "auPersonRealCapitalGainsYTD": {
-  "primary": -27145.8215231,
-  "spouse": -47564.4135604
+  "primary": -27145.7627331,
+  "spouse": -47564.4576529
  },
  "auPersonSuperTaxYTD": {
-  "primary": 1261.652,
-  "spouse": -128.6115
+  "primary": 1286.8985,
+  "spouse": -127.265
  },
  "auPersonTaxLossPool": {
   "primary": 0,
@@ -289,7 +289,7 @@
  },
  "auPersonUsSourceOrdinaryAudYTD": {
   "primary": 86830.5237631,
-  "spouse": 44480.0340224
+  "spouse": 44479.651645
  },
  "auPersonUsSourceRealCapGainsAudYTD": {
   "primary": 0,
@@ -433,7 +433,7 @@
    "nonConcessionalYTD": 0,
    "qualifyingEarningsYTD": 0,
    "sgYTD": 0,
-   "tsbAtFyStart": 356350.18,
+   "tsbAtFyStart": 357007.41,
    "unusedByFy": {
     "2027": 32500,
     "2028": 32500,
@@ -448,7 +448,7 @@
    "nonConcessionalYTD": 0,
    "qualifyingEarningsYTD": 0,
    "sgYTD": 0,
-   "tsbAtFyStart": 168685.26,
+   "tsbAtFyStart": 169415.13,
    "unusedByFy": {
     "2027": 32500,
     "2028": 32500,
@@ -471,7 +471,7 @@
  },
  "baseGrowthRates": {
   "EQUITY_AU": 0.067,
-  "EQUITY_INTL_EX_AU": 0.075,
+  "EQUITY_INTL_EX_AU": 0.079,
   "EQUITY_INTL_EX_US": 0.072,
   "EQUITY_US": 0.072,
   "GOLD": 0.05
@@ -648,7 +648,7 @@
  "cumulativeConsumptionUtility": 165.831129326,
  "cumulativeConsumptionUtilityCount": 84,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 255749.849326,
+ "cumulativeTaxesPaid": 255787.312711,
  "currentPeriods": {
   "AU": {
    "endMs": 2003788800000,
@@ -691,7 +691,7 @@
  },
  "effectiveGrowthRates": {
   "EQUITY_AU": 0.067,
-  "EQUITY_INTL_EX_AU": 0.179181359246,
+  "EQUITY_INTL_EX_AU": 0.183181359246,
   "EQUITY_INTL_EX_US": 0.178107077531,
   "EQUITY_US": 0.176181359246,
   "FIXED_INCOME_AU": -0.02,
@@ -716,13 +716,13 @@
   "glideYears": 4,
   "long": {
    "EQUITY_AU": 0.067,
-   "EQUITY_INTL_EX_AU": 0.072,
+   "EQUITY_INTL_EX_AU": 0.076,
    "EQUITY_INTL_EX_US": 0.085,
    "EQUITY_US": 0.068
   },
   "near": {
    "EQUITY_AU": 0.067,
-   "EQUITY_INTL_EX_AU": 0.075,
+   "EQUITY_INTL_EX_AU": 0.079,
    "EQUITY_INTL_EX_US": 0.072,
    "EQUITY_US": 0.072
   },
@@ -796,7 +796,7 @@
  "ftcCurrentPassive": 0,
  "ftcCurrentResourced": 0,
  "ftcPoolGeneral": {
-  "2032": 21321.7342196
+  "2032": 21321.1815037
  },
  "ftcPoolPassive": {},
  "ftcPoolResourced": {},
@@ -1227,8 +1227,8 @@
    "total": 73.8196319187
   },
   "EQUITY_INTL_EX_AU": {
-   "price": 72.2478085179,
-   "total": 80.0181121335
+   "price": 74.4222752691,
+   "total": 82.4264443431
   },
   "EQUITY_INTL_EX_US": {
    "price": 64.3548672383,
@@ -1245,8 +1245,8 @@
  },
  "marketIndexAsOfMs": 1988064000000,
  "metrics": {
-  "netLiquidity": 3154524.91,
-  "netWorth": 6712194.98,
+  "netLiquidity": 3154460.82,
+  "netWorth": 6713291.41,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1549,8 +1549,8 @@
    "total": 73.8196319187
   },
   "sec-auto-EQUITY_INTL_EX_AU": {
-   "price": 72.2478085179,
-   "total": 80.0181121335
+   "price": 74.4222752691,
+   "total": 82.4264443431
   },
   "sec-auto-EQUITY_INTL_EX_US": {
    "price": 64.3548672383,
@@ -1927,7 +1927,7 @@
  },
  "spouseStockAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 258765.91,
+  "balance": 258717.81,
   "country": "US",
   "currency": {
    "code": "USD"
@@ -1939,60 +1939,60 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "costBaseByCountry": null,
-    "costBasis": 40306.07,
+    "costBasis": 40306.1,
     "id": "tlh-sec-alt-1956441600000-2",
     "label": "US large cap (alternate index)",
-    "marketValue": 45545.62,
-    "pricePerUnit": 112.99940679,
+    "marketValue": 45545.65,
+    "pricePerUnit": 112.99939711,
     "purchaseDate": "2031-12-31T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "securityId": "sec-alt",
-    "units": 403.0607
+    "units": 403.061
    },
    {
     "acquisitionDateByCountry": null,
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "costBaseByCountry": null,
-    "costBasis": 52615.41,
+    "costBasis": 52572.83,
     "id": "tlh-sec-alt-1956441600000-3",
     "label": "US large cap (alternate index)",
-    "marketValue": 59455.09,
-    "pricePerUnit": 112.99938554,
+    "marketValue": 59406.98,
+    "pricePerUnit": 112.99939532,
     "purchaseDate": "2031-12-31T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "securityId": "sec-alt",
-    "units": 526.1541
+    "units": 525.7283
    },
    {
     "acquisitionDateByCountry": null,
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "costBaseByCountry": null,
-    "costBasis": 123822.66,
+    "costBasis": 123947.62,
     "id": "tlh-sec-auto-EQUITY_US-1988064000000",
     "label": "US market index",
-    "marketValue": 123822.66,
+    "marketValue": 123947.62,
     "pricePerUnit": 100,
     "purchaseDate": "2032-12-31T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "securityId": "sec-auto-EQUITY_US",
-    "units": 1238.2266
+    "units": 1239.4762
    },
    {
     "acquisitionDateByCountry": null,
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "costBaseByCountry": null,
-    "costBasis": 29942.54,
+    "costBasis": 29817.56,
     "id": "tlh-sec-auto-EQUITY_US-1988064000000-2",
     "label": "US market index",
-    "marketValue": 29942.54,
+    "marketValue": 29817.56,
     "pricePerUnit": 100,
     "purchaseDate": "2032-12-31T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "securityId": "sec-auto-EQUITY_US",
-    "units": 299.4254
+    "units": 298.1756
    }
   ],
   "minimumBalance": 0,
@@ -2011,8 +2011,8 @@
  },
  "spouseSuperAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 178967.6,
-  "balanceAtResidencyChange": 152842.29,
+  "balance": 179947.99,
+  "balanceAtResidencyChange": 153165.95,
   "capitalGainsYTD": {
    "capitalLoss": 0,
    "carriedLoss": 0,
@@ -2020,7 +2020,7 @@
    "fy": 2030,
    "netGain": 0,
    "otherGain": 0,
-   "revenueGain": 14059.36
+   "revenueGain": 14073.47
   },
   "contributionBasis": 90000,
   "costBaseStepUpByCountry": null,
@@ -2029,9 +2029,9 @@
    "code": "AUD",
    "symbol": "A$"
   },
-  "derivedIncomeBasis": 62394.65,
+  "derivedIncomeBasis": 62687.61,
   "drawdownPriority": 103,
-  "earningsBasis": 88967.59,
+  "earningsBasis": 89947.99,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -2039,21 +2039,21 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 4980.29,
+    "costBasis": 5088.16,
     "couponRate": null,
     "dividendYield": null,
     "duration": null,
     "id": "reb-EQUITY-1909094400000",
     "issuingState": null,
     "label": "",
-    "marketValue": 3762.01,
-    "pricePerUnit": 73.83136953,
+    "marketValue": 3843.52,
+    "pricePerUnit": 73.8324916,
     "purchaseDate": "2030-07-01T00:00:00.000Z",
     "rateKey": "EQUITY_AU",
     "securityId": "sec-auto-EQUITY_AU",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 50.95408664
+    "units": 52.05729776
    },
    {
     "acquisitionDateByCountry": null,
@@ -2061,21 +2061,21 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 7219.49,
+    "costBasis": 7376.95,
     "couponRate": null,
     "dividendYield": null,
     "duration": null,
     "id": "reb-EQUITY-1909094400000-2",
     "issuingState": null,
     "label": "",
-    "marketValue": 6015.19,
-    "pricePerUnit": 82.79767108,
+    "marketValue": 6213.94,
+    "pricePerUnit": 83.71968339,
     "purchaseDate": "2030-07-01T00:00:00.000Z",
     "rateKey": "EQUITY_INTL_EX_AU",
     "securityId": "sec-auto-EQUITY_INTL_EX_AU",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 72.64926564
+    "units": 74.22316651
    },
    {
     "acquisitionDateByCountry": null,
@@ -2083,21 +2083,21 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 66098.81,
+    "costBasis": 65921.26,
     "couponRate": null,
     "dividendYield": null,
     "duration": null,
     "id": "reb-EQUITY-1924992000000",
     "issuingState": null,
     "label": "",
-    "marketValue": 65100.21,
-    "pricePerUnit": 73.83217733,
+    "marketValue": 64925.35,
+    "pricePerUnit": 73.8318441,
     "purchaseDate": "2031-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_AU",
     "securityId": "sec-auto-EQUITY_AU",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 881.73222503
+    "units": 879.36784989
    },
    {
     "acquisitionDateByCountry": null,
@@ -2105,21 +2105,21 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 94551.29,
+    "costBasis": 94635.57,
     "couponRate": null,
     "dividendYield": null,
     "duration": null,
     "id": "reb-EQUITY-1924992000000-2",
     "issuingState": null,
     "label": "",
-    "marketValue": 104090.19,
-    "pricePerUnit": 82.79766621,
+    "marketValue": 104965.18,
+    "pricePerUnit": 83.7197712,
     "purchaseDate": "2031-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_INTL_EX_AU",
     "securityId": "sec-auto-EQUITY_INTL_EX_AU",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 1257.16333283
+    "units": 1253.76811827
    }
   ],
   "loanBalance": 0,
@@ -2166,14 +2166,14 @@
  "stateSsIncomeYTD": 0,
  "superAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 365425.81,
-  "balanceAtResidencyChange": 337014.18,
+  "balance": 366156.36,
+  "balanceAtResidencyChange": 337420.96,
   "capitalGainsYTD": {
-   "capitalLoss": 151.88,
+   "capitalLoss": 152.83,
    "carriedLoss": 0,
-   "discountableGain": 4513.73,
+   "discountableGain": 4740.94,
    "fy": 2032,
-   "netGain": 2907.9,
+   "netGain": 3058.74,
    "otherGain": 0,
    "revenueGain": 0
   },
@@ -2184,24 +2184,24 @@
    "code": "AUD",
    "symbol": "A$"
   },
-  "derivedIncomeBasis": 158975.26,
+  "derivedIncomeBasis": 159598.79,
   "drawdownPriority": 3,
-  "earningsBasis": 185425.79,
+  "earningsBasis": 186156.35,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.0522171454,
+    "acquisitionPriceLevel": 1.0523292208,
     "allocation": "BOND",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 188508.72,
-    "couponRate": 0.044707,
+    "costBasis": 188950.63,
+    "couponRate": 0.044695,
     "dividendYield": null,
     "duration": 5,
     "id": "reb-BOND-1782864000000",
     "issuingState": null,
     "label": "",
-    "marketValue": 204259.82,
+    "marketValue": 204726.67,
     "purchaseDate": "2026-07-01T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none",
@@ -2210,13 +2210,13 @@
    {
     "acquisitionPriceLevel": 1.03832511462,
     "allocation": "BOND",
-    "costBasis": 3379.69,
+    "costBasis": 3385.04,
     "couponFrequency": 2,
     "couponRate": 0.0461900991822,
     "id": "reinvest-superAccount-none||FIXED_INCOME_AU-2026",
     "issuingState": null,
     "label": "Reinvested coupons 2026",
-    "marketValue": 3689.03,
+    "marketValue": 3694.88,
     "purchaseDate": "2026-12-31T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none"
@@ -2224,13 +2224,13 @@
    {
     "acquisitionPriceLevel": 1.03832511462,
     "allocation": "BOND",
-    "costBasis": 6947.47,
+    "costBasis": 6958.49,
     "couponFrequency": 2,
     "couponRate": 0.046552,
     "id": "reinvest-superAccount-none||FIXED_INCOME_AU-2027",
     "issuingState": null,
     "label": "Reinvested coupons 2027",
-    "marketValue": 7597.14,
+    "marketValue": 7609.2,
     "purchaseDate": "2027-06-30T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none"
@@ -2238,13 +2238,13 @@
    {
     "acquisitionPriceLevel": 1.07628196845,
     "allocation": "BOND",
-    "costBasis": 7212.15,
+    "costBasis": 7223.57,
     "couponFrequency": 2,
     "couponRate": 0.046928,
     "id": "reinvest-superAccount-none||FIXED_INCOME_AU-2028",
     "issuingState": null,
     "label": "Reinvested coupons 2028",
-    "marketValue": 7901.39,
+    "marketValue": 7913.92,
     "purchaseDate": "2028-06-30T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none"
@@ -2252,13 +2252,13 @@
    {
     "acquisitionPriceLevel": 1.1136018263,
     "allocation": "BOND",
-    "costBasis": 7492.74,
+    "costBasis": 7504.62,
     "couponFrequency": 2,
     "couponRate": 0.047206,
     "id": "reinvest-superAccount-none||FIXED_INCOME_AU-2029",
     "issuingState": null,
     "label": "Reinvested coupons 2029",
-    "marketValue": 8220.25,
+    "marketValue": 8233.26,
     "purchaseDate": "2029-06-30T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none"
@@ -2266,71 +2266,71 @@
    {
     "acquisitionPriceLevel": 1.15062863893,
     "allocation": "BOND",
-    "costBasis": 8146.23,
+    "costBasis": 8159.15,
     "couponFrequency": 2,
     "couponRate": 0.02748,
     "id": "reinvest-superAccount-none||FIXED_INCOME_AU-2030",
     "issuingState": null,
     "label": "Reinvested coupons 2030",
-    "marketValue": 8517.89,
+    "marketValue": 8531.44,
     "purchaseDate": "2030-06-30T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none"
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.20658953689,
+    "acquisitionPriceLevel": 1.20653421129,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 15787.58,
+    "costBasis": 15649.58,
     "couponRate": null,
     "dividendYield": null,
     "duration": null,
     "id": "reb-EQUITY-1924992000000",
     "issuingState": null,
     "label": "",
-    "marketValue": 16239.92,
-    "pricePerUnit": 98.15742967,
+    "marketValue": 16095.99,
+    "pricePerUnit": 98.15734358,
     "purchaseDate": "2031-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_AU",
     "securityId": "sec-auto-EQUITY_AU",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 165.4476808
+    "units": 163.98152356
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.20678232147,
+    "acquisitionPriceLevel": 1.20674777502,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 23084.08,
+    "costBasis": 22910.25,
     "couponRate": null,
     "dividendYield": null,
     "duration": null,
     "id": "reb-EQUITY-1924992000000-2",
     "issuingState": null,
     "label": "",
-    "marketValue": 26274.59,
-    "pricePerUnit": 110.08624343,
+    "marketValue": 26239.72,
+    "pricePerUnit": 110.92388019,
     "purchaseDate": "2031-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_INTL_EX_AU",
     "securityId": "sec-auto-EQUITY_INTL_EX_AU",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 238.67278087
+    "units": 236.55609282
    },
    {
     "acquisitionPriceLevel": 1.18762740377,
     "allocation": "BOND",
-    "costBasis": 8726.12,
+    "costBasis": 8739.95,
     "couponFrequency": 2,
     "couponRate": 0.027615,
     "id": "reinvest-superAccount-none||FIXED_INCOME_AU-2031",
     "issuingState": null,
     "label": "Reinvested coupons 2031",
-    "marketValue": 8718.31,
+    "marketValue": 8732.13,
     "purchaseDate": "2031-06-30T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none"
@@ -2338,13 +2338,13 @@
    {
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
-    "costBasis": 9625.39,
+    "costBasis": 9645.59,
     "couponFrequency": 2,
     "couponRate": 0.027716,
     "id": "reinvest-superAccount-none||FIXED_INCOME_AU-2032",
     "issuingState": null,
     "label": "Reinvested coupons 2032",
-    "marketValue": 9622.26,
+    "marketValue": 9642.46,
     "purchaseDate": "2032-06-30T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none"
@@ -2355,14 +2355,14 @@
     "allocation": "BOND",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 26474.63,
+    "costBasis": 26648.24,
     "couponRate": 0.0277009482461,
     "dividendYield": null,
     "duration": 5,
     "id": "reb-BOND-1972252800000",
     "issuingState": null,
     "label": "",
-    "marketValue": 26469.08,
+    "marketValue": 26642.66,
     "purchaseDate": "2032-07-01T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none",
@@ -2374,14 +2374,14 @@
     "allocation": "BOND",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 37916.14,
+    "costBasis": 38094.03,
     "couponRate": 0.0277428942999,
     "dividendYield": null,
     "duration": 5,
     "id": "reb-BOND-1988150400000",
     "issuingState": null,
     "label": "",
-    "marketValue": 37916.14,
+    "marketValue": 38094.03,
     "purchaseDate": "2033-01-01T00:00:00.000Z",
     "rateKey": "FIXED_INCOME_AU",
     "taxExemption": "none",
@@ -2397,9 +2397,9 @@
   "stateKey": "superAccount",
   "targetBand": 0.02,
   "targetComposition": {
-   "BOND": 0.883657618634,
+   "BOND": 0.884378055197,
    "CASH": 0,
-   "EQUITY": 0.116342381366,
+   "EQUITY": 0.115621944803,
    "GOLD": 0
   },
   "type": "super"
@@ -2412,13 +2412,13 @@
     "year": 2031
    },
    "spouse": {
-    "instalmentBase": 93595.86,
+    "instalmentBase": 93595.17,
     "year": 2031
    }
   },
   "US": {
-   "agi": 176283.23,
-   "tax": 13860.94,
+   "agi": 176282.74,
+   "tax": 13860.89,
    "year": 2032
   }
  },
@@ -2489,7 +2489,7 @@
   "value": 1315931.78
  },
  "usInvestmentInterestCarryforward": 0,
- "usLongTermCapitalLossCarryforward": 60786.64,
+ "usLongTermCapitalLossCarryforward": 60785.43,
  "usNegativeIncomeYTD": 0,
  "usNetInvestmentIncomeYTD": 0,
  "usOrdinaryIncomeYTD": 0,
@@ -2513,9 +2513,9 @@
    }
   },
   "foreignGeneralIncomeYTD": 0,
-  "foreignPassiveCapGainsYTD": -51778.4973122,
-  "foreignPassiveIncomeYTD": -50785.2010213,
-  "ftcCurrentForeignTax": 38598.0565926,
+  "foreignPassiveCapGainsYTD": -51778.4873122,
+  "foreignPassiveIncomeYTD": -50785.1910213,
+  "ftcCurrentForeignTax": 38597.4470498,
   "ftcCurrentGeneral": 0,
   "ftcCurrentPassive": 0,
   "ftcCurrentResourced": 0,
@@ -2529,13 +2529,13 @@
      "year": 2031
     },
     "spouse": {
-     "instalmentBase": 93595.86,
+     "instalmentBase": 93595.17,
      "year": 2031
     }
    },
    "US": {
-    "agi": 170720.87,
-    "tax": 30022.06,
+    "agi": 170720.48,
+    "tax": 30021.97,
     "year": 2031
    }
   },
@@ -2544,13 +2544,13 @@
    "US": 0
   },
   "usBondInterestYTD": 0,
-  "usCapitalGainsYTD": -51778.4973122,
+  "usCapitalGainsYTD": -51778.4873122,
   "usCollectibleGainsYTD": 0,
   "usInvestmentInterestCarryforward": 0,
-  "usLongTermCapitalLossCarryforward": 12008.14,
+  "usLongTermCapitalLossCarryforward": 12006.94,
   "usNegativeIncomeYTD": 0,
-  "usNetInvestmentIncomeYTD": 6245.44629093,
-  "usOrdinaryIncomeYTD": 179283.231822,
+  "usNetInvestmentIncomeYTD": 6244.95629093,
+  "usOrdinaryIncomeYTD": 179282.741822,
   "usPassiveLossCarryforward": 0,
   "usPenaltyYTD": 0,
   "usSeEarningsYTD": 0,
@@ -2559,23 +2559,23 @@
   "usShortTermCapitalGainsYTD": 0,
   "usShortTermCapitalLossCarryforward": 0,
   "usSourceCapGainsUsdYTD": 0,
-  "usSourceDividendsUsdYTD": 4182.29,
+  "usSourceDividendsUsdYTD": 4181.8,
   "usSourceGeneralUsdYTD": 173037.785531,
   "usSourceInterestUsdYTD": 1069.86,
-  "usSourceOrdinaryUsdYTD": 178289.935531,
-  "usSourcePassiveUsdYTD": 5252.15,
+  "usSourceOrdinaryUsdYTD": 178289.445531,
+  "usSourcePassiveUsdYTD": 5251.66,
   "usSsWagesByPersonYTD": {
    "primary": 115358.523687,
    "spouse": 57679.2618436
   },
   "usSsWagesYTD": 173037.785531,
-  "usTaxPaidOnUsSourceAud": 19189.2836007,
+  "usTaxPaidOnUsSourceAud": 19189.181812,
   "usWithheldYTD": 13237.44
  },
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 470708.66275,
+  "balance": 470692.670066,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -2589,7 +2589,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 470708.66275,
+    "costBasis": 470692.670066,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -2600,7 +2600,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 470708.66275,
+    "marketValue": 470692.670066,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -2639,7 +2639,7 @@
  "usSsWagesYTD": 0,
  "usStockAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 149585.75,
+  "balance": 149585.76,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -2652,30 +2652,30 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "costBaseByCountry": null,
-    "costBasis": 127282.27,
+    "costBasis": 127410.72,
     "id": "tlh-sec-alt-1988064000000",
     "label": "US large cap (alternate index)",
-    "marketValue": 127282.27,
+    "marketValue": 127410.72,
     "pricePerUnit": 100,
     "purchaseDate": "2032-12-31T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "securityId": "sec-alt",
-    "units": 1272.8227
+    "units": 1274.1072
    },
    {
     "acquisitionDateByCountry": null,
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "costBaseByCountry": null,
-    "costBasis": 22303.48,
+    "costBasis": 22175.04,
     "id": "tlh-sec-alt-1988064000000-2",
     "label": "US large cap (alternate index)",
-    "marketValue": 22303.48,
+    "marketValue": 22175.04,
     "pricePerUnit": 100,
     "purchaseDate": "2032-12-31T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "securityId": "sec-alt",
-    "units": 223.0348
+    "units": 221.7504
    }
   ],
   "minimumBalance": 0,
@@ -2692,26 +2692,26 @@
   },
   "type": "brokerage"
  },
- "usTaxPaidOnUsSourceAud": 26308.3734404,
+ "usTaxPaidOnUsSourceAud": 26308.2150011,
  "usWithheldYTD": 0,
  "washPendingLosses": [
   {
    "group": "sec-auto-EQUITY_US",
    "heldFromMs": 1909094400000,
-   "longLoss": 16521.12,
+   "longLoss": 16537.76,
    "ms": 1988064000000,
    "shortLoss": 0,
    "stateKey": "usStockAccount",
-   "units": 1126.398
+   "units": 1127.5347
   },
   {
    "group": "sec-auto-EQUITY_US",
    "heldFromMs": 1909094400000,
-   "longLoss": 2894.97,
+   "longLoss": 2878.29,
    "ms": 1988064000000,
    "shortLoss": 0,
    "stateKey": "usStockAccount",
-   "units": 197.377
+   "units": 196.2403
   },
   {
    "group": "sec-auto-EQUITY_AU",
@@ -2725,20 +2725,20 @@
   {
    "group": "sec-alt",
    "heldFromMs": 1924905600000,
-   "longLoss": 26060.34,
+   "longLoss": 26086.69,
    "ms": 1988064000000,
    "shortLoss": 0,
    "stateKey": "spouseStockAccount",
-   "units": 1095.7816
+   "units": 1096.8877
   },
   {
    "group": "sec-alt",
    "heldFromMs": 1924905600000,
-   "longLoss": 6301.87,
+   "longLoss": 6275.55,
    "ms": 1988064000000,
    "shortLoss": 0,
    "stateKey": "spouseStockAccount",
-   "units": 264.9797
+   "units": 263.8736
   }
  ],
  "washSaleLedger": [
@@ -2753,19 +2753,19 @@
    "stateKey": "usStockAccount"
   },
   {
-   "deferred": 46352.65,
-   "disallowedLong": 46352.65,
+   "deferred": 46352.66,
+   "disallowedLong": 46352.66,
    "disallowedShort": 0,
    "filedYear": 2030,
    "group": "sec-alt",
-   "matchedFraction": 0.7966,
+   "matchedFraction": 0.7957,
    "ms": 1924905600000,
    "stateKey": "spouseStockAccount"
   },
   {
-   "deferred": 50051.28,
+   "deferred": 50051.29,
    "disallowedLong": 0,
-   "disallowedShort": 50051.28,
+   "disallowedShort": 50051.29,
    "filedYear": 2031,
    "group": "sec-alt",
    "matchedFraction": 1,
@@ -2773,8 +2773,8 @@
    "stateKey": "usStockAccount"
   },
   {
-   "deferred": 31163.59,
-   "disallowedLong": 31163.59,
+   "deferred": 31195.01,
+   "disallowedLong": 31195.01,
    "disallowedShort": 0,
    "filedYear": 2031,
    "group": "sec-auto-EQUITY_US",
@@ -2783,12 +2783,12 @@
    "stateKey": "spouseStockAccount"
   },
   {
-   "deferred": 5460.75,
-   "disallowedLong": 5460.75,
+   "deferred": 5429.3,
+   "disallowedLong": 5429.3,
    "disallowedShort": 0,
    "filedYear": 2031,
    "group": "sec-auto-EQUITY_US",
-   "matchedFraction": 0.2874,
+   "matchedFraction": 0.2862,
    "ms": 1956441600000,
    "stateKey": "spouseStockAccount"
   }

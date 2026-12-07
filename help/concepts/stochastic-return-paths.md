@@ -7,27 +7,27 @@ params: [equityReturnStochastic, equityReturnModel, equityReturnVol, equityRetur
 design: [74-stochastic-return-paths.md, 90-equity-fidelity-and-capital-losses.md, 102-historical-bootstrap-equity-returns.md, 121-shock-leg-offset-and-stagflation-calibration.md, 129-stock-bond-correlation.md, 131-gold-return-drivers.md, 133-bootstrap-history-window-and-start-year.md]
 stamps:
   param:equityReturnStochastic: 635a9b
-  param:equityReturnModel: 8624e4
+  param:equityReturnModel: 4feca3
   param:equityReturnVol: 32b4c6
   param:equityReturnReversionSpeed: 99faae
   param:equityReturnBeta: 68fe4a
   param:equityReturnIdioVol: 8bc7ec
   param:equityReturnDriftComp: be12e6
   param:equityReturnBootstrapBlock: 9d8272
-  param:equityReturnBootstrapFromYear: 434fe6
-  param:equityReturnBootstrapStartYear: c6a65f
+  param:equityReturnBootstrapFromYear: c51a6c
+  param:equityReturnBootstrapStartYear: 77f1d3
   param:equityReturnBootstrapStartRun: 183cef
-  param:mcEquityBootstrapStarts: 265022
-  param:equityReturnBootstrapAuReplay: 168628
+  param:mcEquityBootstrapStarts: c59d93
+  param:equityReturnBootstrapAuReplay: 69f86f
   param:propertyReturnStochastic: e5f7f2
   param:propertyReturnBeta: 5ce9a3
   param:propertyReturnIdioVol: c3171f
   param:propertyReturnIdioScale: 9b7140
   param:mcSequenceRisk: b1d187
-  param:mcEquityReturnModel: 5d713c
-  param:goldReturnVol: 81f145
+  param:mcEquityReturnModel: bf7dc9
+  param:goldReturnVol: aab88c
   param:goldEquityCorrelation: 578ce4
-  param:goldReplay: 7dc19b
+  param:goldReplay: 437659
   param:stockBondCorrelation: 45d03d
   panel:mc-config: ad4956
   panel:mc-results: cc2f55

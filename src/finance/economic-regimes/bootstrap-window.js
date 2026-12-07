@@ -14,12 +14,12 @@
  * The ONE rule for the window, read by the toolset when it builds the equity handler and by
  * anything that has to say which window a run uses (the Monte Carlo panel's return-paths
  * line, design 133 phase 1). Before this module the rule lived inline in the toolset, so
- * nothing outside the compile could see that the default Monte Carlo samples 1951–2023.
+ * nothing outside the compile could see that the default Monte Carlo samples 1951–2025.
  *
  * Blank `equityReturnBootstrapFromYear` keeps the automatic window: POSTWAR when joint inflation
  * is on (design 103 §5.1, so equity, inflation and the 10-year yield share a monetary era),
- * otherwise FULL. A year Y (design 133 phase 2) samples Y–2023, with two rules (§3.2):
- *   - at least MIN_BOOTSTRAP_WINDOW_YEARS years, so Y ≤ 1974 (§11 Q2), else it throws;
+ * otherwise FULL. A year Y (design 133 phase 2) samples Y–2025, with two rules (§3.2):
+ *   - at least MIN_BOOTSTRAP_WINDOW_YEARS years, so Y ≤ 1976 (§11 Q2), else it throws;
  *   - under joint inflation, never before 1951: the inflation and yield history starts there,
  *     and a pre-1951 year would silently draw Gaussian inflation. It clamps, with a warning.
  */
@@ -36,7 +36,7 @@ export const HISTORICAL_FIRST_YEAR = HISTORICAL_EQUITY_RETURNS.firstYear;
 /** The shortest window a run may sample (design 133 §11 Q2). */
 export const MIN_BOOTSTRAP_WINDOW_YEARS = 50;
 
-/** The latest first year a window may have: 1974, given data to 2023. */
+/** The latest first year a window may have: 1976, given data to 2025. */
 export const LATEST_BOOTSTRAP_FROM = HISTORICAL_LAST_YEAR - MIN_BOOTSTRAP_WINDOW_YEARS + 1;
 
 /** The first year joint inflation has history for (1951). */
@@ -47,7 +47,7 @@ export const JOINT_FIRST_YEAR = HISTORICAL_JOINT_WINDOW.firstYear;
  *
  * @param {object} p  params
  * @returns {number|null}
- * @throws when the year is not a whole year from 1871 to 1974
+ * @throws when the year is not a whole year from 1871 to 1976
  */
 export function authoredBootstrapFrom(p) {
   const v = p?.equityReturnBootstrapFromYear;
@@ -91,7 +91,7 @@ function _resolve(p) {
  * The window the equity handler is built with: 'FULL' or 'POSTWAR' when the window is one
  * of those (always, when the year is blank), else the first year. Returned even when the
  * bootstrap is off, because the handler takes a window either way and only reads it under
- * the bootstrap. Throws on a year outside 1871–1974, but only when the bootstrap runs.
+ * the bootstrap. Throws on a year outside 1871–1976, but only when the bootstrap runs.
  *
  * @param {object} p  resolved params
  * @returns {'FULL'|'POSTWAR'|number}
@@ -150,9 +150,9 @@ export function describeBootstrapWindow(p) {
 /**
  * The authored pinned run, validated, or null when no start year is set.
  *
- * `equityReturnBootstrapStartYear` is any year of the series (1871–2023). It is not bound by
+ * `equityReturnBootstrapStartYear` is any year of the series (1871–2025). It is not bound by
  * the window or its 50-year floor: the user named the year. `equityReturnBootstrapStartRun`
- * is how many years replay in order from it (blank = through 2023), capped at the series' end.
+ * is how many years replay in order from it (blank = through 2025), capped at the series' end.
  *
  * @param {object} p  params
  * @returns {{ startYear: number, years: number, toYear: number }|null}
@@ -243,7 +243,7 @@ export function rollingStartYears(p) {
 
 /**
  * Pin path `i`'s start year under ROLLING (mutates and returns `p`): the window's first year
- * + (i mod the number of start years), replayed through to 2023, which is the plan's horizon
+ * + (i mod the number of start years), replayed through to 2025, which is the plan's horizon
  * cut at the end of the history (§4.3). An authored Start Year or Start Run is replaced, so
  * the path's params record the run it actually replayed. Not rolling: `p` unchanged.
  *

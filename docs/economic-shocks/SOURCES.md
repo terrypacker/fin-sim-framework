@@ -22,7 +22,7 @@ node scripts/probes/measure-shock-history.mjs --write   # regenerate MEASUREMENT
 | **RBA** | `RBA-<table>-<name>.csv` | `https://www.rba.gov.au/statistics/tables/csv/<table>-data.csv`. Serves a UTF-8 BOM and ~10 header rows before the data. |
 | **NBER** | `NBER-*.txt` | The reference-date page is HTML; `nber-to-txt.py` flattens the table. |
 | **MeasuringWorth** | `MeasuringWorth-gold-annual-<y0>-<y1>.csv` | POST `https://www.measuringworth.com/datasets/gold/result.php` with `london=CHECKED&newyork=on&year_source=&year_result=`; the result is HTML, flattened by `measuringworth-gold-to-csv.py`. London = annual average of the daily PM fix. The default checkboxes also return the **official** US price (\$42.22 after 1973), which is not a market price — do not read that column. |
-| **World Bank** | `WorldBank-CMO-gold-monthly.csv` | The Pink Sheet workbook `CMO-Historical-Data-Monthly.xlsx` from `thedocs.worldbank.org` (the URL embeds a release id and moves on republication; the stable landing page is worldbank.org/en/research/commodity-markets). `worldbank-cmo-gold-to-csv.py` reads the "Monthly Prices" sheet with the standard library only. Gold, US\$/troy oz, 1960-01 onward. |
+| **World Bank** | `WorldBank-CMO-gold-monthly.csv` | The Pink Sheet workbook `CMO-Historical-Data-Monthly.xlsx` from `thedocs.worldbank.org` (the URL embeds a release id and moves on republication; the stable landing page is worldbank.org/en/research/commodity-markets). `worldbank-cmo-gold-to-csv.py` reads the "Monthly Prices" sheet with the standard library only. Gold, US\$/troy oz, 1960-01 onward. The 2026 workbook rounds every price to whole dollars (the 2025 one carried cents), so refresh with `--append`: the history to 2025-12 stays at cents and only later months are added. Last fetched 7 Dec 2026 (to 2026-11; design 141 phase 0b). |
 | **Shiller** | `Shiller-SP500-monthly.csv` | `shillerdata.com` serves the *Irrational Exuberance* workbook from a CDN blob URL (`img1.wsimg.com/blobby/go/e5e77e0b-.../downloads/<upload id>/ie_data.xls`). The upload id changes when Shiller republishes, and the bare `.../downloads/ie_data.xls` keeps serving an old copy, so take the current link from the site's page. Last fetched 7 Dec 2026 (data to 2026-12, earnings and dividends to 2026-09; design 141 phase 0). Legacy `.xls`, so the conversion needs `python3 -m pip install xlrd`; `shiller-to-csv.py` does it. The copy still mirrored at `econ.yale.edu/~shiller/data/ie_data.xls` is a year staler — prefer the CDN one. |
 
 Two gotchas worth not rediscovering:
@@ -53,6 +53,13 @@ Two gotchas worth not rediscovering:
 they are what says a 1970s preset needs roughly **+5 pp over a 2.5 % baseline sustained
 for years**, not a one-year spike.
 
+The OECD Australian series (OECD MEI) **ends at 2025 Q1**. The bundled AU series (the AU
+bootstrap's deflator and `HISTORICAL_MACRO.auInflation`) take the years it lacks from the
+RBA's G1 index below, December quarter over December quarter (2025: 3.63 %). Since 2000 the
+two agree within 0.12 points, the G1 index being rounded and rebased; only missing years are
+taken from it (design 141 phase 0b). `tests/helpers/au-cpi-q4.js` makes the same splice for
+the tests that check the bundled series against these CSVs.
+
 ### Rates and the term structure
 
 | series | what | used for |
@@ -64,7 +71,7 @@ for years**, not a one-year spike.
 | `FRED-GS1`, `FRED-GS10` | monthly equivalents, 1953– | the pre-1962 and pre-1977 history the daily series do not cover |
 | `FRED-FII10` | 10-year TIPS real yield (market yield on inflation-indexed constant maturity), monthly, 2003– | gold against the real rate (design 131 §2) |
 | `FRED-T10Y2Y` | 10y−2y spread, daily 1976– | dating the inversion episodes |
-| `RBA-G1-consumer-price-inflation` | AU CPI all groups, quarterly INDEX 1922– (series GCPIAG; quarter-end dates) | AU real returns (study gold-usefulness-2026 AUD view). The OECD `CPALTT01AUQ659N` above is year-on-year % only, not chainable |
+| `RBA-G1-consumer-price-inflation` | AU CPI all groups, quarterly INDEX 1922– (series GCPIAG; quarter-end dates) | AU real returns (study gold-usefulness-2026 AUD view), and AU CPI after the OECD series ends (see Prices). The OECD `CPALTT01AUQ659N` above is year-on-year % only, not chainable. The RBA serves curl's own user agent, not a browser's. Last fetched 7 Dec 2026 (published 29 Oct 2026, to the September 2026 quarter) |
 | `FRED-IR3TIB01AUM156N` | AU 3-month interbank, monthly 1968– | `PRIME_AU`, and the evidence that AU policy does **not** track the Fed one-for-one |
 | `FRED-IRLTLT01AUM156N` | AU 10-year government bond yield, monthly 1969– | `FIXED_INCOME_AU` |
 | `RBA-F1.1-money-market.csv` | RBA cash rate target and money-market yields | the authoritative AU policy rate; the FRED interbank series is a market proxy for it |

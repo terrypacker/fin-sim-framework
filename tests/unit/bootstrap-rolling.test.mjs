@@ -34,16 +34,16 @@ import { IntlRetirementScenario } from '../../src/scenarios/intl-retirement-scen
 const ROLL = { mcEquityBootstrapStarts: 'ROLLING' };
 
 describe('the start year each path gets', () => {
-  test('default MC (joint inflation): 1951 + i, cycling after 2023', () => {
+  test('default MC (joint inflation): 1951 + i, cycling after 2025', () => {
     assert.equal(perturbParams(ROLL, 0, []).equityReturnBootstrapStartYear, 1951);
-    assert.equal(perturbParams(ROLL, 72, []).equityReturnBootstrapStartYear, 2023);
-    assert.equal(perturbParams(ROLL, 73, []).equityReturnBootstrapStartYear, 1951, 'cycles');
-    assert.equal(perturbParams(ROLL, 0, []).equityReturnBootstrapStartRun, null, 'replays through 2023');
+    assert.equal(perturbParams(ROLL, 74, []).equityReturnBootstrapStartYear, 2025);
+    assert.equal(perturbParams(ROLL, 75, []).equityReturnBootstrapStartYear, 1951, 'cycles');
+    assert.equal(perturbParams(ROLL, 0, []).equityReturnBootstrapStartRun, null, 'replays through 2025');
   });
 
   test('the resolved window decides: FULL without joint inflation, an authored year when set', () => {
     const gauss = { ...ROLL, mcInflationModel: 'GAUSSIAN' };
-    assert.deepEqual(rollingStartYears(perturbParams(gauss, 0, [])), { fromYear: 1871, toYear: 2023, count: 153 });
+    assert.deepEqual(rollingStartYears(perturbParams(gauss, 0, [])), { fromYear: 1871, toYear: 2025, count: 155 });
     assert.equal(perturbParams({ ...gauss, equityReturnBootstrapFromYear: 1926 }, 3, []).equityReturnBootstrapStartYear, 1929);
     // Clamped under joint inflation: no rolling start before 1951, so no Gaussian-inflation years.
     assert.equal(perturbParams({ ...ROLL, equityReturnBootstrapFromYear: 1926 }, 0, []).equityReturnBootstrapStartYear, 1951);
@@ -69,8 +69,8 @@ describe('the start year each path gets', () => {
 describe('the readouts', () => {
   test('the panel line says the starts roll', () => {
     const info = mcReturnPaths(ROLL);
-    assert.deepEqual(info.start, { rolling: true, fromYear: 1951, toYear: 2023, count: 73 });
-    assert.match(formatReturnPaths(info), /rolling starts: path 1 opens with 1951, each next path a year later \(73 start years/);
+    assert.deepEqual(info.start, { rolling: true, fromYear: 1951, toYear: 2025, count: 75 });
+    assert.match(formatReturnPaths(info), /rolling starts: path 1 opens with 1951, each next path a year later \(75 start years/);
   });
 
   test('the pairing record: a rolling batch pairs with neither a random nor a pinned one', () => {
@@ -97,7 +97,7 @@ describe('the readouts', () => {
       { startYear: 1951, failed: false, nw: 4, realNw: 3 },
       { startYear: 1973, failed: false, nw: 9, realNw: 1 },   // high nominal, poor real
     ];
-    const ys = byStartYear(rows, { lastYear: 2023 });
+    const ys = byStartYear(rows, { lastYear: 2025 });
     assert.deepEqual(ys.map(y => [y.medianNw, y.real]), [[3, true], [1, true]]);
   });
 
@@ -108,37 +108,37 @@ describe('the readouts', () => {
       { startYear: 1966, failed: false, nw: 3, minRealNetLiq: 2 },
       { seed: 9, failed: true },   // unpinned: not in the strip
     ];
-    const ys = byStartYear(rows, { lastYear: 2023, horizonYears: 40 });
+    const ys = byStartYear(rows, { lastYear: 2025, horizonYears: 40 });
     assert.deepEqual(ys.map(y => y.startYear), [1966, 2015]);
     assert.deepEqual(ys[0], { startYear: 1966, n: 2, failed: 1, successRate: 0.5, minRealNetLiq: 0,
                               medianNw: 2, real: false, pinnedYears: 40, short: false });
-    assert.equal(ys[1].pinnedYears, 9);
+    assert.equal(ys[1].pinnedYears, 11);
     assert.equal(ys[1].short, true);
     // A 5-year plan replays all of its years from 2015: nothing to shade.
-    assert.equal(byStartYear(rows, { lastYear: 2023, horizonYears: 5 })[1].short, false);
+    assert.equal(byStartYear(rows, { lastYear: 2025, horizonYears: 5 })[1].short, false);
     assert.equal(ROLLING_SHADE_YEARS, 15);
   });
 });
 
 describe('G-B3: a rolling batch covers every start', () => {
-  test('n = 73 ⇒ each of 1951–2023 once; the strip matches the rows', async () => {
+  test('n = 75 ⇒ each of 1951–2025 once; the strip matches the rows', async () => {
     const simStart = new Date(Date.UTC(2026, 0, 1));
     const simEnd   = new Date(Date.UTC(2028, 1, 1));
     const cfgTemplate = IntlRetirementScenario.buildDefaultConfig({ fxProcessModel: 'NONE' }, simStart, simEnd);
     const { runs, summary } = await new IntlRetirementMcRunner({
-      n: 73, simStart, simEnd, cfgTemplate, mcConfig: new IntlRetirementMcConfig(),
+      n: 75, simStart, simEnd, cfgTemplate, mcConfig: new IntlRetirementMcConfig(),
     }).run(ROLL);
 
     assert.equal(summary.pairing.equityStart, 'ROLLING');
     // The readable record of what the batch ran with travels on the result.
-    assert.deepEqual(summary.returnPaths.start, { rolling: true, fromYear: 1951, toYear: 2023, count: 73 });
+    assert.deepEqual(summary.returnPaths.start, { rolling: true, fromYear: 1951, toYear: 2025, count: 75 });
     assert.equal(summary.returnPaths.window.fromYear, 1951);
     const rows  = runsToRows(runs);
     const years = rows.map(r => r.startYear).sort((a, b) => a - b);
-    assert.deepEqual(years, Array.from({ length: 73 }, (_, i) => 1951 + i));
+    assert.deepEqual(years, Array.from({ length: 75 }, (_, i) => 1951 + i));
 
-    const strip = byStartYear(rows, { lastYear: 2023 });
-    assert.equal(strip.length, 73);
+    const strip = byStartYear(rows, { lastYear: 2025 });
+    assert.equal(strip.length, 75);
     for (const y of strip) {
       const row = rows.find(r => r.startYear === y.startYear);
       assert.equal(y.n, 1);
@@ -159,7 +159,7 @@ describe('the band a pinned single run gets on its chart', async () => {
     const b = pinnedHistorySpan({ ...on, equityReturnBootstrapStartYear: 1966, equityReturnBootstrapStartRun: 5 }, s, e);
     assert.deepEqual([b.to, b.toYear], [new Date(Date.UTC(2031, 0, 1)), 1970]);
     const c = pinnedHistorySpan({ ...on, equityReturnBootstrapStartYear: 2020 }, s, e);
-    assert.equal(c.toYear, 2023, 'history ends in 2023');
+    assert.equal(c.toYear, 2025, 'history ends in 2025');
   });
 
   test('nothing pinned, the bootstrap off, or a refused year: no band', () => {

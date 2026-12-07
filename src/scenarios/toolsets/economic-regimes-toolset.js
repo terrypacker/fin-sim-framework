@@ -1172,7 +1172,7 @@ export const ECONOMIC_REGIMES = {
                         HISTORICAL_BOOTSTRAP: `${EQUITY_RETURN_MODEL_LABELS.HISTORICAL_BOOTSTRAP} (default)` },
         defaultValue: 'HISTORICAL_BOOTSTRAP',
         visibleWhen:  { param: 'mcSequenceRisk', truthy: true },
-        description:  'The equity return process every Monte Carlo path runs. The default, Historical bootstrap, replays blocks of real historical years (US, and AU\'s own history from 1958) re-centred on your anchor, and matches history better than white noise on autocorrelation, multi-year pull-back and crash skew (design 102 §2). "Same as single runs" uses Equity Return Process Model instead. Under the Monte Carlo default inflation (Automatic, which runs inflation joint with equity) the bootstrap draws only the post-war years 1951–2023, the years the inflation and yield history covers; with Gaussian inflation it draws from 1871–2023 (design 133). The Monte Carlo panel shows which years a run samples. Only used when Monte Carlo: Stochastic Return Path is on.',
+        description:  'The equity return process every Monte Carlo path runs. The default, Historical bootstrap, replays blocks of real historical years (US, and AU\'s own history from 1958) re-centred on your anchor, and matches history better than white noise on autocorrelation, multi-year pull-back and crash skew (design 102 §2). "Same as single runs" uses Equity Return Process Model instead. Under the Monte Carlo default inflation (Automatic, which runs inflation joint with equity) the bootstrap draws only the post-war years 1951–2025, the years the inflation and yield history covers; with Gaussian inflation it draws from 1871–2025 (design 133). The Monte Carlo panel shows which years a run samples. Only used when Monte Carlo: Stochastic Return Path is on.',
       },
       // ── Stochastic inflation path (design 103) ──────────────────────────────────
       {
@@ -1196,7 +1196,7 @@ export const ECONOMIC_REGIMES = {
         optionLabels: INFLATION_MODEL_LABELS,
         defaultValue: 'GAUSSIAN',
         visibleWhen:  { param: 'inflationStochastic', truthy: true },
-        description:  'Gaussian (default): a mean-reverting walk calibrated to post-war inflation, with US and AU correlated. Historical, joint with equity: each year\'s inflation surprise is the one from the SAME post-war historical year (1951–2023) the equity bootstrap is replaying, so a 1970s stretch brings its high inflation and its poor real returns together. Nominal equity returns also carry the inflation surprise, and bond yields follow that year\'s 10-year yield change when Stochastic Yield Curve is on. Joint mode needs the equity path on with Historical bootstrap; otherwise it runs as Gaussian.',
+        description:  'Gaussian (default): a mean-reverting walk calibrated to post-war inflation, with US and AU correlated. Historical, joint with equity: each year\'s inflation surprise is the one from the SAME post-war historical year (1951–2025) the equity bootstrap is replaying, so a 1970s stretch brings its high inflation and its poor real returns together. Nominal equity returns also carry the inflation surprise, and bond yields follow that year\'s 10-year yield change when Stochastic Yield Curve is on. Joint mode needs the equity path on with Historical bootstrap; otherwise it runs as Gaussian.',
       },
       {
         key:          'inflationPathVolUs',
@@ -1344,7 +1344,7 @@ export const ECONOMIC_REGIMES = {
                         GAUSSIAN: 'Gaussian — persistent, US and AU correlated' },
         defaultValue: 'AUTO',
         visibleWhen:  { param: 'mcInflationPath', truthy: true },
-        description:  'The inflation process every Monte Carlo path runs. Automatic (default) samples inflation jointly with equity whenever the Monte Carlo equity process is the historical bootstrap, so each path\'s inflation surprises, equity returns and yield changes come from the same historical years. That also limits the equity bootstrap to the post-war years 1951–2023, the years the inflation and yield history covers (design 133).',
+        description:  'The inflation process every Monte Carlo path runs. Automatic (default) samples inflation jointly with equity whenever the Monte Carlo equity process is the historical bootstrap, so each path\'s inflation surprises, equity returns and yield changes come from the same historical years. That also limits the equity bootstrap to the post-war years 1951–2025, the years the inflation and yield history covers (design 133).',
       },
       {
         key:          'equityReturnVol',
@@ -1364,7 +1364,7 @@ export const ECONOMIC_REGIMES = {
         mc:           true,
         opt:          false,
         defaultValue: DEFAULT_GOLD_RETURN_VOL,
-        description:  'Annualized standard deviation of gold\'s yearly return, around Gold Growth Rate. The default, 0.29, is gold\'s measured real volatility since 1969, so a historical year the bootstrap replays (with Replay Gold History on) comes through at history\'s own size: 1979 is +161% after inflation. 0.15 is the calmer since-1985 figure. Every other year draws at the same volatility, loosely tied to the equity market (designs 121 §6, 131). At 0.29 a one-in-ten bad year loses about a quarter of gold\'s value, and the average yearly return sits 3–4 points above the growth rate so that the long-run growth still matches it. Only used when Stochastic Equity Returns is on, so a single deterministic run still grows gold at exactly its growth rate. Set 0 for no gold draw.',
+        description:  'Annualized standard deviation of gold\'s yearly return, around Gold Growth Rate. The default, 0.30, is gold\'s measured real volatility since 1969, so a historical year the bootstrap replays (with Replay Gold History on) comes through at history\'s own size: 1979 is +161% after inflation. 0.15 is the calmer since-1985 figure. Every other year draws at the same volatility, loosely tied to the equity market (designs 121 §6, 131). At 0.30 a one-in-ten bad year loses about a quarter of gold\'s value, and the average yearly return sits 3–4 points above the growth rate so that the long-run growth still matches it. Only used when Stochastic Equity Returns is on, so a single deterministic run still grows gold at exactly its growth rate. Set 0 for no gold draw.',
       },
       {
         key:          'goldEquityCorrelation',
@@ -1417,7 +1417,7 @@ export const ECONOMIC_REGIMES = {
         options:      EQUITY_RETURN_MODEL_IDS,
         optionLabels: EQUITY_RETURN_MODEL_LABELS,
         defaultValue: 'WHITE_NOISE',
-        description:  'Process for the market factor. White noise (WHITE_NOISE, default) draws an independent shock each year. Annual US returns since 1871 have a lag-1 autocorrelation of +0.01, so this matches history year to year. Historical bootstrap (HISTORICAL_BOOTSTRAP, design 102) replays blocks of consecutive real historical years (US 1871–2023, or 1951–2023 when Inflation Process is Historical, joint with equity), re-centred on your anchor and rescaled to Equity Return Volatility; the AU market replays its own history for the same year from 1958 (Historical Bootstrap — Replay AU Market History). That keeps history\'s fat left tail and its mild multi-year pull-back without fitting a parameter to either. Persistent returns (MEAN_REVERTING) applies an Ornstein-Uhlenbeck step to the RETURN, so consecutive years are POSITIVELY correlated at e^(-k): +0.74 at the default k=0.3, against history\'s +0.01. Long-run outcomes spread about 3.5× wider than white noise, so treat it as a stress test, not a realistic world (design 97 §20.9, design 102 §2). No process makes a crash predict a rebound. Only used when Stochastic Equity Returns is on. Monte Carlo turns that on for every path, and uses its own process setting (Monte Carlo: Equity Return Process, default Historical bootstrap) unless that is set to "Same as single runs".',
+        description:  'Process for the market factor. White noise (WHITE_NOISE, default) draws an independent shock each year. Annual US returns since 1871 have a lag-1 autocorrelation of +0.01, so this matches history year to year. Historical bootstrap (HISTORICAL_BOOTSTRAP, design 102) replays blocks of consecutive real historical years (US 1871–2025, or 1951–2025 when Inflation Process is Historical, joint with equity), re-centred on your anchor and rescaled to Equity Return Volatility; the AU market replays its own history for the same year from 1958 (Historical Bootstrap — Replay AU Market History). That keeps history\'s fat left tail and its mild multi-year pull-back without fitting a parameter to either. Persistent returns (MEAN_REVERTING) applies an Ornstein-Uhlenbeck step to the RETURN, so consecutive years are POSITIVELY correlated at e^(-k): +0.74 at the default k=0.3, against history\'s +0.01. Long-run outcomes spread about 3.5× wider than white noise, so treat it as a stress test, not a realistic world (design 97 §20.9, design 102 §2). No process makes a crash predict a rebound. Only used when Stochastic Equity Returns is on. Monte Carlo turns that on for every path, and uses its own process setting (Monte Carlo: Equity Return Process, default Historical bootstrap) unless that is set to "Same as single runs".',
       },
       {
         key:          'equityReturnBootstrapBlock',
@@ -1450,7 +1450,7 @@ export const ECONOMIC_REGIMES = {
           { param: 'equityReturnModel',   equals: 'HISTORICAL_BOOTSTRAP' },
           { param: 'mcEquityReturnModel', equals: 'HISTORICAL_BOOTSTRAP' },
         ] },
-        description:  `The first historical year the bootstrap may draw from; it always draws up to 2023 (design 133). Blank (default) chooses for you: 1951 when inflation replays history jointly with equity, which is the Monte Carlo default, and 1871 otherwise. A year from 1871 to ${LATEST_BOOTSTRAP_FROM} limits the draw to that year onwards, so every window keeps at least 50 years of history. A year before 1951 runs from 1951 under joint inflation, with a warning, because the inflation and yield records start there. The window changes only history's shape: each is re-centred on your anchor and rescaled to Equity Return Volatility, so a later year does not mean lower returns, but it does change how deep the crashes go. The AU market replays its own years from 1958 and gold from 1969; earlier years in the window draw at random for those. Sweep it as a Monte Carlo grid axis to see whether a result depends on the era.`,
+        description:  `The first historical year the bootstrap may draw from; it always draws up to 2025 (design 133). Blank (default) chooses for you: 1951 when inflation replays history jointly with equity, which is the Monte Carlo default, and 1871 otherwise. A year from 1871 to ${LATEST_BOOTSTRAP_FROM} limits the draw to that year onwards, so every window keeps at least 50 years of history. A year before 1951 runs from 1951 under joint inflation, with a warning, because the inflation and yield records start there. The window changes only history's shape: each is re-centred on your anchor and rescaled to Equity Return Volatility, so a later year does not mean lower returns, but it does change how deep the crashes go. The AU market replays its own years from 1958 and gold from 1969; earlier years in the window draw at random for those. Sweep it as a Monte Carlo grid axis to see whether a result depends on the era.`,
       },
       {
         key:          'equityReturnBootstrapStartYear',
@@ -1504,7 +1504,7 @@ export const ECONOMIC_REGIMES = {
         opt:          false,
         defaultValue: true,
         visibleWhen:  { param: 'equityReturnModel', equals: 'HISTORICAL_BOOTSTRAP' },
-        description:  'When on (default), the AU market replays its OWN history in the same historical year the US market is replaying (OECD Australian share prices, 1958–2023, after inflation), instead of following the US market through its beta plus random noise. So AU-specific episodes, such as the 11-year recovery after 2008, come through. Rescaled so the AU market\'s volatility matches your beta and idiosyncratic settings. Historical years before 1958 use the random noise. Price-only data, so year-to-year dividend variation is not included (design 102 §6).',
+        description:  'When on (default), the AU market replays its OWN history in the same historical year the US market is replaying (OECD Australian share prices, 1958–2025, after inflation), instead of following the US market through its beta plus random noise. So AU-specific episodes, such as the 11-year recovery after 2008, come through. Rescaled so the AU market\'s volatility matches your beta and idiosyncratic settings. Historical years before 1958 use the random noise. Price-only data, so year-to-year dividend variation is not included (design 102 §6).',
       },
       {
         key:          'goldReplay',
@@ -1515,7 +1515,7 @@ export const ECONOMIC_REGIMES = {
         opt:          false,
         defaultValue: true,
         visibleWhen:  { param: 'equityReturnModel', equals: 'HISTORICAL_BOOTSTRAP' },
-        description:  'When on (default), gold replays its OWN return from the historical year the share market is replaying (London gold price, 1969–2023, after US inflation), instead of a random draw. With inflation also replaying history, the Monte Carlo default, that year\'s gold, shares, inflation and interest rates all come from the same year, so gold\'s real-rate and inflation behaviour is history\'s. Rescaled to Gold Return Volatility. Years before 1969, when gold was fixed at $35, use the random draw. Outside joint inflation the replayed gold year runs on the model\'s own inflation instead of its own (design 131).',
+        description:  'When on (default), gold replays its OWN return from the historical year the share market is replaying (London gold price, 1969–2025, after US inflation), instead of a random draw. With inflation also replaying history, the Monte Carlo default, that year\'s gold, shares, inflation and interest rates all come from the same year, so gold\'s real-rate and inflation behaviour is history\'s. Rescaled to Gold Return Volatility. Years before 1969, when gold was fixed at $35, use the random draw. Outside joint inflation the replayed gold year runs on the model\'s own inflation instead of its own (design 131).',
       },
       {
         key:          'equityReturnReversionSpeed',
@@ -2270,7 +2270,7 @@ export const ECONOMIC_REGIMES = {
               : (p.equityReturnIdioVol ?? {}),
             stampMarketShock: _stampMarketShock(context),
             // Design 121 §6 — gold's own draw. Without it gold is riskless in every MC path.
-            // Design 131 — the default vol is history's (0.29), and `replay` hands gold its own
+            // Design 131 — the default vol is history's (0.30 since design 141 phase 0b), and `replay` hands gold its own
             // historical year whenever the bootstrap replays one that has a gold row.
             gold:           (p.goldReturnVol ?? DEFAULT_GOLD_RETURN_VOL) > 0
               ? { vol: p.goldReturnVol ?? DEFAULT_GOLD_RETURN_VOL, correlation: p.goldEquityCorrelation ?? 0, replay: p.goldReplay ?? true }
@@ -2280,7 +2280,7 @@ export const ECONOMIC_REGIMES = {
             // Design 103 §5.1: joint mode draws only post-war years, the era the inflation
             // and yield series share. Design 133: the rule lives in bootstrap-window.js, so the
             // Monte Carlo panel can say which window a run samples; an authored first year
-            // is validated there (throws outside 1871–1974) and clamped to 1951 under joint.
+            // is validated there (throws outside 1871–1976) and clamped to 1951 under joint.
             window:         _bootstrapWindowWithWarning(p),
             // Design 133 §4 — the first block replays a named run of years in order.
             pinned:         _bootstrapPinnedWithWarning(p),

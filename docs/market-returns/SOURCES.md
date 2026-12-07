@@ -30,7 +30,8 @@ Re-fetch the scripted sources with `docs/market-returns/fetch-sources.sh` (into 
 | file | publisher | what | as of |
 |---|---|---|---|
 | `Vanguard-US-VCMM-return-forecasts-2026-06-30.html` (+ `.txt`) | Vanguard | VCMM 10-year annualised nominal return RANGES, USD | June 30, 2026 |
-| `Vanguard-AU-Asset-allocation-report-2026Q2.pdf` (+ `.txt`) | Vanguard Australia | Asset allocation report, June quarter 2026: Figure 5b, 10-year nominal return percentiles, AUD | 31 May 2026 VCMM simulation (the report's closing methodology note says December 2025; the figure notes say 31 May 2026) |
+| `Vanguard-AU-Asset-allocation-report-2026Q3.pdf` (+ `.txt`) | Vanguard Australia | Asset allocation report, September quarter 2026: Figure 5b, 10-year nominal return percentiles, AUD | 30 September 2026 VCMM simulation (fetched 7 Dec 2026; design 141 phase 0b) |
+| `Vanguard-AU-Asset-allocation-report-2026Q2.pdf` (+ `.txt`) | Vanguard Australia | The June quarter 2026 report it replaced, kept for the figures quoted before phase 0b | 31 May 2026 VCMM simulation (the report's closing methodology note says December 2025; the figure notes say 31 May 2026) |
 | `Vanguard-US-VCMM-10yr-2026-09-30.pdf`, `Vanguard-US-VCMM-30yr-2026-09-30.pdf` (+ `.txt`) | Vanguard | VCMM forecasts page printed to PDF (by hand, 7 Dec 2026) with the Table view at each horizon: 10- and 30-year percentiles (5th–95th) and median volatility, nominal, USD. The live page draws the table by script, so a saved HTML copy has only the commentary. | September 30, 2026 VCMM run (page dated October 21, 2026) |
 | `BlackRock-CMA-2026.xlsx` | BlackRock Investment Institute | CMA workbook, sheet "Starting point" (the headline scenario), expected returns by horizon | August 2026, data as of 30 June 2026 |
 | `BlackRock-CMA-page-2026.html` (+ `.txt`) | BlackRock | The CMA page: return definitions ("geometric", "gross of fees") | August 2026 |
@@ -54,8 +55,8 @@ Re-fetch the scripted sources with `docs/market-returns/fetch-sources.sh` (into 
 |---|---|---|---|---|
 | US — `usEquityGrowthRate` (USD) | MSCI USA | 5.8% (median, 30 Sep 2026 run)* | 8.97% | 6.7% (U.S. Large Cap) |
 | Developed ex-US — `intlExUsEquityGrowthRate` (USD) | MSCI World ex-US | 6.3% (median, 30 Sep 2026 run)* | 7.77% | 7.5% (EAFE Equity)† |
-| Australia — `auEquityGrowthRate` (AUD) | MSCI Australia | 6.2% (median) | 6.87% | 7.0% (Australian Equity) |
-| International ex-AU — `intlExAuEquityGrowthRate` (AUD) | MSCI World ex Australia | 5.9% (median, "Global Equity (unhedged)") | 9.00% | no ex-Australia row‡ |
+| Australia — `auEquityGrowthRate` (AUD) | MSCI Australia | 6.3% (median, 30 Sep 2026 run)§ | 6.87% | 7.0% (Australian Equity) |
+| International ex-AU — `intlExAuEquityGrowthRate` (AUD) | MSCI World ex Australia | 6.8% (median, "Global Equity (unhedged)", 30 Sep 2026 run)§ | 9.00% | no ex-Australia row‡ |
 
 † EAFE is J.P. Morgan's nearest developed-ex-US row; it omits Canada (about 8% of MSCI
 World ex-US). ‡ The AUD matrix has no world-ex-Australia equity row. Its nearest unhedged
@@ -78,6 +79,10 @@ page's ranges (4.2%–6.2% → 5.2%; 4.5%–6.5% → 5.5%): that page published 
 midpoint was OUR computation, not a median Vanguard published. Vanguard's US index is the
 MSCI US Broad Market Index, the nearest to MSCI USA.
 
+§ Design 141 phase 0b (7 Dec 2026): Vanguard Australia's September quarter 2026 report, Figure
+5b (30 Sep 2026 VCMM run), so both Vanguard runs now date from 30 Sep 2026. The June quarter
+report (31 May 2026 run) gave 6.2% and 5.9%.
+
 BlackRock's figures are the 10-year column of the "Starting point" sheet, rounded here to
 two places; the workbook holds them to full precision. Its "Post-tax" sheets carry
 different numbers (e.g. 7.00% for World ex-US) and are not used.
@@ -91,7 +96,7 @@ different numbers (e.g. 7.00% for World ex-US) and are not used.
 | Australia — `auEquityDividendYield` | MSCI Australia | 3.43% (cash yield; franking is applied by the AU dividend handler) |
 | International ex-AU — `intlExAuEquityDividendYield` | MSCI World ex Australia (AUD) | 1.47% |
 
-## Adopted defaults (design 99 P5b, 10 Sep 2026; US and developed ex-US refreshed by design 141 Q6, 7 Dec 2026)
+## Adopted defaults (design 99 P5b, 10 Sep 2026; US and developed ex-US refreshed by design 141 Q6, the AUD markets by phase 0b, 7 Dec 2026)
 
 Total = the equal-weighted mean of the providers above, rounded to 0.1% — the precision
 the sources publish at (BlackRock's workbook carries more digits, not more certainty).
@@ -103,12 +108,13 @@ as a proxy (user decision). Yields are MSCI's, to the 0.01% MSCI publishes.
 |---|---|---|---|---|
 | US | (5.8 + 8.968 + 6.7) / 3 = 7.156 | **7.2%** | **1.10%** | 6.10% |
 | Developed ex-US | (6.3 + 7.768 + 7.5) / 3 = 7.189 | **7.2%** | **2.53%** | 4.67% |
-| Australia | (6.2 + 6.873 + 7.0) / 3 = 6.691 | **6.7%** | **3.43%** | 3.27% |
-| International ex-AU | (5.9 + 9.002) / 2 = 7.451 | **7.5%** | **1.47%** | 6.03% |
+| Australia | (6.3 + 6.873 + 7.0) / 3 = 6.724 | **6.7%** | **3.43%** | 3.27% |
+| International ex-AU | (6.8 + 9.002) / 2 = 7.901 | **7.9%** | **1.47%** | 6.43% |
 
 Previous defaults: 7% total everywhere; yields US 2%, AU 4%, ex-US 2%, ex-AU 2%. Before
 design 141 Q6: US 7.0% ((5.2 + 8.968 + 6.7) / 3 = 6.956) and developed ex-US 6.9%
-((5.5 + 7.768 + 7.5) / 3 = 6.923).
+((5.5 + 7.768 + 7.5) / 3 = 6.923). Before phase 0b: Australia (6.2 + 6.873 + 7.0) / 3 = 6.691,
+also 6.7%; international ex-AU (5.9 + 9.002) / 2 = 7.451, 7.5%.
 
 ### Vanguard 10- vs 30-year medians (design 141 phase 1 input, 7 Dec 2026)
 From the two September 30, 2026 PDFs, 50th percentile, nominal, USD. "Years 11–30" is OUR
@@ -143,8 +149,8 @@ K (30 year), full precision. Vanguard: the 30 Sep 2026 tables above. Forward =
 |---|---|--:|--:|--:|--:|
 | US | Vanguard 5.8 → 5.9 → 5.950, +0.150; BlackRock 8.968 → 8.435 → 8.170, −0.798 | −0.324 | 7.156 | 6.832 | **6.8%** (−0.4) |
 | Developed ex-US | Vanguard 6.3 → 7.2 → 7.653, +1.353; BlackRock 7.768 → 8.660 → 9.109, +1.341 | +1.347 | 7.189 | 8.536 | **8.5%** (+1.3) |
-| Australia (AUD) | BlackRock 6.873 → 6.860 → 6.853, −0.020 | −0.020 | 6.691 | 6.671 | **6.7%** (0) |
-| International ex-AU (AUD) | BlackRock 9.002 → 8.830 → 8.744, −0.258 | −0.258 | 7.451 | 7.192 | **7.2%** (−0.3) |
+| Australia (AUD) | BlackRock 6.873 → 6.860 → 6.853, −0.020 | −0.020 | 6.724 | 6.704 | **6.7%** (0) |
+| International ex-AU (AUD) | BlackRock 9.002 → 8.830 → 8.744, −0.258 | −0.258 | 7.901 | 7.643 | **7.6%** (−0.3) |
 
 `longRunChange` in `market-returns.js` is the adopted long run less the adopted near term
 (rounded figures), so a library plan lands exactly on the adopted value. A plan that sets
@@ -170,7 +176,7 @@ to at `yieldCurveReversionSpeed` (default 0.3: e^(−0.3·t) of the gap remains 
 |---|--:|---|
 | US policy (`usPrimeRate`) | 3.0% | J.P. Morgan 2026 cycle-neutral USD cash 2.9% (full report Exhibit 4A); Vanguard years 11–30 U.S. cash 3.1% (table above). Mean. |
 | US 5-year (`fixedIncomeInterestRate`) | 4.2% | Vanguard years 11–30 U.S. Treasury bonds 4.3%; J.P. Morgan U.S. Intermediate Treasuries 4.0% over 10–15 years, backed out to 4.1% (below). Mean. J.P. Morgan's cycle-neutral 10-year is 4.1%, with 120 bps of term premium over cash. |
-| AU policy (`auPrimeRate`) | 3.65% | Backed out (below) of J.P. Morgan AUD Australian Cash 3.4% (10–15 years from 30 Sep 2025, cash then 3.60%) → 3.33%, and Vanguard Australia's 10-year Australian Cash median 4.1% (Figure 5b, from 30 Jun 2026, cash then 4.35%) → 3.98%. Mean. |
+| AU policy (`auPrimeRate`) | 3.65% | Backed out (below) of J.P. Morgan AUD Australian Cash 3.4% (10–15 years from 30 Sep 2025, cash then 3.60%) → 3.33%, and Vanguard Australia's 10-year Australian Cash median 4.1% (Figure 5b, from 30 Jun 2026, cash then 4.35%) → 3.98%. Mean 3.657. Phase 0b re-checked it on the September quarter report: 4.2% from 30 Sep 2026, when the cash target rose to 4.60% that day → 4.01%, mean 3.672; at the 0.05 precision adopted here, unchanged. |
 | AU 5-year (`auFixedIncomeInterestRate`) | 4.8% | No provider publishes an AU long-run yield. AU long-run cash 3.65% plus the US cash-to-Treasury term premium of about 1.2 pp (J.P. Morgan 2.9 → 4.1; Vanguard 3.1 → 4.3). |
 
 **The back-out.** A horizon cash return is the average rate over the horizon. Under the model's

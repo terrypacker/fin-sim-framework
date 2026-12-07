@@ -14,6 +14,7 @@ import { INTL_RETIREMENT_DEFAULTS, INTL_RETIREMENT_PARAM_ALIASES, IntlRetirement
 import { isGeneratedParamKey }      from '../../scenarios/params/generated-param-keys.js';
 import { MARKET_GROWTH_PARAMS } from '../../scenarios/toolsets/economic-regimes-toolset.js';
 import { SHOCK_LIBRARY }            from '../economic-shocks/shock-library.js';
+import { DEFAULT_GOLD_RETURN_VOL }  from '../economic-regimes/equity-return-tick-handler.js';
 import { lookupLifeTable }          from './life-tables.js';
 import { McConfig, mcRowFor, CENTER_SOURCES, refineCenterSource, variablesMissingCenter }
   from './mc-config.js';
@@ -117,7 +118,7 @@ export const DEFAULT_MC_VARIABLE_CONFIGS = [
   // Design 131 §3.5 — centred on the default, history's 1969– sd.
   {
     paramKey: 'goldReturnVol',         label: 'Gold Return Volatility',
-    type: DISTRIBUTION_TYPES.NORMAL,   mean: 0.29, stdDev: 0.05,
+    type: DISTRIBUTION_TYPES.NORMAL,   mean: DEFAULT_GOLD_RETURN_VOL, stdDev: 0.05,
     group: 'Return Paths',             enabled: false,
   },
   {

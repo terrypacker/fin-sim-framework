@@ -15,7 +15,7 @@
  *     inflation, FULL otherwise, nothing when the bootstrap is not the process;
  *   - the toolset builds the equity handler with that same window (one rule, two readers);
  *   - `mcReturnPaths` resolves what every Monte Carlo path runs, and the default Monte Carlo
- *     samples 1951–2023;
+ *     samples 1951–2025;
  *   - `formatReturnPaths` turns it into the panel's line;
  *   - phase 2: an authored first year (`equityReturnBootstrapFromYear`) — the 50-year floor, the
  *     joint-mode clamp to 1951 with its warning, the pairing window, and the e2e effect.
@@ -38,7 +38,7 @@ const JOINT = { ...BOOT, inflationStochastic: true, inflationModel: 'HISTORICAL_
 describe('describeBootstrapWindow', () => {
   test('joint inflation samples the post-war years', () => {
     assert.deepEqual(describeBootstrapWindow(JOINT),
-      { name: 'POSTWAR', fromYear: 1951, toYear: 2023, automatic: true, reason: 'joint inflation' });
+      { name: 'POSTWAR', fromYear: 1951, toYear: 2025, automatic: true, reason: 'joint inflation' });
   });
 
   test('without joint inflation it samples the whole series', () => {
@@ -71,7 +71,7 @@ describe('the toolset builds the handler with the same window', () => {
 });
 
 describe('mcReturnPaths', () => {
-  test('the default Monte Carlo runs the bootstrap on 1951–2023 with joint inflation', () => {
+  test('the default Monte Carlo runs the bootstrap on 1951–2025 with joint inflation', () => {
     const r = mcReturnPaths({});
     assert.equal(r.equityModel, 'HISTORICAL_BOOTSTRAP');
     assert.equal(r.inflationModel, 'HISTORICAL_JOINT');
@@ -93,7 +93,7 @@ describe('mcReturnPaths', () => {
 describe('formatReturnPaths', () => {
   test('names the years and why they were chosen', () => {
     assert.equal(formatReturnPaths(mcReturnPaths({})),
-      'Equity: historical bootstrap, 1951–2023 (automatic: joint inflation) · Inflation: historical, joint with equity');
+      'Equity: historical bootstrap, 1951–2025 (automatic: joint inflation) · Inflation: historical, joint with equity');
   });
 
   test('no years for a non-bootstrap process, and off paths say so', () => {
@@ -110,8 +110,8 @@ describe('formatReturnPaths', () => {
 describe('equityReturnBootstrapFromYear — the rules (design 133 §3.2)', () => {
   const GAUSS = { ...BOOT, inflationStochastic: true, inflationModel: 'GAUSSIAN' };
 
-  test('the latest allowed year keeps 50 years of history: 1974', () => {
-    assert.equal(LATEST_BOOTSTRAP_FROM, 1974);
+  test('the latest allowed year keeps 50 years of history: 1976', () => {
+    assert.equal(LATEST_BOOTSTRAP_FROM, 1976);
     assert.equal(HISTORICAL_LAST_YEAR - LATEST_BOOTSTRAP_FROM + 1, 50);
   });
 
@@ -127,12 +127,12 @@ describe('equityReturnBootstrapFromYear — the rules (design 133 §3.2)', () =>
     assert.equal(bootstrapWindowName({ ...GAUSS, equityReturnBootstrapFromYear: 1871 }), 'FULL');
     assert.equal(bootstrapWindowName({ ...GAUSS, equityReturnBootstrapFromYear: 1951 }), 'POSTWAR');
     assert.deepEqual(describeBootstrapWindow({ ...GAUSS, equityReturnBootstrapFromYear: 1926 }),
-      { name: 1926, fromYear: 1926, toYear: 2023, automatic: false, reason: 'set' });
+      { name: 1926, fromYear: 1926, toYear: 2025, automatic: false, reason: 'set' });
   });
 
-  test('outside 1871–1974, or not a whole year, it refuses and names the floor', () => {
-    for (const bad of [1870, 1975, 2000, 1950.5, 'abc']) {
-      assert.throws(() => authoredBootstrapFrom({ equityReturnBootstrapFromYear: bad }), /1871 to 1974.*50 years/, String(bad));
+  test('outside 1871–1976, or not a whole year, it refuses and names the floor', () => {
+    for (const bad of [1870, 1977, 2000, 1950.5, 'abc']) {
+      assert.throws(() => authoredBootstrapFrom({ equityReturnBootstrapFromYear: bad }), /1871 to 1976.*50 years/, String(bad));
     }
     assert.equal(authoredBootstrapFrom({ equityReturnBootstrapFromYear: '1960' }), 1960);
   });
@@ -164,9 +164,9 @@ describe('equityReturnBootstrapFromYear — Monte Carlo', () => {
 
   test('the panel line shows an authored year, and a clamped one says why', () => {
     assert.equal(formatReturnPaths(mcReturnPaths({ equityReturnBootstrapFromYear: 1970 })),
-      'Equity: historical bootstrap, 1970–2023 · Inflation: historical, joint with equity');
+      'Equity: historical bootstrap, 1970–2025 · Inflation: historical, joint with equity');
     assert.equal(formatReturnPaths(mcReturnPaths({ equityReturnBootstrapFromYear: 1926 })),
-      'Equity: historical bootstrap, 1951–2023 (set to 1926; joint inflation starts in 1951) · Inflation: historical, joint with equity');
+      'Equity: historical bootstrap, 1951–2025 (set to 1926; joint inflation starts in 1951) · Inflation: historical, joint with equity');
   });
 });
 
@@ -186,8 +186,8 @@ describe('equityReturnBootstrapFromYear — e2e', () => {
       seen.add(a.bootstrap.year);
     }
     assert.equal(Math.min(...seen), 1970);
-    assert.equal(Math.max(...seen), 2023);
-    assert.equal(seen.size, 2023 - 1970 + 1);
+    assert.equal(Math.max(...seen), 2025);
+    assert.equal(seen.size, 2025 - 1970 + 1);
   });
 
   test('under joint inflation a clamped year runs exactly the automatic post-war window', () => {
@@ -207,7 +207,7 @@ describe('equityReturnBootstrapFromYear — e2e', () => {
 
   test('a year outside the floor fails the compile with the rule', () => {
     assert.throws(() => loadScenarioSim({ telemetry: 'off', simEnd: END,
-      params: { randomSeed: 11, ...GAUSS, equityReturnBootstrapFromYear: 1990 } }), /1871 to 1974/);
+      params: { randomSeed: 11, ...GAUSS, equityReturnBootstrapFromYear: 1990 } }), /1871 to 1976/);
   });
 
   test('the handler is built on the year window', () => {
@@ -221,7 +221,7 @@ describe('equityReturnBootstrapFromYear — e2e', () => {
 });
 
 describe('equityReturnBootstrapFromYear — the sweep surface', () => {
-  test('a grid axis over 1871–1974, never a batch draw or an optimizer lever', async () => {
+  test('a grid axis over 1871–1976, never a batch draw or an optimizer lever', async () => {
     await import('../../src/visualization/workbench/plugins/finance/finance-plugin-package.js');
     const { buildGridAxes, buildOptVariables } = await import('../../src/finance/optimization/intl-retirement-opt-config.js');
     const { IntlRetirementMcConfig } = await import('../../src/finance/monte-carlo/intl-retirement-mc-config.js');
@@ -231,9 +231,9 @@ describe('equityReturnBootstrapFromYear — the sweep surface', () => {
     const KEY = 'equityReturnBootstrapFromYear';
     const axis = buildGridAxes(d).find(v => v.paramKey === KEY);
     assert.ok(axis, 'grid axis');
-    assert.deepEqual([axis.min, axis.max, axis.step, axis.unset], [1871, 1974, 1, true]);
+    assert.deepEqual([axis.min, axis.max, axis.step, axis.unset], [1871, 1976, 1, true]);
     // A typed centre still stays inside the history.
-    assert.deepEqual((({ min, max }) => [min, max])(buildGridAxes({ ...d, [KEY]: 1972 }).find(v => v.paramKey === KEY)), [1967, 1974]);
+    assert.deepEqual((({ min, max }) => [min, max])(buildGridAxes({ ...d, [KEY]: 1972 }).find(v => v.paramKey === KEY)), [1967, 1976]);
     assert.equal(new IntlRetirementMcConfig().buildVariables(d).some(v => v.paramKey === KEY), false, 'no batch row');
     assert.equal(buildOptVariables(d).some(v => v.paramKey === KEY), false, 'no optimizer lever');
   });
@@ -259,7 +259,7 @@ describe('G-A2 — every window is exact on its own history (design 133 §8)', (
         state = reducer.reduce(state, a);
         sumLog += Math.log(1 + anchor + a.deviation.EQUITY_US + a.driftComp.EQUITY_US);
       }
-      assert.equal(state.equityReturnBootstrap.year, 2023);
+      assert.equal(state.equityReturnBootstrap.year, 2025);
       assert.ok(Math.abs(Math.exp(sumLog / n) - 1 - anchor) < 1e-9, `${from}: ${Math.exp(sumLog / n) - 1} vs ${anchor}`);
     });
   }

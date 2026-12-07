@@ -49,7 +49,7 @@ describe('McResultsPanel — by start year (design 133 §4.3)', () => {
     expect(tiles.map(t => t.dataset.startYear)).toEqual(['1965', '1966', '2015']);
     expect(tiles[1].classList.contains('mc-start-tile--fails')).toBe(true);
     expect(tiles[0].classList.contains('mc-start-tile--fails')).toBe(false);
-    expect(tiles[2].classList.contains('mc-start-tile--short')).toBe(true);   // 9 years of history
+    expect(tiles[2].classList.contains('mc-start-tile--short')).toBe(true);   // 11 years of history (2015–2025)
     expect(tiles[1].textContent).toBe('1966 ✗');
     expect(tiles[1].title).toMatch(/success 0\.0%/);
     expect(container.querySelector('.mc-start-summary').textContent).toBe('Fails in 1 of 3 start years: 1966.');
@@ -61,7 +61,7 @@ describe('McResultsPanel — by start year (design 133 §4.3)', () => {
     expect(cells[1][0]).toBe('1966');
     expect(cells[1][2]).toBe('0.0%');
     expect(cells[0][5]).toBe('30');   // a 30-year plan replays 30 years from 1965
-    expect(cells[2][5]).toBe('9');
+    expect(cells[2][5]).toBe('11');
     expect(cells[0][4]).toBe('$1,000,000');   // 2e6 at a price level of 2: today's dollars
     expect(container.querySelector('.mc-start-table thead').textContent).toMatch(/today's USD/);
     panel.destroy();

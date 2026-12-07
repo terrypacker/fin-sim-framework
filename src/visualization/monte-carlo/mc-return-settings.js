@@ -35,7 +35,7 @@ const BOOTSTRAP_ONLY = new Set(RETURN_SETTING_NAMES.slice(2));
 const PLACEHOLDER = {
   equityReturnBootstrapFromYear:  'automatic',
   equityReturnBootstrapStartYear: 'random',
-  equityReturnBootstrapStartRun:  'to 2023',
+  equityReturnBootstrapStartRun:  'to 2025',
 };
 
 /** "Monte Carlo: Equity Return Process" → "Equity Return Process"; "Historical Bootstrap — Start Year" → "Start Year". */

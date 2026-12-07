@@ -1473,7 +1473,7 @@ export class McResultsPanel extends BaseComponent {
   }
 
   /**
-   * "Ran with: Equity: Historical bootstrap, 1951–2023 …" — the return processes and the
+   * "Ran with: Equity: Historical bootstrap, 1951–2025 …" — the return processes and the
    * historical years this batch sampled (design 133), as recorded when it ran. The Monte Carlo
    * tab's return-paths line describes the plan NOW; once the plan moves on, this is the only
    * place that says what these results are.

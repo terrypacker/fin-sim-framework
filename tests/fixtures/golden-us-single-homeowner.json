@@ -101,7 +101,7 @@
  "baseAppreciationRates": {},
  "baseGrowthRates": {
   "EQUITY_AU": 0.067,
-  "EQUITY_INTL_EX_AU": 0.072,
+  "EQUITY_INTL_EX_AU": 0.076,
   "EQUITY_INTL_EX_US": 0.085,
   "EQUITY_US": 0.068,
   "GOLD": 0.05
@@ -474,7 +474,7 @@
  "effectiveDividendAdjustments": {},
  "effectiveGrowthRates": {
   "EQUITY_AU": 0.067,
-  "EQUITY_INTL_EX_AU": 0.072,
+  "EQUITY_INTL_EX_AU": 0.076,
   "EQUITY_INTL_EX_US": 0.085,
   "EQUITY_US": 0.068,
   "GOLD": 0.05
@@ -497,13 +497,13 @@
   "glideYears": 4,
   "long": {
    "EQUITY_AU": 0.067,
-   "EQUITY_INTL_EX_AU": 0.072,
+   "EQUITY_INTL_EX_AU": 0.076,
    "EQUITY_INTL_EX_US": 0.085,
    "EQUITY_US": 0.068
   },
   "near": {
    "EQUITY_AU": 0.067,
-   "EQUITY_INTL_EX_AU": 0.075,
+   "EQUITY_INTL_EX_AU": 0.079,
    "EQUITY_INTL_EX_US": 0.072,
    "EQUITY_US": 0.072
   },
@@ -846,8 +846,8 @@
    "total": 1338.371799
   },
   "EQUITY_INTL_EX_AU": {
-   "price": 925.599164981,
-   "total": 1659.31702481
+   "price": 1074.18066035,
+   "total": 1925.67833343
   },
   "EQUITY_INTL_EX_US": {
    "price": 852.753273684,
@@ -1147,8 +1147,8 @@
    "total": 1338.371799
   },
   "sec-auto-EQUITY_INTL_EX_AU": {
-   "price": 925.599164981,
-   "total": 1659.31702481
+   "price": 1074.18066035,
+   "total": 1925.67833343
   },
   "sec-auto-EQUITY_INTL_EX_US": {
    "price": 852.753273684,

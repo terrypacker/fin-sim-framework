@@ -27,7 +27,11 @@ fred DIVIDEND            # BEA net corporate dividend payments, quarterly 1947-
 
 echo "Prices"
 fred CPIAUCSL            # US CPI-U, all items, SA, monthly 1947-
-fred CPALTT01AUQ659N     # OECD CPI Australia, quarterly YoY %
+fred CPALTT01AUQ659N     # OECD CPI Australia, quarterly YoY % (OECD MEI: ends 2025 Q1)
+# AU CPI after the OECD series ends (design 141 phase 0b): the RBA's G1, the ABS index the
+# OECD's change was computed from. The RBA serves curl's own user agent, not a browser's.
+curl -sSL --fail --max-time 60 -o RBA-G1-consumer-price-inflation.csv \
+  "https://www.rba.gov.au/statistics/tables/csv/g1-data.csv"
 fred CPIAUCNS            # US CPI-U, NSA (for full-history YoY)
 
 echo "US policy + term structure"
@@ -106,8 +110,10 @@ echo "Gold, monthly, 1960- (World Bank Pink Sheet)"
 # The Commodity Markets Outlook historical workbook. The URL carries a release id and moves when
 # the World Bank republishes; find the current "Monthly prices" link on
 # https://www.worldbank.org/en/research/commodity-markets if this 404s.
+# --append: the 2026 workbook rounds to whole dollars, so the history to 2025-12 is kept from
+# the 2025 one (cents) and only later months are added.
 curl -sSL --fail --max-time 120 -A "Mozilla/5.0" -o /tmp/CMO-Historical-Data-Monthly.xlsx \
-  "https://thedocs.worldbank.org/en/doc/18675f1d1639c7a34d463f59263ba0a2-0050012025/related/CMO-Historical-Data-Monthly.xlsx"
-python3 -I ../worldbank-cmo-gold-to-csv.py /tmp/CMO-Historical-Data-Monthly.xlsx WorldBank-CMO-gold-monthly.csv
+  "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx"
+python3 -I ../worldbank-cmo-gold-to-csv.py /tmp/CMO-Historical-Data-Monthly.xlsx WorldBank-CMO-gold-monthly.csv --append
 
 echo "done."

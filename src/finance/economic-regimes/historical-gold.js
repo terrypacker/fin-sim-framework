@@ -13,7 +13,7 @@
 // Do not hand-edit — re-run the script.
 
 /**
- * Gold's annual REAL return, 1969–2023 (design 131 §3.2). Entry i is the year
+ * Gold's annual REAL return, 1969–2025 (design 131 §3.2). Entry i is the year
  * `firstYear + i`, January to January on the World Bank's monthly-average London price, deflated
  * by Shiller's CPI over the same months, so it lines up with HISTORICAL_EQUITY_RETURNS and
  * HISTORICAL_MACRO year for year. The gold replay hands the engine the bootstrap year's entry.
@@ -29,6 +29,7 @@ export const HISTORICAL_GOLD_RETURNS = Object.freeze({
      0.146936,-0.048223, 0.027190,-0.137265,-0.198481,-0.023306,-0.036017,-0.099825,
      0.048367, 0.235567, 0.137615,-0.004803, 0.247058, 0.124517, 0.351595,-0.035029,
      0.268630, 0.197370, 0.181248,-0.005107,-0.267320, 0.006107,-0.134088, 0.059307,
-     0.094115,-0.044529, 0.178869, 0.179754,-0.094989,-0.017967, 0.039703,
+     0.094115,-0.044529, 0.178869, 0.179754,-0.094989,-0.017967, 0.039703, 0.293364,
+     0.713191,
   ]),
 });

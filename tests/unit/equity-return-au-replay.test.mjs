@@ -28,6 +28,7 @@ import { EquityReturnTickHandler, HISTORICAL_BOOTSTRAP_SERIES, HISTORICAL_AU_SER
 import { HISTORICAL_EQUITY_RETURNS } from '../../src/finance/economic-regimes/historical-equity-returns.js';
 import { RATE_KEYS, EQUITY_SLEEVES, DEFAULT_EQUITY_BETA } from '../../src/finance/economic-regimes/rate-keys.js';
 import { loadScenarioSim }           from '../helpers/scenario-harness.js';
+import { auCpiQ4 }                   from '../helpers/au-cpi-q4.js';
 
 const AU        = RATE_KEYS.EQUITY_AU;
 const N         = HISTORICAL_BOOTSTRAP_SERIES.deviations.length;
@@ -53,7 +54,7 @@ describe('the AU series', () => {
       return lines.map(l => { const c = l.split(','); return Object.fromEntries(cols.map((k, i) => [k, c[i]])); });
     };
     const px  = new Map(read('FRED-SPASTT01AUM661N.csv').filter(r => r.observation_date.slice(5, 7) === '01').map(r => [Number(r.observation_date.slice(0, 4)), Number(r.SPASTT01AUM661N)]));
-    const cpi = new Map(read('FRED-CPALTT01AUQ659N.csv').filter(r => r.observation_date.slice(5, 7) === '10').map(r => [Number(r.observation_date.slice(0, 4)), Number(r.CPALTT01AUQ659N) / 100]));
+    const cpi = auCpiQ4();   // OECD, then RBA G1 for the years the OECD lacks
     const { firstYear, returns } = HISTORICAL_EQUITY_RETURNS.au;
     assert.equal(firstYear, 1958);
     assert.equal(firstYear + returns.length - 1, HISTORICAL_EQUITY_RETURNS.firstYear + N - 1, 'ends the same year as the US series');

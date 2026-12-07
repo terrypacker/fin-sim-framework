@@ -228,6 +228,11 @@ year's** real deviation instead of the `ρ·z + ε` draw:
   moved: 29 fields, every one a GOLD key (`equityReturnDev`, its drift, the month shape,
   `effectiveGrowthRates.GOLD`). The deviation scales by exactly 0.29/0.15. Regolded; no balance
   moved. The suite is green (7,829 unit + 1,855 viz).
+- **Superseded in part by design 141 phase 0b (7 Dec 2026).** The series now runs 1969–2025
+  (57 rows; 2024 +29.3 %, 2025 +71.3 % real). Re-centred, its sd is 0.3026 and its dragVar
+  0.0648, so `DEFAULT_GOLD_RETURN_VOL` (still the sd rounded to the percent) is now **0.30**.
+  The MC row now reads that constant instead of a literal 0.29. The rule is unchanged: the
+  default is history's own scale. The 0.29 figures above are the values as built in phase 2.
 
 ### 3.3 Fallback years and Gaussian modes (phase 3, gated)
 

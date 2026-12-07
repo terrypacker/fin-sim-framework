@@ -59,17 +59,16 @@ const bootstrap = (opts = {}) => new EquityReturnTickHandler({ model: 'HISTORICA
 // ─── the bundled series ──────────────────────────────────────────────────────────
 
 describe('historical equity series', () => {
-  // The CSV may run past the bundled series: design 141 phase 0 refreshed it (to 2026) for the
-  // CAPE fit without rebuilding the bundled series, which would move every MC golden. Every
-  // bundled year must still match the CSV. Extending the bundle is design 141 phase 0b.
+  // Exact: the bundle is every January-to-January year the CSV has (design 141 phase 0b
+  // rebuilt it to 2025). A refreshed CSV with a new January fails here until the build is re-run.
   test('matches the Shiller CSV it is generated from, year for year (re-run the build script if not)', () => {
     const [hdr, ...lines] = readFileSync(new URL('../../docs/economic-shocks/data/Shiller-SP500-monthly.csv', import.meta.url), 'utf8').trim().split(/\r?\n/);
     const cols = hdr.split(',');
     const iD = cols.indexOf('observation_date'), iT = cols.indexOf('real_total_return_price');
     const jan = lines.map(l => l.split(',')).filter(c => c[iD].slice(5, 7) === '01' && c[iT] !== '').map(c => Number(c[iT]));
-    const expected = jan.slice(1).map((v, i) => v / jan[i] - 1).slice(0, HISTORICAL_EQUITY_RETURNS.returns.length);
+    const expected = jan.slice(1).map((v, i) => v / jan[i] - 1);
     assert.ok(HISTORICAL_EQUITY_RETURNS.returns.length >= 150, 'the bundled series covers 1871 to at least 2020');
-    assert.equal(HISTORICAL_EQUITY_RETURNS.returns.length, expected.length, 'the CSV covers every bundled year');
+    assert.equal(HISTORICAL_EQUITY_RETURNS.returns.length, expected.length, 'the bundle is every year the CSV covers');
     assert.equal(HISTORICAL_EQUITY_RETURNS.firstYear, 1871);
     expected.forEach((r, i) => assert.ok(Math.abs(HISTORICAL_EQUITY_RETURNS.returns[i] - r) < 1e-6, `year ${1871 + i}`));
   });

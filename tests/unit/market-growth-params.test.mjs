@@ -36,7 +36,7 @@ const MARKET = [
   ['usEquityGrowthRate',       RATE_KEYS.EQUITY_US,         0.072, 'usEquityDividendYield',       0.0110],
   ['auEquityGrowthRate',       RATE_KEYS.EQUITY_AU,         0.067, 'auEquityDividendYield',       0.0343],
   ['intlExUsEquityGrowthRate', RATE_KEYS.EQUITY_INTL_EX_US, 0.072, 'intlExUsEquityDividendYield', 0.0253],
-  ['intlExAuEquityGrowthRate', RATE_KEYS.EQUITY_INTL_EX_AU, 0.075, 'intlExAuEquityDividendYield', 0.0147],
+  ['intlExAuEquityGrowthRate', RATE_KEYS.EQUITY_INTL_EX_AU, 0.079, 'intlExAuEquityDividendYield', 0.0147],
 ];
 
 /** A one-year run of the reference plan — enough for the toolset to seed its rate maps. */

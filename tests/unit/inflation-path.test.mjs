@@ -39,6 +39,7 @@ import { HISTORICAL_MACRO }      from '../../src/finance/economic-regimes/histor
 import { RATE_KEYS, EQUITY_SLEEVES } from '../../src/finance/economic-regimes/rate-keys.js';
 import { gaussianFrom }          from '../../src/finance/fx/fx-process-models.js';
 import { loadScenarioSim }       from '../helpers/scenario-harness.js';
+import { auCpiQ4 }               from '../helpers/au-cpi-q4.js';
 
 const W = HISTORICAL_JOINT_WINDOW;
 const mkRng = (seed = 42) => {
@@ -81,7 +82,7 @@ describe('historical macro series', () => {
       return lines.map(l => { const c = l.split(','); return Object.fromEntries(cols.map((k, i) => [k, c[i]])); });
     };
     const jan = new Map(read('Shiller-SP500-monthly.csv').filter(r => r.observation_date.slice(5, 7) === '01').map(r => [Number(r.observation_date.slice(0, 4)), r]));
-    const au  = new Map(read('FRED-CPALTT01AUQ659N.csv').filter(r => r.observation_date.slice(5, 7) === '10').map(r => [Number(r.observation_date.slice(0, 4)), Number(r.CPALTT01AUQ659N) / 100]));
+    const au  = auCpiQ4();   // OECD, then RBA G1 for the years the OECD lacks
     assert.equal(HISTORICAL_MACRO.firstYear, 1950);
     HISTORICAL_MACRO.usInflation.forEach((v, i) => {
       const y = 1950 + i, a = jan.get(y), b = jan.get(y + 1);
@@ -91,9 +92,9 @@ describe('historical macro series', () => {
     });
   });
 
-  test('the joint window is 1951–2023, with mean-0 residuals and post-war persistence', () => {
+  test('the joint window is 1951–2025, with mean-0 residuals and post-war persistence', () => {
     assert.equal(W.firstYear, 1951);
-    assert.equal(W.firstYear + W.length - 1, 2023);
+    assert.equal(W.firstYear + W.length - 1, 2025);
     for (const cc of ['US', 'AU']) {
       assert.ok(Math.abs(mean(W[cc].residuals)) < 1e-12, `${cc} residual mean`);
       assert.ok(W[cc].phi > 0.5 && W[cc].phi < 0.9, `${cc} φ ${W[cc].phi}`);
@@ -102,7 +103,7 @@ describe('historical macro series', () => {
     assert.ok(Math.abs(mean(W.gs10.shocks)) < 1e-12);
     assert.equal(jointWindowIndex(1950), -1);
     assert.equal(jointWindowIndex(1951), 0);
-    assert.equal(jointWindowIndex(2024), -1);
+    assert.equal(jointWindowIndex(2026), -1);
   });
 });
 
@@ -289,7 +290,7 @@ describe('joint mode — yields and the POSTWAR equity window', () => {
     assert.equal(rng.calls, 4);
   });
 
-  test('POSTWAR draws only 1951–2023, wraps inside the window, and is re-centred on its own mean', () => {
+  test('POSTWAR draws only 1951–2025, wraps inside the window, and is re-centred on its own mean', () => {
     const w = HISTORICAL_BOOTSTRAP_WINDOWS.POSTWAR;
     assert.equal(w.firstYear + w.start, 1951);
     assert.ok(Math.abs(mean(w.deviations)) < 1e-12);
@@ -302,7 +303,7 @@ describe('joint mode — yields and the POSTWAR equity window', () => {
       years.push(a.bootstrap.year);
       state = reducer.reduce(state, a);
     }
-    assert.deepEqual(years, [2023, 1951, 1952]);
+    assert.deepEqual(years, [2025, 1951, 1952]);
   });
 });
 
@@ -338,7 +339,7 @@ describe('inflation path — e2e', () => {
       equityReturnStochastic: true, equityReturnModel: 'HISTORICAL_BOOTSTRAP',
       inflationStochastic: true, inflationModel: 'HISTORICAL_JOINT', yieldCurveStochastic: true,
     });
-    assert.ok(st.equityReturnBootstrap.year >= 1951 && st.equityReturnBootstrap.year <= 2023);
+    assert.ok(st.equityReturnBootstrap.year >= 1951 && st.equityReturnBootstrap.year <= 2025);
     assert.ok(st.inflationDev && st.equityInflationPassThrough);
     assert.equal(st.equityInflationPassThrough[RATE_KEYS.EQUITY_US], st.inflationDev.US);
   });

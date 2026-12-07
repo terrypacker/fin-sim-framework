@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Extract the monthly GOLD price from the World Bank "Pink Sheet" workbook to CSV.
 
-usage: worldbank-cmo-gold-to-csv.py <CMO-Historical-Data-Monthly.xlsx> <out.csv>
+usage: worldbank-cmo-gold-to-csv.py <CMO-Historical-Data-Monthly.xlsx> <out.csv> [--append]
+
+--append keeps the rows already in <out.csv> and adds only the months after its last one.
+The 2026 workbook rounds every price to whole dollars where the 2025 one carried cents, which
+moves a Jan-to-Jan gold return by up to 1.1 points; appending keeps the finer history
+(design 141 phase 0b, 7 Dec 2026).
 
 Standard library only (no openpyxl): an .xlsx is a zip of XML. Reads the "Monthly Prices"
 sheet, finds the column whose header names Gold, and writes month,gold_usd_per_troy_oz.
@@ -53,6 +58,17 @@ for r in rows:
             pass
 if not out:
     sys.exit('no rows parsed: the workbook layout changed')
+if '--append' in sys.argv[3:]:
+    with open(sys.argv[2]) as f:
+        kept = [line.rstrip('\n').split(',') for line in f.readlines()[1:] if line.strip()]
+    last = kept[-1][0]
+    added = [(m, v) for m, v in out if m > last]
+    with open(sys.argv[2], 'a') as f:
+        for m, v in added:
+            f.write(f"{m},{v}\n")
+    print(f"kept {len(kept)} months to {last}; appended {len(added)}"
+          + (f" ({added[0][0]} .. {added[-1][0]})" if added else "") + f" -> {sys.argv[2]}")
+    sys.exit(0)
 with open(sys.argv[2], 'w') as f:
     f.write('month,gold_usd_per_troy_oz\n')
     for m, v in out:

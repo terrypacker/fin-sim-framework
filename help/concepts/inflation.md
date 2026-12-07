@@ -10,7 +10,7 @@ stamps:
   param:auInflationRate: a5b483
   param:auCpiRate: f8fbcf
   param:inflationStochastic: 8a1787
-  param:inflationModel: 50ac04
+  param:inflationModel: 20d6fe
   param:inflationPathVolUs: 22355b
   param:inflationPathVolAu: 3cf994
   param:inflationReversionSpeedUs: dcbc27
@@ -23,7 +23,7 @@ stamps:
   param:inflationGlobalReversionSpeed: 6772d8
   param:inflationGlobalShareJoint: 8ac4a0
   param:mcInflationPath: d1d79d
-  param:mcInflationModel: d7a771
+  param:mcInflationModel: 030215
   panel:chart: db45f8
   panel:mc-config: ad4956
 ---

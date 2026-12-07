@@ -11,7 +11,7 @@
 /**
  * bootstrap-start.test.mjs — design 133 phase 3 (a pinned start year).
  *
- *   - G-B1: a pinned run replays the named years in order, never wraps past 2023, then goes
+ *   - G-B1: a pinned run replays the named years in order, never wraps past 2025, then goes
  *     back to random blocks; under joint inflation the inflation tick reads the same years;
  *   - the run reads the whole series (a pinned year outside the window still replays) and is
  *     re-centred on the window's mean;
@@ -69,12 +69,12 @@ describe('the pinned run in the handler (G-B1)', () => {
     assert.deepEqual(actions.slice(0, 15).map(a => a.bootstrap.remaining), Array.from({ length: 15 }, (_, i) => 14 - i));
   });
 
-  test('never wraps past 2023: a long run is cut at the end of the history', () => {
+  test('never wraps past 2025: a long run is cut at the end of the history', () => {
     const { actions } = walk({ pinned: { startYear: 2015, years: 20 }, blockLength: 5 }, 12);
     const years = actions.map(a => a.bootstrap.year);
-    assert.deepEqual(years.slice(0, 9), [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023]);
-    assert.equal(actions[8].bootstrap.remaining, 0);
-    assert.equal(actions[9].bootstrap.pinned, undefined);
+    assert.deepEqual(years.slice(0, 11), [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]);
+    assert.equal(actions[10].bootstrap.remaining, 0);
+    assert.equal(actions[11].bootstrap.pinned, undefined);
   });
 
   test('re-centred on the window\'s mean, and a year outside the window still replays', () => {
@@ -120,15 +120,15 @@ describe('the pinned run in the handler (G-B1)', () => {
 describe('the rules', () => {
   test('any year of the history; the run is cut at its end', () => {
     assert.equal(authoredBootstrapStart({}), null);
-    assert.deepEqual(authoredBootstrapStart({ equityReturnBootstrapStartYear: 1966 }), { startYear: 1966, years: 58, toYear: 2023 });
+    assert.deepEqual(authoredBootstrapStart({ equityReturnBootstrapStartYear: 1966 }), { startYear: 1966, years: 60, toYear: 2025 });
     assert.deepEqual(authoredBootstrapStart({ equityReturnBootstrapStartYear: 1966, equityReturnBootstrapStartRun: 15 }), { startYear: 1966, years: 15, toYear: 1980 });
-    assert.deepEqual(authoredBootstrapStart({ equityReturnBootstrapStartYear: 2015, equityReturnBootstrapStartRun: 20 }), { startYear: 2015, years: 9, toYear: 2023 });
-    assert.deepEqual(authoredBootstrapStart({ equityReturnBootstrapStartYear: 2023 }), { startYear: 2023, years: 1, toYear: 2023 });
+    assert.deepEqual(authoredBootstrapStart({ equityReturnBootstrapStartYear: 2015, equityReturnBootstrapStartRun: 20 }), { startYear: 2015, years: 11, toYear: 2025 });
+    assert.deepEqual(authoredBootstrapStart({ equityReturnBootstrapStartYear: 2025 }), { startYear: 2025, years: 1, toYear: 2025 });
   });
 
   test('refuses years outside the history and runs below one year', () => {
-    for (const bad of [1870, 2024, 1966.5]) {
-      assert.throws(() => authoredBootstrapStart({ equityReturnBootstrapStartYear: bad }), /1871 to 2023/, String(bad));
+    for (const bad of [1870, 2026, 1966.5]) {
+      assert.throws(() => authoredBootstrapStart({ equityReturnBootstrapStartYear: bad }), /1871 to 2025/, String(bad));
     }
     for (const bad of [0, -3, 2.5]) {
       assert.throws(() => authoredBootstrapStart({ equityReturnBootstrapStartYear: 1966, equityReturnBootstrapStartRun: bad }), /1 or more/, String(bad));
@@ -152,7 +152,7 @@ describe('the rules', () => {
 describe('Monte Carlo', () => {
   test('the panel line says every path opens with the run', () => {
     assert.equal(formatReturnPaths(mcReturnPaths({ equityReturnBootstrapStartYear: 1966, equityReturnBootstrapStartRun: 15 })),
-      'Equity: historical bootstrap, 1951–2023 (automatic: joint inflation); every path opens with 1966–1980 in order · Inflation: historical, joint with equity');
+      'Equity: historical bootstrap, 1951–2025 (automatic: joint inflation); every path opens with 1966–1980 in order · Inflation: historical, joint with equity');
   });
 
   test('the pairing record names the run, and a pinned batch never pairs with an unpinned one', () => {
@@ -189,6 +189,6 @@ describe('e2e', () => {
 
   test('a start year outside the history fails the compile with the rule', () => {
     assert.throws(() => loadScenarioSim({ telemetry: 'off', simEnd: END,
-      params: { randomSeed: 5, ...GAUSS, equityReturnBootstrapStartYear: 2030 } }), /1871 to 2023/);
+      params: { randomSeed: 5, ...GAUSS, equityReturnBootstrapStartYear: 2030 } }), /1871 to 2025/);
   });
 });
