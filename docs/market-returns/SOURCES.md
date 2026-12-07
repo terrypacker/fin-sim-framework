@@ -117,40 +117,43 @@ This run also publishes a 10-year **median** for U.S. equities (5.8%), where the
 only a range (4.2%–6.2%, midpoint 5.2% used above). The adopted defaults were NOT re-averaged
 here; refreshing them is a separate decision.
 
-### Shiller CAPE and the subsequent real return (design 141 phase 0, 7 Dec 2026)
+### Shiller CAPE and the subsequent real return (design 141 phases 0–1, 7 Dec 2026)
 Input for the `VALUATION` basis (design 141 §4.3). Source: Shiller's `ie_data.xls`, fetched
 from shillerdata.com on 7 Dec 2026 and converted to
 `docs/economic-shocks/data/Shiller-SP500-monthly.csv` by `docs/economic-shocks/fetch-sources.sh`.
 The file runs 1871-01 to 2026-12, with earnings and dividends to 2026-09. Prices are monthly
-averages, and the last months are Shiller's provisional figures. Computed by
-`node scripts/lab/cape-horizon.mjs`. Re-run it when the file is refreshed, and update this
-table.
+averages. The last months are Shiller's provisional figures, and 2026-12 is a partial month.
+Computed by `node scripts/lab/cape-horizon.mjs`. Re-run it when the file is refreshed, then
+update this table and `CAPE_FIT` in `src/finance/economic-regimes/market-returns.js`. The
+test `tests/unit/cape-fit.test.mjs` fails until the three agree.
 
-**Method.** CAPE = real price / mean real 12-month earnings over the trailing 120 months.
+**Method.** CAPE is Shiller's own published column (P/E10, the workbook's "CAPE"), not a
+re-derivation. The owner chose it on 7 Dec 2026: for the latest months it divides the latest
+price by the latest earnings available, so the starting CAPE includes the Oct–Nov 2026 fall.
 The return is the annualised real total return (`real_total_return_price`, dividends
 reinvested) over the next h years. OLS: r = a + b · ln CAPE, with every month where both
 exist as a start. The starts are monthly and overlap, so the independent evidence is about
 n / 12h windows, not n.
 
-| h | sample (start months) | n | a | b | R² | fitted at CAPE 40.0 |
+| h | sample (start months) | n | a | b | R² | fitted at CAPE 38.3 |
 |--:|---|--:|--:|--:|--:|--:|
-| 10 y | 1880-12 .. 2016-12 | 1633 | 0.2462 | −0.0653 | 0.25 | 0.5% |
-| 20 y | 1880-12 .. 2006-12 | 1513 | 0.1908 | −0.0463 | 0.38 | 2.0% |
-| 30 y | 1880-12 .. 1996-12 | 1393 | 0.1200 | −0.0206 | 0.19 | 4.4% |
-| 40 y | 1880-12 .. 1986-12 | 1273 | 0.1516 | −0.0327 | 0.61 | 3.1% |
+| 10 y | 1881-01 .. 2016-12 | 1632 | 0.2458 | −0.0651 | 0.25 | 0.8% |
+| 20 y | 1881-01 .. 2006-12 | 1512 | 0.1905 | −0.0462 | 0.38 | 2.2% |
+| 30 y | 1881-01 .. 1996-12 | 1392 | 0.1200 | −0.0206 | 0.19 | 4.5% |
+| 40 y | 1881-01 .. 1986-12 | 1272 | 0.1515 | −0.0326 | 0.61 | 3.3% |
 
-**Starting CAPE.** On our computation: **40.0 at 2026-09**, the latest month with earnings.
-Shiller's own CAPE column in the same workbook gives 40.3 for 2026-09, and **38.3 for 2026-12**
-(the latest price over the same trailing earnings). The 10-year fit at 38.3 is 0.8%. For
-reference, our CAPE at the earlier peaks: 1929-09 32.4, 1999-12 44.0, 2021-12 38.1.
+**Starting CAPE: 38.3 at 2026-12** (Shiller's latest month). For 2026-09, the last month
+with reported earnings, he gives 40.3. Our own re-derivation (the trailing 120-month mean of
+his real earnings) gave 40.0 there. Earlier peaks on his column: 1929-09 32.6, 1999-12 44.2,
+2021-12 38.3.
 
 **By band** (median real return, % a year, [start months, distinct decades]): starts above
-CAPE 30 were followed by −1.1% over 10 years [56, 3] and 4.3% over 20 [56, 3]. Over 30 and
+CAPE 30 were followed by −1.1% over 10 years [57, 3] and 4.3% over 20 [57, 3]. Over 30 and
 40 years there are only 2 such starts, from 1 decade, so the band says nothing there. All
 starts: 6.6% (10 y), 6.5% (20 y), 6.6% (30 y), 6.4% (40 y).
 
 On the earlier file (to 2024-09, earnings to 2024-06), the 10-year fit gave about 0.0% at
-CAPE 40 with R² 0.28. The added months moved it to 0.5% with R² 0.25.
+CAPE 40 with R² 0.28.
 
 ## Volatility and correlation (design 90 §7.4, 11 Sep 2026)
 

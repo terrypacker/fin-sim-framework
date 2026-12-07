@@ -18,11 +18,12 @@ for r in range(8, sh.nrows):
     if not 1 <= m <= 12:
         continue
     g = lambda c: ('' if isinstance(sh.cell_value(r, c), str) else sh.cell_value(r, c))
-    rows.append([f"{y:04d}-{m:02d}-01", g(1), g(2), g(3), g(4), g(6), g(7), g(8), g(9)])
+    # Column 12 is Shiller's own CAPE (P/E10), used by design 141's valuation fit.
+    rows.append([f"{y:04d}-{m:02d}-01", g(1), g(2), g(3), g(4), g(6), g(7), g(8), g(9), g(12)])
 
 with open(sys.argv[2], 'w', newline='') as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator='\n')
     w.writerow(['observation_date', 'SP500_price', 'SP500_dividend_12m', 'SP500_earnings_12m',
-                'CPI', 'GS10', 'real_price', 'real_dividend', 'real_total_return_price'])
+                'CPI', 'GS10', 'real_price', 'real_dividend', 'real_total_return_price', 'CAPE'])
     w.writerows(rows)
 print(f"  SHILLER  {len(rows)} months, {rows[0][0]} .. {rows[-1][0]}")

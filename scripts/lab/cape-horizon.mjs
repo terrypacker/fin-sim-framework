@@ -17,7 +17,7 @@
  * (`docs/economic-shocks/data/Shiller-SP500-monthly.csv`, refreshed by fetch-sources.sh).
  * It prints:
  *
- *   - the starting CAPE: the latest month with 120 months of earnings behind it;
+ *   - the starting CAPE: the latest month Shiller publishes a CAPE for behind it;
  *   - CAPE at historical peaks, as a reference;
  *   - the median subsequent real total return by starting-CAPE band, with the number of
  *     start months and of distinct decades behind each cell. The starts overlap, so the
@@ -77,7 +77,7 @@ if (opts.json) {
 
 const pct = (x) => (x === null ? '    —' : (100 * x).toFixed(1).padStart(5));
 console.log(`Shiller file ${rows[0].month} .. ${rows[rows.length - 1].month}`);
-console.log(`starting CAPE ${start.cape.toFixed(1)} (${start.month}, the latest month with 120 months of earnings)`);
+console.log(`starting CAPE ${start.cape.toFixed(1)} (${start.month}, the latest month Shiller publishes a CAPE for)`);
 console.log('peaks: ' + peaks.map((p) => `${p.month} ${p.cape === null ? '—' : p.cape.toFixed(1)}`).join('   '));
 
 console.log('\nmedian subsequent REAL total return, % a year, by starting CAPE [start months, distinct decades]');

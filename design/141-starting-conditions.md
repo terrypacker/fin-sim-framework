@@ -1,6 +1,6 @@
 # 141 — Starting conditions: a near-term and a long-run value for every market
 
-**Status:** ACCEPTED 7 Dec 2026; phase 0 built (§12). Owner decisions so far (§13): all four markets, **equity first**;
+**Status:** ACCEPTED 7 Dec 2026; phases 0 and 1 built (§12). Owner decisions so far (§13): all four markets, **equity first**;
 long-run values are **sourced from the forecasters' horizon tables** (Vanguard's 30-year table,
 downloaded by hand); and for the first decade of equity the **forecasters are the base case**,
 with a built-in, selectable **valuation** basis from the historical CAPE record beside it
@@ -101,16 +101,33 @@ Reading 3 is why the first-decade equity value has two **bases** (§4.3) rather 
 | `equityNearTermYears` (new) | The near-term horizon: the forecasts' own. | 10 |
 | `equityAnchorGlideYears` (new) | A linear glide centred on the horizon, so there is no cliff. 4 ⇒ years 8–12. | 4 |
 | `equityNearTermBasis` (new) | `FORECAST` or `VALUATION` (§4.3). | `FORECAST` |
+| `equityAnchorNearShare` (new) | The near-term share of the MC draw (§4.4). | 1 |
+| `equityStartingCape` (new) | The starting CAPE for `VALUATION`, for a plan that starts at another time. | `null` ⇒ `CAPE_FIT.startingCape` |
 
-The anchor in plan year t is `near + w(t) · (long − near)`, with w rising linearly from 0 to 1
+The anchor in plan year k is `near + w(k) · (long − near)`, with w rising linearly from 0 to 1
 across the glide. Still two values: the glide adds no information, it only removes a jump.
+
+As built (phase 1): w(k) = clamp((k − ½ − (H − G/2)) / G, 0, 1), evaluated at the middle of
+plan year k. Year 1 is the calendar year the plan starts in, even when that is a part year. G = 0 is a
+step after year H. The glide is symmetric about H, so the near-term value carries exactly H
+years of weight whatever G is. With H 10 and G 4 the weights for years 9–12 are 1/8, 3/8, 5/8
+and 7/8.
 
 ### 4.2 Where it goes
 
 `collectBaseGrowthRates` (economic-regimes toolset) sets each market's base once at load, with
 `equityAnchorShift` added. A small reducer at the 1 January advance (where the bootstrap's year
 is folded) rewrites `baseGrowthRates[<market>]` from (near, long, w(t)). Everything downstream
-reads base as it does today:
+reads base as it does today.
+
+As built: `src/finance/economic-regimes/equity-anchor.js`. `equityAnchorPlan` gives the year-1
+anchors and, when some market's two values differ, a schedule stored as `state.equityAnchor`.
+`EquityAnchorReducer` (priority 10.25, after the period advance and before RegimeApplyReducer
+copies base to effective) applies it at each period advance. The US advance is on 1 January.
+An AU-only plan moves at its 1 July advance. With no schedule, neither the state key nor the
+reducer exists, so the run is byte-identical. `equityAnchor` is a derived key the loader
+evicts, so a plan that stops having a schedule does not keep a stale one. The pieces that
+read base:
 
 - the bootstrap re-centring;
 - regime adjustments, which stack on top;
@@ -134,11 +151,21 @@ are not touched.
 
 The fit is not hand-copied into code. A committed lab tool computes it from the Shiller file on
 disk; the coefficients, the sample and the starting CAPE are recorded in
-`docs/market-returns/SOURCES.md`, and `market-returns.js` carries them as a sourced constant,
-the way it carries the MSCI dividend yields. Phase 0 refreshed the Shiller data and committed
-the tool (`scripts/lab/cape-horizon.mjs`). Phase 1 decides which starting CAPE is the default:
-our computation at the latest month with earnings (40.0, Sep 2026), or Shiller's own figure at
-the latest price (38.3, Dec 2026). The two give 0.5 % and 0.8 % real.
+`docs/market-returns/SOURCES.md`, and `market-returns.js` carries them as a sourced constant
+(`CAPE_FIT`), the way it carries the MSCI dividend yields. `tests/unit/cape-fit.test.mjs` fails
+when the file, SOURCES.md and `CAPE_FIT` disagree.
+
+**Decided (7 Dec, owner): Shiller's own CAPE column**, for both the fit and the start. For his
+latest months it divides the latest price by the latest earnings available, so the starting
+CAPE includes the Oct–Nov 2026 fall: 38.3 at Dec 2026, against 40.0 on our re-derivation at the
+last month with earnings. The 10-year fit at 38.3 is 0.8 % real (a 0.2458, b −0.0651, R² 0.25,
+starts 1881–2016).
+
+As built, the gap is taken in nominal terms: the fit's real return is made nominal at the plan's
+US inflation anchor, and the gap is that less the US forecast. The US near-term value is then
+exactly the fit made nominal. Each market's β is the plan's `equityReturnBeta` where it sets
+one, else the design 90 default. The fit is a 10-year fit, and it is used as given whatever
+`equityNearTermYears` is.
 
 `equityNearTermBasis` is an MC grid axis, so one Monte Carlo run can show both bases side by
 side, paired seed for seed.
@@ -213,6 +240,10 @@ A plan that sets a long-run value or the `VALUATION` basis and also carries an e
 its first years expresses the starting overvaluation twice. The validator gives an info note
 (not a warning: stress studies place early shocks on purpose).
 
+As built: `startingShockNote` (`src/scenarios/starting-shock-note.js`, outside `src/finance` because it reads the authored shock list) counts a dated shock (not a random arrival) inside the near-term
+horizon whose shape touches an equity key. The note shows under the basis and long-run rows of
+the Parameters list (`param-advisories.js`), and the compile prints it once.
+
 ## 10. Byte identity and tests
 
 Every new parameter defaults to "same as today" (`null`, `FORECAST`, near share 1). Phases 1, 2
@@ -244,8 +275,8 @@ long-run idea; every new parameter's description goes in the toolset, and the he
 |---|---|---|
 | 0 | Refresh the Shiller data; commit the CAPE/fit lab tool; record the fit, the sample and the starting CAPE in SOURCES.md. **Built 7 Dec 2026.** | no |
 | 0b | Extend the bundled historical series (bootstrap, macro, gold) with the refreshed data, 2024–2025 (#830) | yes, reviewed |
-| 1 | Equity near/long/glide, the MC draw split, and the `VALUATION` basis (§4); help | no (defaults = today) |
-| 1b | Library long-run defaults (§4.5) | yes, reviewed |
+| 1 | Equity near/long/glide, the MC draw split, and the `VALUATION` basis (§4); help (`starting-conditions` topic). **Built 7 Dec 2026.** | no (defaults = today) |
+| 1b | Library long-run defaults (§4.5), and `equityAnchorNearShare` to about 2/3 with them (Q1) | yes, reviewed |
 | 2 | Bonds and cash: sourced start and long-run levels; seeded curve deviation (§5) | when defaults land |
 | 3 | Inflation: sourced start and anchor; seeded latent (§6) | when defaults land |
 | 4 | USD/AUD: sourced long-run rate; seeded deviation (§7) | when defaults land |

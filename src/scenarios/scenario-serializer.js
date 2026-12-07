@@ -124,6 +124,7 @@ import { YieldCurveReducer }             from '../finance/economic-regimes/yield
 import { YieldCurveStepReducer }         from '../finance/economic-regimes/yield-curve-step-reducer.js';
 import { YieldCurveTickHandler }         from '../finance/economic-regimes/yield-curve-tick-handler.js';
 import { EquityReturnReducer }           from '../finance/economic-regimes/equity-return-reducer.js';
+import { EquityAnchorReducer }           from '../finance/economic-regimes/equity-anchor.js';
 import { EquityReturnStepReducer }       from '../finance/economic-regimes/equity-return-step-reducer.js';
 import { MarketIndexReducer, MarketIndexStepHandler } from '../finance/economic-regimes/market-index.js';
 import { EquityYearOpenHandler }         from '../finance/economic-regimes/equity-year-open.js';
@@ -357,6 +358,7 @@ const _ALL_CLASSES = [
   RegimeApplyReducer, PrimeRelinkReducer, AddRegimeReducer, RemoveRegimeReducer, RevalueAssetReducer,
   BondPriceAdjustReducer, BondMaturityReducer, YieldCurveReducer, YieldCurveStepReducer,
   EquityReturnReducer, EquityReturnStepReducer, MarketIndexReducer, PropertyReturnStepReducer,
+  EquityAnchorReducer,
   // Design 127 — a MONTHLY graph's month-end index step and 1 January carrier; design 120's
   // hedge stamp, which a monthly graph schedules every month-end.
   MarketIndexStepHandler, EquityYearOpenHandler, HedgeYearEndHandler, HedgeYearEndReducer, BondMaturityHandler,

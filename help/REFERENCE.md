@@ -9,11 +9,11 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-253 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 107 tools · 382 state field types · 86 topics · 149 design docs
+262 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 107 tools · 387 state field types · 87 topics · 149 design docs
 
 ---
 
-## Parameters (253)
+## Parameters (262)
 
 Every configurable parameter, from `IntlRetirementScenario.buildFullParamSchema()`, then
 the other scenario classes' own params (`via SCENARIO (<scenarioId>)`).
@@ -373,28 +373,46 @@ scenario's own schema), which is where to go to change it.
 - **`poolFlowsEnabled`** — Pool Refill Flows Enabled · `Boolean` · default `true` · conditional · via ECONOMIC_REGIMES
   Authors the graph's TOPOLOGY without its BEHAVIOUR: pools, targets, capacity and the spend order stay live, refill flows do not fire. This is the arm-vs-control switch a study of the refill rule needs — the alternative is deleting the flows in one arm, which also changes the pool sizing and makes the two arms differ in two ways at once.
 
-### Market Rates (10)
+### Market Rates (19)
 
 - **`auEquityDividendYield`** — AU Equity Dividend Yield · `Number` · default `0.0343` · sweep: mc · via ECONOMIC_REGIMES
   The part of the AU Equity total return paid as dividends. Changes how the return is TAXED, not its size: a taxable account pays it out as a dividend and grows by the rest. A security or lot that names its own yield overrides this.
-- **`auEquityGrowthRate`** — AU Equity Total Return · `Number` · default `0.067` · sweep: mc · via ECONOMIC_REGIMES
-  Expected annual TOTAL return of the AU Equity market — price growth plus dividends. Every equity holding tracking this market earns it, in any account: a taxable account grows by this minus the dividend yield and pays the yield out as a dividend; a retirement account or super grows by the whole of it.
+- **`auEquityGrowthRate`** — AU Equity Total Return (near term) · `Number` · default `0.067` · sweep: mc · via ECONOMIC_REGIMES
+  Expected annual TOTAL return of the AU Equity market over the near term (the first Near-Term Horizon years) — price growth plus dividends. The default is the forecasters' 10-year figure. Every equity holding tracking this market earns it, in any account: a taxable account grows by this minus the dividend yield and pays the yield out as a dividend; a retirement account or super grows by the whole of it. After the horizon the market moves to AU Equity Total Return (long run), if one is set.
+- **`auEquityLongRunReturn`** — AU Equity Total Return (long run) · `Number` · default — · sweep: mc · via ECONOMIC_REGIMES
+  Expected annual TOTAL return of the AU Equity market after the near term (design 141). Blank (default) keeps the near-term return for the whole run. Set, the market glides from the near-term value to this one across Anchor Glide Years, centred on the Near-Term Horizon. Source it from the forecasters' long horizons: the rate years 11–30 imply, given a 10-year and a 30-year figure, is ((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.
+- **`equityAnchorGlideYears`** — Equity Anchor Glide Years · `Number` · default `4` · via ECONOMIC_REGIMES
+  Over how many years each market moves from its near-term return to its long-run return, centred on the Near-Term Horizon so there is no jump. With 10 and 4, the move runs from 8 to 12 years into the plan, and the near-term return still carries 10 years of weight in total. 0 switches in a single year.
+- **`equityAnchorNearShare`** — Equity Return Shift — Near-Term Share · `Number` · default `1` · via ECONOMIC_REGIMES
+  How much of the Equity Return Shift applies to the near-term return, from 0 to 1; the long-run return always takes all of it (design 141 §4.4). The shift stands for not knowing the true expected return. The near term is pinned down by today's yields and valuations, and the long run is not, so the near term should take less of it: about 2/3 once long-run returns are set. 1 (default) shifts the whole run by the same amount.
 - **`equityAnchorShift`** — Equity Return Shift (all markets) · `Number` · default `0` · sweep: mc · via ECONOMIC_REGIMES
-  Added to every equity market's total return at once — one systematic draw, so the markets rise and fall together rather than cancelling out. Monte Carlo samples it; leave it at 0 for a single run. Reaches every holding that tracks a market; not an authored appreciation schedule, and not gold, bonds or cash.
+  Added to every equity market's total return at once — one systematic draw, so the markets rise and fall together rather than cancelling out. Monte Carlo samples it; leave it at 0 for a single run. Reaches every holding that tracks a market; not an authored appreciation schedule, and not gold, bonds or cash. When a market has a long-run return, the shift applies in full to the long-run value and in part to the near-term one (Equity Return Shift — Near-Term Share).
 - **`equityEarningsCadence`** — Equity Earnings Cadence · `Enum` · default `MONTHLY` · one of `ANNUAL`, `MONTHLY` · via ECONOMIC_REGIMES
   How often equity, gold and super holdings are credited with their return. Annual credits the whole year on the balance held on 31 December, so money that arrived in November earns a full year and money spent in June earns nothing for the months it was invested. Monthly credits each month-end at the rate that compounds to the same annual return, pays dividends each quarter-end, and lets prices move during the year. Bond accretion (TIPS indexation and OID) follows the same cadence, so a bond bought in July accretes six months of the year, not twelve. The year's return is still decided once a year. Annual reproduces runs made before design 127.
+- **`equityNearTermBasis`** — Equity Near-Term Basis · `Enum` · default `FORECAST` · one of `FORECAST`, `VALUATION` · sweep: mc · via ECONOMIC_REGIMES
+  Where the near-term equity returns come from (design 141 §4.3). Forecast (default) uses the market totals as entered: the forecasters' 10-year figures. Valuation replaces the US near-term return with what the historical record gives at the starting CAPE: the S&P 500's real return over the next 10 years, fitted on ln CAPE over the starts 1881–2016 (R² 0.25), made nominal at the plan's US inflation. The other markets move by the same gap scaled by their beta to the US market (Equity Return Betas), because the evidence is a US series. The forecasters, notably Vanguard, hold that valuations predict poorly over ten years, and the fit leaves most of the variation unexplained, so it is a second view to compare with, not a better forecast. Long-run returns are the same under both. Sweep it as a Monte Carlo grid axis to see both side by side.
+- **`equityNearTermYears`** — Equity Near-Term Horizon (years) · `Number` · default `10` · via ECONOMIC_REGIMES
+  How many years the near-term equity returns cover before the long-run returns take over: the forecasts' own horizon, 10 years (design 141 §4.1). Year 1 is the calendar year the plan starts in. Only matters when a market has a long-run return or the Valuation basis is chosen.
+- **`equityStartingCape`** — Equity Starting CAPE · `Number` · default — · conditional · via ECONOMIC_REGIMES
+  The S&P 500's cyclically adjusted P/E (Shiller's CAPE) when the plan starts, for the Valuation basis. Blank (default) uses Shiller's latest published figure, 38.3 (2026-12). Set it for a plan that starts at a different time.
 - **`intlExAuEquityDividendYield`** — International ex-AU Equity Dividend Yield · `Number` · default `0.0147` · sweep: mc · via ECONOMIC_REGIMES
   The part of the International ex-AU Equity total return paid as dividends. Changes how the return is TAXED, not its size: a taxable account pays it out as a dividend and grows by the rest. A security or lot that names its own yield overrides this.
-- **`intlExAuEquityGrowthRate`** — International ex-AU Equity Total Return · `Number` · default `0.075` · sweep: mc · via ECONOMIC_REGIMES
-  Expected annual TOTAL return of the International ex-AU Equity market — price growth plus dividends. Every equity holding tracking this market earns it, in any account: a taxable account grows by this minus the dividend yield and pays the yield out as a dividend; a retirement account or super grows by the whole of it.
+- **`intlExAuEquityGrowthRate`** — International ex-AU Equity Total Return (near term) · `Number` · default `0.075` · sweep: mc · via ECONOMIC_REGIMES
+  Expected annual TOTAL return of the International ex-AU Equity market over the near term (the first Near-Term Horizon years) — price growth plus dividends. The default is the forecasters' 10-year figure. Every equity holding tracking this market earns it, in any account: a taxable account grows by this minus the dividend yield and pays the yield out as a dividend; a retirement account or super grows by the whole of it. After the horizon the market moves to International ex-AU Equity Total Return (long run), if one is set.
+- **`intlExAuEquityLongRunReturn`** — International ex-AU Equity Total Return (long run) · `Number` · default — · sweep: mc · via ECONOMIC_REGIMES
+  Expected annual TOTAL return of the International ex-AU Equity market after the near term (design 141). Blank (default) keeps the near-term return for the whole run. Set, the market glides from the near-term value to this one across Anchor Glide Years, centred on the Near-Term Horizon. Source it from the forecasters' long horizons: the rate years 11–30 imply, given a 10-year and a 30-year figure, is ((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.
 - **`intlExUsEquityDividendYield`** — International ex-US Equity Dividend Yield · `Number` · default `0.0253` · sweep: mc · via ECONOMIC_REGIMES
   The part of the International ex-US Equity total return paid as dividends. Changes how the return is TAXED, not its size: a taxable account pays it out as a dividend and grows by the rest. A security or lot that names its own yield overrides this.
-- **`intlExUsEquityGrowthRate`** — International ex-US Equity Total Return · `Number` · default `0.069` · sweep: mc · via ECONOMIC_REGIMES
-  Expected annual TOTAL return of the International ex-US Equity market — price growth plus dividends. Every equity holding tracking this market earns it, in any account: a taxable account grows by this minus the dividend yield and pays the yield out as a dividend; a retirement account or super grows by the whole of it.
+- **`intlExUsEquityGrowthRate`** — International ex-US Equity Total Return (near term) · `Number` · default `0.069` · sweep: mc · via ECONOMIC_REGIMES
+  Expected annual TOTAL return of the International ex-US Equity market over the near term (the first Near-Term Horizon years) — price growth plus dividends. The default is the forecasters' 10-year figure. Every equity holding tracking this market earns it, in any account: a taxable account grows by this minus the dividend yield and pays the yield out as a dividend; a retirement account or super grows by the whole of it. After the horizon the market moves to International ex-US Equity Total Return (long run), if one is set.
+- **`intlExUsEquityLongRunReturn`** — International ex-US Equity Total Return (long run) · `Number` · default — · sweep: mc · via ECONOMIC_REGIMES
+  Expected annual TOTAL return of the International ex-US Equity market after the near term (design 141). Blank (default) keeps the near-term return for the whole run. Set, the market glides from the near-term value to this one across Anchor Glide Years, centred on the Near-Term Horizon. Source it from the forecasters' long horizons: the rate years 11–30 imply, given a 10-year and a 30-year figure, is ((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.
 - **`usEquityDividendYield`** — US Equity Dividend Yield · `Number` · default `0.011` · sweep: mc · via ECONOMIC_REGIMES
   The part of the US Equity total return paid as dividends. Changes how the return is TAXED, not its size: a taxable account pays it out as a dividend and grows by the rest. A security or lot that names its own yield overrides this.
-- **`usEquityGrowthRate`** — US Equity Total Return · `Number` · default `0.07` · sweep: mc · via ECONOMIC_REGIMES
-  Expected annual TOTAL return of the US Equity market — price growth plus dividends. Every equity holding tracking this market earns it, in any account: a taxable account grows by this minus the dividend yield and pays the yield out as a dividend; a retirement account or super grows by the whole of it.
+- **`usEquityGrowthRate`** — US Equity Total Return (near term) · `Number` · default `0.07` · sweep: mc · via ECONOMIC_REGIMES
+  Expected annual TOTAL return of the US Equity market over the near term (the first Near-Term Horizon years) — price growth plus dividends. The default is the forecasters' 10-year figure. Every equity holding tracking this market earns it, in any account: a taxable account grows by this minus the dividend yield and pays the yield out as a dividend; a retirement account or super grows by the whole of it. After the horizon the market moves to US Equity Total Return (long run), if one is set.
+- **`usEquityLongRunReturn`** — US Equity Total Return (long run) · `Number` · default — · sweep: mc · via ECONOMIC_REGIMES
+  Expected annual TOTAL return of the US Equity market after the near term (design 141). Blank (default) keeps the near-term return for the whole run. Set, the market glides from the near-term value to this one across Anchor Glide Years, centred on the Near-Term Horizon. Source it from the forecasters' long horizons: the rate years 11–30 imply, given a 10-year and a 30-year figure, is ((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.
 
 ### Mortality (5)
 
@@ -2253,7 +2271,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (382)
+## State field types (387)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2452,6 +2470,11 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `effectiveGrowthRates.*` | rate |
 | `effectiveInflationRates.*` | rate |
 | `effectiveInterestRates.*` | rate |
+| `equityAnchor.glideYears` | decimal |
+| `equityAnchor.long.*` | rate |
+| `equityAnchor.near.*` | rate |
+| `equityAnchor.nearYears` | decimal |
+| `equityAnchor.startYear` | integer |
 | `equityInflationPassThrough.*` | rate |
 | `equityMarketShock.year` | integer |
 | `equityMarketShock.z` | decimal |
@@ -2647,7 +2670,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (86)
+## Topics (87)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2726,7 +2749,7 @@ what the in-app panel keys on.
 | [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 397 | 12 panels · design 79, 89 |
 | [Recorded MPC Runs](concepts/recorded-mpc-runs.md) | concept | 400 | 1 panel · 3 params · design 81, 80 |
 | [Reducer](nodes/reducer.md) | node | 243 | 3 panels · design 2, 16 |
-| [Return Assumptions](concepts/return-assumptions.md) | concept | 340 | 2 panels · 14 params · design 99, 106, 127 |
+| [Return Assumptions](concepts/return-assumptions.md) | concept | 361 | 2 panels · 14 params · design 99, 106, 127 |
 | [Roth Conversions](concepts/roth-conversions.md) | concept | 374 | 2 panels · 9 params · design 29 |
 | [Scenario](panels/scenario.md) | panel | 201 | 1 panel |
 | [Scenario Compare](panels/scenario-compare.md) | panel | 205 | 1 panel |
@@ -2736,6 +2759,7 @@ what the in-app panel keys on.
 | [Social Security](concepts/social-security.md) | concept | 391 | 2 panels · 1 param · 3 actions · design 118, 30 |
 | [Spending](panels/spending.md) | panel | 209 | 1 panel · design 89 |
 | [The Spending Rule](concepts/spending-rule.md) | concept | 372 | 1 panel · 19 params · design 89 |
+| [Starting Conditions](concepts/starting-conditions.md) | concept | 334 | 9 params · 1 tool · design 141, 99 |
 | [State](panels/state-panel.md) | panel | 181 | 1 panel |
 | [Stochastic Return Paths](concepts/stochastic-return-paths.md) | concept | 400 | 2 panels · 23 params · design 74, 90, 102, 121, 129, 131, 133 |
 | [Superannuation Access](concepts/superannuation.md) | concept | 399 | 1 panel · 4 actions · design 119, 77 |

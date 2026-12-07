@@ -12,11 +12,13 @@
  * cape-fit.mjs — Shiller CAPE and how the subsequent real return depends on it (design 141 §4.3).
  *
  * Pure functions over the rows of `docs/economic-shocks/data/Shiller-SP500-monthly.csv`.
- * `scripts/lab/cape-horizon.mjs` prints them. A test pins them on the file.
+ * `scripts/lab/cape-horizon.mjs` prints them. A test pins them on the file and on the sourced
+ * constant in `market-returns.js`.
  *
- *   - CAPE at month i = real price / the mean real 12-month earnings over months i−119..i
- *     (120 months, all present). Real earnings are re-based to the CPI of the file's last
- *     row, the same base as Shiller's `real_price`, so the ratio is base-free.
+ *   - CAPE is SHILLER'S OWN column (P/E10: real price over the 10-year mean of real
+ *     earnings), not a re-derivation. It is the published figure, and his latest month uses
+ *     the latest price over the latest earnings available, so the starting CAPE moves
+ *     with the market and does not wait for the earnings to be reported (design 141 §4.3).
  *   - The subsequent h-year real return from month i is the annualised change of
  *     `real_total_return_price` (dividends reinvested) from month i to month i + 12h.
  *   - The fit is OLS of that return on ln CAPE over every month where both exist. The starts
@@ -32,29 +34,17 @@ export function parseShillerCsv(text) {
     if (i < 0) throw new Error(`Shiller CSV has no column ${name}`);
     return i;
   };
-  const iD = at('observation_date'), iC = at('CPI'), iP = at('real_price'),
-        iE = at('SP500_earnings_12m'), iT = at('real_total_return_price');
+  const iD = at('observation_date'), iT = at('real_total_return_price'), iK = at('CAPE');
   const num = (s) => (s === undefined || s === '' ? null : Number(s));
   return lines.map((l) => {
     const c = l.split(',');
-    return { month: c[iD].slice(0, 7), cpi: num(c[iC]), realPrice: num(c[iP]),
-             earnings: num(c[iE]), realTr: num(c[iT]) };
+    return { month: c[iD].slice(0, 7), realTr: num(c[iT]), cape: num(c[iK]) };
   });
 }
 
-/** CAPE for every month (null until 120 months of earnings are available). */
+/** Shiller's CAPE for every month (null where he publishes none: the first ten years). */
 export function capeSeries(rows) {
-  const base = rows[rows.length - 1].cpi;
-  const realE = rows.map((r) => (r.earnings === null ? null : r.earnings * base / r.cpi));
-  return rows.map((r, i) => {
-    if (i < 119 || r.realPrice === null) return null;
-    let sum = 0;
-    for (let k = i - 119; k <= i; k++) {
-      if (realE[k] === null) return null;
-      sum += realE[k];
-    }
-    return r.realPrice / (sum / 120);
-  });
+  return rows.map((r) => r.cape);
 }
 
 /** Annualised real total return over h years from month i, or null past the data. */
@@ -105,7 +95,7 @@ export function bandTable(rows, cape, bands, horizons) {
   }));
 }
 
-/** The latest month with a CAPE: the starting CAPE a plan dated after it uses. */
+/** The latest month with a CAPE: the starting CAPE for a plan that begins after it. */
 export function latestCape(rows, cape) {
   for (let i = cape.length - 1; i >= 0; i--) if (cape[i] !== null) return { month: rows[i].month, cape: cape[i] };
   return null;

@@ -168,6 +168,8 @@ export const COVERED = [
   'InflationStepReducer', 'InflationPathReducer',
   // Market / security index levels (design 101 §6) — market-index.test.mjs
   'MarketIndexReducer',
+  // Near-term / long-run equity anchor (design 141 §4) — equity-anchor.test.mjs
+  'EquityAnchorReducer',
   // Stochastic property return path (design 75 §4) — property-return-paths.test.mjs
   'PropertyReturnStepReducer',
   // House repairs — tracking + capitalize basis (design 75 §5.2) — house-repair.test.mjs

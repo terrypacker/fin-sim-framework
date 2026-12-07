@@ -1049,7 +1049,7 @@ export class ScenarioTabView {
     const el = this._advisoryEls?.get(name);
     if (!el) return;
     const values = Object.fromEntries((scenario?.params ?? []).map(p => [p.name, p.value]));
-    const a = paramAdvisory(name, values);
+    const a = paramAdvisory(name, values, { simStart: scenario?.simStart });
     el.textContent = a?.text ?? '';
     el.hidden = !a;
     el.classList.toggle('param-advisory--refused', !!a?.refused);

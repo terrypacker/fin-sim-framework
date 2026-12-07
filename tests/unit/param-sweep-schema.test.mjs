@@ -357,8 +357,11 @@ test('SWEEP-18: every mc/opt-flagged entry (static + generated) is harvestable o
     opt: new Set(buildOptVariables(params).map(v => resolveAlias(v.paramKey))),
   };
   for (const flag of ['mc', 'opt']) {
+    // A grid-only mc entry (design 133's window, design 141's basis) is never a per-path draw:
+    // the grid builds its axis with the optimizer's row builder, so the optimizer's types apply.
+    const typesFor = (e) => HARVESTABLE_TYPES[flag === 'mc' && e.gridOnly ? 'opt' : flag];
     const offenders = schema
-      .filter(e => e[flag] && !HARVESTABLE_TYPES[flag].has(e.type) && !curated[flag].has(e.key))
+      .filter(e => e[flag] && !typesFor(e).has(e.type) && !curated[flag].has(e.key))
       .map(e => `${e.key} (${e.type})`);
     assert.deepStrictEqual([...new Set(offenders)], [],
       `${flag}:true on an entry its engine cannot sweep — offenders: ${offenders.join(', ')}`);

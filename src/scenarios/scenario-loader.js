@@ -107,7 +107,9 @@ export { synthesizeWeightedPriorities } from './params/lever-weights.js';
  * by the toolset state projection from the `liquidityGraph` / `drawdownSequence` params
  * (design 97 §12), so a copy in a saved `initialState` is a cache, never an authority.
  */
-const TOOLSET_DERIVED_STATE_KEYS = Object.freeze(['liquidityGraph', 'drawdownSequence']);
+// `equityAnchor` (design 141 §4.2): emitted only while some market's near-term and long-run
+// anchors differ; a stale schedule would keep gliding a plan that no longer has one.
+const TOOLSET_DERIVED_STATE_KEYS = Object.freeze(['liquidityGraph', 'drawdownSequence', 'equityAnchor']);
 
 /**
  * Money siblings (`<key>Currency`) that are NOT the Money param's currency (issue #802).

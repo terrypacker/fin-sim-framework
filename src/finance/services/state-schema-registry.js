@@ -719,6 +719,12 @@ export class StateSchemaRegistry {
     // The prime rate's response to inflation (design 104).
     this.registerPattern('primeDev.*',                   ParameterValueType.rate());
     this.registerPattern('primeFloor.*',                 ParameterValueType.rate());
+    // Each equity market's near-term and long-run anchor and the glide between (design 141 §4).
+    this.register('equityAnchor.startYear',           ParameterValueType.integer());
+    this.register('equityAnchor.nearYears',           ParameterValueType.decimal(2));
+    this.register('equityAnchor.glideYears',          ParameterValueType.decimal(2));
+    this.registerPattern('equityAnchor.near.*',       ParameterValueType.rate());
+    this.registerPattern('equityAnchor.long.*',       ParameterValueType.rate());
     // The historical bootstrap's block cursor (design 102 §4.3).
     this.register('equityReturnBootstrap.index',      ParameterValueType.integer());
     this.register('equityReturnBootstrap.year',       ParameterValueType.integer());

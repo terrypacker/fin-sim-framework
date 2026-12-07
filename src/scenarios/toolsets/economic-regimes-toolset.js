@@ -17,7 +17,10 @@ import { DateUtils }                      from '../../simulation-framework/date-
 import { ValueType }                      from '../../simulation-framework/type-registry.js';
 import { RATE_KEYS, RATE_KEY_META, ROLE_TO_RATE_KEY, MEMBER_RATE_KEY_BY_ROLE, INTEREST_RATE_KEYS, CASH_PRIME_KEY_BY_RATE_KEY, SAVINGS_KEY_BY_COUNTRY, EQUITY_SLEEVES, RATE_KEY_CLASS_MEMBERS, PROPERTY_SLEEVES, DEFAULT_EQUITY_BETA, DEFAULT_EQUITY_IDIO, DEFAULT_EQUITY_IDIO_LOCAL, DEFAULT_RE_BETA, DEFAULT_RE_IDIO } from '../../finance/economic-regimes/rate-keys.js';
 import { ACCOUNT_ROLES } from '../../finance/state/account-roles.js';
-import { MARKET_GROWTH_PARAMS, marketReturnFor } from '../../finance/economic-regimes/market-returns.js';
+import { MARKET_GROWTH_PARAMS, marketReturnFor, CAPE_FIT } from '../../finance/economic-regimes/market-returns.js';
+import { startingShockNote }              from '../starting-shock-note.js';
+import { EquityAnchorReducer, equityAnchorPlan, EQUITY_NEAR_TERM_BASES, EQUITY_NEAR_TERM_BASIS_LABELS,
+         DEFAULT_EQUITY_NEAR_TERM_YEARS, DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS } from '../../finance/economic-regimes/equity-anchor.js';
 import { RegimeApplyReducer }             from '../../finance/economic-regimes/regime-apply-reducer.js';
 import { PrimeRelinkReducer }             from '../../finance/economic-regimes/prime-relink-reducer.js';
 import { AddRegimeReducer }               from '../../finance/economic-regimes/add-regime-reducer.js';
@@ -130,18 +133,22 @@ function collectMarketDividendYields(p) {
 
 /**
  * Collect base growth rates from scenario parameters.
+ *
+ * @param {object} p        - scenario parameters
+ * @param {object} anchors  - each market's anchor in the plan's first year (equityAnchorPlan)
  */
-function collectBaseGrowthRates(p) {
-  // Design 98 M2 — ONE systematic draw on the equity return, added to every market's
-  // total. Here, upstream of regimes and the design 74 path, so it reaches every holding
-  // on a market key and nothing else (gold, bonds and cash are their own keys).
-  const anchor = p.equityAnchorShift ?? 0;
+function collectBaseGrowthRates(p, anchors) {
   return {
     // Per-MARKET total return (design 90 §7.2; design 99 §2). The ONLY equity rate: a
     // holding earns the market it tracks, in any account — no per-account or per-wrapper
     // override is seeded since design 99 P2. A regime shock on a market key therefore
     // reaches every holding on it directly.
-    ...Object.fromEntries(MARKET_GROWTH_PARAMS.map(m => [m.rateKey, (p[m.key] ?? m.defaultValue) + anchor])),
+    //
+    // Design 98 M2's ONE systematic draw (`equityAnchorShift`) is inside the anchor,
+    // upstream of regimes and the design 74 path, so it reaches every holding on a market
+    // key and nothing else (gold, bonds and cash are their own keys). Design 141: the anchor
+    // is the near-term value here, and EquityAnchorReducer moves it each year.
+    ...Object.fromEntries(MARKET_GROWTH_PARAMS.map(m => [m.rateKey, anchors[m.rateKey]])),
     // Gold (design 56 §7) — a commodity return on its own key, decoupled from equity
     // and Prime. A GOLD holding (rateKey='GOLD') grows at this rate via
     // computeHoldingsGrowth; regime shocks may target GOLD directly (it is not a
@@ -1739,10 +1746,24 @@ export const ECONOMIC_REGIMES = {
         mc:           true,
         opt:          false,
         defaultValue: m.defaultValue,
-        description:  `Expected annual TOTAL return of the ${m.label.replace(/ Total Return$/, '')} market — price `
-          + 'growth plus dividends. Every equity holding tracking this market earns it, in any account: a taxable '
-          + 'account grows by this minus the dividend yield and pays the yield out as a dividend; a retirement '
-          + 'account or super grows by the whole of it.',
+        description:  `Expected annual TOTAL return of the ${m.name} market over the near term (the first `
+          + 'Near-Term Horizon years) — price growth plus dividends. The default is the forecasters\' 10-year figure. '
+          + 'Every equity holding tracking this market earns it, in any account: a taxable account grows by this '
+          + 'minus the dividend yield and pays the yield out as a dividend; a retirement account or super grows by '
+          + `the whole of it. After the horizon the market moves to ${m.name} Total Return (long run), if one is set.`,
+      }, {
+        key:          m.longRunKey,
+        label:        m.longRunLabel,
+        type:         'Number',
+        group:        'Market Rates',
+        mc:           true,
+        opt:          false,
+        defaultValue: null,
+        description:  `Expected annual TOTAL return of the ${m.name} market after the near term (design 141). Blank `
+          + '(default) keeps the near-term return for the whole run. Set, the market glides from the near-term '
+          + 'value to this one across Anchor Glide Years, centred on the Near-Term Horizon. Source it from the '
+          + 'forecasters\' long horizons: the rate years 11–30 imply, given a 10-year and a 30-year figure, is '
+          + '((1 + r30)^30 / (1 + r10)^10)^(1/20) − 1.',
       }, {
         key:          m.yieldKey,
         label:        m.yieldLabel,
@@ -1751,7 +1772,7 @@ export const ECONOMIC_REGIMES = {
         mc:           true,
         opt:          false,
         defaultValue: m.yieldDefault,
-        description:  `The part of the ${m.label.replace(/ Total Return$/, '')} total return paid as dividends. `
+        description:  `The part of the ${m.name} total return paid as dividends. `
           + 'Changes how the return is TAXED, not its size: a taxable account pays it out as a dividend and grows '
           + 'by the rest. A security or lot that names its own yield overrides this.',
       }]),
@@ -1768,7 +1789,85 @@ export const ECONOMIC_REGIMES = {
         description:  'Added to every equity market\'s total return at once — one systematic draw, so the markets '
           + 'rise and fall together rather than cancelling out. Monte Carlo samples it; leave it at 0 for a '
           + 'single run. Reaches every holding that tracks a market; not an authored appreciation schedule, '
-          + 'and not gold, bonds or cash.',
+          + 'and not gold, bonds or cash. When a market has a long-run return, the shift applies in full to the '
+          + 'long-run value and in part to the near-term one (Equity Return Shift — Near-Term Share).',
+      },
+      // Design 141 §4 — the near-term / long-run split of each market's anchor.
+      {
+        key:          'equityAnchorNearShare',
+        label:        'Equity Return Shift — Near-Term Share',
+        type:         'Number',
+        group:        'Market Rates',
+        mc:           false,
+        opt:          false,
+        defaultValue: 1,
+        description:  'How much of the Equity Return Shift applies to the near-term return, from 0 to 1; the '
+          + 'long-run return always takes all of it (design 141 §4.4). The shift stands for not knowing the true '
+          + 'expected return. The near term is pinned down by today\'s yields and valuations, and the long run '
+          + 'is not, so the near term should take less of it: about 2/3 once long-run returns are set. 1 (default) '
+          + 'shifts the whole run by the same amount.',
+      },
+      {
+        key:          'equityNearTermYears',
+        label:        'Equity Near-Term Horizon (years)',
+        type:         'Number',
+        group:        'Market Rates',
+        mc:           false,
+        opt:          false,
+        defaultValue: DEFAULT_EQUITY_NEAR_TERM_YEARS,
+        description:  'How many years the near-term equity returns cover before the long-run returns take over: '
+          + 'the forecasts\' own horizon, 10 years (design 141 §4.1). Year 1 is the calendar year the plan '
+          + 'starts in. Only matters when a market has a long-run return or the Valuation basis is chosen.',
+      },
+      {
+        key:          'equityAnchorGlideYears',
+        label:        'Equity Anchor Glide Years',
+        type:         'Number',
+        group:        'Market Rates',
+        mc:           false,
+        opt:          false,
+        defaultValue: DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS,
+        description:  'Over how many years each market moves from its near-term return to its long-run return, '
+          + 'centred on the Near-Term Horizon so there is no jump. With 10 and 4, the move runs from 8 to 12 '
+          + 'years into the plan, and the near-term return still carries 10 years of weight in total. 0 switches '
+          + 'in a single year.',
+      },
+      {
+        key:          'equityNearTermBasis',
+        label:        'Equity Near-Term Basis',
+        type:         'Enum',
+        group:        'Market Rates',
+        // A grid axis (design 141 §4.3): one Monte Carlo run shows both bases, seed for seed.
+        // Never a per-path draw, and not an optimizer lever (it is a view, not a decision).
+        mc:           true,
+        opt:          false,
+        gridOnly:     true,
+        options:      [...EQUITY_NEAR_TERM_BASES],
+        optionLabels: EQUITY_NEAR_TERM_BASIS_LABELS,
+        defaultValue: 'FORECAST',
+        description:  'Where the near-term equity returns come from (design 141 §4.3). Forecast (default) uses the '
+          + 'market totals as entered: the forecasters\' 10-year figures. Valuation replaces the US near-term '
+          + 'return with what the historical record gives at the starting CAPE: the S&P 500\'s real return over '
+          + `the next 10 years, fitted on ln CAPE over the starts ${CAPE_FIT.firstStart.slice(0, 4)}–`
+          + `${CAPE_FIT.lastStart.slice(0, 4)} (R² ${CAPE_FIT.r2}), made nominal at the plan\'s US `
+          + 'inflation. The other markets move by the same gap scaled by their beta to the US market (Equity '
+          + 'Return Betas), because the evidence is a US series. The forecasters, notably Vanguard, hold that '
+          + 'valuations predict poorly over ten years, and the fit leaves most of the variation unexplained, so '
+          + 'it is a second view to compare with, not a better forecast. Long-run returns are the '
+          + 'same under both. Sweep it as a Monte Carlo grid axis to see both side by side.',
+      },
+      {
+        key:          'equityStartingCape',
+        label:        'Equity Starting CAPE',
+        type:         'Number',
+        group:        'Market Rates',
+        mc:           false,
+        opt:          false,
+        defaultValue: null,
+        visibleWhen:  { param: 'equityNearTermBasis', equals: 'VALUATION' },
+        description:  `The S&P 500's cyclically adjusted P/E (Shiller's CAPE) when the plan starts, for the `
+          + `Valuation basis. Blank (default) uses Shiller's latest published figure, ${CAPE_FIT.startingCape} `
+          + `(${CAPE_FIT.startingCapeMonth}). Set it for a plan that starts at a different time.`,
       },
       // Design 127 — not a lever: it decides which earnings events are compiled.
       {
@@ -1797,7 +1896,9 @@ export const ECONOMIC_REGIMES = {
 
   state(context) {
     const p = context.parameters;
-    const baseGrowthRates    = collectBaseGrowthRates(p);
+    const anchorPlan         = equityAnchorPlan(p, context.startDate);
+    _warnOnce(startingShockNote(p, context.startDate));
+    const baseGrowthRates    = collectBaseGrowthRates(p, anchorPlan.near);
     const baseInterestRates  = collectBaseInterestRates(p);
     // Per-account rate overrides (design 55 §8) — extend the base maps with
     // `<memberKey>::<stateKey>` entries derived from each account's own rate. The
@@ -1853,6 +1954,9 @@ export const ECONOMIC_REGIMES = {
       // Design 126 §3.5 — the drawn arrival dates, for the run's readers (MC rows, the run
       // summary). Absent unless some entry draws, so a plan without one is byte-identical.
       ...(_shockArrivals(context) ? { shockArrivals: _shockArrivals(context) } : {}),
+      // Design 141 §4.2 — each market's near-term and long-run anchor, for EquityAnchorReducer.
+      // Absent while every market's two values agree, so such a plan is byte-identical.
+      ...(anchorPlan.schedule ? { equityAnchor: anchorPlan.schedule } : {}),
     };
   },
 
@@ -2154,6 +2258,9 @@ export const ECONOMIC_REGIMES = {
     const behavioralReducers = (context.parameters.behavioralStrategies ?? [])
       .flatMap(k => BEHAVIORAL_STRATEGY_REGISTRY[k]?.reducers(context) ?? []);
     return [
+      // Design 141 §4.2 — moves each market's base anchor along its glide (10.25). Only with a
+      // schedule, so a plan whose markets keep one anchor compiles the graph it always did.
+      ...(equityAnchorPlan(context.parameters ?? {}, context.startDate).schedule ? [new EquityAnchorReducer()] : []),
       new RegimeApplyReducer(),
       new PrimeRelinkReducer(),
       new AddRegimeReducer(),

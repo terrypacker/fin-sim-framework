@@ -6,15 +6,15 @@ panels: [allocation, holdings]
 params: [usEquityGrowthRate, usEquityDividendYield, auEquityGrowthRate, auEquityDividendYield, intlExUsEquityGrowthRate, intlExUsEquityDividendYield, intlExAuEquityGrowthRate, intlExAuEquityDividendYield, equityAnchorShift, goldGrowthRate, dividendReinvest, auDividendReinvest, superFrankedPercent, equityEarningsCadence]
 design: [99-market-total-return-model.md, 106-dividend-reinvestment-election.md, 127-time-weighted-investment-earnings.md]
 stamps:
-  param:usEquityGrowthRate: ebebda
+  param:usEquityGrowthRate: 9c96ae
   param:usEquityDividendYield: 3ab1d3
-  param:auEquityGrowthRate: 1397b7
+  param:auEquityGrowthRate: d703ab
   param:auEquityDividendYield: 6bf199
-  param:intlExUsEquityGrowthRate: 89051f
+  param:intlExUsEquityGrowthRate: 9ac310
   param:intlExUsEquityDividendYield: e3cee3
-  param:intlExAuEquityGrowthRate: 62b577
+  param:intlExAuEquityGrowthRate: 96c17c
   param:intlExAuEquityDividendYield: 3ea635
-  param:equityAnchorShift: f91607
+  param:equityAnchorShift: be0b99
   param:goldGrowthRate: ba6860
   param:dividendReinvest: 9db9f3
   param:auDividendReinvest: 551114
@@ -48,6 +48,9 @@ quietly accumulates idle cash.
 One shift lever moves every equity market together in a single systematic draw, which
 is the honest way to sample uncertainty about long-run returns: markets that rise and
 fall as one rather than cancelling each other out.
+
+Each market's figure can also change partway through the plan, from a near-term value to
+a long-run one: see Starting Conditions.
 
 **When** the return is credited is a separate choice from how much. Crediting the year
 on the balance held at its end rewards money for months it was not invested and

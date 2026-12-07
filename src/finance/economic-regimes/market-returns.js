@@ -31,18 +31,26 @@ import { RATE_KEYS } from './rate-keys.js';
 // geometric, nominal), each yield is MSCI's for the matching index. The files, the figures
 // taken from them and the arithmetic are in docs/market-returns/SOURCES.md — change a
 // default there first. "International ex-US" is DEVELOPED ex-US (MSCI World ex USA).
+//
+// Design 141 §4: the total is the NEAR-TERM value (the forecasts' 10 years). `longRunKey` names
+// the value after it; unset, it is the near-term value, and the market keeps one rate for the
+// whole run, as before design 141.
 export const MARKET_GROWTH_PARAMS = Object.freeze([
   { key: 'usEquityGrowthRate',       rateKey: RATE_KEYS.EQUITY_US,         defaultValue: 0.070,
-    label: 'US Equity Total Return',
+    label: 'US Equity Total Return (near term)', name: 'US Equity',
+    longRunKey: 'usEquityLongRunReturn', longRunLabel: 'US Equity Total Return (long run)',
     yieldKey: 'usEquityDividendYield',       yieldDefault: 0.0110, yieldLabel: 'US Equity Dividend Yield' },
   { key: 'auEquityGrowthRate',       rateKey: RATE_KEYS.EQUITY_AU,         defaultValue: 0.067,
-    label: 'AU Equity Total Return',
+    label: 'AU Equity Total Return (near term)', name: 'AU Equity',
+    longRunKey: 'auEquityLongRunReturn', longRunLabel: 'AU Equity Total Return (long run)',
     yieldKey: 'auEquityDividendYield',       yieldDefault: 0.0343, yieldLabel: 'AU Equity Dividend Yield' },
   { key: 'intlExUsEquityGrowthRate', rateKey: RATE_KEYS.EQUITY_INTL_EX_US, defaultValue: 0.069,
-    label: 'International ex-US Equity Total Return',
+    label: 'International ex-US Equity Total Return (near term)', name: 'International ex-US Equity',
+    longRunKey: 'intlExUsEquityLongRunReturn', longRunLabel: 'International ex-US Equity Total Return (long run)',
     yieldKey: 'intlExUsEquityDividendYield', yieldDefault: 0.0253, yieldLabel: 'International ex-US Equity Dividend Yield' },
   { key: 'intlExAuEquityGrowthRate', rateKey: RATE_KEYS.EQUITY_INTL_EX_AU, defaultValue: 0.075,
-    label: 'International ex-AU Equity Total Return',
+    label: 'International ex-AU Equity Total Return (near term)', name: 'International ex-AU Equity',
+    longRunKey: 'intlExAuEquityLongRunReturn', longRunLabel: 'International ex-AU Equity Total Return (long run)',
     yieldKey: 'intlExAuEquityDividendYield', yieldDefault: 0.0147, yieldLabel: 'International ex-AU Equity Dividend Yield' },
 ].map(Object.freeze));
 
@@ -59,3 +67,25 @@ export function marketReturnFor(p, rateKey) {
   if (!m) throw new Error(`marketReturnFor: '${rateKey}' is not an equity market`);
   return { total: p?.[m.key] ?? m.defaultValue, yield: p?.[m.yieldKey] ?? m.yieldDefault };
 }
+
+/**
+ * The Shiller CAPE fit behind design 141's `VALUATION` basis (§4.3): the S&P 500's real total
+ * return over the next 10 years = intercept + slope · ln CAPE, and the starting CAPE. A
+ * sourced constant, like the yields above: computed by `scripts/lab/cape-horizon.mjs` from
+ * `docs/economic-shocks/data/Shiller-SP500-monthly.csv`, recorded with its sample in
+ * docs/market-returns/SOURCES.md. `tests/unit/cape-fit.test.mjs` fails if this, the file and
+ * SOURCES.md disagree.
+ *
+ * The starting CAPE is Shiller's published figure for his latest month (owner's choice,
+ * 7 Dec 2026): it divides the latest price by the latest earnings available.
+ */
+export const CAPE_FIT = Object.freeze({
+  horizonYears:      10,
+  intercept:         0.2458,
+  slope:             -0.0651,
+  r2:                0.25,
+  firstStart:        '1881-01',
+  lastStart:         '2016-12',
+  startingCape:      38.3,
+  startingCapeMonth: '2026-12',
+});
