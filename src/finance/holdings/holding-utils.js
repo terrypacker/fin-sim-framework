@@ -13,6 +13,7 @@ import { syntheticSecurityId }         from './security.js';
 import { resolveEquityMarketMix }      from './default-allocations.js';
 import { ALLOCATION }                  from './allocation.js';
 import { AU_PRE2027_KEY }              from '../tax/au/au-cgt-2027-constants.js';
+import { AU_FX_BASIS_RATE, auFxStampRate, blendedAuFxRate, mergedAuFxRate } from './au-fx-basis.js';
 
 /**
  * ─── THE VALUE-CHANGE PRIMITIVES (design 93 §4) ───────────────────────────────
@@ -502,14 +503,18 @@ export function resize(h, factor) {
  * @param {number} amount - cash added; may be 0
  * @param {object} [opts]
  * @param {number} [opts.basisDelta=amount] - basis to add; 0 for a credit that is income
+ * @param {number|null} [opts.auFxRate=null] - design 142: the AUD rate the added basis is
+ *   acquired at (`lotVintage().auFxRate`). A lot carrying `auFxBasisRate` blends to the
+ *   AU-base-weighted rate; absent, the lot keeps its rate.
  * @returns {object} a new holding
  */
-export function addValue(h, amount, { basisDelta = amount } = {}) {
+export function addValue(h, amount, { basisDelta = amount, auFxRate = null } = {}) {
   if (!h || !Number.isFinite(amount) || amount === 0) return h;
   const out = _addValueMoney(h, amount, basisDelta);
   if (h.costBaseByCountry != null && basisDelta !== 0) {
     out.costBaseByCountry = addToCountryBases(h.costBaseByCountry, basisDelta);
   }
+  if (h[AU_FX_BASIS_RATE] > 0) out[AU_FX_BASIS_RATE] = blendedAuFxRate(h, basisDelta, auFxRate);
   return out;
 }
 
@@ -637,10 +642,18 @@ export function split(h, ratio) {
  *
  * @param {object} h     - a holding (not mutated)
  * @param {number} value - the market value the lot now holds
+ * @param {number|null} [auFxRate] - design 142: the lot is re-acquired in full, so its AUD
+ *   rate is the new acquisition's. A rate stamps it; null removes a stale one; omitted
+ *   (a caller with no clock) leaves the lot as it was.
  * @returns {object} a new holding
  */
-export function establish(h, value) {
+export function establish(h, value, auFxRate) {
   if (!h) return h;
+  if (auFxRate !== undefined) {
+    const had = h[AU_FX_BASIS_RATE] !== undefined;
+    if (auFxRate > 0) h = { ...h, [AU_FX_BASIS_RATE]: auFxRate };
+    else if (had) { h = { ...h }; delete h[AU_FX_BASIS_RATE]; }
+  }
   const v = +(value ?? 0);
   if (h.units != null) {
     const price = (h.pricePerUnit ?? 0) > 0 ? h.pricePerUnit : (h.parPerUnit ?? PAR_PER_UNIT);
@@ -678,8 +691,9 @@ export function scaleHoldings(holdings, oldBalance, newBalance, vintage = null) 
   if (!Array.isArray(holdings) || holdings.length === 0) return holdings;
   if (oldBalance <= 0) {
     if (newBalance <= 0) return holdings;
-    return _establishByMix(holdings, holdings, newBalance, vintage?.openingMix)
-      ?? holdings.map((h, i) => i === 0 ? establish(h, newBalance) : h);
+    const auFx = vintage == null ? undefined : (vintage.auFxRate ?? null);
+    return _establishByMix(holdings, holdings, newBalance, vintage?.openingMix, auFx)
+      ?? holdings.map((h, i) => i === 0 ? establish(h, newBalance, auFx) : h);
   }
   // design 93 §5.0a item 2 — the two DIRECTIONS are different operations, and treating
   // them alike was the last blending path design 62 §9 never reached.
@@ -801,17 +815,21 @@ export function rescaleHoldingsToBalance(holdings, targetBalance) {
  * @param {object} account - the account record in state (for its country)
  * @returns {{ year: number|null, purchaseMs: number|null, priceLevel: number,
  *   openingMix?: Object<string,number> }} `openingMix` only on a multi-market account: how a
- *   credit into it splits while every lot is empty (`openingMixOf`)
+ *   credit into it splits while every lot is empty (`openingMixOf`); `auFxRate` (design 142)
+ *   only for a non-AUD account while the household is AU-resident
  */
 export function lotVintage(state, account) {
   const cc     = account?.country === 'AU' ? 'AU' : 'US';
   const asOfMs = state?.currentPeriods?.[cc]?.startMs ?? null;
   const openingMix = openingMixOf(account);
+  const auFxRate = auFxStampRate(state, account);
   return {
     purchaseMs: asOfMs,
     year:       asOfMs == null ? null : new Date(asOfMs).getUTCFullYear(),
     priceLevel: state?.cpiAccumulator?.AU ?? state?.inflationAccumulator?.AU ?? 1,
     ...(openingMix ? { openingMix } : {}),
+    // Design 142 — present only for a non-AUD account while the household is AU-resident.
+    ...(auFxRate != null ? { auFxRate } : {}),
   };
 }
 
@@ -867,9 +885,9 @@ export function openingMixShares(eligible, amount, mix, round = true) {
 }
 
 /** `establish` each lot `openingMixShares` names; null when it names none. */
-function _establishByMix(holdings, eligible, amount, mix) {
+function _establishByMix(holdings, eligible, amount, mix, auFxRate) {
   const shares = openingMixShares(eligible, amount, mix);
-  return shares && holdings.map(h => shares.has(h?.id) ? establish(h, (h.marketValue ?? 0) + shares.get(h.id)) : h);
+  return shares && holdings.map(h => shares.has(h?.id) ? establish(h, (h.marketValue ?? 0) + shares.get(h.id), auFxRate) : h);
 }
 
 /**
@@ -935,11 +953,13 @@ function _incomeBucketKey(h) {
  * @param {string} [opts.label='Reinvested income']
  * @param {Object<string,number>|null} [opts.openingMix=null] - rateKey → weight a credit is
  *   split by while every eligible lot is empty (`lotVintage` supplies it)
+ * @param {number|null} [opts.auFxRate=null] - design 142: the AUD rate stamped on a new
+ *   vintage lot and blended into a topped-up one (`lotVintage` supplies it)
  * @returns {Array} new holdings array
  */
 export function distributeHoldingsCredit(holdings, amount, {
   stateKey = 'acct', year = null, purchaseMs = null, priceLevel = null,
-  label = 'Reinvested income', only = null, openingMix = null,
+  label = 'Reinvested income', only = null, openingMix = null, auFxRate = null,
 } = {}) {
   if (!Array.isArray(holdings) || holdings.length === 0 || amount === 0) return holdings;
   // `only` restricts which lots the credit may be weighted across and land in (design 106
@@ -953,10 +973,10 @@ export function distributeHoldingsCredit(holdings, amount, {
   if (total <= 0) {
     // No market value to weight against — the credit is split by the account's market mix
     // when it has one, and otherwise BECOMES the first ELIGIBLE position.
-    const byMix = _establishByMix(holdings, eligible, amount, openingMix);
+    const byMix = _establishByMix(holdings, eligible, amount, openingMix, auFxRate);
     if (byMix) return byMix;
     const firstId = eligible[0]?.id;
-    return holdings.map(h => h?.id === firstId ? establish(h, (h.marketValue ?? 0) + amount) : h);
+    return holdings.map(h => h?.id === firstId ? establish(h, (h.marketValue ?? 0) + amount, auFxRate) : h);
   }
 
   if (year == null) {
@@ -993,7 +1013,7 @@ export function distributeHoldingsCredit(holdings, amount, {
   }
   if (buckets.size === 0) {
     const firstId = eligible[0]?.id;
-    return holdings.map(h => h?.id === firstId ? establish(h, (h.marketValue ?? 0) + amount) : h);
+    return holdings.map(h => h?.id === firstId ? establish(h, (h.marketValue ?? 0) + amount, auFxRate) : h);
   }
 
   let next    = holdings.slice();
@@ -1013,7 +1033,7 @@ export function distributeHoldingsCredit(holdings, amount, {
       // Same bucket, same year — the vintage lot this year's earlier payments opened.
       // Merging within a vintage is not the blend the rule forbids: no holding-period
       // test can distinguish two payments made in the same year into the same sleeve.
-      next[idx] = addValue(next[idx], share);
+      next[idx] = addValue(next[idx], share, { auFxRate });
       return;
     }
     // `promoteToUnitised` is the BIRTH stamp, not just the boundary one (design 94 §9.5c).
@@ -1059,6 +1079,8 @@ export function distributeHoldingsCredit(holdings, amount, {
       // principal indexes off its basis). This was hard-coded false, so a TIPS / AU-linker
       // sleeve's purchases and reinvested coupons quietly became NOMINAL bond lots.
       inflationLinked:       template.inflationLinked === true,
+      // Design 142 — the AUD rate of this acquisition, only when one is due.
+      ...(auFxRate > 0 ? { [AU_FX_BASIS_RATE]: auFxRate } : {}),
     }, { price: prevailingPrice(bucketLots.get(key)) }));
   });
   // design 93 §5.5 — compaction is the other half of the lot rule. This path opens one lot
@@ -1257,6 +1279,7 @@ function _mergeableFields(policy) {
     // price conserves both the unit count and the money.
     'pricePerUnit',
     'acquisitionPriceLevel',   // basis-weighted harmonic mean
+    'auFxBasisRate',           // design 142: AU-base-weighted mean (presence is keyed below)
   ]);
   for (const f of Object.keys(policy.blendByValue ?? {})) out.add(f);
   if (policy.sumCountryBases) { out.add('costBaseByCountry'); out.add('acquisitionDateByCountry'); }
@@ -1288,6 +1311,10 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
       // A blended field's NULL-ness is not blendable: a lot whose coupon floats is a
       // different instrument from one that locked a rate, however close the numbers are.
       ...Object.keys(blend).sort().map(f => [`${f}:null`, h[f] == null]),
+      // Design 142 — a lot with an AUD rate never merges with one without: the blend would
+      // spread the stamped lots' rate over basis that was never acquired in Australia. Only
+      // a stamped lot adds the marker, so an unstamped lot's key is exactly what it was.
+      ...(h[AU_FX_BASIS_RATE] != null ? [['auFxBasisRate:set', true]] : []),
     ]);
   };
 
@@ -1352,6 +1379,9 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
         ? base.acquisitionPriceLevel
         : +(basis / basisOverLevel).toFixed(11),
     };
+    // Design 142 — AU-base-weighted, so the merged lot's AUD cost is the sum of its parts'.
+    const auFx = mergedAuFxRate(idxs.map(i => holdings[i]));
+    if (auFx !== undefined) merged[AU_FX_BASIS_RATE] = auFx;
     if (isUnitised(base)) {
       // Value flows from the count; `syncHolding` re-derives marketValue and faceValue.
       // The price comes with it: Σvalue / Σunits is the only price at which the merged

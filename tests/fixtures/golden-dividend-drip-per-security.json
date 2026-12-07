@@ -743,6 +743,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 105373.32
     },
@@ -1893,6 +1894,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 63794.29
     },
@@ -1927,6 +1929,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 51060.51
     },
@@ -1961,6 +1964,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 24298.47
     },
@@ -1995,6 +1999,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 21511.56
     },
@@ -2026,6 +2031,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 15365.4
     },
@@ -2057,6 +2063,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 1550.3
     },
@@ -2089,6 +2096,7 @@
     },
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 4269.94
     },
@@ -2111,6 +2119,7 @@
     },
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 3741.84
     },
@@ -2133,6 +2142,7 @@
     },
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 2672.78
     },
@@ -2155,6 +2165,7 @@
     },
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 1187.93
     },
@@ -2175,6 +2186,7 @@
     },
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 1045.65
     },
@@ -2195,6 +2207,7 @@
     },
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 746.91
     },
@@ -2216,6 +2229,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 319.49
     },
@@ -2248,6 +2262,7 @@
     },
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 1236.89
     },
@@ -2268,6 +2283,7 @@
     },
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 1092.03
     },
@@ -2288,6 +2304,7 @@
     },
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 780.03
     },
@@ -2307,6 +2324,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.472354799,
     "costBaseByCountry": null,
     "costBasis": 341.15,
     "couponFrequency": 2,
@@ -2334,6 +2352,7 @@
    {
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.4723507413,
     "costBasis": 1288.57,
     "couponFrequency": 2,
     "couponRate": 0.043107,
@@ -2348,6 +2367,7 @@
    {
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.4723512215,
     "costBasis": 1141.51,
     "couponFrequency": 2,
     "couponRate": 0.043107,
@@ -2362,6 +2382,7 @@
    {
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
+    "auFxBasisRate": 1.4723512245,
     "costBasis": 815.36,
     "couponFrequency": 2,
     "couponRate": 0.043107,

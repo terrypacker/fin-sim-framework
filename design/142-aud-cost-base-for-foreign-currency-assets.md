@@ -2,6 +2,9 @@
 
 **Status:** ACCEPTED 8 Dec 2026, Q1–Q4 as recommended (§11). Phases 1–3 are in scope. The owner
 will decide phase 4 (TIPS under Div 230) once phases 1–3 are built and measured.
+Phase 1 BUILT 8 Dec 2026: brokerage lots only (the s855-45 scope; a retirement wrapper's lots
+are never AU CGT lots); compaction blends the rate and never merges a stamped lot with an
+unstamped one; the roll is deferred to phase 3 (§4 item 3).
 
 **Issues:** #805 (no AU forex result when a USD bond matures). The design also covers #790 (the
 deferred 2027 gain converted at the sale-date rate) and the redemption half of #806 (a nominal
@@ -108,7 +111,7 @@ ordinary for a nominal bond. That is what s960-50 produces.
 
 **Field.** `auFxBasisRate` on a lot: AUD per unit of the account's currency (the
 `effectiveExchangeRates.USD_AUD` convention, AUD per USD), at the AU acquisition. It exists only
-on a lot in a non-AUD account. Serializer, schema registry and `Holding` round-trip it like
+on a lot in a non-AUD BROKERAGE account (`auFxStampRate`, `src/finance/holdings/au-fx-basis.js`). Serializer, schema registry and `Holding` round-trip it like
 `fxBasisRate`.
 
 **When it is stamped.**
@@ -120,8 +123,11 @@ on a lot in a non-AUD account. Serializer, schema registry and `Holding` round-t
 2. **Step-up on becoming resident.** `recordResidencyChange` stamps the residency-date rate on
    every lot it steps up, in the same `map` that sets `costBaseByCountry.AU`. It is not stamped
    when the lot was already stepped up.
-3. **Roll at maturity.** A rolled rung is a fresh acquisition: the spot `redeem` already
-   receives becomes the new lot's rate.
+3. **Roll at maturity: not in phase 1.** The roll carries `costBasis` (and so the AU base)
+   across, so it must carry the rate with it; re-stamping the rate alone would drop the
+   currency movement on the old rung. Phase 3 books the AU gain at maturity and resets the
+   AU base to par and the rate to that day's spot, together. A redemption to cash drops the
+   rate (a cash sleeve has no per-lot AU basis; #835).
 
 **When it is not stamped:** an AUD account (the rate would be 1), a lot acquired while no owner
 is AU-resident (it gets the step-up rate later), and an AU-resident plan's opening lots, whose
@@ -170,6 +176,9 @@ pre-redemption holding and the same `spot`:
   module to AU ordinary income, per person when `state.people` exists. It is routed the same
   way the #806 sale path routes `auTraditionalGain`, so a sale and a redemption of the same bond
   cannot be taxed differently.
+- A rung that ROLLS is redeemed for Australia too: the same entry, then the rolled lot's
+  `costBaseByCountry.AU` resets to par and its rate to that day's spot. Phase 1 leaves both
+  carried, so they move together here.
 - A TIPS rung is left out until phase 4. Super is left out because design 105 §8.6 already
   books its revenue gain in AUD from an AUD account.
 - The US side is unchanged (design 87 §G9: no US event at par redemption beyond §988).

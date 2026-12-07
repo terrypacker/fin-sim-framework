@@ -179,11 +179,12 @@ export function forwardLadderCapacity(state, stateKey, purchaseMs) {
  * @param {Array<object>} holdings
  * @param {number} amount - cash spent, in the account's currency
  * @param {object} spec   - a normalized `forwardLadder`
- * @param {object} opts   - `{ state, stateKey, purchaseMs, acquisitionPriceLevel, inflationExpectation }`
+ * @param {object} opts   - `{ state, stateKey, purchaseMs, acquisitionPriceLevel, inflationExpectation,
+ *                          auFxRate }` (`auFxRate`: design 142, the AUD rate of this purchase)
  * @returns {{ holdings: Array<object>, leftover: number }}
  */
 export function buyForward(holdings, amount, spec, { state = null, stateKey = 'ladder', purchaseMs,
-  acquisitionPriceLevel = null, inflationExpectation = null } = {}) {
+  acquisitionPriceLevel = null, inflationExpectation = null, auFxRate = null } = {}) {
   let left = +(+amount).toFixed(2);
   if (!(left > 0.005) || purchaseMs == null) return { holdings, leftover: Math.max(0, left) };
   const level = levelFor(spec, state);
@@ -204,7 +205,7 @@ export function buyForward(holdings, amount, spec, { state = null, stateKey = 'l
     out = [...out, _slotLot({
       id: _freshLotId(out, `fwd-${stateKey}-${iso}-${purchaseMs}`),
       face, slot, intent, state, purchaseMs,
-      costBasis: face, acquisitionPriceLevel,
+      costBasis: face, acquisitionPriceLevel, auFxRate,
       label: 'Forward ladder',
     })];
     left = +(left - face).toFixed(2);

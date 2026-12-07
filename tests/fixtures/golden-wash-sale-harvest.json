@@ -752,6 +752,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.67023956838,
     "costBaseByCountry": {
      "AU": 117125.05
     },
@@ -2521,6 +2522,7 @@
     "acquisitionDateByCountry": null,
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
+    "auFxBasisRate": 1.58549401691,
     "costBaseByCountry": null,
     "costBasis": 12993.07,
     "id": "tlh-sec-alt-1956441600000",
@@ -2536,6 +2538,7 @@
     "acquisitionDateByCountry": null,
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
+    "auFxBasisRate": 1.58549401691,
     "costBaseByCountry": null,
     "costBasis": 119239.28,
     "id": "tlh-sec-alt-1956441600000-2",

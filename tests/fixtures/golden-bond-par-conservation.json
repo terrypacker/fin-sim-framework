@@ -755,6 +755,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "BOND",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 105373.32
     },
@@ -4468,6 +4469,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 74530.47
     },
@@ -4502,6 +4504,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 45993.2
     },
@@ -4536,6 +4539,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 48388.06
     },
@@ -4562,6 +4566,7 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
+    "auFxBasisRate": 1.47602566508,
     "costBaseByCountry": {
      "AU": 29860.53
     },
