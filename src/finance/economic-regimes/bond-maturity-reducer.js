@@ -18,7 +18,7 @@ import { section988ForRedemption } from '../account-rules/bond-currency-basis.js
 import { unitiseBond, redemptionValue, instrumentOf } from '../holdings/holding-utils.js';
 import { ACCOUNT_ROLES }      from '../state/account-roles.js';
 import { AU_TRADITIONAL_SECURITY_REDEMPTION, auRebaseRolledLot, auRedemptionContext,
-  auRedemptionResult, isNominalBondLot } from '../tax/au/au-bond-redemption.js';
+  auRedemptionResult, isAuOrdinaryBondLot } from '../tax/au/au-bond-redemption.js';
 
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
 const DAY_MS  = 24 * 60 * 60 * 1000;
@@ -164,7 +164,7 @@ export class BondMaturityReducer extends Reducer {
         if (!isMatured(h, inst, asOfMs)) return h;
         const out = redeem(h, inst, asOfMs, effectiveRates, yieldCurve, spot, securities, state,
           this.inflationExpectation);
-        if (auCtx && (h.marketValue ?? 0) > 0.005 && isNominalBondLot(h, securities)) {
+        if (auCtx && (h.marketValue ?? 0) > 0.005 && isAuOrdinaryBondLot(h, securities)) {
           const par = redemptionValue(h, securities);
           const r = auRedemptionResult(h, par, auCtx, asOfMs);
           au.any = true;

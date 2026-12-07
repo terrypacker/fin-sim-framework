@@ -24,37 +24,33 @@
  * i.e. AUD gain = par × spot − base × lot rate. A lot that carries a 2027 deemed-sale base
  * also yields its deferred gain, exactly as `consumeHoldings` yields it on a sale.
  *
- * Out of scope: a TIPS (phase 4, Div 230), super (design 105 §8.6 books its revenue gain),
- * a retirement wrapper (never an AU s26BB holder; s99B assesses withdrawals) and an AUD
- * account.
+ * Phase 4 (§6A) adds a Div 230 bond (a TIPS or zero with more than 12 months to run): its
+ * balancing adjustment (s230-445) is the same measure, AUD proceeds less AUD base, and the
+ * accretion leg keeps its AU base equal to what was paid plus what was assessed.
+ *
+ * Out of scope: super (design 105 §8.6 books its revenue gain), a retirement wrapper (never
+ * an AU s26BB holder; s99B assesses withdrawals) and an AUD account.
  */
 
-import { ALLOCATION } from '../../holdings/allocation.js';
-import { instrumentFieldOf, securityOf } from '../../holdings/holding-utils.js';
+import { instrumentOf } from '../../holdings/holding-utils.js';
 import { auCpiLevel, YEAR_MS } from '../../holdings/holding-period.js';
-import { AU_FX_BASIS_RATE, auBaseMul, auFxContext, auFxStampRate } from '../../holdings/au-fx-basis.js';
+import { AU_FX_BASIS_RATE, auBaseMul, auResidentFxContext, isAuOrdinaryBond } from '../../holdings/au-fx-basis.js';
 import { AU_PRE2027_KEY } from './au-cgt-2027-constants.js';
 
 export const AU_TRADITIONAL_SECURITY_REDEMPTION = 'AU_TRADITIONAL_SECURITY_REDEMPTION';
 
 /**
  * The translation context for redemptions in `account`, or null when Australia has no
- * result to book: not a brokerage, an AUD account, the household not AU-resident, or no
- * rate in state. Same scope as the lot stamp (`auFxStampRate`).
- * @param {object} state
- * @param {object} account
- * @returns {{ auSpot: number, auOpeningRate?: number }|null}
+ * result to book (`auResidentFxContext`: the lot-stamp scope plus a rate in state).
  */
-export function auRedemptionContext(state, account) {
-  if (auFxStampRate(state, account) == null) return null;
-  const ctx = auFxContext(state, account);
-  return ctx.auSpot > 0 ? ctx : null;
-}
+export const auRedemptionContext = auResidentFxContext;
 
-/** Whether `h` is a NOMINAL bond lot (s26BB): a bond whose instrument is not inflation-linked. */
-export function isNominalBondLot(h, securities = null) {
-  return h?.allocation === ALLOCATION.BOND
-    && !instrumentFieldOf(h, securityOf(h, securities), 'inflationLinked');
+/**
+ * Whether Australia taxes the lot's redemption as ORDINARY income: a nominal bond (s26BB)
+ * or, from phase 4, a Div 230 bond (a TIPS or zero with more than 12 months to run).
+ */
+export function isAuOrdinaryBondLot(h, securities = null) {
+  return isAuOrdinaryBond(h, instrumentOf(h, securities));
 }
 
 /**
