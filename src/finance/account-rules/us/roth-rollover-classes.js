@@ -80,32 +80,6 @@ export class RothRolloverContributionApplyReducer extends AccountServiceReducer 
 }
 
 /**
- * EVT-42: Roth Rollover Earnings — stays in account, credits rolloverEarningsBasis.
- * No tax.
- */
-export class RothRolloverEarningsApplyReducer extends AccountServiceReducer {
-  static type        = 'RothRolloverEarningsApplyReducer';
-  static description = 'Adds earnings to rothAccount.rolloverEarningsBasis; no tax effect.';
-  static actionType  = 'ROTH_ROLLOVER_EARNINGS_APPLY';
-
-  constructor({ accountService, stateRegistry }) {  // accountService unused but accepted for API symmetry
-    super('Roth Rollover Earnings Apply', PRIORITY.CASH_FLOW);
-    this.reducedActionTypes = ['ROTH_ROLLOVER_EARNINGS_APPLY'];
-  }
-
-  reduce(state, action) {
-    const ra = state.rothAccount;
-    return this.newState(state, {
-      rothAccount: {
-        ...ra,
-        balance:               ra.balance                           + action.amount,
-        rolloverEarningsBasis: (ra.rolloverEarningsBasis ?? 0)     + action.amount,
-      },
-    });
-  }
-}
-
-/**
  * EVT-43: Roth Rollover Withdrawal – Contributions — credit US cash pool (net of
  * any §408A(d)(3)(F) recapture penalty), debit rolloverContribBasis, and consume
  * the FIFO conversion lots. No US income tax (US taxed the conversion at EVT-52).
@@ -212,25 +186,6 @@ export class RothRolloverContributionHandler extends HandlerEntry {
     return [
       { type: 'ROTH_ROLLOVER_CONTRIBUTION_APPLY', amount: data.amount },
       new FieldValueAction('roth_rollover_contribution', 'Roth Rollover Contribution', data.amount),
-      new RecordBalanceAction('rothAccount.balance', 'rothAccount'),
-    ];
-  }
-}
-
-export class RothRolloverEarningsHandler extends HandlerEntry {
-  static type        = 'RothRolloverEarningsHandler';
-  static description = 'Dispatches ROTH_ROLLOVER_EARNINGS_APPLY.';
-  static eventType   = 'ROTH_ROLLOVER_EARNINGS';
-
-  constructor() {
-    super(null, 'Roth Rollover Earnings');
-    this.generatedActionTypes = ['ROTH_ROLLOVER_EARNINGS_APPLY', 'RECORD_FIELD_VALUE', 'RECORD_BALANCE'];
-  }
-
-  call({ data }) {
-    return [
-      { type: 'ROTH_ROLLOVER_EARNINGS_APPLY', amount: data.amount },
-      new FieldValueAction('roth_rollover_earnings', 'Roth Rollover Earnings', data.amount),
       new RecordBalanceAction('rothAccount.balance', 'rothAccount'),
     ];
   }

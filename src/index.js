@@ -32,7 +32,7 @@ import { InheritHandler, InheritApplyReducer, InheritanceNeTaxApplyReducer, Inhe
 import { INHERITED_RA_WINDOW, INHERITED_RA_DISTRIBUTION_STRATEGY, inheritedRaStrategy } from './finance/account-rules/inherited-ra-distribution-strategy.js';
 import { loanKeyForProperty, findLoanForProperty, findLoansForProperty, LOAN_RATE_TYPE, boundaryMonth, loanClock, inFixedWindow, fixedWindowEndMonth, offsetApplies, LOAN_RATE_TERM_FIELDS, loanRateTerms, mortgageRateTerms, synthesizeLoanForProperty, propertyNeedsLoanPayment, accountNeedsLoanPayment, offsetBalanceForLoan, effectivePrincipal, resolveLoanRate, capFixedExtraRepayment, loanBreakCost, propertyLoanPayoffs, scheduledLoanPayment, postFixedReamortises, PAYMENT_SCHEDULE_PHASE, paymentSchedulePhase, resolvePaymentSchedule, SECTION_988_PERSONAL_DE_MINIMIS_USD, section988BusinessFraction, computeSection988Gain, blendSection988BookingRate, investmentInterestAction, LoanPaymentHandler, UsLoanPaymentHandler, AuLoanPaymentHandler, LoanPaymentApplyReducer, section988Residence } from './finance/account-rules/loan-classes.js';
 import { US_PRIMARY_HOME_EXCLUSION_MFJ, US_PRIMARY_HOME_EXCLUSION_SINGLE, toMs, isMainResidenceThroughout, mainResidenceWindow, auMainResidenceExemption, us121Exclusion, unrecaptured1250Gain, cgtDiscountFraction } from './finance/account-rules/main-residence.js';
-import { UsMortgagePaymentHandler, UsMortgagePaymentApplyReducer, AuMortgagePaymentHandler, AuMortgagePaymentApplyReducer } from './finance/account-rules/mortgage-payment-classes.js';
+import { AuMortgagePaymentHandler, AuMortgagePaymentApplyReducer } from './finance/account-rules/mortgage-payment-classes.js';
 import { decimalAgeAt, hasAgeGate, isAgeEligible, drawableBalance, penaltyFreeSliceOf, penaltyFreeAvailableFor, penaltyBearingSliceOf, penaltyFreeAvailable, unlocksAt } from './finance/account-rules/penalty-free-availability.js';
 import { PROPERTY_PURCHASE_ORDER, resolvePurchasePrice, propertyNeedsPurchase, PropertyPurchaseHandler, UsPropertyPurchaseHandler, AuPropertyPurchaseHandler, PropertyPurchaseApplyReducer } from './finance/account-rules/property-purchase.js';
 import { computeRentalMonth, UsRentalIncomeHandler, UsRentalIncomeApplyReducer, AuRentalIncomeHandler, AuRentalIncomeApplyReducer } from './finance/account-rules/rental-income-classes.js';
@@ -44,7 +44,7 @@ import { K401ContributionApplyReducer, K401EarningsApplyReducer, K401WithdrawalA
 import { RothContributionApplyReducer, RothWithdrawalContribApplyReducer, RothWithdrawalEarningsApplyReducer, RothEarningsApplyReducer, RothContributionHandler, RothWithdrawalContributionsHandler, RothWithdrawalEarningsHandler, RothEarningsHandler } from './finance/account-rules/us/roth-classes.js';
 import { RothConversionApplyReducer, RothConversionHandler, usBracketFillIncome, ltcgBandRoom, resolveFillCeilings, RothConversionPolicyHandler } from './finance/account-rules/us/roth-conversion-classes.js';
 import { PENALTY_RATE, AGE_THRESHOLD, computeConversionRecapture } from './finance/account-rules/us/roth-conversion-lots.js';
-import { RothRolloverContributionApplyReducer, RothRolloverEarningsApplyReducer, RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer, RothRolloverContributionHandler, RothRolloverEarningsHandler, RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler } from './finance/account-rules/us/roth-rollover-classes.js';
+import { RothRolloverContributionApplyReducer, RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer, RothRolloverContributionHandler, RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler } from './finance/account-rules/us/roth-rollover-classes.js';
 import { UsAccountModule2024 } from './finance/account-rules/us/us-account-module-2024.js';
 import { UsAccountModule2025 } from './finance/account-rules/us/us-account-module-2025.js';
 import { UsAccountModule2026 } from './finance/account-rules/us/us-account-module-2026.js';
@@ -877,8 +877,6 @@ export const Finance = {
   us121Exclusion,
   unrecaptured1250Gain,
   cgtDiscountFraction,
-  UsMortgagePaymentHandler,
-  UsMortgagePaymentApplyReducer,
   AuMortgagePaymentHandler,
   AuMortgagePaymentApplyReducer,
   decimalAgeAt,
@@ -949,11 +947,9 @@ export const Finance = {
   AGE_THRESHOLD,
   computeConversionRecapture,
   RothRolloverContributionApplyReducer,
-  RothRolloverEarningsApplyReducer,
   RothRolloverWithdrawalContribApplyReducer,
   RothRolloverWithdrawalEarningsApplyReducer,
   RothRolloverContributionHandler,
-  RothRolloverEarningsHandler,
   RothRolloverWithdrawalContributionsHandler,
   RothRolloverWithdrawalEarningsHandler,
   UsAccountModule2024,

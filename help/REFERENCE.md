@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 108 tools · 400 state field types · 88 topics · 149 design docs
+269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 187 action types · 108 tools · 400 state field types · 88 topics · 149 design docs
 
 ---
 
@@ -2093,7 +2093,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (188)
+## Journal action types (187)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2226,7 +2226,6 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `ROTH_CONVERSION_TAX` | amount: currency(USD), residency: text | US_ROTH_CONVERSION |
 | `ROTH_EARNINGS_APPLY` | amount: currency(USD), stateKey: text, derivedAmount: number, flooredLots: number | US_RETIREMENT |
 | `ROTH_ROLLOVER_CONTRIBUTION_APPLY` | amount: currency(USD) | US_RETIREMENT |
-| `ROTH_ROLLOVER_EARNINGS_APPLY` | amount: currency(USD) | US_RETIREMENT |
 | `ROTH_ROLLOVER_WITHDRAWAL_CONTRIB_APPLY` | amount: currency(USD), penaltyAmount: number, auAssessableAmount: number, residency: text, rolloverConversions: any | US_RETIREMENT |
 | `ROTH_ROLLOVER_WITHDRAWAL_CONTRIB_TAX` | amount: currency(USD), penaltyAmount: number, auAssessableAmount: number, residency: text, stateKey: text | US_RETIREMENT |
 | `ROTH_ROLLOVER_WITHDRAWAL_EARNINGS_APPLY` | amount: currency(USD), penaltyAmount: number, residency: text | US_RETIREMENT |

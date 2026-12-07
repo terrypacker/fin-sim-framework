@@ -51,7 +51,7 @@ export const COVERED = [
   'RothContributionApplyReducer', 'RothEarningsApplyReducer', 'RothWithdrawalContribApplyReducer',
   'RothWithdrawalEarningsApplyReducer', 'RothConversionApplyReducer',
   'ScheduledEarlyWithdrawalApplyReducer',   // tests/unit/early-withdrawal-decant.test.mjs (design 45)
-  'RothRolloverContributionApplyReducer', 'RothRolloverEarningsApplyReducer',
+  'RothRolloverContributionApplyReducer',
   'RothRolloverWithdrawalContribApplyReducer', 'RothRolloverWithdrawalEarningsApplyReducer',
 
   // C — US brokerage + collectible (reducer-postconditions-us-brokerage.test.mjs)
@@ -217,7 +217,7 @@ export const COVERED = [
   'StateIncomeClassificationReducer', 'StateTaxSettleApplyReducer', 'StateTaxPaymentDebitReducer',
   // design 134 step 4f — a refundable state credit paid out (state-community-college-credit.test.mjs)
   'StateTaxRefundCreditReducer',
-  'UsMortgagePaymentApplyReducer', 'AuMortgagePaymentApplyReducer',
+  'AuMortgagePaymentApplyReducer',
   'LoanPaymentApplyReducer', // evt-loan.test.mjs — amortization split + negative-amort + cash debit
 
   // K — rental income (design 48; reducer-postconditions-backfill.test.mjs)

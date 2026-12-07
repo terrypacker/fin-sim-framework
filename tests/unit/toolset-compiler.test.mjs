@@ -276,9 +276,9 @@ import {
   IraRolloverWithdrawalHandler, IraRmdHandler, IraAnnualRmdHandler,
 } from '../../src/finance/account-rules/us/ira-rollover-classes.js';
 import {
-  RothRolloverContributionApplyReducer, RothRolloverEarningsApplyReducer,
+  RothRolloverContributionApplyReducer,
   RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer,
-  RothRolloverContributionHandler, RothRolloverEarningsHandler,
+  RothRolloverContributionHandler,
   RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler,
 } from '../../src/finance/account-rules/us/roth-rollover-classes.js';
 import { RothConversionApplyReducer, RothConversionHandler, RothConversionPolicyHandler }

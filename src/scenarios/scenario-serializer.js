@@ -187,9 +187,9 @@ import {
   IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer,
 } from '../finance/account-rules/us/ira-rollover-classes.js';
 import {
-  RothRolloverContributionHandler, RothRolloverEarningsHandler,
+  RothRolloverContributionHandler,
   RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler,
-  RothRolloverContributionApplyReducer, RothRolloverEarningsApplyReducer,
+  RothRolloverContributionApplyReducer,
   RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer,
 } from '../finance/account-rules/us/roth-rollover-classes.js';
 import {
@@ -227,7 +227,6 @@ import { AuHouseSaleHandler, AuHouseSaleApplyReducer } from '../finance/account-
 import { AuSeIncomeHandler, AuSeIncomeApplyReducer, AuWagesIncomeApplyReducer }   from '../finance/account-rules/au/au-income-classes.js';
 import { AuFixedIncomeEarningsApplyReducer }            from '../finance/account-rules/au/au-fixed-income-classes.js';
 import {
-  UsMortgagePaymentHandler, UsMortgagePaymentApplyReducer,
   AuMortgagePaymentHandler, AuMortgagePaymentApplyReducer,
 } from '../finance/account-rules/mortgage-payment-classes.js';
 import { LoanPaymentHandler, UsLoanPaymentHandler, AuLoanPaymentHandler, LoanPaymentApplyReducer,
@@ -274,7 +273,7 @@ const _ALL_CLASSES = [
   IntlUsStockEarningsHandler, IntlAuStockEarningsHandler, IntlAuStockDividendHandler,
   DividendScheduledHandler, BondCouponScheduledHandler, CashSleeveInterestHandler, BondSleeveCouponHandler, BondAccretionHandler, ChangeResidencyHandler, ChangeStateResidencyHandler, OutOfFundsHandler, MonthlySocialSecurityHandler,
   MortalityHandler, LateLifeCareHandler,
-  UsMortgagePaymentHandler, AuMortgagePaymentHandler,
+  AuMortgagePaymentHandler,
   UsPeriodAdvanceHandler, AuPeriodAdvanceHandler,
   UsTaxSettleHandler, AuTaxSettleHandler, StateTaxSettleHandler, UsTaxFileHandler,
   UsTaxInstalmentHandler, AuTaxInstalmentHandler,
@@ -293,7 +292,7 @@ const _ALL_CLASSES = [
   SeIncomeUsHandler, BonusHandler, CompanySaleHandler, BusinessIncomeHandler,
   CollectibleSaleHandler, CollectibleValueChangeHandler,
   IraRolloverWithdrawalHandler, IraRmdHandler, IraAnnualRmdHandler,
-  RothRolloverContributionHandler, RothRolloverEarningsHandler,
+  RothRolloverContributionHandler,
   RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler,
   RothConversionHandler, RothConversionPolicyHandler,
   EarlyWithdrawalPolicyHandler,
@@ -334,7 +333,7 @@ const _ALL_CLASSES = [
   SeIncomeUsApplyReducer, BonusApplyReducer, CompanySaleApplyReducer, BusinessIncomeApplyReducer,
   CollectibleSaleApplyReducer, CollectibleValueChangeApplyReducer,
   IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer,
-  RothRolloverContributionApplyReducer, RothRolloverEarningsApplyReducer,
+  RothRolloverContributionApplyReducer,
   RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer,
   RothConversionApplyReducer,
   ScheduledEarlyWithdrawalApplyReducer,
@@ -350,7 +349,7 @@ const _ALL_CLASSES = [
   AuDividendUnfrankedResidentApplyReducer, AuDividendUnfrankedNonResidentApplyReducer,
   AuStockEarningsApplyReducer, AuStockWithdrawalApplyReducer,
   AuHouseSaleApplyReducer, AuSeIncomeApplyReducer, AuWagesIncomeApplyReducer,
-  UsMortgagePaymentApplyReducer, AuMortgagePaymentApplyReducer,
+  AuMortgagePaymentApplyReducer,
   // Loan (liability) accounts (design 54)
   LoanPaymentHandler, UsLoanPaymentHandler, AuLoanPaymentHandler, LoanPaymentApplyReducer,
   // Economic regime handlers and reducers
@@ -422,6 +421,17 @@ const _RETIRED_TYPES = new Map([
   ['MonthlyWagesHandler',            'PayrollHandler (stage INCOME)'],
   ['UsRetirementContributionHandler','PayrollHandler (stage CONTRIBUTIONS)'],
   ['AuSuperGuaranteeHandler',        'PayrollHandler (stage CONTRIBUTIONS)'],
+]);
+
+/**
+ * Classes deleted because nothing ever ran them (#499): registered on every Roth plan or
+ * kept for old graphs, but no event they handle was ever scheduled. A graph that still
+ * names one loses nothing when it is skipped, so the restore warns and goes on, where
+ * `_RETIRED_TYPES` (which did run) refuses.
+ */
+const _REMOVED_DORMANT_TYPES = new Set([
+  'RothRolloverEarningsHandler', 'RothRolloverEarningsApplyReducer',
+  'UsMortgagePaymentHandler',    'UsMortgagePaymentApplyReducer',
 ]);
 
 function _retiredTypeError(kind, typeName) {
@@ -709,6 +719,10 @@ export class ScenarioSerializer {
     // 3. Handlers — resolve references before registering so the CREATE
     //    subscriber sees the fully-wired handler.
     for (const d of (config.handlers ?? [])) {
+      if (_REMOVED_DORMANT_TYPES.has(d.__type)) {
+        console.warn(`Skipping handler '${d.__type}': it was removed, and never ran (#499).`);
+        continue;
+      }
       const handler = ScenarioSerializer._makeHandler(d, services);
       for (const eid of (d.handledEventIds ?? [])) {
         const ev = eventMap.get(eid);
@@ -725,6 +739,10 @@ export class ScenarioSerializer {
     for (const d of (config.reducers ?? [])) {
       // A reducer class a retired strategy compiled (retired-strategies.js) no longer exists;
       // `_makeReducer` would throw and refuse the whole graph over a reducer nothing needs.
+      if (_REMOVED_DORMANT_TYPES.has(d.__type)) {
+        console.warn(`Skipping reducer '${d.__type}': it was removed, and never ran (#499).`);
+        continue;
+      }
       if (RETIRED_REDUCER_TYPES.has(d.__type)) {
         console.warn(`Skipping reducer '${d.__type}': it belonged to a retired behavioral strategy.`);
         continue;

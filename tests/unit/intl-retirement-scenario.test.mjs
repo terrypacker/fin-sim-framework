@@ -49,7 +49,7 @@ import { UsHouseSaleApplyReducer, UsHouseSaleHandler }                          
 import { SsIncomeApplyReducer, WagesIncomeApplyReducer, WagesWithheldApplyReducer, SeIncomeUsApplyReducer, BonusApplyReducer, CompanySaleApplyReducer, SsIncomeHandler, WagesIncomeHandler, WagesWithheldHandler, SeIncomeUsHandler, BonusHandler, CompanySaleHandler } from '../../src/finance/account-rules/us/us-income-classes.js';
 import { CollectibleSaleApplyReducer, CollectibleValueChangeApplyReducer, CollectibleSaleHandler, CollectibleValueChangeHandler } from '../../src/finance/account-rules/us/us-collectible-classes.js';
 import { IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer, IraRolloverWithdrawalHandler, IraRmdHandler, IraAnnualRmdHandler } from '../../src/finance/account-rules/us/ira-rollover-classes.js';
-import { RothRolloverContributionApplyReducer, RothRolloverEarningsApplyReducer, RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer, RothRolloverContributionHandler, RothRolloverEarningsHandler, RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler } from '../../src/finance/account-rules/us/roth-rollover-classes.js';
+import { RothRolloverContributionApplyReducer, RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer, RothRolloverContributionHandler, RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler } from '../../src/finance/account-rules/us/roth-rollover-classes.js';
 import { RothConversionApplyReducer, RothConversionHandler, RothConversionPolicyHandler } from '../../src/finance/account-rules/us/roth-conversion-classes.js';
 import { AuSeIncomeApplyReducer, AuSeIncomeHandler }                                 from '../../src/finance/account-rules/au/au-income-classes.js';
 import { AuSavingsContributionApplyReducer, AuSavingsWithdrawalApplyReducer, AuSavingsEarningsApplyReducer, AuSavingsContributionHandler, AuSavingsWithdrawalHandler, AuSavingsEarningsHandler }                                                                     from '../../src/finance/account-rules/au/au-savings-classes.js';
@@ -1335,4 +1335,43 @@ test('PARAM-FWD: a scenario input key is transformed, never forwarded raw', () =
   // usInflationRate feeds the emitted `inflationRate`; it must not appear raw.
   assert.ok(!('usInflationRate' in cfg.parameters));
   assert.equal(cfg.parameters.inflationRate, 0.09);
+});
+
+test('#499: a saved graph naming a removed dormant handler or reducer still restores, without it', () => {
+  const { scenario } = buildScenario();
+  const config = ScenarioSerializer.serializeScenario({
+    ...ScenarioSerializer.snapshotServices(ServiceRegistry.getInstance()),
+    id: 'Test',
+    simStart: new Date(Date.UTC(2026, 0, 1)),
+    simEnd:   new Date(Date.UTC(2041, 0, 1)),
+    initialState: scenario.sim.state,
+  });
+  // As saved scenarios on disk carry them: registered, handling no event.
+  config.handlers.push(
+    { __type: 'RothRolloverEarningsHandler', id: 'hx1', name: 'Roth Rollover Earnings', handledEventIds: [],
+      generatedActionTypes: ['ROTH_ROLLOVER_EARNINGS_APPLY'], generatedActionDefinitions: [] },
+    { __type: 'UsMortgagePaymentHandler', id: 'hx2', name: 'US Mortgage Payment', handledEventIds: [],
+      generatedActionTypes: ['US_MORTGAGE_PAYMENT_APPLY'], generatedActionDefinitions: [] });
+  config.reducers.push(
+    { __type: 'RothRolloverEarningsApplyReducer', id: 'rx1', reducedActionTypes: ['ROTH_ROLLOVER_EARNINGS_APPLY'] },
+    { __type: 'UsMortgagePaymentApplyReducer',    id: 'rx2', reducedActionTypes: ['US_MORTGAGE_PAYMENT_APPLY'] });
+
+  ServiceRegistry.resetAll();
+  new IntlRetirementScenario({ eventSchedulerUI: makeStubUI(),
+    context: ServiceRegistry.getInstance().simulationContext }).buildSim();
+  const warn = console.warn; const warned = [];
+  console.warn = (m) => warned.push(String(m));
+  try {
+    ScenarioSerializer.deserializeGraph(config, ServiceRegistry.getInstance());
+  } finally { console.warn = warn; }
+
+  const svc = ServiceRegistry.getInstance();
+  const names = [...svc.handlerService.getAll().map(h => h.handlerClass),
+                 ...svc.reducerService.getAll().map(r => r.reducerType)];
+  for (const t of ['RothRolloverEarningsHandler', 'UsMortgagePaymentHandler',
+                   'RothRolloverEarningsApplyReducer', 'UsMortgagePaymentApplyReducer']) {
+    assert.ok(!names.includes(t), `${t} must not be restored`);
+    assert.ok(warned.some(m => m.includes(t)), `${t} skip must be warned`);
+  }
+  assert.ok(names.includes('RothRolloverContributionHandler'), 'its live siblings still restore');
 });

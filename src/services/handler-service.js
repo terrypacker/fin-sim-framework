@@ -17,7 +17,7 @@ import { AuSavingsInterestHandler, AuFixedIncomeInterestMonthlyHandler, FixedInc
 import { DividendScheduledHandler } from '../finance/handlers/dividend-scheduled-handler.js';
 import { ChangeResidencyHandler } from '../finance/handlers/change-residency-handler.js';
 import { OutOfFundsHandler } from '../finance/handlers/out-of-funds-handler.js';
-import { UsMortgagePaymentHandler, AuMortgagePaymentHandler } from '../finance/account-rules/mortgage-payment-classes.js';
+import { AuMortgagePaymentHandler } from '../finance/account-rules/mortgage-payment-classes.js';
 import { LoanPaymentHandler, UsLoanPaymentHandler, AuLoanPaymentHandler } from '../finance/account-rules/loan-classes.js';
 import { UsRentalIncomeHandler, AuRentalIncomeHandler } from '../finance/account-rules/rental-income-classes.js';
 import { AssetAppreciationHandler } from '../finance/handlers/asset-appreciation-handler.js';
@@ -38,7 +38,6 @@ Object.assign(HANDLER_CLASSES, {
   DividendScheduledHandler,
   ChangeResidencyHandler,
   OutOfFundsHandler,
-  UsMortgagePaymentHandler,
   AuMortgagePaymentHandler,
   LoanPaymentHandler,
   UsLoanPaymentHandler,

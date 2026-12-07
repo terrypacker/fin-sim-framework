@@ -304,7 +304,7 @@ describe('the earnings family (found by the phase 6 sweep)', () => {
     // it. Pinned because the naming similarity makes them the likeliest mis-add.
     for (const actionType of [
       'IRA_WITHDRAWAL_EARNINGS_APPLY', 'ROTH_WITHDRAWAL_EARNINGS_APPLY',
-      'ROTH_ROLLOVER_EARNINGS_APPLY', 'ROTH_ROLLOVER_WITHDRAWAL_EARNINGS_APPLY',
+      'ROTH_ROLLOVER_WITHDRAWAL_EARNINGS_APPLY',
       'SUPER_WITHDRAWAL_EARNINGS_APPLY',
     ]) {
       assert.equal(classifyDebit({ actionType, stateKey: 'acct.balance' })[0].category,

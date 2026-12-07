@@ -92,9 +92,9 @@ import { ScenarioCompleteReducer }               from '../../finance/reducers/sc
 import { LateLifeCareHandler }                  from '../../finance/spending/strategies/late-life-care-handler.js';
 import { LateLifeCareApplyReducer }             from '../../finance/spending/strategies/late-life-care-apply-reducer.js';
 import {
-  RothRolloverContributionApplyReducer, RothRolloverEarningsApplyReducer,
+  RothRolloverContributionApplyReducer,
   RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer,
-  RothRolloverContributionHandler, RothRolloverEarningsHandler,
+  RothRolloverContributionHandler,
   RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler,
 } from '../../finance/account-rules/us/roth-rollover-classes.js';
 import { accountToStatePlain }                from './account-state-projection.js';
@@ -195,7 +195,7 @@ export const US_RETIREMENT = {
       IntlIraEarningsHandler, IntlRothEarningsHandler, IntlK401EarningsHandler, IntlUsStockEarningsHandler,
       OutOfFundsHandler,
       RothContributionHandler, RothWithdrawalContributionsHandler, RothWithdrawalEarningsHandler, RothEarningsHandler,
-      RothRolloverContributionHandler, RothRolloverEarningsHandler,
+      RothRolloverContributionHandler,
       RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler,
       IraContributionHandler, IraWithdrawalContributionsHandler, IraWithdrawalEarningsHandler, IraEarningsHandler,
       IraRolloverWithdrawalHandler, IraRmdHandler, IraAnnualRmdHandler,
@@ -208,7 +208,7 @@ export const US_RETIREMENT = {
       PoolShapeScheduleReducer, MpcDecisionScheduleReducer, SsEntitlementApplyReducer,
       RothContributionApplyReducer, RothWithdrawalContribApplyReducer,
       RothWithdrawalEarningsApplyReducer, RothEarningsApplyReducer,
-      RothRolloverContributionApplyReducer, RothRolloverEarningsApplyReducer,
+      RothRolloverContributionApplyReducer,
       RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer,
       IraContributionApplyReducer, IraWithdrawalContribApplyReducer,
       IraWithdrawalEarningsApplyReducer, IraEarningsApplyReducer,
@@ -278,7 +278,6 @@ export const US_RETIREMENT = {
       { type: 'ROTH_WITHDRAWAL_EARNINGS_TAX',   fields: { amount: ValueType.currency('USD'), penaltyAmount: ValueType.number(), auAssessableAmount: ValueType.number(), residency: ValueType.text() , stateKey: ValueType.text()} },
       { type: 'ROTH_EARNINGS_APPLY',                    fields: { amount: ValueType.currency('USD'), stateKey: ValueType.text(), derivedAmount: ValueType.number(), flooredLots: ValueType.number() } },
       { type: 'ROTH_ROLLOVER_CONTRIBUTION_APPLY',        fields: { amount: ValueType.currency('USD') } },
-      { type: 'ROTH_ROLLOVER_EARNINGS_APPLY',            fields: { amount: ValueType.currency('USD') } },
       { type: 'ROTH_ROLLOVER_WITHDRAWAL_CONTRIB_APPLY',  family: 'WITHDRAWAL', cc: 'US', fields: { amount: ValueType.currency('USD'), penaltyAmount: ValueType.number(), auAssessableAmount: ValueType.number(), residency: ValueType.text(), rolloverConversions: ValueType.any() } },
       { type: 'ROTH_ROLLOVER_WITHDRAWAL_CONTRIB_TAX',    fields: { amount: ValueType.currency('USD'), penaltyAmount: ValueType.number(), auAssessableAmount: ValueType.number(), residency: ValueType.text() , stateKey: ValueType.text()} },
       { type: 'ROTH_ROLLOVER_WITHDRAWAL_EARNINGS_APPLY', family: 'WITHDRAWAL', cc: 'US', fields: { amount: ValueType.currency('USD'), penaltyAmount: ValueType.number(), residency: ValueType.text() } },
@@ -1409,7 +1408,7 @@ export const US_RETIREMENT = {
     if (rothAccounts.length > 0) handlers.push(
       new RothContributionHandler(), new RothWithdrawalContributionsHandler(),
       new RothWithdrawalEarningsHandler(), new RothEarningsHandler(),
-      new RothRolloverContributionHandler(), new RothRolloverEarningsHandler(),
+      new RothRolloverContributionHandler(),
       new RothRolloverWithdrawalContributionsHandler(), new RothRolloverWithdrawalEarningsHandler(),
     );
 
@@ -1596,7 +1595,6 @@ export const US_RETIREMENT = {
       new RothWithdrawalEarningsApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
       new RothEarningsApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
       new RothRolloverContributionApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
-      new RothRolloverEarningsApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
       new RothRolloverWithdrawalContribApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
       new RothRolloverWithdrawalEarningsApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
     );

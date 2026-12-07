@@ -43,7 +43,7 @@ import { K401ToIraConversionApplyReducer } from '../../src/finance/account-rules
 import { AuFixedIncomeEarningsApplyReducer } from '../../src/finance/account-rules/au/au-fixed-income-classes.js';
 import { StateIncomeClassificationReducer } from '../../src/finance/tax/state/state-income-classification.js';
 import { StateTaxSettleApplyReducer, StateTaxPaymentDebitReducer } from '../../src/finance/tax/state/state-tax-settle-classes.js';
-import { UsMortgagePaymentApplyReducer, AuMortgagePaymentApplyReducer } from '../../src/finance/account-rules/mortgage-payment-classes.js';
+import { AuMortgagePaymentApplyReducer } from '../../src/finance/account-rules/mortgage-payment-classes.js';
 import { UsRentalIncomeApplyReducer, AuRentalIncomeApplyReducer } from '../../src/finance/account-rules/rental-income-classes.js';
 import { ACCOUNT_ROLES } from '../../src/finance/state/account-roles.js';
 
@@ -318,7 +318,6 @@ test('StateTaxPaymentDebitReducer: no US cash account is fully OUT_OF_FUNDS (no 
 // ─── J — Mortgages (service-backed; cash debit == liability reduction) ─────────
 
 for (const [label, Reducer, type] of [
-  ['UsMortgagePaymentApplyReducer', UsMortgagePaymentApplyReducer, 'US_MORTGAGE_PAYMENT_APPLY'],
   ['AuMortgagePaymentApplyReducer', AuMortgagePaymentApplyReducer, 'AU_MORTGAGE_PAYMENT_APPLY'],
 ]) {
   test(`${label}: debits cash and reduces mortgageBalance by the same amount (I3/I5)`, () => {

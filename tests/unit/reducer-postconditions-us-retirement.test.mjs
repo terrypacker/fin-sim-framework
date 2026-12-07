@@ -44,7 +44,7 @@ import {
 import { RothConversionApplyReducer } from '../../src/finance/account-rules/us/roth-conversion-classes.js';
 import {
   RothRolloverContributionApplyReducer, RothRolloverWithdrawalContribApplyReducer,
-  RothRolloverWithdrawalEarningsApplyReducer, RothRolloverEarningsApplyReducer,
+  RothRolloverWithdrawalEarningsApplyReducer,
 } from '../../src/finance/account-rules/us/roth-rollover-classes.js';
 import {
   IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer,
@@ -177,7 +177,6 @@ for (const [label, Reducer, type, key, basisField] of [
   ['IraEarnings', IraEarningsApplyReducer, 'IRA_EARNINGS_APPLY', 'iraAccount', 'earningsBasis'],
   ['K401Earnings', K401EarningsApplyReducer, 'K401_EARNINGS_APPLY', 'k401Account', 'earningsBasis'],
   ['RothEarnings', RothEarningsApplyReducer, 'ROTH_EARNINGS_APPLY', 'rothAccount', 'earningsBasis'],
-  ['RothRolloverEarnings', RothRolloverEarningsApplyReducer, 'ROTH_ROLLOVER_EARNINGS_APPLY', 'rothAccount', 'rolloverEarningsBasis'],
 ]) {
   test(`${label}: increments scalar balance + basis, record copy-on-write`, () => {
     const reducer = new Reducer({});

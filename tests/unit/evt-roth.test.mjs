@@ -370,44 +370,6 @@ test('EVT-41: Roth rollover contribution is not a US or AU taxable event', () =>
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
-// EVT-42: Roth Rollover Earnings
-// ══════════════════════════════════════════════════════════════════════════════
-
-test('EVT-42: Roth rollover earnings increase balance and rolloverEarningsBasis', () => {
-  const { sim } = loadToolsetScenario(makeRothConfig({
-    rothBalance: 10000,
-    rolloverContribBasis: 10000,
-  }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_ROLLOVER_EARNINGS', data: { amount: 500 } });
-  sim.stepTo(new Date(2026, 0, 31));
-
-  assert.strictEqual(sim.state.rothAccount.balance, 10500);
-  assert.strictEqual(sim.state.rothAccount.rolloverEarningsBasis, 500);
-  assert.strictEqual(sim.state.rothAccount.earningsBasis, 0); // regular earnings unaffected
-});
-
-test('EVT-42: Roth rollover earnings stay in account — no checking transaction', () => {
-  const { sim } = loadToolsetScenario(makeRothConfig({ initialChecking: 5000, rothBalance: 10000, rolloverContribBasis: 10000 }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_ROLLOVER_EARNINGS', data: { amount: 500 } });
-  sim.stepTo(new Date(2026, 0, 31));
-
-  assert.strictEqual(sim.state.checkingAccount.balance, 5000);
-});
-
-test('EVT-42: Roth rollover earnings are not a US or AU taxable event', () => {
-  const { sim } = loadToolsetScenario(makeRothConfig({
-    rothBalance: 10000,
-    rolloverContribBasis: 10000,
-    startingResidency: 'AU',
-  }));
-  sim.schedule({ date: new Date(2026, 0, 15), type: 'ROTH_ROLLOVER_EARNINGS', data: { amount: 500 } });
-  sim.stepTo(new Date(2026, 0, 31));
-
-  assert.strictEqual(sim.state.usOrdinaryIncomeYTD, 0);
-  assert.strictEqual(sim.state.auOrdinaryIncomeYTD, 0);
-});
-
-// ══════════════════════════════════════════════════════════════════════════════
 // EVT-43: Roth Rollover Withdrawal – Contributions
 // ══════════════════════════════════════════════════════════════════════════════
 
