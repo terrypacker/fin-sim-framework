@@ -1648,6 +1648,13 @@ export class Simulation {
   }
 
   /** Remove the runtime layer of the execution graph and the recorder's open state. */
+  /** Empty the sampler's series: the state before any event has filed no sample (#816). */
+  _clearSamples() {
+    this._samples = [];          // new array: a caller may still hold the old run's
+    this._sampleYearIndex.clear();
+    this._eventsSinceSample = 0;
+  }
+
   _clearExecutionGraph() {
     if (!this.executionGraph) return;
     this.executionGraph.graph.clearLayer('execution');

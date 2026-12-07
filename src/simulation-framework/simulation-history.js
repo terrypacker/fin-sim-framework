@@ -89,6 +89,10 @@ export class SimulationHistory {
     // The start checkpoint has no execution graph in it: the run's nodes go, or a replay
     // adds a second run's beside them (#811).
     this._sim._clearExecutionGraph();
+    // Nor any samples: it is taken before the first event, which is before the first
+    // sample at either cadence. Left in place, an interval-cadence replay appends a
+    // second copy of the run (#816).
+    this._sim._clearSamples();
     if (!this.snapshots[0]) {
       // No valid initial snapshot yet (stepTo has not been called, or was called
       // to a date before the first event).  Reset counters so the next stepTo
