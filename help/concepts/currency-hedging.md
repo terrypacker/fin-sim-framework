@@ -12,7 +12,7 @@ stamps:
   param:hedgeForeignCashRate: b900f1
   param:hedgeCost: 25d37a
   param:fxEquityCorrelation: 3f56d7
-  src/finance/holdings/currency-overlay.js: fd6ff9
+  src/finance/holdings/currency-overlay.js: 73474b
 ---
 
 An Australian investor in world shares holds two things at once: the shares, and the

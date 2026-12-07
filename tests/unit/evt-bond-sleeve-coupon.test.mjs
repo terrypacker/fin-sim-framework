@@ -32,6 +32,7 @@ import { ServiceRegistry }        from '../../src/services/service-registry.js';
 import { BaseScenario }           from '../../src/scenarios/base-scenario.js';
 import { IntlRetirementScenario } from '../../src/scenarios/intl-retirement-scenario.js';
 import { ScenarioLoader }         from '../../src/scenarios/scenario-loader.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 // ── Unit: the coupon compute helper falls back per-account when couponRate is null ──
 
@@ -133,7 +134,7 @@ test('EVT-BOND-SLV-5: zero/absent coupon is a no-op on the balance', () => {
 function run(params, mutateCfg) {
   ServiceRegistry.resetAll();
   const services = ServiceRegistry.getInstance();
-  const cfg = IntlRetirementScenario.buildDefaultConfig(params, undefined, undefined);
+  const cfg = IntlRetirementScenario.buildDefaultConfig({ ...NO_STARTING_RATES, ...params }, undefined, undefined);
   if (mutateCfg) mutateCfg(cfg);
   const scenario = new BaseScenario({
     context: services.simulationContext, initialState: cfg.initialState ?? {},

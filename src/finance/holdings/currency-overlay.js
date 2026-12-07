@@ -91,8 +91,11 @@ export const HEDGE_TAX_TREATMENTS = Object.freeze(['ALIGNED', 'INCOME']);
 /** Q8 — a hedged security that states no treatment: the TOFA hedging election (VGAD from FY2025). */
 export const DEFAULT_HEDGE_TAX_TREATMENT = 'ALIGNED';
 
-/** §5.6 / Q5 — the foreign policy rate when the plan does not load that country's Prime. */
-export const DEFAULT_HEDGE_FOREIGN_CASH_RATE = 0.045;
+/**
+ * §5.6 / Q5 — the foreign policy rate when the plan does not load that country's Prime: the
+ * US Prime default, its long-run level since design 141 phase 2 (was 0.045).
+ */
+export const DEFAULT_HEDGE_FOREIGN_CASH_RATE = 0.03;
 
 /** §3.4 — forward-roll cost, the midpoint of Morningstar's 0.02–0.03% for major currencies. */
 export const DEFAULT_HEDGE_COST = 0.00025;

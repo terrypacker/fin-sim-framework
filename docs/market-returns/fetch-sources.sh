@@ -44,6 +44,22 @@ pdf MSCI-Australia-Index-AUD-factsheet       "$M/msci-australia-index.pdf"
 pdf MSCI-World-ex-Australia-Index-AUD-factsheet \
   "https://www.msci.com/resources/factsheets/index_fact_sheet/msci-world-ex-australia-index-aud-gross.pdf"
 
+echo "Starting rates: today's yields and policy rates (design 141 §5)"
+# FRED drops the connection and the RBA returns 403 for a browser user agent; both serve
+# curl's own, so these fetch plainly.
+plain() {   # plain <local-file> <url>
+  echo "  $1"
+  curl -sSL --fail --max-time 120 -o "$1" "$2"
+}
+F="https://fred.stlouisfed.org/graph/fredgraph.csv?id="
+plain FRED-DGS5-latest.csv     "${F}DGS5"       # US 5-year Treasury, daily
+plain FRED-DFEDTARU-latest.csv "${F}DFEDTARU"   # Fed funds target, upper bound, daily
+plain FRED-DFEDTARL-latest.csv "${F}DFEDTARL"   # Fed funds target, lower bound, daily
+R=https://www.rba.gov.au/statistics/tables/csv
+plain RBA-F2-government-bond-yields-latest.csv "$R/f2-data.csv"     # AU 2/3/5/10-year, daily
+plain RBA-F1-cash-rate-daily-latest.csv        "$R/f1-data.csv"     # cash rate target, daily
+plain RBA-F1.1-cash-rate-latest.csv            "$R/f1.1-data.csv"   # cash rate target, monthly
+
 echo "APRA (super's equity market mix, design 99 P5c)"
 # APRA's file paths carry the upload month and quarter, so these URLs are the June 2026
 # editions. For a newer one, take the link from apra.gov.au/quarterly-superannuation-

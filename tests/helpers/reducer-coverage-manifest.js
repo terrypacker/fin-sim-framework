@@ -170,6 +170,8 @@ export const COVERED = [
   'MarketIndexReducer',
   // Near-term / long-run equity anchor (design 141 §4) — equity-anchor.test.mjs
   'EquityAnchorReducer',
+  // Bond yields and cash starting off their level (design 141 §5) — starting-rates.test.mjs
+  'StartingRatesReducer',
   // Stochastic property return path (design 75 §4) — property-return-paths.test.mjs
   'PropertyReturnStepReducer',
   // House repairs — tracking + capitalize basis (design 75 §5.2) — house-repair.test.mjs

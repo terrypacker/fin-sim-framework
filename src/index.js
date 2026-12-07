@@ -100,6 +100,7 @@ import { BOND_YEAR_MS, yearsToMaturity, couponlessYield } from './finance/econom
 import { EconomicRecoveryTickHandler } from './finance/economic-regimes/economic-recovery-tick-handler.js';
 import { EconomicShockHandler } from './finance/economic-regimes/economic-shock-handler.js';
 import { EquityReturnReducer } from './finance/economic-regimes/equity-return-reducer.js';
+import { StartingRatesReducer, startingRatesPlan, startingDeviationsAt, STARTING_RATE_PARAMS } from './finance/economic-regimes/starting-rates.js';
 import { EquityAnchorReducer, equityAnchorPlan, anchorWeight, anchorRatesFor, capeFitReal, valuationGap, EQUITY_NEAR_TERM_BASES } from './finance/economic-regimes/equity-anchor.js';
 import { EquityReturnStepReducer } from './finance/economic-regimes/equity-return-step-reducer.js';
 import { EQUITY_RETURN_MODEL_IDS, EQUITY_RETURN_MODEL_LABELS, HISTORICAL_BOOTSTRAP_WINDOWS, HISTORICAL_BOOTSTRAP_SERIES, HISTORICAL_AU_SERIES, EquityReturnTickHandler } from './finance/economic-regimes/equity-return-tick-handler.js';
@@ -1045,6 +1046,10 @@ export const Finance = {
   EconomicRecoveryTickHandler,
   EconomicShockHandler,
   EquityAnchorReducer,
+  StartingRatesReducer,
+  startingRatesPlan,
+  startingDeviationsAt,
+  STARTING_RATE_PARAMS,
   equityAnchorPlan,
   anchorWeight,
   anchorRatesFor,

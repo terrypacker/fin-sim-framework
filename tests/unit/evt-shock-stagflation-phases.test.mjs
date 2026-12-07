@@ -27,6 +27,7 @@ import { ScenarioLoader }   from '../../src/scenarios/scenario-loader.js';
 import { BaseScenario }     from '../../src/index.js';
 import { ECONOMIC_REGIMES } from '../../src/scenarios/toolsets/economic-regimes-toolset.js';
 import { SHOCK_LIBRARY }    from '../../src/finance/economic-shocks/shock-library.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 beforeEach(() => ServiceRegistry.resetAll());
 
@@ -38,7 +39,8 @@ function loadDefaults(simEnd) {
   const cfg = {
     toolsets: ['US_BANKING', 'US_TAX', 'US_RETIREMENT', 'AU_BANKING', 'ECONOMIC_REGIMES'],
     simStart: '2026-01-01', simEnd,
-    parameters: { shocks: [{ preset: 'STAGFLATION_1970S_LITE', startDate: SHOCK_START }] },
+    // Starting rates off: the legs land on history against the long-run bases.
+    parameters: { ...NO_STARTING_RATES, shocks: [{ preset: 'STAGFLATION_1970S_LITE', startDate: SHOCK_START }] },
     persons: [{ __type: 'Person', id: 'primary', name: 'P', birthDate: '1975-04-15', citizen: ['US'],
       lifeExpectancy: 120, monthlyWage: 0, retirementDate: '2025-01-01', socialSecurityMonthly: 0 }],
     accounts: [{ __type: 'SavingsAccount', id: 'checking', name: 'C', role: 'us-savings',
@@ -76,7 +78,7 @@ test('STAG-1 / STAG-2: each phase lands on its measured real rates, and gold mov
   const CHECKS = [
     [  60, -0.010, -0.008, -0.020, -0.016, 0.080, 0.116, 0.10 ],   // 1973-80
     [ 150,  0.072,  0.064,  0.055,  0.066, 0.045, 0.081, 0.065 ],  // US 1981-85, AU 1981-90 (both tails)
-    [ 300,  0.010,  0.015,  0.060,  0.044, 0.030, 0.030, 0.05 ],   // US base, AU 1991-99
+    [ 300,  0.012,  0.000,  0.060,  0.044, 0.030, 0.030, 0.05 ],   // US base, AU 1991-99
   ];
   for (const [m, fiUs, prUs, fiAu, prAu, infUs, infAu, gold] of CHECKS) {
     sim.stepTo(monthAfter(m));
@@ -93,8 +95,8 @@ test('STAG-1 / STAG-2: each phase lands on its measured real rates, and gold mov
   // Past every leg (AU's last fades out at month 456): back to base.
   sim.stepTo(monthAfter(470));
   const end = read(sim);
-  near(end.fiAu, 0.04, 'AU FI back to base');
-  near(end.primeAu, 0.0435, 'AU policy back to base');
+  near(end.fiAu, 0.048, 'AU FI back to base');
+  near(end.primeAu, 0.0365, 'AU policy back to base');
 });
 
 test('STAG-3: the month-120 phase step RAISES yields, so held bonds are marked down', () => {

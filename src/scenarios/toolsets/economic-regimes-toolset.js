@@ -19,6 +19,8 @@ import { RATE_KEYS, RATE_KEY_META, ROLE_TO_RATE_KEY, MEMBER_RATE_KEY_BY_ROLE, IN
 import { ACCOUNT_ROLES } from '../../finance/state/account-roles.js';
 import { MARKET_GROWTH_PARAMS, marketReturnFor, CAPE_FIT } from '../../finance/economic-regimes/market-returns.js';
 import { startingShockNote }              from '../starting-shock-note.js';
+import { StartingRatesReducer, startingRatesPlan, openingInterestRates,
+         STARTING_RATE_PARAMS } from '../../finance/economic-regimes/starting-rates.js';
 import { EquityAnchorReducer, equityAnchorPlan, EQUITY_NEAR_TERM_BASES, EQUITY_NEAR_TERM_BASIS_LABELS,
          DEFAULT_EQUITY_NEAR_TERM_YEARS, DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS, DEFAULT_EQUITY_ANCHOR_NEAR_SHARE } from '../../finance/economic-regimes/equity-anchor.js';
 import { RegimeApplyReducer }             from '../../finance/economic-regimes/regime-apply-reducer.js';
@@ -1113,7 +1115,7 @@ export const ECONOMIC_REGIMES = {
         mc:           false,
         opt:          false,
         defaultValue: 0.3,
-        description:  'Ornstein-Uhlenbeck pull-back speed per year toward the anchor level. Higher ⇒ the level snaps back faster. Only used when Stochastic Yield Curve is on.',
+        description:  'Ornstein-Uhlenbeck pull-back speed per year toward the anchor level. Higher ⇒ the level snaps back faster. Used by Stochastic Yield Curve, and by every fixed-income and prime rate that starts away from its long-run level (the "(today)" rates), stochastic or not: after t years e^(−speed·t) of the starting gap remains (design 141 §5).',
       },
       {
         key:          'stockBondCorrelation',
@@ -1872,6 +1874,23 @@ export const ECONOMIC_REGIMES = {
           + `Valuation basis. Blank (default) uses Shiller's latest published figure, ${CAPE_FIT.startingCape} `
           + `(${CAPE_FIT.startingCapeMonth}). Set it for a plan that starts at a different time.`,
       },
+      // Design 141 §5 — where each bond yield and cash rate starts. Its level param is the long run.
+      ...STARTING_RATE_PARAMS.map(r => ({
+        key:          r.key,
+        label:        r.label,
+        type:         'Number',
+        group:        'Market Rates',
+        mc:           false,
+        opt:          false,
+        defaultValue: r.defaultValue,
+        description:  (r.kind === 'FIXED_INCOME'
+          ? `The ${r.country} fixed-income level (the 5-year point of the yield curve) when the plan starts. `
+          : `The ${r.country} policy rate when the plan starts; Prime-linked cash accounts and variable loans follow it. `)
+          + `It moves toward the long-run level, ${r.levelKey}, closing about a quarter of the remaining gap each `
+          + 'year at the default Yield Curve Reversion Speed (e^(−0.3) ≈ 0.74 of the gap remains after a year). '
+          + `The default is today's rate, ${r.asOf}; blank starts at the long-run level. Monte Carlo never draws it: a draw on the `
+          + 'long-run level moves where the rate settles, and the start stays where today is (design 141 §5).',
+      })),
       // Design 127 — not a lever: it decides which earnings events are compiled.
       {
         key:          'equityEarningsCadence',
@@ -1908,6 +1927,9 @@ export const ECONOMIC_REGIMES = {
     // returned Prime links let PrimeRelinkReducer re-derive linked cash keys when
     // Prime moves at runtime (design 56 §5, Phase 2b).
     const primeLinks = seedPerAccountRates(context.accounts, baseInterestRates);
+    // Design 141 §5 — yields and cash that start away from their long-run level. Absent unless
+    // a start is set, so such a plan is byte-identical.
+    const startingRates = startingRatesPlan(p, baseInterestRates, context.startDate);
     const baseInflationRates = {
       US: p.usInflationRate ?? p.inflationRate ?? 0.03,
       AU: p.auInflationRate ?? p.inflationRate ?? 0.03,
@@ -1927,7 +1949,9 @@ export const ECONOMIC_REGIMES = {
       baseAppreciationRates:       {},
       baseYieldCurve:              { US: [...yieldCurve.US], AU: [...yieldCurve.AU] },
       effectiveGrowthRates:        { ...baseGrowthRates },
-      effectiveInterestRates:      { ...baseInterestRates },
+      effectiveInterestRates:      startingRates
+        ? openingInterestRates(baseInterestRates, startingRates, primeLinks)
+        : { ...baseInterestRates },
       effectiveInflationRates:     { ...baseInflationRates },
       effectiveAppreciationRates:  {},
       effectiveDividendAdjustments:{},
@@ -1960,6 +1984,7 @@ export const ECONOMIC_REGIMES = {
       // Design 141 §4.2 — each market's near-term and long-run anchor, for EquityAnchorReducer.
       // Absent while every market's two values agree, so such a plan is byte-identical.
       ...(anchorPlan.schedule ? { equityAnchor: anchorPlan.schedule } : {}),
+      ...(startingRates ? { startingRates } : {}),
     };
   },
 
@@ -2264,6 +2289,12 @@ export const ECONOMIC_REGIMES = {
       // Design 141 §4.2 — moves each market's base anchor along its glide (10.25). Only with a
       // schedule, so a plan whose markets keep one anchor compiles the graph it always did.
       ...(equityAnchorPlan(context.parameters ?? {}, context.startDate).schedule ? [new EquityAnchorReducer()] : []),
+      // Design 141 §5 — the decaying start of each bond yield and cash rate (11.25). Only when a
+      // start is set: whether one is cannot depend on the levels, so this checks the params.
+      ...(STARTING_RATE_PARAMS.some(r => {
+        const p = context.parameters ?? {};
+        return (r.key in p ? p[r.key] : r.defaultValue) != null;
+      }) ? [new StartingRatesReducer()] : []),
       new RegimeApplyReducer(),
       new PrimeRelinkReducer(),
       new AddRegimeReducer(),

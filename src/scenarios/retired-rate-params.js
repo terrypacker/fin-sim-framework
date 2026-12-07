@@ -90,8 +90,8 @@ const INTEREST_FED_BY_ROLE = Object.freeze({
 export const INTEREST_DEFAULTS = Object.freeze({
   usSavingsInterestRate:     0.03,
   auSavingsInterestRate:     0.045,
-  fixedIncomeInterestRate:   0.04,
-  auFixedIncomeInterestRate: 0.04,
+  fixedIncomeInterestRate:   0.042,
+  auFixedIncomeInterestRate: 0.048,
 });
 
 function market(parameters, rateKey) {

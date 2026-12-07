@@ -78,7 +78,7 @@ export const AU_SINGLE_HOMEOWNER_DEFAULTS = {
   savingsMinBalance:      10_000,
   auSavingsInterestRate:   0.045,
   // The RBA cash rate the variable mortgage and the savings account both track.
-  auPrimeRate:             0.0435,
+  auPrimeRate:             0.0365,
 
   // ── Investments ────────────────────────────────────────────────────────────
   // One super fund instead of the US scenario's three wrappers, which is the whole
@@ -129,8 +129,9 @@ export const AU_SINGLE_HOMEOWNER_DEFAULTS = {
   // ── The house ──────────────────────────────────────────────────────────────
   // VARIABLE rate, which is the Australian norm and the difference the user asked
   // for: `mortgagePrimeSpread` makes the loan track RBA cash + spread, so a Prime
-  // sweep or an economic-regime shock moves the repayment. The starting effective
-  // rate is auPrimeRate + spread = 6.35%.
+  // sweep or an economic-regime shock moves the repayment. The effective rate starts at
+  // today's cash rate + spread (4.85 + 2 = 6.85%) and moves toward auPrimeRate + spread
+  // (5.65%) as the cash rate does (design 141 §5).
   houseValue:            500_000,
   houseCostBasis:        380_000,
   houseAppreciationRate:   0.035,

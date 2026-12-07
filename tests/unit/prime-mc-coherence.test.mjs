@@ -38,6 +38,7 @@ import { ScenarioParamGenerator } from '../../src/scenarios/params/scenario-para
 import { indexParamSchema }       from '../../src/finance/param-schema-utils.js';
 import { DEFAULT_MC_VARIABLE_CONFIGS }   from '../../src/finance/monte-carlo/intl-retirement-mc-config.js';
 import { DEFAULT_OPTIMIZATION_CONFIGS }  from '../../src/finance/optimization/intl-retirement-opt-config.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 const SS = new Date(Date.UTC(2026, 0, 1));
 const SE = new Date(Date.UTC(2032, 0, 1));
@@ -48,7 +49,7 @@ const mcCfg   = k => DEFAULT_MC_VARIABLE_CONFIGS.find(v => v.paramKey === k);
 
 /** Full eligibility index: static schema + generated per-account params. */
 function eligibilityIndex() {
-  const cfg = IntlRetirementScenario.buildDefaultConfig({}, SS, new Date(Date.UTC(2041, 0, 1)));
+  const cfg = IntlRetirementScenario.buildDefaultConfig({ ...NO_STARTING_RATES }, SS, new Date(Date.UTC(2041, 0, 1)));
   return indexParamSchema([
     ...IntlRetirementScenario.buildFullParamSchema(),
     ...ScenarioParamGenerator.generate(cfg),
@@ -110,7 +111,8 @@ test('MCC-4: one usPrimeRate move fans out to the whole US cash complex coherent
     const sc  = new IntlRetirementScenario({ context: reg.simulationContext, simStart: SS, simEnd: SE });
     sc.buildSim();
     const cfg = ScenarioSerializer.serializeScenario(IntlRetirementScenario.buildDefaultConfig({}, SS, SE));
-    cfg.parameters = { ...(cfg.parameters ?? {}) };
+    // The serialized cfg drops the parameter bag; pin the starting rates off here (design 141 §5).
+    cfg.parameters = { ...(cfg.parameters ?? {}), ...NO_STARTING_RATES };
     link(cfg);
     mutate(cfg);
     new ScenarioLoader().load(cfg, reg);
@@ -120,7 +122,7 @@ test('MCC-4: one usPrimeRate move fans out to the whole US cash complex coherent
   };
 
   const base = run(() => {});
-  const hike = run(cfg => { cfg.parameters.usPrimeRate = (cfg.parameters.usPrimeRate ?? 0.045) + DELTA; });
+  const hike = run(cfg => { cfg.parameters.usPrimeRate = (cfg.parameters.usPrimeRate ?? 0.03) + DELTA; });
 
   // Both US cash keys move by exactly +DELTA (one Prime draw, coherent fan-out).
   for (const key of ['SAVINGS_US::usSavingsAccount', 'SAVINGS_US::usStockAccount']) {

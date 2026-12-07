@@ -373,8 +373,16 @@ function runDefaultIntlRetirement() {
 //
 //   lifetime tax   720,372 -> 678,972    (-41,400)
 //   net worth   12,025,741 -> 12,148,274 (+122,533, +1.02%)
-const EXPECTED_LIFETIME_TAX = 678_972;
-const EXPECTED_NET_WORTH     = 12_148_274;
+//
+// MOVED again by design 141 phase 2 (sourced long-run bond and cash levels, and today's
+// rates decaying to them). Tax rises with the interest: the bond levels went up (US 4 -> 4.2,
+// AU 4 -> 4.8) and today's AU yields and cash start higher still. With every start off the
+// levels alone give 685,373 / 12,098,971, so each half moves tax about the same:
+//
+//   lifetime tax   678,972 -> 690,647    (+11,675, +1.7%)
+//   net worth   12,148,274 -> 12,141,478 (-6,796, -0.06%)
+const EXPECTED_LIFETIME_TAX = 690_647;
+const EXPECTED_NET_WORTH     = 12_141_478;
 const TOL = 0.01;
 
 test('design 52 lock-in: default US→AU retiree lifetime tax reflects real §904 FTC + FITO', () => {

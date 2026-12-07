@@ -34,6 +34,7 @@ import { SHOCK_LIBRARY }          from '../../src/finance/economic-shocks/shock-
 import { EconomicShockHandler }   from '../../src/finance/economic-regimes/economic-shock-handler.js';
 import { OptimizationProblem }    from '../../src/finance/optimization/optimization-problem.js';
 import { OPTIMIZATION_OBJECTIVES } from '../../src/finance/optimization/optimization-objectives.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 beforeEach(() => ServiceRegistry.resetAll());
 
@@ -122,6 +123,7 @@ const BASE_CFG = {
   toolsets:   ['US_BANKING', 'US_TAX', 'US_RETIREMENT', 'ECONOMIC_REGIMES'],
   simStart:   '2026-01-01',
   parameters: {
+    ...NO_STARTING_RATES,
     monthlyExpenses: 0, inflationAdjust: false, inflationRate: 0,
     usEquityGrowthRate: 0, intlExUsEquityGrowthRate: 0,
     usEquityDividendYield: 0, intlExUsEquityDividendYield: 0,

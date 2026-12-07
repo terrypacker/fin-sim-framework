@@ -35,11 +35,12 @@ import { ScenarioSerializer }     from '../../src/scenarios/scenario-serializer.
 import { ScenarioLoader }         from '../../src/scenarios/scenario-loader.js';
 import { ServiceRegistry }        from '../../src/services/service-registry.js';
 import { resolveLoanRate }        from '../../src/finance/account-rules/loan-classes.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 const SS = new Date(Date.UTC(2026, 0, 1));
 const SE = new Date(Date.UTC(2032, 0, 1));
 
-const US_PRIME = 0.045;
+const US_PRIME = 0.03;
 const MORTGAGE_ABS = 0.06;                       // the rate the bank quotes
 const SPREAD = MORTGAGE_ABS - US_PRIME;          // value-preserving spread = 0.015
 const LOAN_KEY = 'usHousePropertyLoan';
@@ -69,7 +70,8 @@ function run(mutate = () => {}) {
   const sc  = new IntlRetirementScenario({ context: reg.simulationContext, simStart: SS, simEnd: SE });
   sc.buildSim();
   const cfg = ScenarioSerializer.serializeScenario(IntlRetirementScenario.buildDefaultConfig({}, SS, SE));
-  cfg.parameters = { ...(cfg.parameters ?? {}) };
+  // The serialized cfg drops the parameter bag; pin the starting rates off here (design 141 §5).
+  cfg.parameters = { ...(cfg.parameters ?? {}), ...NO_STARTING_RATES };
   mutate(cfg);
   new ScenarioLoader().load(cfg, reg);
   sc.sim.silent = true; sc.sim.journal.enabled = false;

@@ -308,8 +308,10 @@ const HISTORICAL_SHOCKS = {
       // - returnAdjustment mirrors interestRateAdjustment for every fixed-income key.
       //
       // THESE LEGS ARE ADDITIVE AND COMPUTED AGAINST THE LIBRARY DEFAULT BASES: US fixed
-      // income 4 %, US policy 4.5 %, AU fixed income 4 %, AU policy 4.35 %, inflation 3 %
-      // in both. Leg = target real − base real + the inflation leg live in that window. A
+      // income 4.2 %, US policy 3 %, AU fixed income 4.8 %, AU policy 3.65 %, inflation 3 %
+      // in both (the long-run levels since design 141 phase 2; before it 4 / 4.5 / 4 / 4.35,
+      // and each level leg moved by minus its key's base change). The plan's starting rates
+      // decay on top in the early years, as any other base difference does. Leg = target real − base real + the inflation leg live in that window. A
       // plan whose base real rate differs keeps that difference inside the regime (FI 3 %
       // against 3 % inflation sits 1 pp lower throughout). Real-rate-target legs that would
       // remove this are deferred (design 121 §9 Q2).
@@ -326,10 +328,10 @@ const HISTORICAL_SHOCKS = {
       {
         id: 'rates',
         regime: {
-          returnAdjustment:       { FIXED_INCOME_US: 0.030, FIXED_INCOME_AU: 0.056 },
+          returnAdjustment:       { FIXED_INCOME_US: 0.028, FIXED_INCOME_AU: 0.048 },
           interestRateAdjustment: {
-            FIXED_INCOME_US: 0.030, FIXED_INCOME_AU: 0.056,
-            PRIME_US:        0.027, PRIME_AU:        0.0565,
+            FIXED_INCOME_US: 0.028, FIXED_INCOME_AU: 0.048,
+            PRIME_US:        0.042, PRIME_AU:        0.0635,
           },
         },
         recovery: { profile: 'L', durationMonths: 120 },
@@ -341,8 +343,8 @@ const HISTORICAL_SHOCKS = {
         id: 'realRatesUs',
         startMonths: 120,
         regime: {
-          returnAdjustment:       { FIXED_INCOME_US: 0.062 },
-          interestRateAdjustment: { FIXED_INCOME_US: 0.062, PRIME_US: 0.049 },
+          returnAdjustment:       { FIXED_INCOME_US: 0.060 },
+          interestRateAdjustment: { FIXED_INCOME_US: 0.060, PRIME_US: 0.064 },
         },
         recovery: { profile: 'U', durationMonths: 120 },
       },
@@ -363,8 +365,8 @@ const HISTORICAL_SHOCKS = {
         id: 'realRatesAu',
         startMonths: 120,
         regime: {
-          returnAdjustment:       { FIXED_INCOME_AU: 0.096 },
-          interestRateAdjustment: { FIXED_INCOME_AU: 0.096, PRIME_AU: 0.1035 },
+          returnAdjustment:       { FIXED_INCOME_AU: 0.088 },
+          interestRateAdjustment: { FIXED_INCOME_AU: 0.088, PRIME_AU: 0.1105 },
         },
         recovery: { profile: 'L', durationMonths: 120 },
       },
@@ -375,8 +377,8 @@ const HISTORICAL_SHOCKS = {
         id: 'realRatesAu2',
         startMonths: 240,
         regime: {
-          returnAdjustment:       { FIXED_INCOME_AU: 0.050 },
-          interestRateAdjustment: { FIXED_INCOME_AU: 0.050, PRIME_AU: 0.0305 },
+          returnAdjustment:       { FIXED_INCOME_AU: 0.042 },
+          interestRateAdjustment: { FIXED_INCOME_AU: 0.042, PRIME_AU: 0.0375 },
         },
         recovery: { profile: 'U', durationMonths: 216 },
       },

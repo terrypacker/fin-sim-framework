@@ -38,6 +38,7 @@ import { _computeCapitalLossBasketAdjustment, _computeCapitalLossLimitation }
   from '../../src/finance/tax/us/us-tax-rates-base.js';
 import { basketCapGainPatch } from '../../src/finance/tax/capital-gain-character.js';
 import { withoutUsSourceIncome } from '../../src/finance/tax/tax-settle-classes.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 /** The four post-netting gain figures, as `_computeCapitalLossLimitation` reports them. */
 const worldwide = (o = {}) => ({
@@ -301,7 +302,7 @@ describe('stochastic seed sweep — the §904 invariant on paths that form pools
         // pool on every seed. A stochastic rate is a second consumer of the same RNG
         // and moves which seeds pool at all, which would make this sweep's own
         // "or it is testing nothing" guard fail for a reason unrelated to §904.
-        { fxProcessModel: 'NONE',
+        { fxProcessModel: 'NONE', ...NO_STARTING_RATES,
           equityReturnStochastic: true, equityReturnVol: 0.30, monthlyExpenses: 25_000, randomSeed },
         simStart, simEnd);
       const scenario = new BaseScenario({

@@ -3,12 +3,16 @@ id: starting-conditions
 kind: concept
 title: Starting Conditions
 panels: []
-params: [usEquityLongRunReturn, auEquityLongRunReturn, intlExUsEquityLongRunReturn, intlExAuEquityLongRunReturn, equityNearTermYears, equityAnchorGlideYears, equityAnchorNearShare, equityNearTermBasis, equityStartingCape]
+params: [usFixedIncomeStartRate, auFixedIncomeStartRate, usPrimeStartRate, auPrimeStartRate, usEquityLongRunReturn, auEquityLongRunReturn, intlExUsEquityLongRunReturn, intlExAuEquityLongRunReturn, equityNearTermYears, equityAnchorGlideYears, equityAnchorNearShare, equityNearTermBasis, equityStartingCape]
 actions: []
 tools: [scripts/lab/cape-horizon.mjs]
 design: [141-starting-conditions.md, 99-market-total-return-model.md]
-sources: [src/finance/economic-regimes/equity-anchor.js]
+sources: [src/finance/economic-regimes/equity-anchor.js, src/finance/economic-regimes/starting-rates.js]
 stamps:
+  param:usFixedIncomeStartRate: 6a4e89
+  param:auFixedIncomeStartRate: dfe9f0
+  param:usPrimeStartRate: 82bf4e
+  param:auPrimeStartRate: 63344e
   param:usEquityLongRunReturn: b9a358
   param:auEquityLongRunReturn: fdaee7
   param:intlExUsEquityLongRunReturn: 7649ae
@@ -19,6 +23,7 @@ stamps:
   param:equityNearTermBasis: 8e1ac5
   param:equityStartingCape: 88fd5c
   src/finance/economic-regimes/equity-anchor.js: 7b8eba
+  src/finance/economic-regimes/starting-rates.js: b295b3
 ---
 
 Markets do not start a plan at their long-run average. Yields, valuations and inflation
@@ -50,5 +55,6 @@ still arrive on top of the lower path.
 knowing the true expected return. The next decade is pinned down by today's prices, and
 the decades after are not, so the near term takes a smaller share of the shift.
 
-Bonds, cash, inflation and the exchange rate get the same two figures in later phases of
-design 141.
+**Bonds and cash** start where yields and policy rates are today and drift back to their
+long-run levels, quickly at first. Bonds bought along the way lock in whatever the yield was
+that year. Inflation and the exchange rate follow in later phases.

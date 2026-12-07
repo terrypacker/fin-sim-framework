@@ -6,8 +6,8 @@ panels: [chart, holdings]
 params: [usPrimeRate, auPrimeRate, primeRateModel, primeSchedule, primeInflationResponseUs, primeInflationResponseAu, primeInflationSmoothingUs, primeInflationSmoothingAu, primeFloorUs, primeFloorAu, primePolicyNoiseUs, primePolicyNoiseAu, mcPrimeRateModel, usYieldCurveShape, auYieldCurveShape, yieldCurveSchedule, yieldCurveStochastic, yieldCurveVol, yieldCurveReversionSpeed, usSavingsInterestRate, auSavingsInterestRate, fixedIncomeInterestRate, auFixedIncomeInterestRate]
 design: [56-prime-relative-rates.md, 67-bond-yield-curve.md]
 stamps:
-  param:usPrimeRate: d44dc4
-  param:auPrimeRate: 108952
+  param:usPrimeRate: e3aac5
+  param:auPrimeRate: 3a01b9
   param:primeRateModel: 9b66da
   param:primeSchedule: 3fb735
   param:primeInflationResponseUs: 5b642e
@@ -24,11 +24,11 @@ stamps:
   param:yieldCurveSchedule: 5ee5f6
   param:yieldCurveStochastic: e56522
   param:yieldCurveVol: 598f5a
-  param:yieldCurveReversionSpeed: ef74ac
+  param:yieldCurveReversionSpeed: 0c9daf
   param:usSavingsInterestRate: 207bf7
   param:auSavingsInterestRate: 513d33
-  param:fixedIncomeInterestRate: 7d74cd
-  param:auFixedIncomeInterestRate: 14f6cd
+  param:fixedIncomeInterestRate: 4a59bb
+  param:auFixedIncomeInterestRate: ae422c
   panel:chart: db45f8
   panel:holdings: 962055
 ---
@@ -62,6 +62,8 @@ inflation path, which is cleaner for an A/B and less realistic.
 across tenors. Authored as a shape it is static; scheduled, it steps year by year;
 made stochastic, the whole level wanders with mean reversion, which is what gives
 bonds genuine year-to-year rate risk rather than a smooth accrual.
+
+Both layers can start away from their long-run level: see Starting Conditions.
 
 Savings and fixed-income rates are the simple case: flat account-level yields that do
 not participate in either layer.

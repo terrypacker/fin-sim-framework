@@ -109,7 +109,8 @@ export { synthesizeWeightedPriorities } from './params/lever-weights.js';
  */
 // `equityAnchor` (design 141 §4.2): emitted only while some market's near-term and long-run
 // anchors differ; a stale schedule would keep gliding a plan that no longer has one.
-const TOOLSET_DERIVED_STATE_KEYS = Object.freeze(['liquidityGraph', 'drawdownSequence', 'equityAnchor']);
+// `startingRates` (design 141 §5): likewise, emitted only while some rate starts off its level.
+const TOOLSET_DERIVED_STATE_KEYS = Object.freeze(['liquidityGraph', 'drawdownSequence', 'equityAnchor', 'startingRates']);
 
 /**
  * Money siblings (`<key>Currency`) that are NOT the Money param's currency (issue #802).

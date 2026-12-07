@@ -98,25 +98,25 @@ test('RRP-5: a bank account keeps its own interestRate — a contract with one b
 });
 
 test('RRP-7: a fixed-income account\'s interestRate is retired (design 99 P3b)', () => {
-  const same = { stateKey: 'fixedIncomeAccount', role: ACCOUNT_ROLES.FIXED_INCOME, interestRate: 0.04 };
+  const same = { stateKey: 'fixedIncomeAccount', role: ACCOUNT_ROLES.FIXED_INCOME, interestRate: 0.042 };
   const diff = { stateKey: 'auFixedIncomeAccount', role: ACCOUNT_ROLES.AU_FIXED_INCOME, interestRate: 0.055 };
   const { msgs, warn } = collect();
   retireRateParams({ parameters: {}, accounts: [same, diff] }, { warn });
-  assert.equal(msgs.length, 1, 'the 4% one equals the US default and is dropped silently');
+  assert.equal(msgs.length, 1, 'the 4.2% one equals the US default and is dropped silently');
   assert.match(msgs[0], /auFixedIncomeAccount/);
   assert.equal('interestRate' in same, false);
   assert.equal('interestRate' in diff, false);
 });
 
 test('RRP-7b: a wrapper\'s interestRate fed TWO rates — silent only when it equals both', () => {
-  const roth = () => ({ stateKey: 'rothAccount', role: ACCOUNT_ROLES.ROTH, interestRate: 0.04 });
+  const roth = () => ({ stateKey: 'rothAccount', role: ACCOUNT_ROLES.ROTH, interestRate: 0.042 });
   const { msgs, warn } = collect();
-  // Defaults: US savings 3%, fixed income 4% — 4% matches the bond coupon, not the cash.
+  // Defaults: US savings 3%, fixed income 4.2% — 4.2% matches the bond coupon, not the cash.
   retireRateParams({ parameters: {}, accounts: [roth()] }, { warn });
   assert.equal(msgs.length, 1);
   assert.match(msgs[0], /usSavingsInterestRate 3%/);
-  // A plan whose savings and fixed-income rates are both 4% changes nothing.
-  retireRateParams({ parameters: { usSavingsInterestRate: 0.04 }, accounts: [roth()] },
+  // A plan whose savings and fixed-income rates are both 4.2% changes nothing.
+  retireRateParams({ parameters: { usSavingsInterestRate: 0.042 }, accounts: [roth()] },
     { warn: () => assert.fail('no warning') });
 });
 

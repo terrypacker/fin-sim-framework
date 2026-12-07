@@ -41,6 +41,14 @@ import { ServiceRegistry }        from '../../src/services/service-registry.js';
 import { BaseScenario }           from '../../src/scenarios/base-scenario.js';
 import { IntlRetirementScenario } from '../../src/scenarios/intl-retirement-scenario.js';
 import { ScenarioLoader }         from '../../src/scenarios/scenario-loader.js';
+import { STARTING_RATE_PARAMS }   from '../../src/finance/economic-regimes/starting-rates.js';
+
+/**
+ * Every starting rate off: each bond yield and cash rate starts at its level (design 141 §5).
+ * The mechanism harness pins this, like FX, so a test reads a known rate. A test about the
+ * starting rates passes them itself.
+ */
+export const NO_STARTING_RATES = Object.freeze(Object.fromEntries(STARTING_RATE_PARAMS.map(r => [r.key, null])));
 
 /**
  * Build, compile and load an International Retirement sim from a param bag.
@@ -71,9 +79,9 @@ export function loadScenarioSim({ params = {}, mutateCfg, simStart, simEnd, step
   // MEAN_REVERTING default. These are mechanism tests: an assertion about a
   // conversion, a drawdown or a tax figure wants a known rate, not one drawn from
   // the RNG. A test whose subject IS the FX process passes `fxProcessModel`
-  // explicitly (see evt-fx-process.test.mjs).
+  // explicitly (see evt-fx-process.test.mjs). Starting rates are pinned off the same way.
   const cfg = IntlRetirementScenario.buildDefaultConfig(
-    { fxProcessModel: 'NONE', ...params }, simStart, simEnd);
+    { fxProcessModel: 'NONE', ...NO_STARTING_RATES, ...params }, simStart, simEnd);
   if (mutateCfg) mutateCfg(cfg);
   const scenario = new BaseScenario({
     context:      services.simulationContext,

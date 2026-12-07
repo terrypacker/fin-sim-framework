@@ -41,6 +41,9 @@ Re-fetch the scripted sources with `docs/market-returns/fetch-sources.sh` (into 
 | `JPM-LTCMA-2026-full-report.pdf` (+ `.txt`) | J.P. Morgan Asset Management | 2026 Long-Term Capital Market Assumptions, full report; horizon 10–15 years | estimates as of September 30, 2025 (downloaded by hand, 10 Sep 2026) |
 | `JPM-LTCMA-2026-matrix-USD.xlsx` | J.P. Morgan Asset Management | "2026 Long-Term Capital Market Assumptions – USD" assumptions matrix | as above |
 | `JPM-LTCMA-2026-matrix-AUD.xlsx` | J.P. Morgan Asset Management | "2026 Long-Term Capital Market Assumptions – AUD" assumptions matrix | as above |
+| `FRED-DGS5-latest.csv`, `FRED-DFEDTARU-latest.csv`, `FRED-DFEDTARL-latest.csv` | Federal Reserve Board via FRED | US 5-year Treasury constant-maturity yield; Fed funds target range, upper and lower bound; daily | fetched 7 Dec 2026 (last values 3 Dec / 6 Dec 2026) |
+| `RBA-F2-government-bond-yields-latest.csv` | Reserve Bank of Australia | Table F2, Australian Government 2/3/5/10-year and indexed bond yields, daily | published 4 Dec 2026 (last value 2 Dec 2026) |
+| `RBA-F1-cash-rate-daily-latest.csv`, `RBA-F1.1-cash-rate-latest.csv` | Reserve Bank of Australia | Tables F1 (daily) and F1.1 (monthly average): the cash rate target | published 1–4 Dec 2026 |
 
 ## Figures taken from them
 
@@ -145,6 +148,42 @@ K (30 year), full precision. Vanguard: the 30 Sep 2026 tables above. Forward =
 `longRunChange` in `market-returns.js` is the adopted long run less the adopted near term
 (rounded figures), so a library plan lands exactly on the adopted value. A plan that sets
 its own near-term total but no long run gets its own figure plus the same change.
+
+### Starting rates and long-run bond and cash levels (design 141 phase 2, 7 Dec 2026)
+The model's fixed-income level is the 5-year point of the curve, and its "Prime" is the policy
+rate (Fed funds, the RBA cash rate). Each gets a start (today) and a long-run level it decays
+to at `yieldCurveReversionSpeed` (default 0.3: e^(−0.3·t) of the gap remains after t years).
+
+**Starts: today's rates.**
+
+| rate (param) | figure | source |
+|---|--:|---|
+| US 5-year (`usFixedIncomeStartRate`) | 4.92% | FRED DGS5, 3 Dec 2026 |
+| US policy (`usPrimeStartRate`) | 3.875% | FRED DFEDTARL / DFEDTARU, 3.75–4.00%, midpoint, 6 Dec 2026 |
+| AU 5-year (`auFixedIncomeStartRate`) | 4.59% | RBA F2 FCMYGBAG5D, 2 Dec 2026 |
+| AU policy (`auPrimeStartRate`) | 4.85% | RBA F1 cash rate target, set 4 Nov 2026 |
+
+**Long-run levels (adopted with the user, 7 Dec 2026).**
+
+| rate (param) | adopted | basis |
+|---|--:|---|
+| US policy (`usPrimeRate`) | 3.0% | J.P. Morgan 2026 cycle-neutral USD cash 2.9% (full report Exhibit 4A); Vanguard years 11–30 U.S. cash 3.1% (table above). Mean. |
+| US 5-year (`fixedIncomeInterestRate`) | 4.2% | Vanguard years 11–30 U.S. Treasury bonds 4.3%; J.P. Morgan U.S. Intermediate Treasuries 4.0% over 10–15 years, backed out to 4.1% (below). Mean. J.P. Morgan's cycle-neutral 10-year is 4.1%, with 120 bps of term premium over cash. |
+| AU policy (`auPrimeRate`) | 3.65% | Backed out (below) of J.P. Morgan AUD Australian Cash 3.4% (10–15 years from 30 Sep 2025, cash then 3.60%) → 3.33%, and Vanguard Australia's 10-year Australian Cash median 4.1% (Figure 5b, from 30 Jun 2026, cash then 4.35%) → 3.98%. Mean. |
+| AU 5-year (`auFixedIncomeInterestRate`) | 4.8% | No provider publishes an AU long-run yield. AU long-run cash 3.65% plus the US cash-to-Treasury term premium of about 1.2 pp (J.P. Morgan 2.9 → 4.1; Vanguard 3.1 → 4.3). |
+
+**The back-out.** A horizon cash return is the average rate over the horizon. Under the model's
+decay, the average over H years is L + f(H)·(S − L), with S the rate on the forecast's date
+and f(H) = (1 − e^(−0.3H)) / (0.3H): f(10) = 0.317, f(12.5) = 0.260. So L = (F − f·S) / (1 − f).
+
+It does not work for bonds. A bond index return also carries roll-down and the price gain as
+yields fall, so Vanguard's 10-year Treasury median of 5.5% backs out to 6.1%, 1.8 pp above
+Vanguard's own years 11–30 Treasury figure (4.3%). The US 5-year back-out of J.P. Morgan's 4.0% (→ 4.1%) is kept
+only as a cross-check on Vanguard's direct years 11–30 figure.
+
+**What was looked for and not found.** The 2026 LTCMA's cycle-neutral yields (Exhibit 4A)
+cover USD, GBP, EUR and JPY only; the AUD matrix gives horizon returns, not cycle-neutral
+yields. Vanguard Australia publishes 10-year figures only (no 30-year).
 
 ### Shiller CAPE and the subsequent real return (design 141 phases 0–1, 7 Dec 2026)
 Input for the `VALUATION` basis (design 141 §4.3). Source: Shiller's `ie_data.xls`, fetched
@@ -283,4 +322,5 @@ infrastructure, alternatives, commodities) = 81.1%.
 | **Vanguard** | `fund-docs.vanguard.com/AU-Vanguard_Asset_allocation_report.pdf` (always the latest quarter — rename on fetch) and the US VCMM page (HTML; ranges in the prose). Both fetch headlessly. |
 | **BlackRock** | the "Download the CMA data" workbook, `blackrock-capital-market-assumptions.xlsx`. Read with the standard library (`zipfile` + the shared-strings table); `openpyxl` is not installed and not needed. |
 | **MSCI** | `msci.com/documents/10199/255599/<index-slug>.pdf`; the AUD World ex Australia sheet lives under `msci.com/resources/factsheets/index_fact_sheet/`. The "Div Yld (%)" value sits on the index's own row a few lines below the header — not on the header line. |
+| **FRED, RBA** (starting rates) | `fetch-sources.sh`, plainly: FRED drops the connection and the RBA returns 403 for a browser user agent, and both serve curl's own. RBA tables are `rba.gov.au/statistics/tables/csv/<table>-data.csv` (f1 daily, f1.1 monthly, f2 bond yields). |
 | **J.P. Morgan** | **manual.** The LTCMA landing page renders its downloads with JavaScript, and the direct full-report URL returns a genuine 404. Download from `am.jpmorgan.com/.../portfolio-insights/ltcma/` in a browser and save as `JPM-LTCMA-2026-full-report.pdf`, `JPM-LTCMA-2026-matrix-USD.{pdf,xlsx}`, `JPM-LTCMA-2026-matrix-AUD.{pdf,xlsx}`. |

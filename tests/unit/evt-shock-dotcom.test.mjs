@@ -31,6 +31,7 @@ import { ECONOMIC_REGIMES }               from '../../src/scenarios/toolsets/eco
 import { SHOCK_LIBRARY }                  from '../../src/finance/economic-shocks/shock-library.js';
 import { EconomicShockHandler }           from '../../src/finance/economic-regimes/economic-shock-handler.js';
 import { RecoveryCurves }                 from '../../src/finance/economic-regimes/recovery-curves.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 beforeEach(() => ServiceRegistry.resetAll());
 
@@ -42,6 +43,7 @@ const BASE_CFG = {
   simStart:   '2026-01-01',
   simEnd:     '2029-01-01',
   parameters: {
+    ...NO_STARTING_RATES,
     monthlyExpenses: 0, inflationAdjust: false, inflationRate: 0,
     usEquityGrowthRate: 0, intlExUsEquityGrowthRate: 0,
     usEquityDividendYield: 0, intlExUsEquityDividendYield: 0,

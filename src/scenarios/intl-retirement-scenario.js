@@ -203,7 +203,8 @@ export const INTL_RETIREMENT_DEFAULTS = {
   // Fed policy ("Prime") rate (design 56). The prebuilt cash accounts auto-link to
   // Prime via a value-preserving primeSpread (usSavingsInterestRate − usPrimeRate),
   // so a Prime sweep moves them out of the box while the un-swept sim is unchanged.
-  usPrimeRate:          0.045,
+  // The long-run level since design 141 phase 2; usPrimeStartRate (default: today's) decays to it.
+  usPrimeRate:          0.03,
 
   // US investment accounts
   rothBalance:   80_000,  rothBasis:   60_000,
@@ -215,7 +216,7 @@ export const INTL_RETIREMENT_DEFAULTS = {
   stockBasisIntl:  25_000,    // international cost basis — below market (gain position)
   stockDividendReinvest: false,
   fixedIncomeBalance:   80_000,
-  fixedIncomeInterestRate: 0.04,
+  fixedIncomeInterestRate: 0.042,
 
   // US state income tax (design 34) — null = no state configured (no state tax)
   residencyState:   null,
@@ -262,8 +263,8 @@ export const INTL_RETIREMENT_DEFAULTS = {
   auSavingsBalance:     50_000,
   auSavingsMinBalance:   3_000,  auSavingsInterestRate: 0.045,
   // RBA policy ("Prime") rate (design 56) — see usPrimeRate note.
-  auPrimeRate:          0.0435,
-  auFixedIncomeBalance:  1_000,  auFixedIncomeInterestRate: 0.04,
+  auPrimeRate:          0.0365,
+  auFixedIncomeBalance:  1_000,  auFixedIncomeInterestRate: 0.048,
   superBalance:        250_000,  superBasis:           180_000,
   auStockBalance:       60_000,  auStockBasis:          40_000,
 

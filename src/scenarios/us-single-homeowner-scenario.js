@@ -98,7 +98,7 @@ export const US_SINGLE_HOMEOWNER_DEFAULTS = {
   savingsBalance:         45_000,
   savingsMinBalance:      10_000,
   usSavingsInterestRate:   0.035,
-  usPrimeRate:             0.045,
+  usPrimeRate:             0.03,
 
   // ── Investments ────────────────────────────────────────────────────────────
   // A twenty-year saver's balance sheet: most of the money in the 401(k), a

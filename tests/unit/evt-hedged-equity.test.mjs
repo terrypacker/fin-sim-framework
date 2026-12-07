@@ -72,6 +72,7 @@ import { EquityReturnTickHandler }   from '../../src/finance/economic-regimes/eq
 import { DEFAULT_EQUITY_IDIO_LOCAL } from '../../src/finance/economic-regimes/rate-keys.js';
 import { computeHoldingsDividends }  from '../../src/finance/holdings/holdings-earnings.js';
 import { incomeHedgeSplit, nextCarriedLoss, hedgeRatioOf, DEFAULT_HEDGE_RATIO_BY_ROLE } from '../../src/finance/holdings/currency-overlay.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 const AU_SPEC = {
   name: 'hdg-au', cls: AuSingleHomeownerScenario,
@@ -194,9 +195,11 @@ const vgsValue = state => state.auStockAccount.holdings
   .filter(h => h.securityId === 'sec-vgs').reduce((a, h) => a + h.marketValue, 0);
 
 test('EVT-HDG-5: VGS unhedged at FX off is today; hedged gains carry − cost a year', () => {
-  const silent = runGolden(silentAu(AU_SPEC)).state;
-  const h0     = runGolden(withVgs(AU_SPEC, { hedgeRatio: 0 })).state;
-  const h1     = runGolden(withVgs(AU_SPEC, { hedgeRatio: 1 })).state;
+  // Starting rates off: the sign check below reads the carry at the end, so it wants a
+  // carry that is the same in every year.
+  const silent = runGolden(silentAu(AU_SPEC, NO_STARTING_RATES)).state;
+  const h0     = runGolden(withVgs(AU_SPEC, { hedgeRatio: 0 }, NO_STARTING_RATES)).state;
+  const h1     = runGolden(withVgs(AU_SPEC, { hedgeRatio: 1 }, NO_STARTING_RATES)).state;
 
   // h = 0 with no FX layer: every account balance is unchanged to the cent.
   for (const key of ['auStockAccount', 'superAccount', 'auSavingsAccount', 'checkingAccount']) {
@@ -207,7 +210,9 @@ test('EVT-HDG-5: VGS unhedged at FX off is today; hedged gains carry − cost a 
   assert.equal(h0.effectiveExchangeRates, undefined, 'no FX layer is switched on by it');
 
   // h = 1: the gap is the carry the plan's own rates give, less cost, compounding.
-  const carry = h1.effectiveInterestRates.PRIME_AU - h1.hedgeOverlay.foreignCashRate - h1.hedgeOverlay.cost;
+  // The foreign rate is US Prime where the plan loads it (this one does), as hedgeCarryFor reads it.
+  const foreign = h1.effectiveInterestRates.PRIME_US ?? h1.hedgeOverlay.foreignCashRate;
+  const carry = h1.effectiveInterestRates.PRIME_AU - foreign - h1.hedgeOverlay.cost;
   const diff  = vgsValue(h1) - vgsValue(silent);
   assert.notEqual(diff, 0);
   assert.equal(Math.sign(diff), Math.sign(carry), 'VGS moves the way the carry points');
@@ -493,7 +498,7 @@ test('EVT-HDG-14: INCOME in a run — nil distributions carry forward; gains are
   // off the US Prime rather than `hedgeForeignCashRate`.)
   // Pinned to ANNUAL (design 127): the expected ratio below is the annual INCOME formula,
   // one distribution a year. The quarterly split is covered by CAD-12.
-  const lossy = { usPrimeRate: 0.08, equityEarningsCadence: 'ANNUAL' };
+  const lossy = { usPrimeRate: 0.08, equityEarningsCadence: 'ANNUAL', ...NO_STARTING_RATES };
   const al  = runGolden(withVgs(AU_SPEC, { hedgeRatio: 1 }, lossy));
   const inc = runGolden(withVgs(AU_SPEC, INCOME_SEC, lossy));
   assert.ok(unfranked(al) > 0, 'ALIGNED pays the yield');
@@ -503,10 +508,10 @@ test('EVT-HDG-14: INCOME in a run — nil distributions carry forward; gains are
 
   // A US rate of zero: the hedge gains ~4.3% a year, paid on top of the yield and
   // assessed through the unfranked branch, i.e. as ordinary income with no discount.
-  const gainy = { usPrimeRate: 0, equityEarningsCadence: 'ANNUAL' };
+  const gainy = { usPrimeRate: 0, equityEarningsCadence: 'ANNUAL', ...NO_STARTING_RATES };
   const alG  = runGolden(withVgs(AU_SPEC, { hedgeRatio: 1 }, gainy));
   const incG = runGolden(withVgs(AU_SPEC, INCOME_SEC, gainy));
-  const carry = 0.0435 - 0 - 0.00025;
+  const carry = 0.0365 - 0 - 0.00025;
   const ratio = unfranked(incG) / unfranked(alG);
   const yld   = alG.state.marketDividendYields.EQUITY_INTL_EX_AU;
   // The dividend event runs after the growth event on 31 Dec, so it pays on the lot's

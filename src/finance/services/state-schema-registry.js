@@ -725,6 +725,10 @@ export class StateSchemaRegistry {
     this.register('equityAnchor.glideYears',          ParameterValueType.decimal(2));
     this.registerPattern('equityAnchor.near.*',       ParameterValueType.rate());
     this.registerPattern('equityAnchor.long.*',       ParameterValueType.rate());
+    // Bond yields and cash that start off their long-run level (design 141 §5).
+    this.register('startingRates.startMs',            ParameterValueType.date());
+    this.register('startingRates.speed',              ParameterValueType.decimal(4));
+    this.registerPattern('startingRates.dev.*',       ParameterValueType.rate());
     // The historical bootstrap's block cursor (design 102 §4.3).
     this.register('equityReturnBootstrap.index',      ParameterValueType.integer());
     this.register('equityReturnBootstrap.year',       ParameterValueType.integer());

@@ -60,8 +60,8 @@ export const US_BANKING = {
         // the optimizer — the household does not choose the policy rate.
         key: 'usPrimeRate', label: 'US Prime Rate (Fed policy)',
         type: 'Number', group: 'US Banking', mc: true, opt: false,
-        defaultValue: 0.045,
-        description: 'US central-bank (Fed) policy rate. Prime-linked cash accounts and variable loans earn/pay Prime + their spread.',
+        defaultValue: 0.03,
+        description: 'US central-bank (Fed) policy rate. Prime-linked cash accounts and variable loans earn/pay Prime + their spread. When US Prime Rate (today) is set, this is the long-run rate it moves toward (design 141 §5).',
       },
     ];
   },

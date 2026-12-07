@@ -31,6 +31,7 @@ import { ServiceRegistry }        from '../../src/services/service-registry.js';
 import { BaseScenario }           from '../../src/scenarios/base-scenario.js';
 import { IntlRetirementScenario } from '../../src/scenarios/intl-retirement-scenario.js';
 import { ScenarioLoader }         from '../../src/scenarios/scenario-loader.js';
+import { NO_STARTING_RATES } from '../helpers/scenario-harness.js';
 
 // ── resolvePrevailingCouponRate ──────────────────────────────────────────────
 
@@ -159,7 +160,7 @@ test('RCB-2: a lot with no per-country base is left alone; an explicit null keep
 function run(params, mutateCfg) {
   ServiceRegistry.resetAll();
   const services = ServiceRegistry.getInstance();
-  const cfg = IntlRetirementScenario.buildDefaultConfig(params, undefined, undefined);
+  const cfg = IntlRetirementScenario.buildDefaultConfig({ ...NO_STARTING_RATES, ...params }, undefined, undefined);
   if (mutateCfg) mutateCfg(cfg);
   const scenario = new BaseScenario({
     context: services.simulationContext, initialState: cfg.initialState ?? {},

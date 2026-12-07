@@ -67,8 +67,8 @@ export const AU_BANKING = {
       {
         key: 'auFixedIncomeInterestRate', label: 'AU Fixed Income Interest Rate',
         type: 'Number', group: 'AU Banking', mc: true, opt: false,
-        defaultValue: 0.04,
-        description: 'Annual interest rate for AU fixed income accounts',
+        defaultValue: 0.048,
+        description: 'Annual interest rate for AU fixed income accounts: the AU fixed-income level (the 5-year point of the yield curve), and its long-run value when AU Fixed Income Rate (today) is set (design 141 §5).',
       },
       {
         // RBA policy ("Prime") rate (design 56) — see usPrimeRate. Prime is THE systemic
@@ -76,8 +76,8 @@ export const AU_BANKING = {
         // a Prime sweep, fanning out coherently. mc only — not an optimizer axis (design 98).
         key: 'auPrimeRate', label: 'AU Prime Rate (RBA policy)',
         type: 'Number', group: 'AU Banking', mc: true, opt: false,
-        defaultValue: 0.0435,
-        description: 'AU central-bank (RBA) policy rate. Prime-linked cash accounts and variable loans earn/pay Prime + their spread.',
+        defaultValue: 0.0365,
+        description: 'AU central-bank (RBA) policy rate. Prime-linked cash accounts and variable loans earn/pay Prime + their spread. When AU Prime Rate (today) is set, this is the long-run rate it moves toward (design 141 §5).',
       },
     ];
   },

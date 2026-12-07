@@ -370,8 +370,8 @@ export const US_RETIREMENT = {
       {
         key: 'fixedIncomeInterestRate', label: 'Fixed Income Interest Rate',
         type: 'Number', group: 'US Retirement', mc: true, opt: false,
-        defaultValue: 0.04,
-        description: 'Annual interest rate for fixed income accounts',
+        defaultValue: 0.042,
+        description: 'Annual interest rate for fixed income accounts: the US fixed-income level (the 5-year point of the yield curve), and its long-run value when US Fixed Income Rate (today) is set (design 141 §5).',
       },
       // ── Payroll retirement contributions (the working years) ─────────────────
       // All default to 0 / null, so every pre-existing scenario schedules no

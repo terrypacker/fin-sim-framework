@@ -1,6 +1,6 @@
 # 141 — Starting conditions: a near-term and a long-run value for every market
 
-**Status:** ACCEPTED 7 Dec 2026; phases 0, 1 and 1b built (§12). Owner decisions so far (§13): all four markets, **equity first**;
+**Status:** ACCEPTED 7 Dec 2026; phases 0, 1, 1b and 2 built (§12). Owner decisions so far (§13): all four markets, **equity first**;
 long-run values are **sourced from the forecasters' horizon tables** (Vanguard's 30-year table,
 downloaded by hand); and for the first decade of equity the **forecasters are the base case**,
 with a built-in, selectable **valuation** basis from the historical CAPE record beside it
@@ -222,6 +222,30 @@ deferred bonds (its D-6).
   (design 104). The prime anchor gets the same start/long-run pair. How it composes with the
   inflation-linked prime model is Q4.
 
+**As built (phase 2, 7 Dec 2026).** Two changes from the plan above, and the figures.
+
+- **No seeding of the OU state.** The start is a separate deterministic deviation,
+  (start − level)·e^(−k·t) at k = `yieldCurveReversionSpeed`, folded onto the effective rates
+  by `StartingRatesReducer` (11.25, between the regime reset and the +1.5 folds). An OU walk
+  started at x₀ is x₀·e^(−kt) plus the same walk started at 0, so this is exactly the seeded
+  walk's expected path. The stochastic curve, its joint-history mode and the stock–bond
+  correlation are untouched and add on top. Per-account bond keys follow the level; prime
+  moves cash accounts through PrimeRelinkReducer, and the opening map moves them at t = 0.
+- **Cash (Q4) has its own pair on prime**, decaying at the same speed (`usPrimeStartRate`,
+  `auPrimeStartRate`). In "follows inflation" mode the inflation response and its floor add on top.
+- **Figures** (all in `docs/market-returns/SOURCES.md`, "Starting rates and long-run bond and
+  cash levels"): starts at today's US 5-year 4.92 %, Fed funds midpoint 3.875 %, AU 5-year
+  4.59 %, RBA cash 4.85 %; long-run US 5-year 4.2 %, US cash 3.0 %, AU 5-year 4.8 %, AU cash
+  3.65 %. The bullet above is wrong that J.P. Morgan publishes AUD cycle-neutral yields: the
+  2026 report covers USD, GBP, EUR and JPY only. AU cash is backed out of the providers'
+  horizon cash returns under the model's own decay; AU 5-year is AU cash plus the US term
+  premium. Horizon BOND returns cannot be backed out (roll-down and price gains).
+- **Knock-ons.** The three built-in plans and `DEFAULT_HEDGE_FOREIGN_CASH_RATE` carried the
+  old levels as copies and moved with them. STAGFLATION_1970S_LITE's legs are computed against
+  the library default bases, so each level leg moved by minus its key's base change and the
+  preset still lands on its measured rates (phase 3's inflation anchor will move them again).
+  The mechanism-test harness pins every start off, as it pins FX.
+
 ## 6. Inflation (phase 3)
 
 The path's anchor becomes the long-run value; a new `inflationStartUs` / `inflationStartAu`
@@ -287,10 +311,10 @@ long-run idea; every new parameter's description goes in the toolset, and the he
 | phase | scope | moves goldens? |
 |---|---|---|
 | 0 | Refresh the Shiller data; commit the CAPE/fit lab tool; record the fit, the sample and the starting CAPE in SOURCES.md. **Built 7 Dec 2026.** | no |
-| 0b | Extend the bundled historical series (bootstrap, macro, gold) with the refreshed data, 2024–2025 (#830) | yes, reviewed |
+| 0b | Extend the bundled historical series (bootstrap, macro, gold) with the refreshed data, 2024–2025; and refresh Vanguard Australia's report (on disk: the June 2026 quarter), the Vanguard part of the two AUD markets' near-term totals, which Q6 did not reach (#830) | yes, reviewed |
 | 1 | Equity near/long/glide, the MC draw split, and the `VALUATION` basis (§4); help (`starting-conditions` topic). **Built 7 Dec 2026.** | no (defaults = today) |
 | 1b | Library long-run defaults (§4.5, as built), `equityAnchorNearShare` 2/3 (Q1), and the Q6 near-term refresh. **Built 7 Dec 2026;** 16 goldens regolded: most +0.2 to +0.5 % net worth (higher near term), the three 40-year plans −0.3 to −4.1 % (lower US and ex-AU long run); no plan runs out of money. | yes, reviewed |
-| 2 | Bonds and cash: sourced start and long-run levels; seeded curve deviation (§5) | when defaults land |
+| 2 | Bonds and cash: sourced start and long-run levels; the decaying starting deviation (§5, as built); Q4. **Built 7 Dec 2026;** 16 goldens regolded: +0.05 to +1.7 % net worth, lifetime tax −1.4 to +1.2 % (more bond interest; the AU homeowner's variable mortgage settles lower); the design 52 lock-in re-based. | yes, reviewed |
 | 3 | Inflation: sourced start and anchor; seeded latent (§6) | when defaults land |
 | 4 | USD/AUD: sourced long-run rate; seeded deviation (§7) | when defaults land |
 
@@ -305,8 +329,10 @@ long-run idea; every new parameter's description goes in the toolset, and the he
 - **Q2.** `VALUATION` across markets: β-scaled (recommended) or the same gap for all four?
 - **Q3.** Library long-run defaults (§4.5): set them, moving every plan that uses defaults
   (recommended, as design 99 did), or leave them `null` until a plan opts in?
-- **Q4.** Cash: give prime its own start/long-run pair, or derive it from the inflation phase
-  through the inflation-linked prime model?
+- **Q4. Decided (7 Dec): prime gets its own start/long-run pair.** The providers' cash term
+  structure is policy normalisation, not inflation (Vanguard: U.S. cash 3.7 % for 10 years,
+  3.1 % for years 11–30, with inflation flat at 2.0 %), so deriving cash from inflation would
+  give it none.
 - **Q5.** Inflation start in joint mode: seed the latent and let the replayed surprises add to
   it (recommended), or ignore the start there?
 - **Q6. Decided (7 Dec): yes, in phase 1b.** The Vanguard part of the US and developed ex-US
