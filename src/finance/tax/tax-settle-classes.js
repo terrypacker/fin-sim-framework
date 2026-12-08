@@ -20,6 +20,7 @@ import { rollUnusedConcessionalCap, concessionalCapWithCarryForward, nonConcessi
 import { ageAt } from '../mpc/harvest.js';
 import { auFinancialYearOf } from '../payroll/au-super-caps.js';
 import { escalateShortfall } from '../account-rules/shortfall-escalation.js';
+import { withoutI1, AU_PERSON_I1_YTD } from './au/au-cgt-event-i1.js';
 
 /** Sum the numeric values of a { key: number } map (per-person accumulators). */
 function _sumMap(map) {
@@ -74,8 +75,9 @@ const YTD_FIELDS = {
        // Resets with the rest: the US settle consumes it, splits it by full-year basket
        // income, and banks whatever the limitation could not absorb into the vintages.
        'ftcCurrentForeignTax',
-       // Pre-split staging fields. Nothing writes them any more; they stay in the reset
-       // so a state saved before the split moved is drained rather than double-counted.
+       // Pre-split staging fields, kept in the reset so a state saved before the split
+       // moved is drained rather than double-counted. `ftcCurrentPassive` is written again
+       // by design 143 phase 2c: the AU tax on CGT event I1, staged straight to passive.
        'ftcCurrentGeneral', 'ftcCurrentPassive', 'ftcCurrentResourced',
        // design 63 §6.5 — heir-paid NE inheritance tax (reporting bucket; debited at the inheritance date)
        'neInheritanceTaxYTD',
@@ -470,8 +472,10 @@ export class AuTaxSettleHandler extends TaxSettleHandlerBase {
       const personTaxDetails = this._settleService.computeAuTaxPerPerson(state);
       if (personTaxDetails.length > 0) {
         const totalTax = personTaxDetails.reduce((sum, p) => sum + p.taxDetail.netLiability, 0);
+        const i1Tax = this._i1Tax(state, personTaxDetails);
         return [
-          { type: 'AU_TAX_SETTLE_APPLY', tax: totalTax, taxDetail: null, personTaxDetails, fxRate, fundTax, fyStartYear, limitIndexFactor },
+          { type: 'AU_TAX_SETTLE_APPLY', tax: totalTax, taxDetail: null, personTaxDetails, fxRate, fundTax, fyStartYear, limitIndexFactor,
+            ...(i1Tax != null ? { i1Tax } : {}) },
           { type: 'RECORD_BALANCE' },
         ];
       }
@@ -481,6 +485,25 @@ export class AuTaxSettleHandler extends TaxSettleHandlerBase {
       { type: 'AU_TAX_SETTLE_APPLY', tax: taxDetail.netLiability, taxDetail, fxRate, fundTax, fyStartYear, limitIndexFactor },
       { type: 'RECORD_BALANCE' },
     ];
+  }
+
+  /**
+   * Design 143 phase 2c — the AU tax attributable to CGT event I1 this year, in AUD: each
+   * person's liability less their liability without the I1 bookings (`withoutI1`), floored
+   * at 0 per person, as the FITO counterfactual measures its slice. Null in a year with no
+   * I1, so every other settle runs exactly the one computation it always did.
+   */
+  _i1Tax(state, personTaxDetails) {
+    const ledger = state[AU_PERSON_I1_YTD];
+    if (!ledger || Object.keys(ledger).length === 0) return null;
+    const without = new Map(this._settleService.computeAuTaxPerPerson(withoutI1(state))
+      .map(p => [p.personKey, p.taxDetail.netLiability]));
+    let total = 0;
+    for (const p of personTaxDetails) {
+      if (!(p.personKey in ledger)) continue;
+      total += Math.max(0, p.taxDetail.netLiability - (without.get(p.personKey) ?? 0));
+    }
+    return +total.toFixed(2);
   }
 }
 
@@ -542,6 +565,8 @@ class TaxSettleApplyReducerBase extends Reducer {
       }
       // Design 119 phase 5 — a year's MSBS pension tax facts, an object per person.
       if (state.auPersonSuperStreamYTD) resets.auPersonSuperStreamYTD = {};
+      // Design 143 phase 2c — the year's I1 ledger, priced by the settle that is closing it.
+      if (state[AU_PERSON_I1_YTD]) resets[AU_PERSON_I1_YTD] = {};
     }
     const extra = this._extraStatePatches(state, action);
     // ── design 94 §8.1l — preserve the return's inputs for the April filing ──────
@@ -857,6 +882,12 @@ export class AuTaxSettleApplyReducer extends TaxSettleApplyReducerBase {
     // reach `cumulativeTaxesPaid` — which is exactly why it has to come out again
     // here rather than simply never being added.
     const auCreditable = Math.max(0, (action.tax ?? 0) - _auDiv293Total(action));
+    // Design 143 phase 2c (§3 Q1) — the AU tax on CGT event I1 goes to the PASSIVE basket
+    // directly. I1 is a foreign law disposition (§1.861-20(b)(9)), and the category comes
+    // from the property, as a US sale of it would fall (§1.861-20(d)(2)(ii)(C)), not from
+    // the year's income mix the US settle apportions the rest by. The US books no income on
+    // I1, so this mostly banks as a §904(c) carryforward in the passive pool.
+    const i1Creditable = Math.min(auCreditable, Math.max(0, action.i1Tax ?? 0));
     // Design 83 G10 — carry this FY's realised AU rate on capital gains forward for
     // the §865(g)(2) test on the next US return. A one-settle lag is not a
     // compromise here, it is the real filing sequence: the AU FY ends 30 June and
@@ -897,7 +928,9 @@ export class AuTaxSettleApplyReducer extends TaxSettleApplyReducerBase {
       };
     }
     return {
-      ftcCurrentForeignTax: toUSD(auCreditable, 'AUD', state),
+      ftcCurrentForeignTax: toUSD(auCreditable - i1Creditable, 'AUD', state),
+      ...(i1Creditable > 0
+        ? { ftcCurrentPassive: (state.ftcCurrentPassive ?? 0) + toUSD(i1Creditable, 'AUD', state) } : {}),
       ...(cgtRate != null ? { auCgtEffectiveRate: cgtRate } : {}),
       ..._auLossPoolPatch(state, action),
       ..._auSuperCapsRoll(state, action),

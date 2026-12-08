@@ -11,7 +11,7 @@
 /**
  * evt-au-cgt-i1.test.mjs — design 143 phase 2: CGT event I1 on leaving Australia
  * (s104-160) and the s104-165 election — brokerage lots (2a); standalone collectibles,
- * company equity and US real property (2b).
+ * company equity and US real property (2b); the I1 tax staged to the US passive basket (2c).
  */
 
 import { test } from 'node:test';
@@ -19,8 +19,9 @@ import assert   from 'node:assert/strict';
 
 import {
   AU_CGT_I1, AuCgtEventI1Handler, AuCgtI1ApplyReducer, bookAuCgtI1, clearAuAcquisition, pinElected,
-  measureI1Account, measureI1Scalar, isI1Property,
+  measureI1Account, measureI1Scalar, isI1Property, withI1Ledger, withoutI1,
 } from '../../src/finance/tax/au/au-cgt-event-i1.js';
+import { AuTaxSettleApplyReducer } from '../../src/finance/tax/tax-settle-classes.js';
 import { validateResidencyMoves } from '../../src/finance/residency-moves.js';
 import { ScenarioParamGenerator, decodeGeneratedParamKey } from '../../src/scenarios/params/scenario-param-generator.js';
 import { ScenarioLoader }         from '../../src/scenarios/scenario-loader.js';
@@ -244,4 +245,57 @@ test('EVT-I1-13: arrive, leave, return — the stake, the collectible and the US
     assert.equal(new Date(a.acquisitionDateByCountry.AU).toISOString().slice(0, 10), '2030-07-01',
       `${k}: the return is the AU acquisition`);
   }
+}));
+
+// ── phase 2c: the I1 tax into the US passive basket ─────────────────────────
+
+test('EVT-I1-14: the ledger records what I1 booked, and withoutI1 takes exactly that out', () => {
+  const state = { people, auPersonCapitalGainsYTD: { p1: 1000 }, auPersonDiscountableGainsYTD: { p1: 400 } };
+  const book = withI1Ledger(bookAuCgtI1);
+  const a1 = { type: AU_CGT_I1, personKey: 'p1', residency: 'AU', currency: 'AUD',
+    auGain: 300, auShortTermGain: 100, auLongTermGain: 200, auDeferredGain: 50, auDeferredDiscountableGain: 50 };
+  const next = book(book(state, a1), { ...a1, auGain: 0, auShortTermGain: -40, auLongTermGain: 0,
+    auDeferredGain: undefined, auDeferredDiscountableGain: undefined });
+  assert.deepEqual(next.auPersonI1YTD, { p1: { auPersonCapitalGainsYTD: 260, auPersonDiscountableGainsYTD: 200,
+    auPersonDeferredCapitalGainsYTD: 50, auPersonDeferredDiscountableGainsYTD: 50 } }, 'two I1 rows, summed');
+  const back = withoutI1(next);
+  assert.equal(back.auPersonCapitalGainsYTD.p1, 1000, 'the year\'s other gains are left alone');
+  assert.equal(back.auPersonDiscountableGainsYTD.p1, 400);
+  assert.equal(back.auPersonDeferredCapitalGainsYTD.p1, 0);
+  assert.equal(back.auPersonI1YTD, undefined);
+  assert.equal(withoutI1(state), state, 'no ledger, no copy');
+  assert.equal(book(state, { residency: 'US' }), state, 'a non-resident\'s I1 books nothing and ledgers nothing');
+});
+
+test('EVT-I1-15: the settle stages the I1 slice to passive and only the rest for apportioning', () => {
+  const r = new AuTaxSettleApplyReducer();
+  const fx = { fxRates: { AUD: 1 }, ftcCurrentPassive: 0 };
+  const p = r._extraStatePatches(fx, { tax: 1000, i1Tax: 700, personTaxDetails: [] });
+  assert.ok(Math.abs(p.ftcCurrentPassive + p.ftcCurrentForeignTax - (r._extraStatePatches(fx, { tax: 1000, personTaxDetails: [] }).ftcCurrentForeignTax)) < 1e-9,
+    'the split moves tax between baskets; it creates none');
+  assert.ok(p.ftcCurrentPassive > 0 && p.ftcCurrentForeignTax > 0);
+  assert.ok(Math.abs(p.ftcCurrentPassive / (p.ftcCurrentPassive + p.ftcCurrentForeignTax) - 0.7) < 1e-9);
+  const capped = r._extraStatePatches(fx, { tax: 500, i1Tax: 700, personTaxDetails: [] });
+  assert.equal(capped.ftcCurrentForeignTax, 0, 'never more than the creditable tax');
+  assert.equal(r._extraStatePatches(fx, { tax: 1000, personTaxDetails: [] }).ftcCurrentPassive, undefined,
+    'a year without I1 does not write the passive field');
+});
+
+test('EVT-I1-16: end to end — the departure year\'s I1 tax banks in the passive pool, not general', () => quiet(() => {
+  const out = run([{ id: 'out', date: '2028-03-15', country: 'US' }]);
+  out.sim.stepTo(new Date('2028-07-02T00:00:00Z'));
+  const settle = actionsOf(out.sim, 'AU_TAX_SETTLE_APPLY').find(a => a.day === '2028-06-30');
+  assert.ok(settle.i1Tax > 0 && settle.i1Tax < settle.tax, `i1Tax ${settle.i1Tax} of ${settle.tax}`);
+  assert.ok(out.sim.state.ftcCurrentPassive > 0, 'staged to passive');
+  assert.deepEqual(out.sim.state.auPersonI1YTD, {}, 'the ledger closes with the year');
+
+  const el = run([{ id: 'out', date: '2028-03-15', country: 'US', i1Electors: ['primary', 'spouse'] }]);
+  el.sim.stepTo(new Date('2028-07-02T00:00:00Z'));
+  assert.equal(el.sim.state.ftcCurrentPassive, 0, 'elected: no I1, nothing staged');
+  const elSettle = actionsOf(el.sim, 'AU_TAX_SETTLE_APPLY').find(a => a.day === '2028-06-30');
+  assert.equal(elSettle.i1Tax, undefined);
+  // The slice is what I1 added to the year; the rest is close to the elected run's tax
+  // (not equal: the election also changes what later sales in the year book against).
+  assert.ok(Math.abs((settle.tax - settle.i1Tax) - elSettle.tax) / elSettle.tax < 0.25,
+    `rest ${settle.tax - settle.i1Tax} vs elected ${elSettle.tax}`);
 }));

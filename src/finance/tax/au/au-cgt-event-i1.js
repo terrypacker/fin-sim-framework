@@ -336,3 +336,58 @@ export function bookAuCgtI1(state, action) {
   }
   return bookAuDeferredGain(state, next, action, null, ccy);
 }
+
+// ── Phase 2c — the I1 slice of the year's AU tax, for the US passive basket ────────────
+
+/**
+ * The per-person AU capital buckets an I1 booking can move. `withI1Ledger` records each
+ * one's I1 delta in `auPersonI1YTD`, and `withoutI1` takes the deltas back out, so the
+ * counterfactual removes exactly what I1 added whatever the year's modules book.
+ */
+export const I1_LEDGER_FIELDS = Object.freeze([
+  'auPersonCapitalGainsYTD', 'auPersonDiscountableGainsYTD',
+  'auPersonDeferredCapitalGainsYTD', 'auPersonDeferredDiscountableGainsYTD',
+  'auPersonRealCapitalGainsYTD', 'auPersonGrossCapitalLossesYTD',
+]);
+
+/** The I1 ledger: `{ [personKey]: { [field]: AUD } }`, reset by the AU settle. */
+export const AU_PERSON_I1_YTD = 'auPersonI1YTD';
+
+/**
+ * Wrap an `AU_CGT_I1` booking so it records, per person and field, what it added. The
+ * diff is taken over `I1_LEDGER_FIELDS` before and after, so a module that books more
+ * (2027's real bucket) is ledgered without restating its arithmetic.
+ */
+export function withI1Ledger(book) {
+  return (state, action) => {
+    const next = book(state, action);
+    if (next === state) return next;
+    const ledger = { ...(next[AU_PERSON_I1_YTD] ?? state[AU_PERSON_I1_YTD] ?? {}) };
+    let moved = false;
+    for (const field of I1_LEDGER_FIELDS) {
+      const before = state[field] ?? {};
+      const after  = next[field] ?? {};
+      for (const pk of Object.keys(after)) {
+        const d = (after[pk] ?? 0) - (before[pk] ?? 0);
+        if (d === 0) continue;
+        ledger[pk] = { ...(ledger[pk] ?? {}), [field]: (ledger[pk]?.[field] ?? 0) + d };
+        moved = true;
+      }
+    }
+    return moved ? { ...next, [AU_PERSON_I1_YTD]: ledger } : next;
+  };
+}
+
+/** The state as though no I1 had booked this year: each ledgered delta taken back out. */
+export function withoutI1(state) {
+  const ledger = state?.[AU_PERSON_I1_YTD];
+  if (!ledger || Object.keys(ledger).length === 0) return state;
+  const out = { ...state };
+  for (const [pk, fields] of Object.entries(ledger)) {
+    for (const [field, d] of Object.entries(fields)) {
+      out[field] = { ...(out[field] ?? {}), [pk]: (out[field]?.[pk] ?? 0) - d };
+    }
+  }
+  delete out[AU_PERSON_I1_YTD];
+  return out;
+}

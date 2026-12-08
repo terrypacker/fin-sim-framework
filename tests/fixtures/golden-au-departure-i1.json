@@ -151,6 +151,7 @@
   "primary": 0,
   "spouse": 0
  },
+ "auPersonI1YTD": {},
  "auPersonNonResidentWithholdingYTD": {
   "primary": 0,
   "spouse": 0
@@ -712,12 +713,12 @@
  "ftcPoolGeneral": {
   "2028": 26372.4702951,
   "2029": 21677.4912169,
-  "2030": 38045.3265342
+  "2030": 1117.14962103
  },
  "ftcPoolPassive": {
   "2028": 2715.17644511,
   "2029": 2315.19344688,
-  "2030": 5513.47575539
+  "2030": 42441.6526686
  },
  "ftcPoolResourced": {},
  "fxAnchorRates": {
