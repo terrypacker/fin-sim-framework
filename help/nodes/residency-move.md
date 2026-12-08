@@ -1,0 +1,42 @@
+---
+id: residency-move
+kind: node
+title: Residency Moves
+node: residency-move
+panels: []
+params: []
+actions: []
+tools: []
+design: [143-au-exit-and-remaining-au-cgt.md]
+sources: [src/visualization/residency/residency-moves-editor.js, src/finance/residency-moves.js]
+stamps:
+  node:residency-move: 21457a
+  src/visualization/residency/residency-moves-editor.js: 161b7d
+  src/finance/residency-moves.js: 72bd71
+---
+
+Every time the household changes country, as one table: leaving Australia, coming back,
+and leaving again. Each row is one move by everyone in the household on the same day. For
+a single move into Australia the scenario's Move Date is enough; use this table for
+anything else, and leave Move Date blank, since a plan with both will not load.
+
+Save checks the whole table the way a load does, because a row is only valid against the
+rows before it: each move has to change the country, starting from the plan's starting
+residency, and no two moves can share a day. What it refuses is listed under the table,
+and nothing is written until it passes. The change reaches the run on the next Rebuild.
+
+Moving into Australia resets the Australian cost base of what the household owns to its
+value that day, on every arrival. Moving out books no Australian tax yet: the deemed sale
+on leaving and the election to defer it are still to come (design 143), so a plan that
+leaves Australia understates what it owes there.
+
+## Fields
+
+- `date` — The first day in the new country; residency in the old one ends the day
+  before. Only 1 July is accepted for now, so pick the year. Each row's date is also a
+  sweep axis in the Cross Border group.
+- `country` — Where the household lives from the move's date. It must differ from where
+  it lived the day before.
+- `usState` — For a move to the US, the state lived in on arrival, which decides state
+  income tax from then on. Keep current leaves each person's state as it was, which for a
+  plan that started in Australia is usually none.

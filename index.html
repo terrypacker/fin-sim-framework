@@ -1490,6 +1490,21 @@
      are built in JS from one field table (`security-editor.js`) rather than written
      out here: that table is also what decides which fields the ENGINE actually reads,
      and a hand-written row here could drift from it into a control that moves nothing. -->
+<!-- Design 143 phase 1a — the household's Residency Moves table. The rows are built in JS
+     (`residency-moves-editor.js`, RESIDENCY_MOVE_FORM_FIELDS), so only the frame is here. -->
+<template id="tpl-residency-moves-editor">
+  <div data-residency-moves-editor>
+    <div class="node">
+      <div class="node-header"><span>RESIDENCY MOVES</span></div>
+      <div class="node-body" data-id="fields"></div>
+      <div class="node-error node-error-lines" data-id="error" style="display:none"></div>
+      <div class="node-buttons">
+        <button class="btn btn-sm btn-primary" data-id="saveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</template>
+
 <template id="tpl-security-editor">
   <div data-security-editor>
     <div class="node">

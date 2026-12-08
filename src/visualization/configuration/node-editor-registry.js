@@ -59,6 +59,14 @@ export const NODE_EDITORS = Object.freeze({
     specs: [{ module: 'src/visualization/people/bonuses-section.js#BONUS_FORM_FIELDS',
               idPrefix: 'bonus_' }],
   },
+  // Design 143 phase 1a — the household's residency moves. Scenario data
+  // (`cfg.residencyMoves`), edited as one table whose columns `RESIDENCY_MOVE_FORM_FIELDS`
+  // declares.
+  'residency-move': {
+    label: 'Residency Moves',
+    specs: [{ module: 'src/visualization/residency/residency-moves-editor.js#RESIDENCY_MOVE_FORM_FIELDS',
+              idPrefix: 'move_' }],
+  },
   account: {
     label: 'Accounts',
     templates: ['tpl-account-editor'],

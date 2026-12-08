@@ -760,6 +760,9 @@
   line-height: 1.4;
 }
 
+/* One problem per line: the Residency Moves editor lists every row the loader refuses. */
+.node-error.node-error-lines { white-space: pre-line; }
+
 /* ── EnumMulti checkbox-group param editor ── */
 .enum-multi-editor {
   display: flex;
