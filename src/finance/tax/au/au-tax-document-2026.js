@@ -579,7 +579,10 @@ export class AuTaxDocument2026 extends BaseTaxDocumentModule {
         rows: rows.map(r => [
           // Keyed cell: the modal resolves it to the account's display name, and
           // falls back to this text wherever no registry is in scope (design 70).
-          r.stateKey ? { stateKey: r.stateKey, text: r.description } : r.description,
+          // `prefix` (design 143 phase 2d): an event label kept in front of the resolved name.
+          r.stateKey
+            ? { stateKey: r.stateKey, text: r.description, ...(r.eventLabel ? { prefix: `${r.eventLabel} — ` } : {}) }
+            : r.description,
           r.category,
           _fmtDate(r.dateSold),
           r.proceeds,

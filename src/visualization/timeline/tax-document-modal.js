@@ -178,9 +178,13 @@ export class TaxDocumentModal {
    */
   _withNames(doc) {
     if (!doc?.table?.rows?.some(r => r.some(c => c && typeof c === 'object'))) return doc;
-    const resolve = (cell) => (cell && typeof cell === 'object')
-      ? (this._schemaRegistry?.displayNameFor?.(cell.stateKey) ?? cellText(cell))
-      : cell;
+    // A cell's `prefix` (an event label, design 143 phase 2d) stays in front of the name;
+    // the fallback text already carries it.
+    const resolve = (cell) => {
+      if (!cell || typeof cell !== 'object') return cell;
+      const name = this._schemaRegistry?.displayNameFor?.(cell.stateKey);
+      return name != null ? `${cell.prefix ?? ''}${name}` : cellText(cell);
+    };
     return { ...doc, table: { ...doc.table, rows: doc.table.rows.map(r => r.map(resolve)) } };
   }
 

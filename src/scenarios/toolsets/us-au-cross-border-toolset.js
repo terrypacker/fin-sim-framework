@@ -193,7 +193,9 @@ export const US_AU_CROSS_BORDER = {
                   proceeds: ValueType.number(), costBasis: ValueType.number(),
                   auGain: ValueType.number(), auIndexedGain: ValueType.number(),
                   auShortTermGain: ValueType.number(), auLongTermGain: ValueType.number(),
-                  auDeferredGain: ValueType.number(), auDeferredDiscountableGain: ValueType.number() } },
+                  auDeferredGain: ValueType.number(), auDeferredDiscountableGain: ValueType.number(),
+                  // Design 143 phase 2d — the asset, for the worksheet's NAT 4151 category.
+                  assetKind: ValueType.text(), assetCountry: ValueType.text(), isGold: ValueType.any() } },
       { type: AU_CGT_I1_APPLY, cc: null,
         fields: { ms: ValueType.number(), accounts: ValueType.any() } },
       // INTL_TRANSFER_RECORD: journal-only marker for inline cross-border cash

@@ -226,7 +226,7 @@ const _toMs = (d) => (d instanceof Date ? d.getTime() : (typeof d === 'number' ?
  * Handles `AU_CGT_EVENT_I1` (data `{ moveId, electors }`) for a household leaving Australia.
  */
 export class AuCgtEventI1Handler extends HandlerEntry {
-  static description = 'On the last day as an Australian resident, books CGT event I1 (s104-160) on each brokerage lot for every owner who did not make the s104-165 election, and stamps the electors\' lots instead.';
+  static description = 'On the last day as an Australian resident, books CGT event I1 (s104-160) on each brokerage lot, collectible, company stake and foreign property for every owner who did not make the s104-165 election, and stamps the electors\' assets instead.';
   static type        = 'AuCgtEventI1Handler';
   static eventType   = AU_CGT_EVENT_I1;
 
@@ -258,6 +258,9 @@ export class AuCgtEventI1Handler extends HandlerEntry {
         actions.push({
           type: AU_CGT_I1, personKey, stateKey: key, currency, residency: 'AU',
           description: a.name || key, ...(moveId ? { moveId } : {}),
+          // What the AU CGT worksheet needs to place the row in its NAT 4151 category.
+          assetKind: isAccount ? 'account' : a.kind, assetCountry: a.country ?? null,
+          ...(a.isGold === true ? { isGold: true } : {}),
           proceeds: share(m.proceeds), costBasis: share(m.costBasis),
           auGain: share(m.auGain), auIndexedGain: share(m.auIndexedGain),
           auShortTermGain: share(m.auShortTermGain), auLongTermGain: share(m.auLongTermGain),

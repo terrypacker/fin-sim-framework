@@ -11,7 +11,8 @@
 /**
  * evt-au-cgt-i1.test.mjs — design 143 phase 2: CGT event I1 on leaving Australia
  * (s104-160) and the s104-165 election — brokerage lots (2a); standalone collectibles,
- * company equity and US real property (2b); the I1 tax staged to the US passive basket (2c).
+ * company equity and US real property (2b); the I1 tax staged to the US passive basket (2c); the
+ * worksheet rows (2d).
  */
 
 import { test } from 'node:test';
@@ -22,6 +23,7 @@ import {
   measureI1Account, measureI1Scalar, isI1Property, withI1Ledger, withoutI1,
 } from '../../src/finance/tax/au/au-cgt-event-i1.js';
 import { AuTaxSettleApplyReducer } from '../../src/finance/tax/tax-settle-classes.js';
+import { TaxDocumentRegistry }     from '../../src/finance/tax/tax-document-registry.js';
 import { validateResidencyMoves } from '../../src/finance/residency-moves.js';
 import { ScenarioParamGenerator, decodeGeneratedParamKey } from '../../src/scenarios/params/scenario-param-generator.js';
 import { ScenarioLoader }         from '../../src/scenarios/scenario-loader.js';
@@ -298,4 +300,41 @@ test('EVT-I1-16: end to end — the departure year\'s I1 tax banks in the passiv
   // (not equal: the election also changes what later sales in the year book against).
   assert.ok(Math.abs((settle.tax - settle.i1Tax) - elSettle.tax) / elSettle.tax < 0.25,
     `rest ${settle.tax - settle.i1Tax} vs elected ${elSettle.tax}`);
+}));
+
+// ── phase 2d: the worksheet ─────────────────────────────────────────────────
+
+test('EVT-I1-17: the departure year\'s CGT worksheet has an I1 row per asset, categorised, and foots to the return', () => quiet(() => {
+  const { sim } = run([
+    { id: 'in', date: '2027-07-01', country: 'AU' },
+    { id: 'out', date: '2030-03-15', country: 'US', i1Electors: ['spouse'] },
+  ], { startingResidency: 'US' });
+  sim.stepTo(new Date('2030-07-02T00:00:00Z'));
+  const j = sim.journal.journal;
+  const settle = j.find(e => e.action?.type === 'AU_TAX_SETTLE_APPLY' && new Date(e.date).toISOString().startsWith('2030-06-30'));
+  const docs = new TaxDocumentRegistry().generate(settle, j);
+  const ws = docs.find(d => d.personKey === 'primary' && /CGT Worksheet/.test(d.title));
+  const text = (c) => (c && typeof c === 'object') ? (c.text ?? c.value) : c;
+  const rows = ws.table.rows.map(r => (r.cells ?? r).map(text)).filter(r => /^CGT event I1/.test(r[0]));
+  const byAsset = Object.fromEntries(rows.map(r => [r[0].replace('CGT event I1 — ', ''), r]));
+  assert.equal(byAsset.usStockAccount[1], 'Other shares');
+  assert.equal(byAsset.auStockAccount[1], 'Listed shares (ASX)');
+  assert.equal(byAsset.companyEquityAccount[1], 'Other shares');
+  assert.equal(byAsset.usHouseProperty[1], 'Other real estate');
+  assert.ok(!('auHouseProperty' in byAsset), 's104-160(3): no row for Australian real estate');
+  const house = byAsset.usHouseProperty;
+  assert.equal(house[5] + house[6] + house[7], 0, 'a fully exempt main residence shows no gain, whatever the raw split');
+  for (const r of rows) assert.equal(r[2], '14 Mar 2030', 'the last resident day');
+  // The keyed cell carries the label as a prefix, so the modal keeps it in front of the
+  // display name it swaps in for the description.
+  const keyed = ws.table.rows.map(r => (r.cells ?? r)[0]).filter(c => c?.stateKey && c.prefix);
+  assert.equal(keyed.length, rows.length);
+  assert.ok(keyed.every(c => c.prefix === 'CGT event I1 — '));
+  // It foots: the worksheet's net is the capital gains the return assessed.
+  const t = ws.table.totals.map(text);
+  const pd = settle.action.data.personTaxDetails.find(p => p.personKey === 'primary').taxDetail;
+  assert.ok(Math.abs((t[5] + t[6] - t[7]) - pd.inputs.capitalGains) < 1, `${t[5] + t[6] - t[7]} vs ${pd.inputs.capitalGains}`);
+  // The spouse elected and owns half the house only: no I1 row on their worksheet.
+  const spouse = docs.find(d => d.personKey === 'spouse' && /CGT Worksheet/.test(d.title));
+  assert.ok(!spouse || !JSON.stringify(spouse).includes('CGT event I1'));
 }));
