@@ -523,6 +523,9 @@ export class ScenarioSerializer {
       // Dated one-off bonuses, joined to their person by `personId`; the job in force on
       // the date is the one paying it. Emitted only when present, like `jobs`.
       ...(scenario.bonuses?.length ? { bonuses: scenario.bonuses.map(b => ({ ...b })) } : {}),
+      // Design 143 phase 1a — the household's residency moves, one flat row per move.
+      ...(scenario.residencyMoves?.length
+        ? { residencyMoves: scenario.residencyMoves.map(m => ({ ...m })) } : {}),
       // Design 134 step 4b — business income (a Schedule F per year), joined by `personId`.
       ...(scenario.businessIncome?.length ? { businessIncome: scenario.businessIncome.map(b => ({ ...b })) } : {}),
       // Its MC paths (one row per farm path), joined by `businessIncomeId`.

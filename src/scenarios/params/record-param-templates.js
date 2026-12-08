@@ -53,6 +53,7 @@ import { SS_CLAIM_AGES } from '../../finance/account-rules/us/us-social-security
 import { SEASON_MULTIPLIERS, categoryMultiplierField } from '../../finance/farm/farm-records.js';
 import { FARM_CALIBRATION } from '../../finance/farm/farm-calibration.js';
 import { PRODUCT_CATEGORIES } from '../../finance/farm/schedule-f.js';
+import { DATE_ANCHORS } from '../year-date-migration.js';
 
 // Retirement-account ledger scalar exposed as a param (design 53 §2 / account-basis
 // two-concepts). Per-lot holdings and cost basis stay in the account editor (design 25).
@@ -270,6 +271,19 @@ export const JOB_PARAM_TEMPLATE = [
   { field: 'endDate', label: 'End Date', type: 'Date', mc: false, opt: true,
     description: 'The day this job stops, not worked. Blank means it never ends, which for '
       + 'the last job means working until death.' },
+];
+
+/**
+ * Design 143 phase 1a — a residency move's lever, `move.<id>.date`. Filed in Cross Border
+ * beside the legacy Move Date, and pinned to 1 July until part-year residency is modelled
+ * (phase 1b). The generator adds `dateReach`, so a sweep never reorders two moves.
+ */
+export const RESIDENCY_MOVE_PARAM_TEMPLATE = [
+  { field: 'date', label: 'Move Date', type: 'Date', mc: true, opt: true, group: 'Cross Border',
+    dateAnchor: DATE_ANCHORS.moveDate,
+    description: 'The first day the household lives in the new country. Only 1 July is '
+      + 'accepted until part-year residency is modelled; the year is the choice. A sweep keeps '
+      + 'each move at least a year from its neighbours.' },
 ];
 
 /** The `JOB_PARAM_TEMPLATE` fields that are dates. */

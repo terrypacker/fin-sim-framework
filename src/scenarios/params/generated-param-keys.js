@@ -42,7 +42,10 @@ export const GENERATED_KEY_PREFIXES = ['acct.', 'person.', 'prop.', 'coll.', 'eq
   'job.',
   // Design 134 §5.1 — `farm.<kind>.<id>.<field>`, the farm records' levers (rents, product
   // prices, custom rates, yields, …). Cascaded onto the `cfg.farm` table row by the loader.
-  'farm.'];
+  'farm.',
+  // Design 143 phase 1a — `move.<moveId>.date`, a residency move's date. Cascaded onto the
+  // `cfg.residencyMoves` row by the loader.
+  'move.'];
 
 /** True when `key` is a generated per-record param key (by namespace). */
 export function isGeneratedParamKey(key) {

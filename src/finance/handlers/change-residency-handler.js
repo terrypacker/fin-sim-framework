@@ -14,11 +14,12 @@ import { RecordBalanceAction } from '../../simulation-framework/actions.js';
 /**
  * Handles CHANGE_RESIDENCY events.
  *
- * Triggered as a one-off event on the date the simulation person moves from
- * the US to AU. Emits the residency-change sequence:
+ * Triggered as a one-off event on the date the household moves country (design 143
+ * phase 1a: one event per `cfg.residencyMoves` row, or the legacy US→AU `moveDate`).
+ * Emits the residency-change sequence:
  *
- *   1. CHANGE_RESIDENCY_APPLY — flips residency to 'AU' on all people and snapshots
- *      investment account balances (citizen arrays are NOT modified).
+ *   1. CHANGE_RESIDENCY_APPLY — carries the destination (`to`, absent = AU) and flips
+ *      residency on all people (citizen arrays are NOT modified).
  *
  *   2. RecordBalanceAction — captures the post-change stateAfter snapshot.
  *
@@ -33,13 +34,12 @@ import { RecordBalanceAction } from '../../simulation-framework/actions.js';
  *
  * The AU side likewise needs nothing on the move date: AU income accrual is
  * residency-gated and the AU fiscal-year settle (Jun 30) taxes only the resident
- * portion. This relies on the move being pinned to Jul 1 (the AU FY boundary in
- * us-au-cross-border-toolset.js). If the move date is ever made arbitrary, a
- * part-year-resident pro-rated tax-free threshold must be added in the AU tax
- * module — not here; Australia does not settle on the move date either.
+ * portion. This relies on the move being pinned to Jul 1 (the AU FY boundary).
+ * Design 143 phase 1b lifts the pin and adds the part-year rules (ITRA s20, MLA s9)
+ * to the AU settle — not here; Australia does not settle on the move date either.
  */
 export class ChangeResidencyHandler extends HandlerEntry {
-  static description = 'Emits CHANGE_RESIDENCY_APPLY + RECORD_BALANCE on the move date; does NOT settle US tax (citizen taxed on full calendar year by Dec 31 settle).';
+  static description = 'Emits CHANGE_RESIDENCY_APPLY (with the destination) + RECORD_BALANCE on a move date; does NOT settle US tax (citizen taxed on full calendar year by Dec 31 settle).';
   static type        = 'ChangeResidencyHandler';
   static eventType   = 'CHANGE_RESIDENCY';
 
@@ -48,9 +48,13 @@ export class ChangeResidencyHandler extends HandlerEntry {
     this.generatedActionTypes = ['CHANGE_RESIDENCY_APPLY', 'RECORD_BALANCE'];
   }
 
-  call() {
+  call({ data } = {}) {
+    // Design 143 phase 1a — the destination travels on the event. A legacy `moveDate` event
+    // carries none, and its action stays exactly as it was: the reducer reads that as AU.
+    const to = data?.to ?? null;
     return [
-      { type: 'CHANGE_RESIDENCY_APPLY' },
+      to ? { type: 'CHANGE_RESIDENCY_APPLY', to, ...(data.usState ? { usState: data.usState } : {}) }
+         : { type: 'CHANGE_RESIDENCY_APPLY' },
       new RecordBalanceAction(),
     ];
   }

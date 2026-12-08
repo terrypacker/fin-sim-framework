@@ -64,6 +64,13 @@ export function mcRowFor(kind, center, entry) {
       const d   = new Date(center);
       const iso = dy => new Date(Date.UTC(d.getUTCFullYear() + dy, d.getUTCMonth(), d.getUTCDate()))
         .toISOString().slice(0, 10);
+      // A date with neighbours (a residency move, design 143) may not be drawn past the
+      // room they leave, or a draw would reorder two moves and fail the load.
+      const reach = entry?.dateReach;
+      if (reach && entry?.dateAnchor) {
+        return { type: DISTRIBUTION_TYPES.UNIFORM_DATE,
+          min: iso(-Math.min(2, Math.floor(reach.down / 12))), max: iso(Math.min(2, Math.floor(reach.up / 12))), ...anchor };
+      }
       return { type: DISTRIBUTION_TYPES.UNIFORM_DATE, min: iso(-2), max: iso(2), ...anchor };
     }
     default:

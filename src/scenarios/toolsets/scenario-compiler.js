@@ -211,6 +211,10 @@ export class ScenarioCompiler {
       // Dated one-off bonuses, `cfg.bonuses`: scenario data like `jobs`, already
       // validated by ScenarioLoader. US_INCOME turns each into a BONUS event.
       bonuses:        Array.isArray(definition?.bonuses) ? definition.bonuses : [],
+      // Design 143 phase 1a — the household's residency moves, `cfg.residencyMoves`: scenario
+      // data like `bonuses`, already validated by ScenarioLoader. US_AU_CROSS_BORDER turns
+      // each row into a CHANGE_RESIDENCY event.
+      residencyMoves: Array.isArray(definition?.residencyMoves) ? definition.residencyMoves : [],
       // Design 134 step 4b — `cfg.businessIncome`, validated by ScenarioLoader. US_INCOME
       // turns each row into one BUSINESS_INCOME event a year.
       businessIncome: Array.isArray(definition?.businessIncome) ? definition.businessIncome : [],

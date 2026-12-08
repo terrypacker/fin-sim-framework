@@ -4,9 +4,9 @@ kind: concept
 title: Cross-Border Residency
 panels: [journal-report, scenario-compare]
 params: [moveDate, startingResidency, usFeieElected, intlTransferFeeUsd, auRmdTreatment]
-design: [36-au-move-tax-effect-analysis.md, 52-true-foreign-tax-credit.md]
+design: [36-au-move-tax-effect-analysis.md, 52-true-foreign-tax-credit.md, 143-au-exit-and-remaining-au-cgt.md]
 stamps:
-  param:moveDate: 6a4e42
+  param:moveDate: d668e2
   param:startingResidency: 598a5f
   param:usFeieElected: 00dd02
   param:intlTransferFeeUsd: e53b1e
@@ -23,13 +23,17 @@ nearly everything that matters. Capital gains discounts, retirement wrapper
 treatment, what counts as income at all: moving the year of the move shifts the whole
 plan onto different rules from that date.
 
-The move is a date, but only its year is chosen: it always falls on 1 July, the first
-day of an Australian financial year, because part of a year as a resident is not
-modelled yet. Before it the starting residency
-applies; after it the other. That sounds simple and the consequences are not: assets
-held across the boundary may be deemed disposed or may carry over, a wrapper that was
-tax-free may stop being so, and a credit that relieved double taxation on one side
-may have no counterpart on the other.
+The Move Date covers one move into Australia. The Residency Moves table covers
+the rest: leaving, coming back and leaving again, one row per move. Use one or the
+other; a plan with both will not load.
+
+Every move falls on 1 July, the first day of an Australian financial year, because
+part of a year as a resident is not modelled yet. A sweep never brings two moves
+closer than a year. The consequences are not simple: assets held across a move may
+be deemed disposed or carry over, a tax-free wrapper may stop being one, and a credit
+relieving double taxation on one side may have no counterpart on the other. Each
+return to Australia resets the Australian cost base of what you own to its value on
+arrival. The tax Australia charges on *leaving* is not booked yet (design 143).
 
 The foreign earned income exclusion is a US election on foreign-source earned income.
 It is off by default and worth treating carefully — it is not free to turn on and off,

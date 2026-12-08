@@ -30,8 +30,10 @@ import {
   BALANCE_TARGET,
   JOB_PARAM_TEMPLATE,
   JOB_DATE_PARAM_FIELDS,
+  RESIDENCY_MOVE_PARAM_TEMPLATE,
 } from './record-param-templates.js';
 import { jobDateLevers } from '../../finance/payroll/employment.js';
+import { moveDateReach } from '../../finance/residency-moves.js';
 import { INHERITED_RETIREMENT_ROLES } from '../../finance/state/account-roles.js';
 // Design 110 §6.2 — the liquidity-pool size axis. Its owner is a pool inside the
 // `liquidityGraph` PARAM rather than a cfg record, which is why it is the one generated
@@ -90,12 +92,13 @@ const PREFIX_TO_NODE_TYPE = {
   bequest: 'bequest', raAsset: 'bequestAsset',
   job: 'job',
   farm: 'farm',
+  move: 'residencyMove',
 };
 
 /** Node types whose records are keyed by `id` rather than `stateKey`. */
 // A farm node's `id` is `<kind>.<rowId>` (design 134): the owner between the key's first and
 // last dots, which is why farm row ids may not contain a dot (`validateFarm`).
-const ID_KEYED_NODE_TYPES = new Set(['person', 'job', 'farm']);
+const ID_KEYED_NODE_TYPES = new Set(['person', 'job', 'farm', 'residencyMove']);
 
 /**
  * Decode a generated key back into its cascade `node` (design 55 §3 "Decodable").
@@ -175,6 +178,17 @@ export class ScenarioParamGenerator {
       add(this._expand('job', 'job', { ...j, name }, j.id, template).map(e => {
         const l = levers.get(`${j.id}.${e.node.field}`);
         return l ? { ...e, dateReach: { down: l.down, up: l.up } } : e;
+      }));
+    }
+    // Design 143 phase 1a — one date lever per residency move, labelled by where it goes,
+    // with the reach that keeps a sweep from reordering two moves (as a job's dates have).
+    const moveReach = moveDateReach(cfg.residencyMoves);
+    for (const m of cfg.residencyMoves ?? []) {
+      if (m?.id == null) continue;
+      const name = `Move to ${m.country ?? '?'}`;
+      add(this._expand('move', 'residencyMove', { ...m, name }, m.id, RESIDENCY_MOVE_PARAM_TEMPLATE).map(e => {
+        const r = moveReach.get(m.id);
+        return r ? { ...e, dateReach: r } : e;
       }));
     }
     // Design 134 — the farm records' levers, `farm.<kind>.<id>.<field>`, grouped per table.
@@ -388,6 +402,8 @@ export class ScenarioParamGenerator {
         };
         if (t.hidden)  entry.hidden  = t.hidden;
         if (t.sweepUnset) entry.sweepUnset = true;
+        // A date pinned to one day of the year (design 117 D5) — the editor, MC and Opt honour it.
+        if (t.dateAnchor) entry.dateAnchor = t.dateAnchor;
         if (t.options) entry.options = t.options;
         // Field-level description (design 55 §4) → the param's hover tooltip in the
         // Scenario panel. Without it the tooltip falls back to the generated key
