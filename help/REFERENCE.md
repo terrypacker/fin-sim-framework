@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 108 tools · 405 state field types · 88 topics · 150 design docs
+269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 108 tools · 405 state field types · 88 topics · 151 design docs
 
 ---
 
@@ -2812,7 +2812,7 @@ what the in-app panel keys on.
 
 ---
 
-## Design documents (150)
+## Design documents (151)
 
 Tier 3 — the full argument behind each mechanic, in `design/`. The title is each
 file's own H1, read out of it; there is no summary column, because a one-line precis
@@ -2968,6 +2968,7 @@ between 10 and 11.
 | [`140-mc-spending-over-time.md`](../design/140-mc-spending-over-time.md) | 140 — Spending over time in MC Results: judging a plan by what it lets you spend |
 | [`141-starting-conditions.md`](../design/141-starting-conditions.md) | 141 — Starting conditions: a near-term and a long-run value for every market |
 | [`142-aud-cost-base-for-foreign-currency-assets.md`](../design/142-aud-cost-base-for-foreign-currency-assets.md) | 142 — An AUD cost base for an Australian resident's foreign-currency assets |
+| [`143-au-exit-and-remaining-au-cgt.md`](../design/143-au-exit-and-remaining-au-cgt.md) | 143 — Leaving Australia: CGT event I1, the s104-165 election, the return, and the remaining AU CGT gaps |
 | [`bus-unification-plan.md`](../design/bus-unification-plan.md) | Bus Unification Plan |
 | [`inconsistencies.md`](../design/inconsistencies.md) | Inconsistencies, Rework Candidates, and Open Questions |
 | [`requirements.md`](../design/requirements.md) | Requirements Tracker |
