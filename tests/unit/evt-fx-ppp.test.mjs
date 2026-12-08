@@ -89,7 +89,9 @@ function makeConfig({ us = 0.03, au = 0.03, ppp } = {}) {
 function walk(sim, months = 70) {
   const out = [];
   for (let m = 1; m <= months; m++) {
-    sim.stepTo(new Date(Date.UTC(2026, m, 1)));
+    const t = new Date(Date.UTC(2026, m, 1));
+    if (t < sim.currentDate) continue;   // before a later start: stepTo is forward-only (#620)
+    sim.stepTo(t);
     const s = sim.state;
     out.push({ m, rate: s.effectiveExchangeRates?.USD_AUD, idx: s.fxPppIndex?.USD_AUD,
       au: s.inflationAccumulator?.AU, us: s.inflationAccumulator?.US });

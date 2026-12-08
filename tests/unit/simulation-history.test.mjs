@@ -17,7 +17,7 @@
 import { test } from 'node:test';
 import assert   from 'node:assert/strict';
 
-import { Simulation } from '../../src/simulation-framework/simulation.js';
+import { Simulation, SimulationClockError } from '../../src/simulation-framework/simulation.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -301,4 +301,28 @@ test('step-back: third rewindToStart (step-back scenario) fires correct event co
   const increments = sim.journal.getActions('INCREMENT');
   assert.strictEqual(increments.length, 1,
     'journal must contain exactly 1 INCREMENT after step-back to 2025');
+});
+
+// ─── #620: the clock never moves where the state cannot follow ───────────────
+
+test('#620: stepTo behind the clock throws and leaves clock and state alone', () => {
+  const sim = makeCounterSim();
+  sim.stepTo(new Date(2028, 0, 1));
+  const before = { date: sim.currentDate.getTime(), counter: sim.state.counter };
+  assert.throws(() => sim.stepTo(new Date(2026, 5, 1)), SimulationClockError);
+  assert.deepEqual({ date: sim.currentDate.getTime(), counter: sim.state.counter }, before);
+  sim.stepTo(new Date(2028, 0, 1));   // the same date is not behind: a no-op
+  assert.equal(sim.currentDate.getTime(), before.date);
+});
+
+test('#620: rewinding to before the start throws; rewinding to the start does not', () => {
+  for (const undo of [false, true]) {
+    const sim = makeCounterSim();
+    if (undo) sim.enableUndo();
+    sim.stepTo(new Date(2027, 0, 1));
+    assert.throws(() => sim.rewindToDate(new Date(2024, 11, 31)), SimulationClockError, `undo=${undo}`);
+    if (undo) assert.throws(() => sim.undoTo(new Date(2024, 0, 1)), SimulationClockError);
+    sim.rewindToDate(sim.startDate);
+    assert.equal(sim.currentDate.getTime(), sim.startDate.getTime(), `undo=${undo}`);
+  }
 });

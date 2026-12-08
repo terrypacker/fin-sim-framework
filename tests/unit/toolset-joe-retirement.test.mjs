@@ -427,8 +427,9 @@ test('joe: brokerage accounts grow by year-end earnings', () => {
 test('joe: IRA accounts hold their initial balances before their first earnings', () => {
   const { sim } = loadToolsetScenario(JOE_CONFIG);
   // Design 127: equity earns at every month-end, so an untouched balance is checked before the
-  // first one (31 Jan), not at the end of the quarter.
-  sim.stepTo(new Date(Date.UTC(2026, 0, 20)));
+  // first one (31 May: the plan starts 1 May), not at the end of the quarter. This stepped to
+  // 20 Jan, before the start, which only rewound the clock (#620).
+  sim.stepTo(new Date(Date.UTC(2026, 4, 20)));
   assert.strictEqual(sim.state.iraAccount.balance,          100_000,
     'IRA balance unchanged before its first earnings');
   assert.strictEqual(sim.state.inheritedIraAccount.balance, 30_000,

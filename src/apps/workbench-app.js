@@ -1397,7 +1397,12 @@ export class WorkbenchApp extends BaseComponent {
       clearTimeout(sliderTimeout);
       sliderTimeout = setTimeout(() => {
         const val = +$('timeSlider').value;
-        if (val >= this.lastSliderValue) {
+        // Direction from the sim's own clock, not the last value dragged to: playback and
+        // stepping move the clock without touching lastSliderValue, so a drag back after
+        // playing used to call stepTo with a date behind the clock (#620).
+        const span   = this.scenario.simEnd.getTime() - this.scenario.simStart.getTime();
+        const target = this.scenario.simStart.getTime() + (val / 100) * span;
+        if (target >= this.scenario.sim.currentDate.getTime()) {
           this.showBusyInputOverlay(stepBackButton, () => this.timeControls.stepTo(val / 100));
         } else {
           this.showBusyInputOverlay(stepBackButton, () => this.timeControls.rewindTo(val / 100));

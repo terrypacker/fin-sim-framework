@@ -115,6 +115,20 @@ export class SimulationHorizonError extends Error {
   }
 }
 
+/**
+ * Thrown when a call would move the clock where the state cannot follow (#620): stepTo()
+ * to a date behind the clock (it only runs events forward, so the clock would read the
+ * earlier date over the later state), or a rewind to before the simulation's start.
+ */
+export class SimulationClockError extends Error {
+  constructor(message, { target, clock } = {}) {
+    super(message);
+    this.name   = 'SimulationClockError';
+    this.target = target;
+    this.clock  = clock;
+  }
+}
+
 const _isoDay = d => new Date(d).toISOString().slice(0, 10);
 
 /**
@@ -245,6 +259,8 @@ export const TELEMETRY_LEVELS = {
 export class Simulation {
   constructor(startDate, { bus = new EventBus(), seed = 1, initialState = {}, opts = {}, graph = null } = {}) {
     this.currentDate = this.normalizeDate(startDate);
+    // The earliest the clock can read: nothing is restorable before it (#620).
+    this.startDate   = new Date(this.currentDate);
 
     // ── Horizon (optional) ─────────────────────────────────────────────────
     //
@@ -1601,6 +1617,7 @@ export class Simulation {
       while (this._undo.length > target.eventIndex && this._undoOne()) n++;
     } else {
       const t = this.normalizeDate(new Date(target));
+      this._assertNotBeforeStart(t, 'undoTo');
       while (this._undo.newestEvent() && this._undo.newestEvent().date > t && this._undoOne()) n++;
       if (n === 0 && !(this.currentDate > t)) return 0;   // nothing after t: never forward
       this.currentDate = t;
@@ -1705,6 +1722,16 @@ export class Simulation {
   }
   restoreSnapshot(i)        { return this.history.restoreSnapshot(i); }
   rewind(steps)             { return this.history.rewind(steps); }
+  /** A rewind target before the start has no state to restore (#620). */
+  _assertNotBeforeStart(t, op) {
+    if (t < this.startDate) {
+      throw new SimulationClockError(
+        `${op}(${_isoDay(t)}) is before this simulation's start ${_isoDay(this.startDate)}: there is `
+        + 'no state to restore before it. Rewind to the start (rewindToStart) instead.',
+        { target: t, clock: new Date(this.currentDate) });
+    }
+  }
+
   /**
    * Back to the start checkpoint: no event done. Publishes SIM_REWOUND, as an undo does
    * for its position, so the stores that accumulate per event (chart, field series, the
@@ -1725,6 +1752,7 @@ export class Simulation {
   }
   /** Back (or forward) to `date`: by the undo log when it is on, else checkpoint + replay. */
   rewindToDate(date) {
+    this._assertNotBeforeStart(this.normalizeDate(new Date(date)), 'rewindToDate');
     if (this._undo && this.normalizeDate(new Date(date)) < this.currentDate) {
       this.undoTo(date);
       return;
@@ -1735,7 +1763,7 @@ export class Simulation {
 
   /**
    * Run every queued event up to and including `targetDate`, then park the clock
-   * there. Forward-only.
+   * there. Forward-only: a target behind the clock throws SimulationClockError.
    *
    * @param {Date}   targetDate
    * @param {object} [o]
@@ -1766,6 +1794,16 @@ export class Simulation {
       } else {
         throw new SimulationHorizonError(msg, { target: end, simEnd: this.simEnd });
       }
+    }
+
+    // ── Forward only (#620) ───────────────────────────────────────────────
+    // Running events cannot undo them: parking the clock behind the state would make every
+    // later step date the state wrongly. Going back is a rewind (rewindToDate / undoTo).
+    if (end < this.currentDate) {
+      throw new SimulationClockError(
+        `stepTo(${_isoDay(end)}) is behind the clock ${_isoDay(this.currentDate)}. stepTo runs `
+        + 'events forward only; to go back, use rewindToDate (or undoTo with the undo log on).',
+        { target: end, clock: new Date(this.currentDate) });
     }
 
     // ── Resume from a mid-event pause (handler / action / reducer) ─────────

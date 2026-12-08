@@ -555,7 +555,7 @@ import { ScenarioRunner } from './simulation-framework/scenario.js';
 import { intervalFns, startSnapFns, SimulationAdapter } from './simulation-framework/simulation/simulation-adapter.js';
 import { SimulationHistory } from './simulation-framework/simulation-history.js';
 import { SimulationState } from './simulation-framework/simulation-state.js';
-import { keyedRng, BreakpointSignal, SimulationHorizonError, TELEMETRY_LEVELS, Simulation } from './simulation-framework/simulation.js';
+import { keyedRng, BreakpointSignal, SimulationHorizonError, SimulationClockError, TELEMETRY_LEVELS, Simulation } from './simulation-framework/simulation.js';
 import { deepClone, cloneState, snapshotForDiff, MutationTracker, diffStates, captureForDiff, captureForEventDiff, diffCaptured } from './simulation-framework/state-utils.js';
 import { ValueType, TypeRegistry } from './simulation-framework/type-registry.js';
 import { UndoLog } from './simulation-framework/undo-log.js';
@@ -2789,6 +2789,7 @@ export const Engine = {
   keyedRng,
   BreakpointSignal,
   SimulationHorizonError,
+  SimulationClockError,
   TELEMETRY_LEVELS,
   Simulation,
   deepClone,
