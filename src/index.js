@@ -331,6 +331,7 @@ import { SuperDeathBenefitApplyReducer } from './finance/reducers/super-death-be
 import { UsSavingsInterestCreditReducer } from './finance/reducers/us-savings-interest-credit-reducer.js';
 import { PALETTE_CYCLE, PALETTE_CYCLE_DARK, cycleColor } from './finance/reporting-common/palette-cycle.js';
 import { NO_VALUE, KEY_SEP, groupKey, lastKeySegment } from './finance/reporting-common/series-keys.js';
+import { MOVE_COUNTRIES, MOVE_DATE_ANCHOR, MOVE_DATE_REACH_MONTHS, MOVE_MIN_GAP_MONTHS, moveDay, authoredResidencyMoves, resolveResidencyMoves, validateResidencyMoves, moveDateReach } from './finance/residency-moves.js';
 import { getResidency, isResident, residentsOf, primaryPersonKey, primaryResidencyState, getBirthDate } from './finance/residency-utils.js';
 import { ScenarioCompareRunner } from './finance/scenario-compare/scenario-compare-runner.js';
 import { flattenNumericState, computeStateDiff, journalPairKey, mergeEntryFieldRows, pairEntriesWithinDay, firstDivergenceDate, runningNetWorthSeries, buildJournalOverlay } from './finance/scenario-compare/scenario-compare-utils.js';
@@ -465,7 +466,7 @@ import { buildDrawdownWeightSchema, DEFAULT_DRAWDOWN_WEIGHT_PARAMS, DEFAULT_SLEE
 import { GENERATED_KEY_PREFIXES, isGeneratedParamKey } from './scenarios/params/generated-param-keys.js';
 import { DRAWDOWN_STRATEGIES, DRAWDOWN_ROLES, DRAWDOWN_WEIGHT_MODE, DRAWDOWN_WEIGHT_PREFIX, DRAWDOWN_WEIGHT_SEP, drawdownWeightKey, DRAWDOWN_WEIGHT_ROLES, DRAWDOWN_CASH_ROLES, DRAWDOWN_ROLE_LABELS, presentDrawdownWeightRoles, drawdownWeightsFromStrategy, DEFAULT_DRAWDOWN_WEIGHTS, synthesizeWeightedPriorities, ALLOCATION_OPTIMIZED_MODE, ALLOC_WEIGHT_CLASSES, ALLOC_WEIGHT_PREFIX, ALLOC_WEIGHT_SEP, allocWeightKey, ALLOC_WEIGHT_CLASS_LABELS, ALLOCATION_PRESETS, DEFAULT_ALLOC_WEIGHTS, synthesizeTargetAllocation, allocWeightsFromMix, allocWeightsFromPreset, presentAllocations, DRAWDOWN_OWNER_MODES, DRAWDOWN_OWNER_DEFAULT, resolveOwnerBanding } from './scenarios/params/lever-weights.js';
 import { WHOLE_NUMBER_RECORD_FIELDS, DATE_RECORD_FIELDS, roundRecordField } from './scenarios/params/record-field-rounding.js';
-import { BALANCE_TARGET, ACCOUNT_PARAM_TEMPLATES, PERSON_PARAM_TEMPLATE, JOB_PARAM_TEMPLATE, JOB_DATE_PARAM_FIELDS, REAL_PROPERTY_PARAM_TEMPLATE, COLLECTIBLE_PARAM_TEMPLATE, COMPANY_EQUITY_PARAM_TEMPLATE, BEQUEST_PARAM_TEMPLATE, INHERITED_RA_PARAM_TEMPLATE, FARM_PARAM_TEMPLATES, FARM_PARAM_TABLES } from './scenarios/params/record-param-templates.js';
+import { BALANCE_TARGET, ACCOUNT_PARAM_TEMPLATES, PERSON_PARAM_TEMPLATE, JOB_PARAM_TEMPLATE, RESIDENCY_MOVE_PARAM_TEMPLATE, JOB_DATE_PARAM_FIELDS, REAL_PROPERTY_PARAM_TEMPLATE, COLLECTIBLE_PARAM_TEMPLATE, COMPANY_EQUITY_PARAM_TEMPLATE, BEQUEST_PARAM_TEMPLATE, INHERITED_RA_PARAM_TEMPLATE, FARM_PARAM_TEMPLATES, FARM_PARAM_TABLES } from './scenarios/params/record-param-templates.js';
 import { decodeGeneratedParamKey, ScenarioParamGenerator } from './scenarios/params/scenario-param-generator.js';
 import { fillScenarioSchemaBag } from './scenarios/params/scenario-schema-bag.js';
 import { STATE_KEYED_RECORD_FIELDS, recordStateKeys, paramRecordStateKey, pruneRecordReferences, orphanRecordReferences } from './scenarios/prune-record-references.js';
@@ -2259,6 +2260,15 @@ export const Finance = {
   KEY_SEP,
   groupKey,
   lastKeySegment,
+  MOVE_COUNTRIES,
+  MOVE_DATE_ANCHOR,
+  MOVE_DATE_REACH_MONTHS,
+  MOVE_MIN_GAP_MONTHS,
+  moveDay,
+  authoredResidencyMoves,
+  resolveResidencyMoves,
+  validateResidencyMoves,
+  moveDateReach,
   getResidency,
   isResident,
   residentsOf,
@@ -2805,6 +2815,7 @@ export const Scenarios = {
   ACCOUNT_PARAM_TEMPLATES,
   PERSON_PARAM_TEMPLATE,
   JOB_PARAM_TEMPLATE,
+  RESIDENCY_MOVE_PARAM_TEMPLATE,
   JOB_DATE_PARAM_FIELDS,
   REAL_PROPERTY_PARAM_TEMPLATE,
   COLLECTIBLE_PARAM_TEMPLATE,

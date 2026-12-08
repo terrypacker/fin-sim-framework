@@ -11,20 +11,22 @@
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { stepsUpCostBaseOnResidency } from '../tax/residency-cost-base-policy.js';
 import { auSpotRate } from '../holdings/au-fx-basis.js';
+import { EXPENSE_FIGURE_PATHS } from '../services/state-schema-registry.js';
 
 /**
- * Handles CHANGE_RESIDENCY_APPLY actions.
+ * Handles CHANGE_RESIDENCY_APPLY actions: a household move, to the action's `to` (absent =
+ * AU, the legacy US→AU `moveDate`). Design 143 phase 1a: moves go both ways, any number of
+ * times.
  *
- * Executes the state mutations that accompany a move from the US to AU:
- *
- *   1. Snapshots balanceAtResidencyChange on each configured investment account
- *      via AccountService.recordResidencyChange (one-time capture; no-op on
- *      plain Account objects that lack the field).
- *
- *   2. Sets residency = 'AU' on every person in state.people.
- *
+ * Into Australia:
+ *   1. Snapshots balanceAtResidencyChange on each configured investment account via
+ *      AccountService.recordResidencyChange, with the s855-45 cost-base step-up.
+ *   2. Sets residency = 'AU' on every person, and appends the move to their
+ *      `residencyHistory`.
  *   3. Freezes expenseRebaseRates.USD_AUD at the PPP-scaled rate (design 122 §3.3).
- *      Citizen arrays are NOT modified — moving countries does not change citizenship.
+ * Out of Australia (`_leaveAustralia`): flips residency, records it, optionally sets the
+ * arrival US state, and re-bases the expense figure back out of AUD. No cost base moves.
+ * Citizen arrays are never modified: moving countries does not change citizenship.
  *
  * Runs at PRIORITY.PRE_PROCESS — before any CASH_FLOW reducers that may
  * read person.residency or balanceAtResidencyChange in the same event cycle.
@@ -35,12 +37,16 @@ import { auSpotRate } from '../holdings/au-fx-basis.js';
  */
 export class ChangeResidencyApplyReducer extends Reducer {
   static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
-  static description = 'Flips residency to AU on all people, snapshots investment account balances at residency change; does NOT modify citizen arrays.';
+  static description = 'Moves every person to the action\'s country (default AU) and records it in residencyHistory; into AU it steps up AU cost bases (s855-45), out of AU it re-bases the expense figure; does NOT modify citizen arrays.';
   static type        = 'ChangeResidencyApplyReducer';
   static actionType  = 'CHANGE_RESIDENCY_APPLY';
 
-  constructor({ accountService, stateRegistry, collectibleService, realPropertyService, companyEquityService } = {}) {
+  constructor({ accountService, stateRegistry, collectibleService, realPropertyService, companyEquityService,
+    expensesCurrency = 'RESIDENCE' } = {}) {
     super('Change Residency Apply', PRIORITY.PRE_PROCESS);
+    // The expense figure's denomination (`monthlyExpensesCurrency`). Only a RESIDENCE figure
+    // is re-based on a move, so only it is re-based back on leaving Australia.
+    this.expensesCurrency     = expensesCurrency;
     this.accountService       = accountService;
     this.stateRegistry        = stateRegistry;
     this.collectibleService   = collectibleService;
@@ -50,25 +56,37 @@ export class ChangeResidencyApplyReducer extends Reducer {
   }
 
   static fromJSON(d, { accountService, stateRegistry, collectibleService, realPropertyService, companyEquityService }) {
-    const r = new this({ accountService, stateRegistry, collectibleService, realPropertyService, companyEquityService });
+    const r = new this({ accountService, stateRegistry, collectibleService, realPropertyService, companyEquityService,
+      expensesCurrency: d.expensesCurrency ?? 'RESIDENCE' });
     r.id = d.id;
     return r;
   }
 
+  toJSON() {
+    // The default is left out, so a saved graph from before design 143 reads back the same.
+    return { ...super.toJSON(),
+      ...(this.expensesCurrency !== 'RESIDENCE' ? { expensesCurrency: this.expensesCurrency } : {}) };
+  }
+
   reduce(state, action, date) {
-    // #776 — this reducer models a move INTO Australia and nothing else. A household that is
-    // already AU-resident enters nowhere, and running the s855-45 step-up again would reset
-    // every non-TAP AU cost base to market value: an untaxed step-up with no exit. The
-    // toolset no longer schedules the move for a plan that starts in AU; this guards any
-    // other route to the action. The outbound move is #777 (under #831).
+    // Design 143 phase 1a — the destination comes from the action. A legacy `moveDate`
+    // action carries none: that move was always US→AU.
+    const country = action?.to ?? 'AU';
+    const moveMs  = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : null);
+
+    // #776 — a household already living in the destination moves nowhere. Running the
+    // s855-45 step-up again would reset every non-TAP AU cost base to market value: an
+    // untaxed step-up with no exit. The loader rejects such a row; this guards any other
+    // route to the action.
     const persons = Object.values(state.people ?? {});
-    if (persons.length > 0 && persons.every(p => p?.residency === 'AU')) return this.newState(state, {});
+    if (persons.length > 0 && persons.every(p => p?.residency === country)) return this.newState(state, {});
+
+    if (country !== 'AU') return this._leaveAustralia(state, action, country, moveMs);
 
     // Destination of the move (matches the residency flip below). When the
     // destination country steps up the cost base on becoming resident (AU
     // ITAA97 s855-45, design 36 §12.2), recordResidencyChange resets the AU
     // cost base for non-TAP CGT assets. Policy-driven — no hardcoded country.
-    const country = 'AU';
     const stepUp  = stepsUpCostBaseOnResidency(country);
     // AU CGT-reform indexation base (design 57 §6.3): the destination country's
     // price level at the move is the deemed-acquisition level for stepped-up
@@ -76,10 +94,9 @@ export class ChangeResidencyApplyReducer extends Reducer {
     // Item A), matching the sale-side read, so the indexation ratio is consistent.
     // 1.0 when no accumulator is present (sim start).
     const priceLevel = state.cpiAccumulator?.[country] ?? state.inflationAccumulator?.[country] ?? 1;
-    // The move date is the CGT deemed-acquisition date (design 62 §4): the ≥12-month
-    // discount / indexation clock for the destination country restarts here, so the
-    // step-up stamps it per lot as acquisitionDateByCountry[country].
-    const moveMs = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : null);
+    // The move date (`moveMs`, above) is the CGT deemed-acquisition date (design 62 §4): the
+    // ≥12-month discount / indexation clock for the destination country restarts here, so
+    // the step-up stamps it per lot as acquisitionDateByCountry[country].
     // Design 142 — the move-date USD→AUD rate, stamped on every stepped-up foreign-currency lot.
     const auFxRate = auSpotRate(state, 'USD');
 
@@ -147,7 +164,8 @@ export class ChangeResidencyApplyReducer extends Reducer {
         const residencySinceMs = person.residency === 'AU'
           ? (person.residencySinceMs ?? moveMs)
           : moveMs;
-        updatedPeople[personKey] = { ...person, residency: 'AU', residencySinceMs };
+        updatedPeople[personKey] = { ...person, residency: 'AU', residencySinceMs,
+          residencyHistory: _appendHistory(person, moveMs, 'AU') };
       }
     }
 
@@ -171,4 +189,84 @@ export class ChangeResidencyApplyReducer extends Reducer {
       people: Object.keys(updatedPeople).length > 0 ? updatedPeople : state.people,
     });
   }
+
+  /**
+   * A move out of Australia (design 143 phase 1a). No cost base moves: the US basis of a
+   * citizen never stepped up (treaty Art 13(5) is inside the savings clause), and the AU
+   * deemed disposals of CGT event I1 and s230-490 book on the last resident day, in a
+   * handler of their own (phases 2–3). So this only flips residency, records it, and
+   * re-bases the household's living cost back out of AUD.
+   * @private
+   */
+  _leaveAustralia(state, action, country, moveMs) {
+    const usState = action?.usState || null;
+    const people = {};
+    for (const [personKey, person] of Object.entries(state.people ?? {})) {
+      people[personKey] = {
+        ...person,
+        residency: country,
+        // When the residency now in force began — the meaning every reader gives it, all
+        // of which also test `residency` first.
+        residencySinceMs: moveMs,
+        residencyHistory: _appendHistory(person, moveMs, country),
+        // The state lived in on arrival; absent keeps the person's `residencyState`.
+        ...(usState ? { residencyState: usState } : {}),
+      };
+    }
+    const next = { ...state, ...this._rebaseExpensesOut(state), people };
+    // The frozen rate belongs to the stay that just ended; the next arrival sets its own.
+    if (next.expenseRebaseRates?.USD_AUD != null) {
+      const { USD_AUD: _dropped, ...rest } = next.expenseRebaseRates;
+      if (Object.keys(rest).length > 0) next.expenseRebaseRates = rest;
+      else delete next.expenseRebaseRates;
+    }
+    return this.newState(next);
+  }
+
+  /**
+   * The inverse of the design 122 §3.3 freeze. On arrival a RESIDENCE expense figure F
+   * (base-currency units) is spent as F × R AUD, R being the rate frozen then. On leaving,
+   * that Australian basket costs F × R / (base × PPP now) USD, the authored rate scaled by
+   * the AU/US price ratio today. So the figure is scaled by k = R / (base × PPP), with
+   * `inflationAccumulator.RESIDENCE` scaled alike so its real reading does not jump. With
+   * PPP off, k = 1 and
+   * nothing changes. The caller drops the frozen rate.
+   * @private
+   */
+  _rebaseExpensesOut(state) {
+    if (this.expensesCurrency !== 'RESIDENCE') return {};
+    const base = state.baseExchangeRates?.USD_AUD;
+    const ppp  = state.fxPppIndex?.USD_AUD ?? 1;
+    const frozen = state.expenseRebaseRates?.USD_AUD ?? base;
+    if (!(base > 0) || !(ppp > 0) || !(frozen > 0)) return {};
+    const k = frozen / (base * ppp);
+    if (k === 1) return {};
+    const out = {};
+    for (const path of EXPENSE_FIGURE_PATHS) {
+      const [head, leaf] = path.split('.');
+      if (leaf == null) {
+        if (typeof state[head] === 'number') out[head] = state[head] * k;
+      } else if (typeof state[head]?.[leaf] === 'number') {
+        out[head] = { ...(out[head] ?? state[head]), [leaf]: state[head][leaf] * k };
+      }
+    }
+    if (state.inflationAccumulator?.RESIDENCE != null) {
+      out.inflationAccumulator = { ...state.inflationAccumulator,
+        RESIDENCE: state.inflationAccumulator.RESIDENCE * k };
+    }
+    return out;
+  }
+}
+
+/**
+ * A person's residency history with one more move on it (design 143 §6): an append-only
+ * `[{ fromMs, country }]`, sorted, written only when someone moves, so a plan without a move
+ * carries none. The first entry is the residency the run started in, from `null` (before
+ * the run), so the list alone answers "where did they live on day d".
+ */
+function _appendHistory(person, moveMs, country) {
+  const history = Array.isArray(person?.residencyHistory) && person.residencyHistory.length > 0
+    ? person.residencyHistory
+    : [{ fromMs: null, country: person?.residency ?? 'US' }];
+  return [...history, { fromMs: moveMs, country }];
 }

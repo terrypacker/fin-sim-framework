@@ -384,6 +384,9 @@ export class StateSchemaRegistry {
     // Move date (ms) stamped by ChangeResidencyApplyReducer — backs the FEIE
     // full-qualifying-year gate (design 52 §4.2).
     this.registerPattern('people.*.residencySinceMs', ParameterValueType.date());
+    // Design 143 §6 — each person's residency moves, appended by ChangeResidencyApplyReducer.
+    this.registerPattern('people.*.residencyHistory.*.fromMs',  ParameterValueType.date());
+    this.registerPattern('people.*.residencyHistory.*.country', ParameterValueType.text());
     // Design 116 employment spells, stamped on the person by the compile.
     this.registerPattern('people.*.spells.*.startMs',         ParameterValueType.date());
     this.registerPattern('people.*.spells.*.endMs',           ParameterValueType.date());

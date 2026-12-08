@@ -22,7 +22,7 @@ stamps:
   panel:mc-results: cc2f55
   panel:opt-results: 154951
   src/visualization/app-display-settings.js: ec6c02
-  src/finance/services/state-schema-registry.js: 6d99b3
+  src/finance/services/state-schema-registry.js: 1d287b
 ---
 
 Every balance the simulation books is **nominal**: money in the year it happens.
@@ -42,7 +42,7 @@ is correct: the two currencies' purchasing power really does drift apart.
 
 **The expense figure is the exception.** Monthly Expenses and the amortized spending
 figures grow with prices where you *live*, so they are divided by that residence
-index whatever the currency, and converted at the fixed rate set on the move, not the
+index whatever the currency, and converted at a rate fixed on each move, not the
 day's. A spending level the plan never changed reads flat.
 
 **Each value at its own date.** A value is converted at *its* date's exchange rate

@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 13 node types (219 fields) · 188 action types · 108 tools · 405 state field types · 88 topics · 151 design docs
+269 parameters · 44 farm record parameters · 37 panels · 13 node types (219 fields) · 188 action types · 108 tools · 407 state field types · 88 topics · 151 design docs
 
 ---
 
@@ -177,8 +177,8 @@ scenario's own schema), which is where to go to change it.
 - **`intlTransferFeeUsd`** — International Transfer Fee (USD) · `Number` · default `15` · sweep: mc · via US_AU_CROSS_BORDER
   Fixed fee per international wire transfer in USD
 - **`moveDate`** — US→AU Move Date · `Date` · default — · sweep: mc+opt · via US_AU_CROSS_BORDER
-  The day of the US→AU migration. Only 1 July is accepted, the first day of the AU financial year, until a part-year resident's tax is modelled; the year is the choice. Leave unset for no move.
-  *Not read: the plan starts AU-resident, and this date models a move INTO Australia only. A move from Australia to the US is not modelled yet.*
+  The day of a single US→AU migration. Only 1 July is accepted, the first day of the AU financial year, until a part-year resident's tax is modelled; the year is the choice. Leave unset for no move. For a move out of Australia, or more than one move, leave this unset and use the Residency Moves table instead.
+  *Not read: the plan starts AU-resident, and this date models a move INTO Australia only. Use the Residency Moves table for a move out of Australia.*
 - **`startingResidency`** — Starting Residency · `Enum` · default — · one of `US`, `AU` · sweep: opt · via US_AU_CROSS_BORDER
   Starting country of tax residency for all persons (e.g. "US", "AU"). Defaults to "US" when unset.
 - **`usFeieElected`** — US FEIE Elected (Form 2555) · `Boolean` · default `false` · sweep: opt · via US_AU_CROSS_BORDER
@@ -2155,7 +2155,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `BONUS_TAX` | amount: currency(USD), residency: text, personKey: text | US_INCOME |
 | `BUSINESS_INCOME_APPLY` | amount: currency(USD), residency: text, personKey: text, businessIncomeId: text, indexBase: number, farmPathSeed: number, qbiW2Wages: currency(USD), qbiUbia: currency(USD), communityCollegeTax: currency(USD) | US_INCOME |
 | `CASH_SLEEVE_INTEREST_APPLY` | amount: currency(USD), stateKey: text, taxMode: text, residency: text | US_RETIREMENT |
-| `CHANGE_RESIDENCY_APPLY` | — | US_AU_CROSS_BORDER |
+| `CHANGE_RESIDENCY_APPLY` | to: text, usState: text | US_AU_CROSS_BORDER |
 | `CHANGE_STATE_RESIDENCY_APPLY` | destination: text | US_STATE_TAX |
 | `COLLECTIBLE_SALE_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text, stateKey: text | US_COLLECTIBLES |
 | `COLLECTIBLE_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), isGold: boolean, currency: text, usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, stateKey: text, ownershipType: text, auCgtExempt: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text | US_COLLECTIBLES |
@@ -2296,7 +2296,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (405)
+## State field types (407)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2593,6 +2593,8 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `outOfFundsDate` | date |
 | `people.*.lifeExpectancy` | integer |
 | `people.*.residency` | text |
+| `people.*.residencyHistory.*.country` | text |
+| `people.*.residencyHistory.*.fromMs` | date |
 | `people.*.residencySinceMs` | date |
 | `people.*.residencyState` | text |
 | `people.*.spells.*.baseMonthlyWage` | currency |
@@ -2742,7 +2744,7 @@ what the in-app panel keys on.
 | [Contributions and Payroll](concepts/contributions-and-payroll.md) | concept | 242 | 1 panel · 15 params · design 95 |
 | [Cost Basis and Company Equity](concepts/cost-basis-and-equity.md) | concept | 333 | 2 panels · 3 params · design 94, 72 |
 | [Field × Action](panels/cross-action-query.md) | panel | 196 | 1 panel |
-| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 351 | 2 panels · 5 params · design 36, 52 |
+| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 400 | 2 panels · 5 params · design 36, 52, 143 |
 | [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
 | [Decision Graph](panels/dg-config.md) | panel | 168 | 1 panel · design 30 |
@@ -2789,7 +2791,7 @@ what the in-app panel keys on.
 | [Liquidity Pools](panels/pools.md) | panel | 248 | 1 panel · design 97, 124 |
 | [Randomness and Seeds](concepts/randomness-and-seeds.md) | concept | 326 | 2 panels · 2 params · design 74 |
 | [Real Property](nodes/real-property.md) | node | 221 | 2 panels · design 75, 83, 86, 48, 113 |
-| [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 397 | 12 panels · design 79, 89 |
+| [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 396 | 12 panels · design 79, 89 |
 | [Recorded MPC Runs](concepts/recorded-mpc-runs.md) | concept | 400 | 1 panel · 3 params · design 81, 80 |
 | [Reducer](nodes/reducer.md) | node | 243 | 3 panels · design 2, 16 |
 | [Return Assumptions](concepts/return-assumptions.md) | concept | 361 | 2 panels · 14 params · design 99, 106, 127 |

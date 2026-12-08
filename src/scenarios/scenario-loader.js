@@ -95,6 +95,7 @@ const BUILT_IN_TOOLSETS = [
 import { synthesizeWeightedPriorities, resolveOwnerBanding } from './params/lever-weights.js';
 import { migrateYearFieldsToDates } from './year-date-migration.js';
 import { validateJobs, validateBonuses, bonusJobProblem, buildSpells } from '../finance/payroll/employment.js';
+import { validateResidencyMoves } from '../finance/residency-moves.js';
 import { validateBusinessIncome, validateBusinessIncomePaths, validateUsPriorReturns } from '../finance/payroll/business-income.js';
 import { validateMsbsAccounts } from '../finance/account-rules/au/msbs.js';
 import { JOB_DATE_PARAM_FIELDS, FARM_PARAM_TABLES } from './params/record-param-templates.js';
@@ -220,6 +221,15 @@ export class ScenarioLoader {
     ];
     if (businessErrors.length > 0) {
       throw new Error(`Scenario business income is invalid:\n  ${businessErrors.join('\n  ')}`);
+    }
+    // Design 143 phase 1a — a residency move that cannot happen is an error for jobs' reason.
+    const moveErrors = validateResidencyMoves(cfg.residencyMoves, {
+      startingResidency: cfg.parameters?.startingResidency ?? 'US',
+      legacyMoveDate:    cfg.parameters?.moveDate ?? null,
+      simStart:          cfg.simStart ?? null,
+    });
+    if (moveErrors.length > 0) {
+      throw new Error(`Scenario residency moves are invalid:\n  ${moveErrors.join('\n  ')}`);
     }
     this._warnUnpaidBonuses(cfg);
     this._warnAuJobsWithoutFund(cfg);
@@ -1009,6 +1019,15 @@ export class ScenarioLoader {
       const table = FARM_PARAM_TABLES[node.id.slice(0, dot)];
       const rec = table ? (cfg.farm?.[table] ?? []).find(r => r.id === node.id.slice(dot + 1)) : null;
       if (rec) rec[node.field] = val;
+      return;
+    }
+    if (node.type === 'residencyMove') {
+      // Design 143 phase 1a — a move's date lands on its `cfg.residencyMoves` row.
+      const rec = (cfg.residencyMoves ?? []).find(r => r.id === node.id);
+      if (rec && node.field === 'date') {
+        rec.date = val == null || val === '' ? null
+          : String(val instanceof Date ? val.toISOString() : val).slice(0, 10);
+      }
       return;
     }
     if (node.type === 'job') {

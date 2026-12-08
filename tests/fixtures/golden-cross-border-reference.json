@@ -1333,6 +1333,16 @@
    "monthlyWage": 14905.5620471,
    "name": "Primary",
    "residency": "AU",
+   "residencyHistory": [
+    {
+     "country": "US",
+     "fromMs": null
+    },
+    {
+     "country": "AU",
+     "fromMs": 1940630400000
+    }
+   ],
    "residencySinceMs": 1940630400000,
    "residencyState": null,
    "retirementDate": "2040-01-01T00:00:00.000Z",
@@ -1367,6 +1377,16 @@
    "monthlyWage": 7452.78102355,
    "name": "Spouse",
    "residency": "AU",
+   "residencyHistory": [
+    {
+     "country": "US",
+     "fromMs": null
+    },
+    {
+     "country": "AU",
+     "fromMs": 1940630400000
+    }
+   ],
    "residencySinceMs": 1940630400000,
    "residencyState": null,
    "retirementDate": "2040-01-01T00:00:00.000Z",

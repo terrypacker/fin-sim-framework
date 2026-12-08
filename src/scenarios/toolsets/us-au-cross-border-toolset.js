@@ -26,6 +26,7 @@ import { FxStepApplyReducer }         from '../../finance/fx/fx-step-apply-reduc
 import { FxProcessReducer }           from '../../finance/fx/fx-process-reducer.js';
 import { FxPppReducer }               from '../../finance/fx/fx-ppp-reducer.js';
 import { DATE_ANCHORS, assertOnAnchor, saleDateToUtc } from '../year-date-migration.js';
+import { resolveResidencyMoves }      from '../../finance/residency-moves.js';
 import { DEFAULT_USD_AUD_RATE }       from '../../finance/fx/fx-long-run.js';
 
 /**
@@ -63,12 +64,45 @@ function _fxContributions(context) {
  *   Reads: us* keys from US_TAX; au* keys from AU_TAX
  *
  * Typical usage: toolsets: ["US_RETIREMENT", "AU_RETIREMENT", "US_AU_CROSS_BORDER"]
- * A plan that starts in Australia sets startingResidency: 'AU'. The move date models a US→AU
- * move only, so it is not scheduled for such a plan (#776); an AU→US move is #777.
+ * A plan that starts in Australia sets startingResidency: 'AU'. The legacy `moveDate` models one
+ * US→AU move only, so it is not scheduled for such a plan (#776). Moves in either direction, any
+ * number of them, are `cfg.residencyMoves` rows (design 143 phase 1a).
  */
-/** #776 — a move date on a plan that starts in AU would be an AU→US move, which is not modelled. */
+/** #776 — the legacy `moveDate` is US→AU only, so on a plan that starts in AU it is no move. */
 function _movesOutOfAu(p) {
   return (p.startingResidency ?? 'US') === 'AU';
+}
+
+/**
+ * The CHANGE_RESIDENCY one-offs, built once per compile and shared by `schedules()` and
+ * `handlers()`. An authored row's event carries its destination; the legacy `moveDate`
+ * event keeps its old name and empty data, so a plan that has only `moveDate` compiles to
+ * the same graph as before (the reducer reads a missing `to` as AU).
+ */
+function _residencyMoveEvents(context) {
+  if (context._residencyMoveEvents) return context._residencyMoveEvents;
+  const p = context.parameters ?? {};
+  const events = [];
+  if (!(context.residencyMoves?.length > 0)) {
+    // The legacy date: validated on its anchor here, as it always was (design 117 D5).
+    const moveDay = assertOnAnchor('moveDate', p.moveDate);
+    if (moveDay && _movesOutOfAu(p)) {
+      _warnOnce('Move Date is set on a plan that starts AU-resident. Move Date models US→AU only, '
+        + 'so it is not scheduled. Add a Residency Moves row to model a move out of Australia (#776).');
+    }
+  }
+  for (const m of resolveResidencyMoves(context.residencyMoves, p)) {
+    events.push(new OneOffEvent({
+      name:    m.legacy ? 'Change Residency' : `Move to ${m.country}`,
+      type:    'CHANGE_RESIDENCY',
+      date:    saleDateToUtc(m.date),
+      data:    m.legacy ? {} : { to: m.country, moveId: m.id, ...(m.usState ? { usState: m.usState } : {}) },
+      enabled: true,
+      color:   '#FF5722',
+    }));
+  }
+  context._residencyMoveEvents = events;
+  return events;
 }
 
 const _warned = new Set();
@@ -87,7 +121,9 @@ export const US_AU_CROSS_BORDER = {
     handlers: [ChangeResidencyHandler, FxTransferToHandler, FxTickHandler],
     reducers: [ChangeResidencyApplyReducer, IntlTransferApplyReducer, IntlTransferRecordReducer, FxTransferApplyReducer, FxRefreshReducer, FxProcessReducer, FxStepApplyReducer, FxPppReducer],
     actions: [
-      { type: 'CHANGE_RESIDENCY_APPLY' },
+      // Design 143 phase 1a — the destination (absent on a legacy US→AU move, read as AU)
+      // and, for a move to the US, the state lived in on arrival.
+      { type: 'CHANGE_RESIDENCY_APPLY', fields: { to: ValueType.text(), usState: ValueType.text() } },
       // INTL_TRANSFER_APPLY is kept for ReplenishSavingsReducer cross-border escalation.
       // `direction` ('US_TO_AU' / 'AU_TO_US') is the whole meaning of a cross-border
       // sweep; targetDeficit alone does not say which way the money went. Declared on
@@ -173,12 +209,13 @@ export const US_AU_CROSS_BORDER = {
         key: 'moveDate', label: 'US→AU Move Date',
         type: 'Date', dateAnchor: DATE_ANCHORS.moveDate, group: 'Cross Border', mc: true, opt: true,
         defaultValue: undefined,
-        description: 'The day of the US→AU migration. Only 1 July is accepted, the first day of '
-          + 'the AU financial year, until a part-year resident\'s tax is modelled; the year is the '
-          + 'choice. Leave unset for no move.',
+        description: 'The day of a single US→AU migration. Only 1 July is accepted, the first day '
+          + 'of the AU financial year, until a part-year resident\'s tax is modelled; the year is the '
+          + 'choice. Leave unset for no move. For a move out of Australia, or more than one move, '
+          + 'leave this unset and use the Residency Moves table instead.',
         inertWhen: [{ param: 'startingResidency', equals: 'AU' }],
         inertReason: 'Not read: the plan starts AU-resident, and this date models a move INTO '
-          + 'Australia only. A move from Australia to the US is not modelled yet.',
+          + 'Australia only. Use the Residency Moves table for a move out of Australia.',
       },
       {
         key: 'startingResidency', label: 'Starting Residency',
@@ -310,22 +347,9 @@ export const US_AU_CROSS_BORDER = {
     // selected and ECONOMIC_REGIMES is not here to schedule it (design 120 §5.3).
     events.push(..._fxContributions(context).events);
 
-    // CHANGE_RESIDENCY fires on the move date, which must be a 1 Jul (design 117 D5).
-    const moveDay = assertOnAnchor('moveDate', context.parameters.moveDate);
-    if (moveDay && _movesOutOfAu(context.parameters)) {
-      _warnOnce('Move Date is set on a plan that starts AU-resident. The move models US→AU only, '
-        + 'so it is not scheduled and the plan stays AU-resident throughout (#776).');
-    } else if (moveDay) {
-      const moveDate = saleDateToUtc(moveDay);
-      events.push(new OneOffEvent({
-        name:    'Change Residency',
-        type:    'CHANGE_RESIDENCY',
-        date:    moveDate,
-        data:    {},
-        enabled: true,
-        color:   '#FF5722',
-      }));
-    }
+    // One CHANGE_RESIDENCY per residency move (design 143 phase 1a): the authored
+    // `cfg.residencyMoves` rows, or the one move the legacy `moveDate` describes.
+    events.push(..._residencyMoveEvents(context));
 
     return events;
   },
@@ -354,11 +378,12 @@ export const US_AU_CROSS_BORDER = {
       handlers.push(...fxHandlers);
     }
 
-    // Residency change handler
-    if (p.moveDate && !_movesOutOfAu(p)) {
-      const changeResEvent = context.schedulesById['CHANGE_RESIDENCY'];
+    // Residency change handler: one handler, every move's event (they share a type, so
+    // `schedulesById` holds only the last; the list is kept on the context instead).
+    const moveEvents = _residencyMoveEvents(context);
+    if (moveEvents.length > 0) {
       const changeResHandler = new ChangeResidencyHandler();
-      if (changeResEvent) changeResHandler.handledEvents.push(changeResEvent);
+      changeResHandler.handledEvents.push(...moveEvents);
       handlers.push(changeResHandler);
     }
 
@@ -374,7 +399,8 @@ export const US_AU_CROSS_BORDER = {
     const fxReducers = _fxContributions(context).reducers;
 
     return [
-      new ChangeResidencyApplyReducer({ accountService: accountSvc, stateRegistry: sr, collectibleService: context.collectibleService, realPropertyService: context.realPropertyService, companyEquityService: context.companyEquityService }),
+      new ChangeResidencyApplyReducer({ accountService: accountSvc, stateRegistry: sr, collectibleService: context.collectibleService, realPropertyService: context.realPropertyService, companyEquityService: context.companyEquityService,
+        expensesCurrency: context.parameters?.monthlyExpensesCurrency ?? 'RESIDENCE' }),
       new IntlTransferApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
       new IntlTransferRecordReducer(),
       ...fxReducers,

@@ -52,6 +52,7 @@ const NODE_KIND_BY_PREFIX = Object.freeze({
   acct:    'account',
   person:  'person',
   job:     'job',             // `job.<id>.monthlyWage`, the Jobs table's levers (design 116)
+  move:    'residency-move',  // `move.<id>.date`, the Residency Moves table (design 143)
   people:  'person',          // `people.<id>.lifeExpectancy`, the mortality rows
   prop:    'real-property',
   coll:    'collectible',

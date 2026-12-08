@@ -110,7 +110,12 @@ function optDateRowFor(center, entry, window) {
     // whole months, so every combination of in-range values is a valid job sequence.
     // `Date.UTC` rolls a month past 11 into the next year, so the offsets need no carry.
     const reach = entry?.dateReach;
-    if (reach && !a) {
+    if (reach && a) {
+      // An anchored date (a residency move, design 143) steps whole years, so its reach is
+      // whole years either side of the anchor day.
+      min = iso(y - Math.min(2, Math.floor(reach.down / 12)), m0, day);
+      max = iso(y + Math.min(2, Math.floor(reach.up / 12)), m0, day);
+    } else if (reach) {
       // The day clamped to the target month, so the 31st does not roll into the next one.
       const shift = n => iso(y, m0 + n, Math.min(day, new Date(Date.UTC(y, m0 + n + 1, 0)).getUTCDate()));
       min = shift(-reach.down);
