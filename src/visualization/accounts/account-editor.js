@@ -245,6 +245,8 @@ export class AccountEditor extends BaseComponent {
     // Super draw date (design 119 §6.1): blank = from the lawful release date.
     const ds = this._node?.drawStartDate;
     el.querySelector('[data-id="drawStartDate"]').value = ds ? String(ds).slice(0, 10) : '';
+    // Super tax-free component (#690): blank = none.
+    el.querySelector('[data-id="taxFreeComponent"]').value = this._node?.taxFreeComponent ?? '';
     // MSBS (design 119 §6.4). The scheme is fixed once the account exists, like its type.
     const schemeSel = el.querySelector('[data-id="superScheme"]');
     schemeSel.value    = this._node?.scheme === 'MSBS' ? 'MSBS' : '';
@@ -343,6 +345,8 @@ export class AccountEditor extends BaseComponent {
       { dataId: 'reinvestDividends', field: 'reinvestDividends',
         coerce: (raw) => (raw === '' || raw == null ? null : raw === 'true' || raw === true) },
       { dataId: 'drawStartDate', field: 'drawStartDate', coerce: (raw) => raw || null },
+      { dataId: 'taxFreeComponent', field: 'taxFreeComponent',
+        coerce: (raw) => (raw === '' || raw == null ? null : Number(raw)) },
       // MSBS pension share (design 119 D7): blank is the default full pension.
       { dataId: 'pensionShare', field: 'pensionShare', coerce: (raw) => (raw === '' || raw == null ? 1 : Number(raw)) },
     ];
@@ -1210,6 +1214,8 @@ export class AccountEditor extends BaseComponent {
     }
     if (type === 'super') {
       data.drawStartDate = el.querySelector('[data-id="drawStartDate"]').value || null;
+      const tf = el.querySelector('[data-id="taxFreeComponent"]').value;
+      data.taxFreeComponent = tf === '' ? null : Number(tf);
       if (el.querySelector('[data-id="superScheme"]').value === 'MSBS') {
         const num = id => {
           const raw = el.querySelector(`[data-id="${id}"]`).value;
@@ -1654,6 +1660,7 @@ export class AccountEditor extends BaseComponent {
     el.querySelector('[data-id="countryRow"]').style.display      = FIXED_COUNTRY.has(type)    ? 'none' : '';
     el.querySelector('[data-id="investmentFields"]').style.display = RETIREMENT_TYPES.has(type) ? ''    : 'none';
     el.querySelector('[data-id="drawStartDateRow"]').style.display  = type === 'super'            ? ''    : 'none';
+    el.querySelector('[data-id="taxFreeComponentRow"]').style.display = type === 'super'          ? ''    : 'none';
     el.querySelector('[data-id="superSchemeRow"]').style.display    = type === 'super'            ? ''    : 'none';
     const msbs = type === 'super' && el.querySelector('[data-id="superScheme"]').value === 'MSBS';
     el.querySelector('[data-id="msbsFields"]').style.display        = msbs                        ? ''    : 'none';

@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-281 parameters · 44 farm record parameters · 37 panels · 14 node types (228 fields) · 192 action types · 108 tools · 419 state field types · 89 topics · 151 design docs
+281 parameters · 44 farm record parameters · 37 panels · 14 node types (229 fields) · 192 action types · 108 tools · 419 state field types · 90 topics · 151 design docs
 
 ---
 
@@ -857,7 +857,7 @@ menu files it under.
 
 ---
 
-## Node types (14 kinds · 228 fields)
+## Node types (14 kinds · 229 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -977,9 +977,9 @@ Explained in [`help/nodes`](nodes/residency-move.md). 0 field(s) described by a 
 - **`i1Electors`** — Defer I1 · `checkset` · topic
   For a move out of Australia, the people who defer the deemed sale (the s104-165 election). Each person's choice is also a sweep axis in Cross Border, so a study can compare deferring with not.
 
-### Accounts — `account` (54 fields)
+### Accounts — `account` (55 fields)
 
-Explained in [`help/nodes`](nodes/account.md). 7 field(s) described by a record parameter.
+Explained in [`help/nodes`](nodes/account.md). 8 field(s) described by a record parameter.
 
 - **`name`** — Name · `text` · topic
   What this account is called throughout the app, and the label on every chart that breaks the portfolio down. Free text.
@@ -1033,6 +1033,8 @@ Explained in [`help/nodes`](nodes/account.md). 7 field(s) described by a record 
   After-tax contribution basis for this retirement account — the portion already taxed. Withdrawals of basis come out tax-free; the balance above it is the taxable earnings.
 - **`earningsBasis`** — Earnings Basis · `number` · topic
   The earnings half of a retirement account's balance, computed as the balance less the contribution basis. Read-only: it is derived, and the two halves matter because a withdrawal takes basis out tax-free and earnings out taxable.
+- **`taxFreeComponent`** — Tax-Free Component · `number` · param
+  The tax-free component of this super account, from the fund's statement: non-concessional and downsizer contributions, plus any amount crystallised before July 2007. Later non-concessional and downsizer contributions add to it. It matters when super is paid to a non-dependant at death, where only the taxable component is taxed. Blank means none.
 - **`drawStartDate`** — Draw Start Date · `date` · param
   The day this super account starts paying, which also starts pension phase: its earnings are taxed at 0% from then, and at 15% before. Blank means as soon as the law releases it. A date before that is moved to it.
 - **`superScheme`** — Scheme · `select` · topic
@@ -2778,7 +2780,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (89)
+## Topics (90)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2788,7 +2790,7 @@ what the in-app panel keys on.
 
 | topic | kind | words | cites |
 |---|---|---|---|
-| [Account](nodes/account.md) | node | 241 | 4 panels · design 54, 56, 86, 87, 113, 119, 135 |
+| [Account](nodes/account.md) | node | 245 | 4 panels · design 54, 56, 86, 87, 113, 119, 135 |
 | [Action](nodes/action.md) | node | 200 | 3 panels · design 2, 91 |
 | [Action Detail](panels/action-detail.md) | panel | 172 | 1 panel · design 91 |
 | [Allocation](panels/allocation.md) | panel | 185 | 1 panel · design 82 |
@@ -2871,6 +2873,7 @@ what the in-app panel keys on.
 | [Starting Conditions](concepts/starting-conditions.md) | concept | 387 | 16 params · 1 tool · design 141, 99 |
 | [State](panels/state-panel.md) | panel | 181 | 1 panel |
 | [Stochastic Return Paths](concepts/stochastic-return-paths.md) | concept | 400 | 2 panels · 23 params · design 74, 90, 102, 121, 129, 131, 133 |
+| [Super Tax-Free Component](concepts/super-components.md) | concept | 272 | 3 actions · design 95 |
 | [Superannuation Access](concepts/superannuation.md) | concept | 399 | 1 panel · 4 actions · design 119, 77 |
 | [Tax Harvesting and Asset Location](concepts/tax-harvesting.md) | concept | 235 | 2 panels · 3 params · design 29, 94 |
 | [Time Controls and Step Back](workflows/time-controls-and-step-back.md) | workflow | 427 | 2 panels · design 139 |

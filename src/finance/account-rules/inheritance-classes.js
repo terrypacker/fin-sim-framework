@@ -137,7 +137,10 @@ export class InheritApplyReducer extends Reducer {
     // seeded super account at 0 (no ongoing account). auSuperDeathTaxYTD records
     // the (source-withheld) tax via the AU classifier.
     if (isSuper) {
-      const taxable   = taxableComponent ?? fmv;   // defaults to the whole balance
+      // The authored taxable component; else the value less an authored tax-free
+      // component (s307-215); else the whole balance (#690).
+      const taxable   = taxableComponent
+        ?? Math.max(0, fmv - Math.min(Math.max(0, taxFreeComponent ?? 0), fmv));
       const medicare  = paidViaEstate ? 0 : 0.02;
       const tax       = +(taxable * (0.15 + medicare)).toFixed(2);
       const net       = +(fmv - tax).toFixed(2);

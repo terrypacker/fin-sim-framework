@@ -168,6 +168,20 @@ const PENSION_SHARE = {
     + 'from 0.5 to 1, or 0 for all of it as a lump sum. Default 1, a full pension.',
 };
 
+// Super tax-free component (ITAA 1997 s307-210, #690). A ledger fact read off the fund's
+// statement, not a decision: neither flag, like the contribution basis. Not on an MSBS
+// benefit, whose components come from the scheme rather than from contributions.
+const TAX_FREE_COMPONENT = {
+  field: 'taxFreeComponent', label: 'Tax-Free Component', type: 'Number',
+  mc: false, opt: false, nullable: true,
+  appliesTo: (a) => !(a?.__type === 'MsbsAccount' || a?.scheme === 'MSBS'),
+  description: 'The tax-free component of this super account, from the fund\'s statement: '
+    + 'non-concessional and downsizer contributions, plus any amount crystallised before '
+    + 'July 2007. Later non-concessional and downsizer contributions add to it. It matters '
+    + 'when super is paid to a non-dependant at death, where only the taxable component is '
+    + 'taxed. Blank means none.',
+};
+
 export const ACCOUNT_PARAM_TEMPLATES = {
   [ACCOUNT_TYPE.CHECKING]:        [BALANCE, MINIMUM_BALANCE, INTEREST_RATE, IS_TRANSACTION_ACCOUNT],
   [ACCOUNT_TYPE.SAVINGS]:         [BALANCE, MINIMUM_BALANCE, INTEREST_RATE, IS_TRANSACTION_ACCOUNT],
@@ -175,7 +189,7 @@ export const ACCOUNT_PARAM_TEMPLATES = {
   [ACCOUNT_TYPE.ROTH]:            [BALANCE, CONTRIBUTION_BASIS],
   [ACCOUNT_TYPE.TRADITIONAL_IRA]: [BALANCE, CONTRIBUTION_BASIS],
   [ACCOUNT_TYPE.FOUR_OH_ONE_K]:   [BALANCE, CONTRIBUTION_BASIS],
-  [ACCOUNT_TYPE.SUPER]:           [BALANCE, CONTRIBUTION_BASIS, DRAW_START_DATE, PENSION_SHARE],
+  [ACCOUNT_TYPE.SUPER]:           [BALANCE, CONTRIBUTION_BASIS, TAX_FREE_COMPONENT, DRAW_START_DATE, PENSION_SHARE],
   // Liability / linked-cash accounts (design 54) expose their balance too. The
   // loan's own interestRate is its *loan* rate (design 54), not an earnings rate,
   // so it stays out of this earnings-rate template.

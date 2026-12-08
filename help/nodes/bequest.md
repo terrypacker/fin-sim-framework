@@ -10,7 +10,7 @@ stamps:
   panel:config-list: c29391
   panel:config-graph: 82a0c7
   node:bequest: 56b4df
-  src/finance/assets/bequest.js: 2f49e3
+  src/finance/assets/bequest.js: 77abbc
 ---
 
 An inheritance, modelled as a container: a decedent, an heir, a date, and the assets

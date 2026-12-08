@@ -10,6 +10,7 @@
 
 import { HandlerEntry } from '../../simulation-framework/handlers.js';
 import { ACCOUNT_ROLES } from '../state/account-roles.js';
+import { superTaxableOf } from '../account-rules/au/super-components.js';
 
 /**
  * MortalityHandler — handles PERSON_DIED one-off events.
@@ -164,8 +165,9 @@ export class MortalityHandler extends HandlerEntry {
       // superannuation passes to the estate / non-dependant beneficiaries. The
       // taxable component is a FINAL death-benefit tax (15%, +2% Medicare only
       // when paid direct — via the estate ⇒ no Medicare). Emit one apply per AU
-      // super account carrying a positive balance; taxable defaults to the whole
-      // balance (design 63 §6.4 — self-funded super tracks no tax-free split).
+      // super account carrying a positive balance. Only the TAXABLE component is
+      // taxed (s302-145): the value less the tax-free component the account tracks
+      // (s307-215, #690); an account with no split is all taxable component.
       // With a surviving spouse this is skipped: their super is tax-free above.
       for (const [stateKey, value] of Object.entries(state)) {
         if (
@@ -178,7 +180,7 @@ export class MortalityHandler extends HandlerEntry {
           actions.push({
             type:          'SUPER_DEATH_BENEFIT_APPLY',
             stateKey,
-            taxable:       value.balance,
+            taxable:       superTaxableOf(value),
             paidViaEstate: true,
           });
         }

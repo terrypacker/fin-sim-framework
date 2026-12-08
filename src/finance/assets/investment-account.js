@@ -493,6 +493,9 @@ export class SuperannuationAccount extends RetirementAccount {
    * @param {string|null} [opts.drawStartDate=null] - 'YYYY-MM-DD' the household starts
    *        drawing this account, which also starts pension phase (design 119 §6.1). Null
    *        means from its lawful release date; an earlier date moves to it.
+   * @param {number|null} [opts.taxFreeComponent] - the interest's tax-free component
+   *        (s307-210: non-concessional contributions plus any pre-July-2007 crystallised
+   *        segment). Unset means none: the whole balance is taxable component (#690).
    */
   constructor(balance = 0, opts = {}) {
     super(balance, {
@@ -503,6 +506,10 @@ export class SuperannuationAccount extends RetirementAccount {
       type: ACCOUNT_TYPE.SUPER,
     });
     this.drawStartDate = opts.drawStartDate ?? null;
+    // Set only when authored, so an account without one carries no field (#690).
+    if (opts.taxFreeComponent != null && Number.isFinite(+opts.taxFreeComponent)) {
+      this.taxFreeComponent = +opts.taxFreeComponent;
+    }
   }
 }
 

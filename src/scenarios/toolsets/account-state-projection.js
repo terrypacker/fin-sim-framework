@@ -139,6 +139,9 @@ export function accountToStatePlain(account) {
     plain.costBaseStepUpByCountry  = account.costBaseStepUpByCountry ?? null;
     if (account.rolloverContribBasis  !== undefined) plain.rolloverContribBasis  = account.rolloverContribBasis;
     if (account.rolloverEarningsBasis !== undefined) plain.rolloverEarningsBasis = account.rolloverEarningsBasis;
+    // Super's tax-free component (#690). Projected only when set: an absent field means
+    // no tax-free money, and keeps every plan without it byte-identical.
+    if (account.taxFreeComponent != null) plain.taxFreeComponent = account.taxFreeComponent;
     // Dated conversion lots backing the §408A(d)(3)(F) 5-year recapture (EVT-43).
     if (account.rolloverContribBasis  !== undefined) plain.rolloverConversions   = (account.rolloverConversions ?? []).map(l => ({ ...l }));
   }

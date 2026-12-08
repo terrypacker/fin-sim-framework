@@ -19,6 +19,7 @@ import { DOWNSIZER_MIN_AGE, DOWNSIZER_CAP_AUD, DOWNSIZER_MIN_OWNERSHIP_YEARS, do
 import { MsbsFundedEarningsHandler, MsbsFundedEarningsApplyReducer, MsbsUnfundedIndexReducer, MsbsPensionHandler, MsbsElectionApplyReducer, MsbsPensionApplyReducer, MsbsPensionRevertReducer } from './finance/account-rules/au/msbs-classes.js';
 import { MSBS_PRESERVED_FACTORS, MSBS_PENSION_FACTORS } from './finance/account-rules/au/msbs-valuation-factors.js';
 import { MSBS_SCHEME, MSBS_DEFAULT_FUNDED_ALLOCATION, isMsbs, msbsDrawWindow, msbsElectionMs, indexUnfundedBenefit, fundedSleeveReturn, fundedSleeveParts, completedAge, msbsPreservedValue, msbsPensionFactor, msbsTotalSuperBalance, MSBS_PENSION_MINIMUM, MSBS_SPOUSE_SHARE, MSBS_FULL_RATE_PAYMENTS, isValidPensionShare, normalizePensionShare, validateMsbsAccounts, msbsConversionFactor, msbsElection, partYearIncrease, msbsPensionIncrease, pensionPaymentTax, superIncomeStreamTax, lumpSumTax } from './finance/account-rules/au/msbs.js';
+import { hasSuperTaxFree, superTaxFreeOf, superTaxableOf, drawSuperTaxFree, taxFreeContributionFields, growSuperTaxFree } from './finance/account-rules/au/super-components.js';
 import { auSuperKeyFor, auSuperKeysOf } from './finance/account-rules/au/super-fund-key.js';
 import { preservationAge, auSuperReleaseMs, auSuperDrawStartMs, superMemberKey, superDrawStartIn } from './finance/account-rules/au/super-release.js';
 import { BaseAccountModule } from './finance/account-rules/base-account-module.js';
@@ -802,6 +803,12 @@ export const Finance = {
   pensionPaymentTax,
   superIncomeStreamTax,
   lumpSumTax,
+  hasSuperTaxFree,
+  superTaxFreeOf,
+  superTaxableOf,
+  drawSuperTaxFree,
+  taxFreeContributionFields,
+  growSuperTaxFree,
   auSuperKeyFor,
   auSuperKeysOf,
   preservationAge,

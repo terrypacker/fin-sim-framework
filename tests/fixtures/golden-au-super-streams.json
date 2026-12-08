@@ -1444,6 +1444,7 @@
   "ownershipType": "sole",
   "role": "super",
   "stateKey": "superAccount",
+  "taxFreeComponent": 84000,
   "type": "super"
  },
  "superWithdrawalBlocked": false,

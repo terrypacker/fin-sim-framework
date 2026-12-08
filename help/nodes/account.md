@@ -10,7 +10,7 @@ stamps:
   panel:config-graph: 82a0c7
   panel:holdings: 962055
   panel:pools: 78458e
-  node:account: 8c2d0b
+  node:account: 24b24e
 ---
 
 Every pot of money in the plan, and every debt: cash, brokerage, the four retirement
@@ -35,7 +35,8 @@ ordinary gain or loss. See [Liquidity Pools](../concepts/liquidity-pools.md) and
 
 **Super** opens at its owner's preservation age once they stop working, when any job
 held at 60 or later ends, or at 65. **Draw Start Date** waits longer, at the cost of
-fund tax; see [Superannuation Access](../concepts/superannuation.md).
+fund tax; see [Superannuation Access](../concepts/superannuation.md) and
+[Super Tax-Free Component](../concepts/super-components.md).
 
 ## Fields
 

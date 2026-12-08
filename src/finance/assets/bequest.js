@@ -56,7 +56,8 @@ import { SimGraphNode } from '../../graph/sim-graph-node.js';
  * @property {number}  [deceasedAcquisitionDate] - Deceased's acquisition date (epoch ms) — preserves
  *                                          the AU CGT-discount / indexation clock (design 62 §4)
  * @property {number}  [taxFreeComponent]        - AU super tax-free component (design 63 §6.4)
- * @property {number}  [taxableComponent]        - AU super taxable component (defaults to full balance)
+ * @property {number}  [taxableComponent]        - AU super taxable component (defaults to the value
+ *                                          less taxFreeComponent, else the full balance; #690)
  * @property {boolean} [inheritedFromMainResidence] - AU deceased main-residence 2-year exemption (§6.3)
  * @property {string}  [distributionMode]        - US inherited-RA SECURE strategy id (design 63 §6.2)
  */

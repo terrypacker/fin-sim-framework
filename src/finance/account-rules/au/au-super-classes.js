@@ -17,6 +17,7 @@ import { restoreFloorActions } from '../cash-floor.js';
 import { debitLedgerForLoss } from '../../assets/investment-account.js';
 import { SUPER_TAX_RATE, superEarningsTaxRate } from '../../tax/au/super-tax-rate.js';
 import { superDrawStartIn } from './super-release.js';
+import { drawSuperTaxFree, growSuperTaxFree, hasSuperTaxFree, taxFreeContributionFields } from './super-components.js';
 import { scaleHoldings, lotVintage } from '../../holdings/holding-utils.js';
 import { auFinancialYearOf } from '../../payroll/au-super-caps.js';
 
@@ -238,9 +239,12 @@ export class SuperNonConcessionalApplyReducer extends AccountServiceReducer {
     action.section988 = { kind: 'DISPOSE', accountKey: auCashKey, businessFraction: 0 };
 
     this.accountService.transaction(sa, action.amount, null);
+    // s307-220(1)(b): the fund is not assessed on it, so it joins the contributions
+    // segment, the tax-free component (#690).
     return this.newState(
       state,
-      { [key]: { ...sa, contributionBasis: sa.contributionBasis + action.amount } },
+      { [key]: { ...sa, contributionBasis: sa.contributionBasis + action.amount,
+                 ...taxFreeContributionFields(sa, action.amount) } },
       // Restore AU cash's floor if the contribution took it under (cash-floor.js rule 2).
       restoreFloorActions(state[auCashKey], auCashKey),
     );
@@ -363,6 +367,7 @@ export class SuperWithdrawalContribApplyReducer extends AccountServiceReducer {
     }
     this.accountService.transaction(state[resolveCashKey(this.stateRegistry, 'AU', state)], amount, null);
     const sa = state.superAccount;
+    drawSuperTaxFree(sa, amount, sa.balance);   // s307-125: proportional, not basis-first (#690)
     this.accountService.transaction(sa, -amount, null);
     return this.newState(state, {
       superWithdrawalBlocked: false,
@@ -396,6 +401,7 @@ export class SuperWithdrawalEarningsApplyReducer extends AccountServiceReducer {
     }
     this.accountService.transaction(state[resolveCashKey(this.stateRegistry, 'AU', state)], amount, null);
     const sa = state.superAccount;
+    drawSuperTaxFree(sa, amount, sa.balance);   // s307-125 (#690)
     this.accountService.transaction(sa, -amount, null);
     return this.newState(
       state,
@@ -444,13 +450,20 @@ export class SuperEarningsApplyReducer extends AccountServiceReducer {
     const ledger = action.amount < 0
       ? debitLedgerForLoss(sa, -action.amount)
       : { earningsBasis: sa.earningsBasis + action.amount, contributionBasis: sa.contributionBasis };
+    const balance = Math.max(0, sa.balance + action.amount);
+    // Pension phase (taxRate 0, design 119 §6.1) is a commenced income stream, whose
+    // component proportion is fixed at commencement (s307-125(3)(a)): the tax-free part
+    // moves with the value. In accumulation earnings are all taxable component (#690).
+    if (action.taxRate === 0 && hasSuperTaxFree(sa)) {
+      ledger.taxFreeComponent = growSuperTaxFree(sa, sa.balance, balance);
+    }
     return this.newState(
       state,
       {
         [key]: {
           ...sa,
           ...ledger,
-          balance: Math.max(0, sa.balance + action.amount),
+          balance,
         },
       },
       [{

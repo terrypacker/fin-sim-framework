@@ -841,6 +841,8 @@ export class ScenarioSerializer {
       // accounts without conversions round-trip unchanged.
       if (account.rolloverContribBasis  != null) d.rolloverContribBasis  = account.rolloverContribBasis;
       if (account.rolloverEarningsBasis != null) d.rolloverEarningsBasis = account.rolloverEarningsBasis;
+      // Super's tax-free component (#690) — only when set.
+      if (account.taxFreeComponent != null) d.taxFreeComponent = account.taxFreeComponent;
       if (Array.isArray(account.rolloverConversions) && account.rolloverConversions.length > 0) {
         d.rolloverConversions = account.rolloverConversions.map(l => ({ ...l }));
       }
@@ -1515,6 +1517,7 @@ export class ScenarioSerializer {
     if (d.costBaseStepUpByCountry != null) account.costBaseStepUpByCountry = { ...d.costBaseStepUpByCountry };
     if (d.rolloverContribBasis  != null) account.rolloverContribBasis  = d.rolloverContribBasis;
     if (d.rolloverEarningsBasis != null) account.rolloverEarningsBasis = d.rolloverEarningsBasis;
+    if (d.taxFreeComponent      != null) account.taxFreeComponent      = d.taxFreeComponent;
     if (Array.isArray(d.rolloverConversions)) account.rolloverConversions = d.rolloverConversions.map(l => ({ ...l }));
     // Holdings (design 25 §8) — restored via Holding.fromJSON. When absent
     // the account's empty holdings array triggers AccountService.register()'s

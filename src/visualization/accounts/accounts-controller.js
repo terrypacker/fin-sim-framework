@@ -222,6 +222,13 @@ export class AccountsController {
     }
     // Super draw date (design 119 §6.1). Blank ⇒ null ⇒ from the release date.
     if ('drawStartDate' in data) account.drawStartDate = data.drawStartDate || null;
+    // Super tax-free component (#690). Blank ⇒ no field, not a 0, so the account
+    // round-trips unchanged.
+    if ('taxFreeComponent' in data) {
+      const tf = data.taxFreeComponent;
+      if (tf == null || tf === '' || !Number.isFinite(Number(tf))) delete account.taxFreeComponent;
+      else account.taxFreeComponent = Number(tf);
+    }
     // Prime-relative cash rate (design 56). The editor sends the derived spread (or a
     // legacy absolute when no Prime is configured); the builder has no setter, so stamp
     // them directly. null → not Prime-linked / unset (global default).
@@ -293,6 +300,12 @@ export class AccountsController {
       n.reinvestDividendsBySecurity = (m && Object.keys(m).length) ? { ...m } : null;
     }
     if ('drawStartDate' in n) n.drawStartDate = n.drawStartDate || null;
+    // Super tax-free component (#690): null clears it; the serializer and the state
+    // projection write it only when set.
+    if ('taxFreeComponent' in n) {
+      const tf = n.taxFreeComponent;
+      n.taxFreeComponent = (tf == null || tf === '' || !Number.isFinite(Number(tf))) ? null : Number(tf);
+    }
     // MSBS statement fields (design 119 §6.4). `scheme` itself is fixed at creation.
     delete n.scheme;
     if ('unfundedEmployerBenefit' in n) n.unfundedEmployerBenefit = Number(n.unfundedEmployerBenefit) || 0;

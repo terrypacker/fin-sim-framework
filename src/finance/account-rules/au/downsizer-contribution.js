@@ -132,6 +132,7 @@ import { AccountServiceReducer, PRIORITY } from '../../../simulation-framework/r
 import { RecordBalanceAction } from '../../../simulation-framework/actions.js';
 import { resolveCashKey } from '../cash-routing.js';
 import { auSuperKeyFor } from './super-fund-key.js';
+import { taxFreeContributionFields } from './super-components.js';
 
 /**
  * Moves a downsizer contribution from the AU cash pool into the member's super fund.
@@ -197,7 +198,9 @@ export class SuperDownsizerContributionApplyReducer extends AccountServiceReduce
     return this.newState(
       state,
       { [superKey]: { ...state[superKey],
-                      contributionBasis: (state[superKey].contributionBasis ?? 0) + debited } },
+                      contributionBasis: (state[superKey].contributionBasis ?? 0) + debited,
+                      // Not assessable to the fund ⇒ contributions segment (s307-220, #690).
+                      ...taxFreeContributionFields(state[superKey], debited) } },
       [new RecordBalanceAction(`${superKey}.balance`, superKey),
        new RecordBalanceAction(`${cashKey}.balance`, cashKey)],
     );

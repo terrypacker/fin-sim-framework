@@ -947,6 +947,8 @@ export class StateSchemaRegistry {
     // IRA rollover basis (design 53) and each recorded conversion.
     this.register(`${stateKey}.rolloverContribBasis`,  vt);
     this.register(`${stateKey}.rolloverEarningsBasis`, vt);
+    // Super's tax-free component (s307-210, #690).
+    this.register(`${stateKey}.taxFreeComponent`, vt);
     this.registerPatternFront(`${stateKey}.rolloverConversions.*.amount`,        vt);
     this.registerPatternFront(`${stateKey}.rolloverConversions.*.taxableAmount`, vt);
   }

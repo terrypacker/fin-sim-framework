@@ -2018,6 +2018,36 @@ component) and s307-220 ff (tax-free component). The consumers to re-wire are
 `au-super-classes.js`, `downsizer-contribution.js`, `inheritance-classes.js`,
 `bequest-service.js`, `after-tax.js` and `AccountService.reduceLedgerForWithdrawal`.
 
+**Built (9 Dec 2026, #690).** The owner chose to build it accurately. The four obstacles above
+did not bite, for these reasons:
+
+1. **A tag, not a third leg.** `taxFreeComponent` sits beside the design 53 ledger, as
+   `derivedIncomeBasis` does, and never enters `balance === contributionBasis + earningsBasis`.
+   s307-210 defines it as a dollar segment capped at the value, so it needs no partner field.
+   The taxable component is the value less it (s307-215).
+2. **Two rules on two fields.** `contributionBasis` keeps its own withdrawal rule (proportional
+   for super on the generic path, basis-first on the event reducers). The tag follows s307-125
+   on every path, `reduceLedgerForWithdrawal` included.
+3. **Every benefit, as the statute says.** This needs no choice and moves no drawdown number. A
+   benefit after 60 is non-assessable whatever its components, and SIS release puts every
+   modelled draw at 60 or later. The proportioning is still applied throughout, so the split
+   is right when death reads it.
+4. **Design 84 is untouched.** `after-tax.js` prices super on the US basis view and never read
+   this split.
+
+The income-stream rule, s307-125(3)(a), fixes the proportion at commencement. Commencement is
+the account's existing draw start (design 119 §6.1), the instant the model already treats as
+the start of a retirement-phase income stream. From then, earnings move the tag pro rata.
+
+Simplifications, labelled in `super-components.js`:
+- A contribution made after commencement is blended into the same account, as if the pension
+  were commuted and restarted.
+- An MSBS benefit gets no editable component.
+
+Consumers: the last-survivor death benefit now taxes `balance − taxFreeComponent`. An inherited
+fund with only `taxFreeComponent` authored now subtracts it. Only `au-super-streams` moved: it
+gains the 84,000 of non-concessional money it contributes.
+
 ---
 
 ## 16. Review — questions and their answers

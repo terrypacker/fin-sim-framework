@@ -35,6 +35,7 @@ import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
 import { washPendingEntriesForDisposal } from '../tax/us/wash-sale.js';
 import { AU_FX_BASIS_RATE, auFxStampRate, auFxContext } from '../holdings/au-fx-basis.js';
+import { drawSuperTaxFree } from '../account-rules/au/super-components.js';
 
 // Cash/savings roles: drawn before investments (cash band) and liquid across the
 // currency border in replenishSavings, and only ever drawn down to minimumBalance.
@@ -1501,9 +1502,10 @@ export class AccountService extends AssetService {
    * invariant is
    *   `balance == contributionBasis + earningsBasis
    *             + rolloverContribBasis + rolloverEarningsBasis`
-   * — the rollover buckets (design 36) are converted principal and the growth on
-   * it. This function used to know only the first two and cap the draw at their
-   * sum, so on a Roth carrying conversions the balance exceeded the ledger and the
+   * — the rollover buckets (design 36) are converted money, split into the source
+   * IRA's contribution and earnings shares; growth after the conversion is the Roth's
+   * own `earningsBasis` (#834). This function used to know only the first two and cap
+   * the draw at their sum, so on a Roth carrying conversions the balance exceeded the ledger and the
    * excess left the wrapper represented NOWHERE: no basis reduction, no action, no
    * assessment. Most converted principal genuinely is s99B corpus and comes out
    * free, but the portion attributable to the source IRA's earnings does not — it
@@ -1580,6 +1582,10 @@ export class AccountService extends AssetService {
     // the serializer would then persist.
     if (fromRolloverContrib  > 0) account.rolloverContribBasis  = Math.max(0, rollContrib  - fromRolloverContrib);
     if (fromRolloverEarnings > 0) account.rolloverEarningsBasis = Math.max(0, rollEarnings - fromRolloverEarnings);
+    // Super's tax-free component leaves in proportion (s307-125), whatever the basis-first
+    // order above took: a different rule on a different tag (#690). The interest's value
+    // just before payment is the pre-draw ledger, which ties to balance for super.
+    if (account.type === ACCOUNT_TYPE.SUPER) drawSuperTaxFree(account, split.draw, contrib + earnings);
     return {
       fromContrib, fromEarnings, fromRolloverContrib, fromRolloverEarnings,
       rolloverPenalty, rolloverAuAssessable, derivedDrawn,
