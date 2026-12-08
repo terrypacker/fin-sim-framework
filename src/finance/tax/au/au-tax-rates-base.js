@@ -9,6 +9,7 @@
  */
 
 import { div293 } from './div293.js';
+import { ITRA_S20_PRORATED_SLICE, proRatedThreshold } from './au-part-year.js';
 import { BaseTaxRatesModule } from '../base-tax-rates-module.js';
 import {
   applyBrackets as _applyBrackets,
@@ -99,6 +100,11 @@ export class AuTaxRatesBase extends BaseTaxRatesModule {
   _medicareLevy = { rate: 0.02, lowerThreshold: 26_000, phaseInRate: 0.10 };
   /** Flat CGT discount rate (ATO Division 115). FY≤2026 = 50%. */
   _cgtDiscountRate = 0.5;
+  /**
+   * The slice of the tax-free threshold ITRA s20(1) pro-rates for a part-year resident,
+   * in this module's dollars (design 143 phase 1b). Indexed with the brackets.
+   */
+  _partYearSlice = ITRA_S20_PRORATED_SLICE;
   /**
    * Final withholding rates by income type, for a **US-resident individual**
    * (design 73 Gap 2 step 1). Subclasses may override per financial year the way
@@ -423,6 +429,9 @@ export class AuTaxRatesBase extends BaseTaxRatesModule {
     // the one place a future rate module is most likely to get it wrong.
     const capLoss = this._applyCapitalLosses(state);
     const nettedGains = capLoss.total;
+    // ITRA s20(1) — a part-year resident's tax-free threshold (design 143 phase 1b). Only the
+    // first band moves; a whole year hands back `this._brackets` itself.
+    const brackets = this._residentBrackets(state.auPartYear);
     const cgtState = {
       ...state,
       auCapitalGainsYTD:            nettedGains,
@@ -483,9 +492,9 @@ export class AuTaxRatesBase extends BaseTaxRatesModule {
     const assessableIncome = Math.max(0, discountedIncome);
     // `.tax` is identical to the scalar applyBrackets these lines used before; the
     // bands ride along for the worksheet export (design 71 §8.4).
-    const assessableSchedule = applyBracketsDetailed(assessableIncome, this._brackets);
+    const assessableSchedule = applyBracketsDetailed(assessableIncome, brackets);
     const baseTax          = assessableSchedule.tax;
-    const medicare         = this._medicareLevyDetail(discountedIncome);
+    const medicare         = this._partYearMedicare(this._medicareLevyDetail(discountedIncome), state.auPartYear);
     const medicareLevy     = medicare.tax;
     // Design 90 §8 / design 76 §8.2 Gap 3 — ITAA 1997 s67-25(1): Division 207 offsets
     // "are subject to the refundable tax offset rules" for everyone outside its listed
@@ -506,7 +515,7 @@ export class AuTaxRatesBase extends BaseTaxRatesModule {
     // own marginal tax (baseTax with the gain − baseTax without it), not the whole
     // liability, so it only bites when the marginal rate on the gain is below
     // minTaxRate. 0 for FY≤2026.
-    const ordinarySchedule = applyBracketsDetailed(Math.max(0, auOrdinaryIncomeYTD), this._brackets);
+    const ordinarySchedule = applyBracketsDetailed(Math.max(0, auOrdinaryIncomeYTD), brackets);
     const ordinaryOnlyTax  = ordinarySchedule.tax;
     const taxOnGain        = Math.max(0, baseTax - ordinaryOnlyTax);
     // Design 132 — when only part of the net gain is a minimum tax capital gain (a
@@ -518,7 +527,7 @@ export class AuTaxRatesBase extends BaseTaxRatesModule {
       ? (minTaxBase == null
           ? Math.max(0, minTaxRate * netTaxableGain - taxOnGain)
           : Math.max(0, minTaxRate * minTaxBase
-              - Math.max(0, baseTax - applyBracketsDetailed(Math.max(0, assessableIncome - minTaxBase), this._brackets).tax)))
+              - Math.max(0, baseTax - applyBracketsDetailed(Math.max(0, assessableIncome - minTaxBase), brackets).tax)))
       : 0;
 
     // Design 77 §5.3 — `auSuperTaxYTD` is NOT part of this. Div 295 fund tax is
@@ -584,7 +593,7 @@ export class AuTaxRatesBase extends BaseTaxRatesModule {
       // Design 119 phase 5 — an MSBS pension's assessable amount and the offset applied.
       superIncomeStreamAssessable: auSuperIncomeStream?.assessable ?? 0,
       superIncomeStreamOffset:     superStreamOffset,
-      marginalRate: _marginalBracketRate(assessableIncome, this._brackets),
+      marginalRate: _marginalBracketRate(assessableIncome, brackets),
       netLiabilityPreFito,
       brackets: {
         table:    'Resident',
@@ -617,7 +626,10 @@ export class AuTaxRatesBase extends BaseTaxRatesModule {
 
     // Resident if any person in state.people has residency === 'AU'
     const primaryKey   = Object.keys(state.people ?? {})[0];
-    const isAuResident = state.people?.[primaryKey]?.residency === 'AU';
+    // ITRA s3 (design 143 phase 1b): a part-year resident is a resident taxpayer for the
+    // whole year, whichever country they are in when the year settles.
+    const isAuResident = state.auPartYear != null
+      || state.people?.[primaryKey]?.residency === 'AU';
 
     if (isAuResident) {
       const a = this._assessResidentPreFito(state);
@@ -1057,6 +1069,31 @@ export class AuTaxRatesBase extends BaseTaxRatesModule {
    * band records the rate and base *actually applied* — keeping `rate × income = tax`
    * true on the exported row — and carries the regime parameters alongside.
    */
+  /**
+   * The resident brackets for a year, with the ITRA s20(1) threshold when `partYear` holds
+   * part-year residency months. The threshold is the top of the first (0%) band.
+   */
+  _residentBrackets(partYear) {
+    if (!(partYear?.months > 0) || this._brackets.length < 2) return this._brackets;
+    const threshold = this._brackets[1][0];
+    const reduced = proRatedThreshold(threshold, this._partYearSlice, partYear.months);
+    return [this._brackets[0], [reduced, this._brackets[1][1]], ...this._brackets.slice(2)];
+  }
+
+  /**
+   * MLA 1986 s9(1): the levy reduced by the share of the year's days on which the person was
+   * a prescribed person (a non-resident, ITAA 1936 s251U(1)(d)). The s8 thresholds are not
+   * reduced, so this scales the levy they produce. The band scales its base with its tax,
+   * keeping `rate × income = tax` true on the exported row.
+   */
+  _partYearMedicare(medicare, partYear) {
+    if (!(partYear?.nonResidentDays > 0) || !(partYear.daysInYear > 0) || medicare.tax === 0) return medicare;
+    const kept = 1 - partYear.nonResidentDays / partYear.daysInYear;
+    const tax = medicare.tax * kept;
+    return { tax, band: { ...medicare.band, income: medicare.band.income * kept, tax,
+      nonResidentDays: partYear.nonResidentDays, daysInYear: partYear.daysInYear } };
+  }
+
   _medicareLevyDetail(income) {
     const { rate, lowerThreshold, phaseInRate } = this._medicareLevy;
     const params = { lowerThreshold, phaseInRate, statutoryRate: rate };

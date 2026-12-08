@@ -27,11 +27,11 @@ The Move Date covers one move into Australia. The Residency Moves table covers
 the rest: leaving, coming back and leaving again, one row per move. Use one or the
 other; a plan with both will not load.
 
-Every move falls on 1 July, the first day of an Australian financial year, because
-part of a year as a resident is not modelled yet. A sweep never brings two moves
-closer than a year. The consequences are not simple: assets held across a move may
-be deemed disposed or carry over, a tax-free wrapper may stop being one, and a credit
-relieving double taxation on one side may have no counterpart on the other. Each
+A row may fall on any day. An Australian year with a move inside it is a resident year
+with a smaller tax-free threshold and a Medicare levy cut by the days abroad. Sweeps
+keep moves a year apart. Assets held across a move may be deemed disposed or carry
+over, a tax-free wrapper may stop being one, and a credit relieving double taxation
+on one side may have no counterpart on the other. Each
 return to Australia resets the Australian cost base of what you own to its value on
 arrival. The tax Australia charges on *leaving* is not booked yet (design 143).
 

@@ -4,8 +4,8 @@
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
-answered the same day (§9.2); the state-tax part went to #839. **Phase 1a is BUILT (§4); phase
-1b is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered the same day (§9.2); the state-tax part went to #839. **Phases 1a and 1b are BUILT
+(§4); phase 2 is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -205,7 +205,25 @@ Tests: AU→US→AU→US on one plan; the AU side treats the household as non-re
 moves (non-resident brackets, no FITO) and resident again after the return; a plan with only
 `moveDate` is byte-identical after migration; each loader check fires.
 
-**Phase 1b — part-year residency, any day (#440).** Decided (owner, Q1): moves may fall on any
+**Phase 1b — BUILT 8 Dec 2026** (branch `design-143-phase-1a`). As planned, with these notes:
+- `tax/au/au-part-year.js` reads the months (s18) and non-resident days (MLA s9) off
+  `residencyHistory`; the settle hands them to the person's return as `auPartYear`, and the
+  return carries them back as `partYear`. A year spent in one country gets nothing, so every
+  golden is byte-identical.
+- Only the rows lost the 1 July anchor. The legacy Move Date keeps it, so plans that use it
+  are unchanged.
+- The Monte Carlo date row honoured a reach only for anchored dates. Unanchored, a draw
+  could reorder two moves and fail the load, so it now honours the reach in months.
+- Each income stream's accrual was checked: every emitter stamps `residency` from the person
+  on the day, and the AU bond-redemption stamp is resident-only.
+- **Not modelled, flagged:** (1) the s18(2)(a) eligible-pensioner exclusion. Our
+  `incomeSupportRecipient` flag cannot tell an eligible pension (Age Pension) from a payment
+  outside the definition (JobSeeker, Part 2.12). (2) A resident stay inside one calendar
+  month fits none of s18(1)(a)–(c) as written; the model counts that month. (3) The AU return
+  document does not yet show the part-year months and days, though `partYear` is on the
+  return's data.
+
+**Phase 1b (as planned) — part-year residency, any day (#440).** Decided (owner, Q1): moves may fall on any
 day. The `dateAnchor` on `move.<id>.date` comes off, and the AU settle learns the part-year
 rules. All of the following read `residencyHistory` at the 30 June settle:
 - **Rates.** The person is a resident taxpayer for the year (ITRA s3), so resident brackets

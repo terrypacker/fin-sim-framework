@@ -10,6 +10,7 @@
 
 import { superIncomeStreamTax, isMsbs } from './account-rules/au/msbs.js';
 import { transferBalanceCap } from './tax/au/au-super-limits.js';
+import { auPartYear } from './tax/au/au-part-year.js';
 import { UsTaxRates2024 } from './tax/us/us-tax-rates-2024.js';
 import { UsTaxRates2025 } from './tax/us/us-tax-rates-2025.js';
 import { UsTaxRates2026 } from './tax/us/us-tax-rates-2026.js';
@@ -197,12 +198,18 @@ export class TaxSettleService {
     // peopleless or whole-household AU run, however high the income. Summed rather
     // than apportioned: there is one notional taxpayer on this path, and Div 293 is
     // charged on the contributions they made.
+    const period = state.currentPeriods?.AU;
+    // Design 143 phase 1b — one notional taxpayer on this path, so the primary's history.
+    const partYear = period
+      ? auPartYear(Object.values(state.people ?? {})[0]?.residencyHistory, period.startMs, period.endMs)
+      : null;
     const result = this._getModule('AU', state).computeTax({
       ...state,
       auLowTaxContributionsYTD: state.auLowTaxContributionsYTD
         ?? _sumConcessional(state.auSuperCapsByPerson),
+      ...(partYear ? { auPartYear: partYear } : {}),
     });
-    const period = state.currentPeriods?.AU;
+    if (partYear) result.partYear = partYear;
     result.taxYear = period ? new Date(period.startMs).getUTCFullYear() : undefined;
     return result;
   }
@@ -313,8 +320,15 @@ export class TaxSettleService {
       const perPersonShare = (map, shared) =>
         (map?.[key] ?? 0) + (shared ?? 0) / numResidents;
 
+      // Design 143 phase 1b (#440) — the person's part-year residency this income year
+      // (ITRA s18 months, MLA s9 days), or null for a year spent in one country.
+      const partYear = period
+        ? auPartYear(person.residencyHistory, period.startMs, period.endMs)
+        : null;
+
       const personState = {
         ...state,
+        ...(partYear ? { auPartYear: partYear } : {}),
         auOrdinaryIncomeYTD:         perPersonShare(state.auPersonOrdinaryIncomeYTD,         state.auOrdinaryIncomeYTD),
         auCapitalGainsYTD:           perPersonShare(state.auPersonCapitalGainsYTD,            state.auCapitalGainsYTD),
         auDiscountableGainsYTD:      perPersonShare(state.auPersonDiscountableGainsYTD,       state.auDiscountableGainsYTD),
@@ -406,6 +420,7 @@ export class TaxSettleService {
 
       const taxDetail = auModule.computeTax(personState);
       taxDetail.taxYear = taxYear;
+      if (partYear) taxDetail.partYear = partYear;
 
       return { personKey: key, personName: person.name || key, taxDetail };
     });

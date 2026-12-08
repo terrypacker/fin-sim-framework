@@ -12,7 +12,7 @@ sources: [src/visualization/residency/residency-moves-editor.js, src/finance/res
 stamps:
   node:residency-move: 21457a
   src/visualization/residency/residency-moves-editor.js: 161b7d
-  src/finance/residency-moves.js: 72bd71
+  src/finance/residency-moves.js: 4b76e6
 ---
 
 Every time the household changes country, as one table: leaving Australia, coming back,
@@ -33,8 +33,8 @@ leaves Australia understates what it owes there.
 ## Fields
 
 - `date` — The first day in the new country; residency in the old one ends the day
-  before. Only 1 July is accepted for now, so pick the year. Each row's date is also a
-  sweep axis in the Cross Border group.
+  before. Any day: one inside an Australian financial year makes that year part-resident
+  for Australian tax. Each row's date is also a sweep axis in the Cross Border group.
 - `country` — Where the household lives from the move's date. It must differ from where
   it lived the day before.
 - `usState` — For a move to the US, the state lived in on arrival, which decides state
