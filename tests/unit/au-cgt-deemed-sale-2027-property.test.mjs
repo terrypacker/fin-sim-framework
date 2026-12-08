@@ -30,6 +30,7 @@ import { auDwellingTaxableFractions, usDwellingAuTaxableFractions, deemedSaleHol
   from '../../src/finance/tax/au/au-cgt-2027-property.js';
 import { AuHouseSaleApplyReducer } from '../../src/finance/account-rules/au/au-real-property-classes.js';
 import { UsHouseSaleApplyReducer } from '../../src/finance/account-rules/us/us-real-property-classes.js';
+import { measureI1Property } from '../../src/finance/tax/au/au-cgt-event-i1.js';
 import { AuTaxModule2027 } from '../../src/finance/tax/au/au-tax-module-2027.js';
 import { AuTaxRates2027 } from '../../src/finance/tax/au/au-tax-rates-2027.js';
 import { cgtDiscountFraction } from '../../src/finance/account-rules/main-residence.js';
@@ -87,10 +88,12 @@ test('DS-P1b: s112-155(1)(d) — foreign after 8 May 2012 while holding ⇒ not 
   assert.equal(stamp(world(house(), { residency: 'US' })).auHouse.auDeemedSale2027.reason, 'not-au-resident');
 });
 
-test('DS-P1c: no record for a dwelling bought after the date, one with no value, or a US one never stepped up', () => {
+test('DS-P1c: no record for a dwelling bought after the date, one with no value, or a US one no AU resident owns', () => {
   assert.equal(stamp(world(house({ acquisitionDate: '2027-07-01' }))).auHouse.auDeemedSale2027, undefined);
   assert.equal(stamp(world(house({ value: 0 }))).auHouse.auDeemedSale2027, undefined);
-  assert.equal(stamp(world(house({ country: 'US' }))).auHouse.auDeemedSale2027, undefined);
+  assert.equal(stamp(world(house({ country: 'US' }), { residency: 'US' })).auHouse.auDeemedSale2027, undefined);
+  // #841 — unstamped but AU-resident-owned: Australia has reached it since it was bought.
+  assert.equal(stamp(world(house({ country: 'US' }))).auHouse.auDeemedSale2027.applied, true);
 });
 
 test('DS-P1d: the sale re-tests (d) — residency restarted after 2027 undoes the deemed sale', () => {
@@ -229,4 +232,47 @@ test('DS-P7b: losses reach the Case A base last, and the allowance scales with w
   close(out.post2027DiscountBase, 40_000, 'the 20k other gain went first');
   close(out.post2027DiscountAllowance, 4_000, 'scaled 0.4');
   assert.equal(out.deferred, undefined, 'no deferred keys without a deferred gain');
+});
+
+// ── #841: a US dwelling Australia reached without a step-up ──────────────────
+
+const usHouse = (over = {}) => ({
+  kind: 'real-property', stateKey: 'usHouse', country: 'US', value: 700_000, costBasis: 500_000,
+  mortgageBalance: 0, acquisitionDate: '2029-01-01', isPrimaryResidence: false,
+  ownershipType: 'sole', ownerId: 'p1', accumulatedDepreciation: 30_000, capitalizedImprovements: 20_000,
+  acquisitionPriceLevel: 1.2, ...over,
+});
+const sellUs = (state, residency = 'AU') => new UsHouseSaleApplyReducer(makeServices()).reduce(
+  { ...state, cpiAccumulator: { AU: 1.38 } }, {
+    type: 'US_HOUSE_SALE_APPLY', salePrice: 800_000, costBasis: 520_000, mortgageBalance: 0,
+    residency, stateKey: 'usHouse', destinationKey: 'auSavingsAccount',
+  }, new Date('2032-07-01')).next.find(a => a.type === 'US_HOUSE_SALE_TAX');
+
+test('#841: bought while AU-resident ⇒ the AU gain runs from its own cost', () => {
+  const tax = sellUs({ ...world(house()), usHouse: usHouse() });
+  // 500k cost + 20k improvements − 30k depreciation the AU return deducted (s110-45(1B)).
+  close(tax.auGain, 800_000 - 490_000, 'own cost base');
+  close(tax.auIndexedGain, 800_000 - 490_000 * (1.38 / 1.2), 'indexed from its purchase level');
+});
+
+test('#841: a US resident still books no AU gain', () => {
+  const tax = sellUs({ ...world(house(), { residency: 'US' }), usHouse: usHouse() }, 'US');
+  assert.equal(tax.auGain, 0);
+});
+
+test('#841: owned at an AU-resident plan start ⇒ the 2027 deemed sale reaches it from its own cost', () => {
+  const s = stamp({ ...world(house()), usHouse: usHouse({ value: 600_000, acquisitionDate: '2015-01-01',
+    accumulatedDepreciation: 0, capitalizedImprovements: 0, costBasis: 200_000, acquisitionPriceLevel: 1.0 }) });
+  assert.equal(s.usHouse.auDeemedSale2027.applied, true);
+  const tax = sellUs(s);
+  close(tax.auDeferredGain, 400_000, '600k 2027 value − 200k own cost');
+  close(tax.auGain, 200_000, 'post-2027 from the 2027 value');
+});
+
+test('#841: CGT event I1 measures the same property on leaving', () => {
+  const s = { ...world(house()), usHouse: usHouse(), cpiAccumulator: { AU: 1.38 } };
+  const m = measureI1Property(s, s.usHouse, ms('2032-07-01'));
+  assert.ok(m != null, 'I1 now reaches it');
+  close(m.costBasis, 490_000, 'own cost base');
+  close(m.auGain, 700_000 - 490_000, 'market value less own cost');
 });

@@ -259,7 +259,7 @@ export class AuCgtDeemedSale2027Reducer extends Reducer {
     const late = lateStartMs != null;
     const patch = {};
     for (const [key, a] of Object.entries(state)) {
-      if (isDeemedSaleProperty(a)) {
+      if (isDeemedSaleProperty(a, state)) {
         if (!late) { patch[key] = stampDeemedSaleProperty(state, a, auLevel); continue; }
         const v = _assetJune2027(a, propertyAuAcquisitionMs(a), lateStartMs);
         const out = stampDeemedSaleProperty(state, { ...a, value: v.value }, auLevel);

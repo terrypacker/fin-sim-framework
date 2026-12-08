@@ -74,8 +74,14 @@ const resolveDestinationKey = (state, saleDestinationAccount) =>
  * on `saleMs`: the s855-45 base, the main-residence exemption, the 1 July 2027 deemed sale
  * (design 132 §7) and the reform's indexation. Shared by the sale and by CGT event I1 on
  * leaving Australia (design 143 phase 2b), so both measure the same gain the same way.
- * All figures in the property's currency. Zero gains (and no base) when the property was
- * never stepped up or `residency` is not AU.
+ * All figures in the property's currency. Zero gains when `residency` is not AU.
+ *
+ * #841 — a property with no s855-45 stamp held by an AU resident is one Australia has
+ * reached since its acquisition: owned at the start of a plan that begins AU-resident, or
+ * bought while resident. (Every other path stamps it: an arrival steps it up, a departure's
+ * I1 clears it and a return steps it up again.) Its AU cost base is then its own cost
+ * (s110-25(2)), plus capital improvements (s110-25(4)), less the depreciation the AU return
+ * has deducted on it as rental income (s110-45(1B)), acquired on its own acquisition date.
  *
  * @returns {{ auBasis: number|undefined, auGain: number, auDiscountableGain: number,
  *   auIndexedGain: number, deferredFields: object, deemedReason: ?string }}
@@ -83,12 +89,19 @@ const resolveDestinationKey = (state, saleDestinationAccount) =>
 export function usPropertyAuMeasure(state, propState, amountRealized, saleMs, residency) {
   const auFx      = auFxContext(state, propState);
   const auMul     = auBaseMul(propState, auFx);
-  let auBasis     = propState?.costBaseByCountry?.AU == null ? undefined
-    : propState.costBaseByCountry.AU * auMul;
+  const stamped   = propState?.costBaseByCountry?.AU;
+  const ownBase   = propState != null && residency === 'AU' && stamped == null
+    ? Math.max(0, (propState.costBasis ?? 0) + (propState.capitalizedImprovements ?? 0)
+        - (propState.accumulatedDepreciation ?? 0))
+    : null;
+  const rawBase   = stamped ?? ownBase;
+  let auBasis     = rawBase == null ? undefined : rawBase * auMul;
   let auGain = 0, auDiscountableGain = 0, auIndexedGain = 0;
   let deferredFields = {}, deemedReason = null, deemed = null;
   if (auBasis != null && residency === 'AU') {
-    const deemedAcqMs = propState.acquisitionDateByCountry?.AU ?? null;
+    const deemedAcqMs = stamped != null
+      ? (propState.acquisitionDateByCountry?.AU ?? null)
+      : toMs(propState.acquisitionDate);
     deemed = deemedSaleHolds(state, propState);
     let exemptFrac  = auMainResidenceExemptFraction(propState, deemedAcqMs, saleMs);
     if (propState.auDeemedSale2027 != null) {
@@ -192,9 +205,9 @@ export class UsHouseSaleApplyReducer extends AccountServiceReducer {
     // an AU resident is taxable on worldwide capital gains. The AU gain is measured
     // from the s855-45 stepped-up basis (market value at the move, stamped on the
     // property state as costBaseByCountry.AU), reduced by the AU main-residence
-    // exemption. The US §121 exclusion stays US-side only. When the property was not
-    // stepped up (domestic/TAP, or not owned at the move) auBasis is absent ⇒ no AU
-    // gain here. Both figures are in the property currency (USD); the AU classifier
+    // exemption. The US §121 exclusion stays US-side only. A property never stepped up
+    // (owned since an AU-resident plan start, or bought while resident) is measured from
+    // its own cost (#841). Both figures are in the property currency (USD); the AU classifier
     // converts.
     //
     // Design 132 §7.3: when the 1 July 2027 deemed sale holds, the step-up base yields the

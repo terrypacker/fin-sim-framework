@@ -79,13 +79,18 @@ function _ownerKeys(state, prop) {
 
 /**
  * Whether the stamp reaches this property at all: a dwelling with a value, acquired (for
- * AU purposes) before the date or undated. A US dwelling has an AU cost base only once the
- * s855-45 step-up stamped one; without it Australia never measures its gain.
+ * AU purposes) before the date or undated. A US dwelling has an AU cost base once the
+ * s855-45 step-up stamped one, or, unstamped, when an AU resident owns it: then Australia
+ * has reached it since it was bought, and its own cost is the base (#841). Unstamped and
+ * owned by no AU resident, Australia does not measure its gain.
  */
-export function isDeemedSaleProperty(a) {
+export function isDeemedSaleProperty(a, state = null) {
   if (a?.kind !== 'real-property' || a.auDeemedSale2027 != null) return false;
   if (!((a.value ?? 0) > 0)) return false;
-  if (a.country === 'US' && a.costBaseByCountry?.AU == null) return false;
+  if (a.country === 'US' && a.costBaseByCountry?.AU == null) {
+    const people = state?.people ?? {};
+    if (state == null || !_ownerKeys(state, a).some(k => people[k]?.residency === 'AU')) return false;
+  }
   const acq = propertyAuAcquisitionMs(a);
   return acq == null || acq < AU_DEEMED_SALE_MS;
 }
