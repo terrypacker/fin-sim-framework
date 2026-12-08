@@ -5,7 +5,7 @@
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
 answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b, 2, 3, 4 and 5
-are BUILT (§4); phase 6's #788 and #789 remain.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+are BUILT (§4), and phase 6's #789; #788 remains (Q7 is being reconsidered).** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -523,9 +523,28 @@ lot whose owner never leaves is byte-identical.
   (re-gold and read the diff). US treatment unchanged.
 - **#788** (decision Q7): the pre-2027 back-cast index for an asset the deemed sale never
   reached.
-- **#789**: s115-102 new residential dwellings. Read s115-102(2)'s definition first
-  (VOL03:22362), then a dwelling flag gating the 50% discount, the minimum-tax exclusion
-  (s119-5(2)(b)) and the deemed-sale exclusion (s112-155(1)(e)).
+- **#789**: s115-102 new residential dwellings. BUILT 8 Dec 2026. The definition is not on
+  disk: s26-160(3) leaves "new residential dwelling" to a ministerial legislative instrument
+  ((4) says what it may cover; (4A) says its purpose is adding to Australia's housing supply),
+  and no instrument was found. So the property carries an author-stated flag,
+  `auNewResidentialDwelling`, read only for an Australian dwelling, and the model applies the
+  Act's consequences:
+  - s112-155(1)(e): the 1 July 2027 stamp records `applied: false`,
+    `reason: 'new-residential-dwelling'`, so there is no deferred gain.
+  - s114-25(2)(a): a sale from 1 July 2027 is not indexed. The emitter sends the nominal gain
+    as `auIndexedGain` and flags the action.
+  - s115-100(a) and s115-102(1): the 2027 module books the gain into the Case A buckets at 50%,
+    for an owner s115-105 does not reach (no foreign day after 8 May 2012 in the holding),
+    held 12 months (s115-25). An owner s115-105 reaches takes Case A or B as before.
+  - s119-5(2)(b): the gain is also booked in `auPersonPost2027NewDwellingYTD`. The rates net
+    it for losses in proportion with the Case A base and take its post-discount half out of
+    the minimum tax's base.
+  - Not modelled: the s115-102(5) choice to index instead (indexation is rarely better than
+    50%). A Tax Reform No. 3 Bill was reported to replace s26-160 with an in-Act definition
+    (a new s960-590); if it passes, fetch it into `docs/` and revisit whether the flag can
+    become a test.
+  Tests: `tests/unit/au-cgt-new-dwelling.test.mjs`. Goldens unchanged, because no plan sets
+  the flag.
 
 ## 5. What already exists (do not rebuild)
 

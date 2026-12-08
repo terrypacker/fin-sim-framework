@@ -189,6 +189,9 @@ export class RealProperty extends Asset {
     this.costBaseByCountry          = opts.costBaseByCountry          ?? null;
     this.acquisitionPriceLevel      = opts.acquisitionPriceLevel      ?? null;
     this.acquisitionDateByCountry   = opts.acquisitionDateByCountry   ?? null;
+    // #789 — the author's statement that this Australian dwelling is a new residential
+    // dwelling (ITAA97 s26-160(3)), so s115-102 keeps its 50% discount after 2027.
+    this.auNewResidentialDwelling   = opts.auNewResidentialDwelling === true;
     // Inheritance metadata (design 63 §14) — set only on promoted inherited
     // property; defaults keep every owned property byte-for-byte unchanged.
     applyInheritanceMeta(this, opts);

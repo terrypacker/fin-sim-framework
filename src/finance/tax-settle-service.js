@@ -102,6 +102,7 @@ const AU_PER_PERSON_INCOME_FIELDS = [
   'auPersonDeferredCapitalGainsYTD',
   'auPersonDeferredDiscountableGainsYTD',
   'auPersonPost2027DiscountBaseYTD',
+  'auPersonPost2027NewDwellingYTD',
   'auPersonGrossCapitalLossesYTD',
   'auPersonNonResidentWithholdingYTD',
   'auPersonNrWithholdingInterestYTD',
@@ -355,6 +356,9 @@ export class TaxSettleService {
         ...(state.auPersonPost2027DiscountBaseYTD != null ? {
           auPost2027DiscountBaseYTD:      perPersonShare(state.auPersonPost2027DiscountBaseYTD,      0),
           auPost2027DiscountAllowanceYTD: perPersonShare(state.auPersonPost2027DiscountAllowanceYTD, 0),
+          // #789 — the s115-102 part of that base, outside the minimum tax (s119-5(2)(b)).
+          ...(state.auPersonPost2027NewDwellingYTD != null
+            ? { auPost2027NewDwellingYTD: perPersonShare(state.auPersonPost2027NewDwellingYTD, 0) } : {}),
         } : {}),
         auNonResidentWithholdingYTD: perPersonShare(state.auPersonNonResidentWithholdingYTD,  state.auNonResidentWithholdingYTD),
         auNrWithholdingInterestYTD:          perPersonShare(state.auPersonNrWithholdingInterestYTD,          state.auNrWithholdingInterestYTD),

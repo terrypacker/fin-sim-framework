@@ -549,6 +549,7 @@ export class StateSchemaRegistry {
     this.registerPattern('auPersonDeferredDiscountableGainsYTD.*', ParameterValueType.currency('AUD'));
     this.registerPattern('auPersonPost2027DiscountBaseYTD.*',      ParameterValueType.currency('AUD'));
     this.registerPattern('auPersonPost2027DiscountAllowanceYTD.*', ParameterValueType.currency('AUD'));
+    this.registerPattern('auPersonPost2027NewDwellingYTD.*',       ParameterValueType.currency('AUD'));
     this.registerPattern('auPersonGrossCapitalLossesYTD.*',        ParameterValueType.currency('AUD'));
     this.registerPattern('auPersonUsSourceGrossCapLossesAudYTD.*', ParameterValueType.currency('AUD'));
     this.registerPattern('auPersonFrankingCreditYTD.*',         ParameterValueType.currency('AUD'));

@@ -58,6 +58,16 @@ export function ownerPassesS112_155d(person, acquisitionMs) {
   return !(foreignMsIn(residencySpells(person), from, Infinity) > 0);
 }
 
+/**
+ * #789 — whether the author states this is a new residential dwelling (ITAA97 s26-160(3)).
+ * Only an Australian dwelling: the requirements serve "genuinely adding to the supply of
+ * residential dwellings in Australia" (s26-160(4A)). The requirements themselves are a
+ * ministerial instrument not on disk, so the model takes the author's word for it.
+ */
+export function isAuNewResidentialDwelling(prop) {
+  return prop?.auNewResidentialDwelling === true && prop.country === 'AU';
+}
+
 /** The dwelling's owners with a positive share, falling back to the primary person. */
 function _ownerKeys(state, prop) {
   const people = state.people ?? {};
@@ -85,6 +95,10 @@ export function isDeemedSaleProperty(a) {
  * Every owner must pass, because one cost base cannot carry a deferral for half the owners.
  */
 export function deemedSaleExclusion(state, prop) {
+  // #789 — s112-155(1)(e): not an asset s115-102 applies to. The author states the
+  // dwelling is new (s26-160(3)); s115-102 then applies to its gain unless s115-105 does,
+  // and (1)(d) excludes that case anyway.
+  if (isAuNewResidentialDwelling(prop)) return 'new-residential-dwelling';
   const acq = propertyAuAcquisitionMs(prop);
   const people = state.people ?? {};
   const owners = _ownerKeys(state, prop);

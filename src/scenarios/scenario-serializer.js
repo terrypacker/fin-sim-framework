@@ -1008,6 +1008,8 @@ export class ScenarioSerializer {
       // Design 88 — emitted only when set, so pre-flag properties round-trip
       // byte-for-byte (D2). Note the allowlist warning above: BOTH directions.
       ...(p.speculative === true ? { speculative: true } : {}),
+      // #789 — emitted only when set, so an unflagged property round-trips unchanged.
+      ...(p.auNewResidentialDwelling === true ? { auNewResidentialDwelling: true } : {}),
     };
     // Inheritance metadata (design 63 §14) — emitted only on promoted inherited
     // property so owned properties round-trip byte-for-byte.
@@ -1084,6 +1086,7 @@ export class ScenarioSerializer {
       acquisitionPriceLevel:      d.acquisitionPriceLevel      ?? null,
       acquisitionDateByCountry:   d.acquisitionDateByCountry   ?? null,
       speculative:                d.speculative                === true,
+      auNewResidentialDwelling:   d.auNewResidentialDwelling   === true,
     });
     if (d.stateKey) prop.stateKey = d.stateKey;
     // Inheritance metadata (design 63 §14) — restored from the serialized record

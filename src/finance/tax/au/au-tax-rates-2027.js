@@ -42,6 +42,8 @@ export class AuTaxRates2027 extends AuTaxRatesBase {
   static MIN_CGT_RATE = 0.30;
   /** s115-100(aa): the discount on a s112-160 deferred gain (design 132). */
   static DEFERRED_GAIN_DISCOUNT = 0.5;
+  /** s115-100(a): the discount on a new residential dwelling's gain (#789). */
+  static NEW_DWELLING_DISCOUNT = 0.5;
 
   constructor() {
     super();
@@ -114,11 +116,15 @@ export class AuTaxRates2027 extends AuTaxRatesBase {
       Math.max(0, state.auPost2027DiscountAllowanceYTD ?? 0));
     const realTaxable     = realGain - post2027Allowance;
     const netTaxableGain  = realTaxable + deferredTaxable;
+    // #789 — a s115-102 gain is not a minimum tax capital gain (s119-5(2)(b)). Its
+    // discount is already in the allowance; what is left of it leaves the floor's base.
+    const newDwelling = Math.max(0, state.auPost2027NewDwellingYTD ?? 0);
+    const newDwellingTaxable = Math.min(realTaxable, newDwelling * (1 - AuTaxRates2027.NEW_DWELLING_DISCOUNT));
     return {
       netTaxableGain,
       reliefAmount: auCapitalGainsYTD + deferred - netTaxableGain,
       minTaxRate,
-      minTaxBase:   realTaxable,
+      minTaxBase:   realTaxable - newDwellingTaxable,
     };
   }
 
@@ -185,6 +191,9 @@ export class AuTaxRates2027 extends AuTaxRatesBase {
       ...(state.auPost2027DiscountBaseYTD != null ? {
         post2027DiscountBase:      +A.toFixed(2),
         post2027DiscountAllowance: +(Math.max(0, state.auPost2027DiscountAllowanceYTD ?? 0) * aScale).toFixed(2),
+        // #789 — the s115-102 part of the base, netted in the same proportion.
+        ...(state.auPost2027NewDwellingYTD != null
+          ? { post2027NewDwelling: +(Math.max(0, state.auPost2027NewDwellingYTD) * aScale).toFixed(2) } : {}),
       } : {}),
       opening,
       applied: +(cy.applied + py.applied).toFixed(2),

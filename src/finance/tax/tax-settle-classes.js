@@ -134,6 +134,8 @@ const PER_PERSON_AU_FIELDS = [
   // design 132 §7.5 — the s115-115 base and allowance on a post-2027 dwelling gain
   'auPersonPost2027DiscountBaseYTD',
   'auPersonPost2027DiscountAllowanceYTD',
+  // #789 — the s115-102 new-dwelling part of that base
+  'auPersonPost2027NewDwellingYTD',
   // design 132 §4 step 4 — gross post-2027 losses and their US-source slice
   'auPersonGrossCapitalLossesYTD',
   'auPersonUsSourceGrossCapLossesAudYTD',
