@@ -14,7 +14,7 @@ import { resolveScheduledRate }     from './appreciation-schedule-utils.js';
 import { primaryResidencyState }    from '../residency-utils.js';
 import { resolveYield }             from '../economic-regimes/yield-curve.js';
 import { couponlessYield }          from '../economic-regimes/couponless-yield.js';
-import { addValue, isUnitised } from './holding-utils.js';
+import { addValue, isUnitised, vintageLotId } from './holding-utils.js';
 import { auAccretionLeg, auResidentFxContext } from './au-fx-basis.js';
 import { RATE_KEYS }                from '../economic-regimes/rate-keys.js';
 import { frankingCreditOn }         from '../tax/au/franking.js';
@@ -872,7 +872,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
     const te        = b.taxExemption ?? 'none';
     const linked    = b.inflationLinked === true;
     const bucketKey = couponBucketKey(b);
-    const lotId     = `reinvest-${stateKey}-${bucketKey}-${year}`;
+    const lotId     = vintageLotId(next, `reinvest-${stateKey}-${bucketKey}-${year}`);
     const idx       = next.findIndex(h => h?.id === lotId);
     if (idx >= 0 && linked) {
       // A linked vintage floats on the real curve (no coupon to blend); only the money moves.

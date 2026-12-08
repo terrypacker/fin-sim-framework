@@ -212,7 +212,7 @@ import { HOLDING_ACTION_TYPES, VALUE_KIND, HOLDING_ACTION_ENTRIES, HoldingTransa
 import { UNALLOCATED, HOLDING_ACTIVITY_KIND, snapshotHoldings, totalSnapshot, groupSnapshotByAllocation, buildHoldingActivity } from './finance/holdings/holding-activity.js';
 import { YEAR_MS, LONG_TERM_TEST, isLongTerm, disposalTermFields, singleAssetTermFields, auIndexedCostBase, auCpiRate, auCpiLevel } from './finance/holdings/holding-period.js';
 import { HoldingTransactReducer, HoldingRevalueReducer, HoldingSetBasisReducer, HoldingSplitReducer, HoldingRetitleReducer, HOLDING_REDUCER_CLASSES, _syncBalance } from './finance/holdings/holding-reducers.js';
-import { instrumentOf, securityOf, instrumentFieldOf, isUnitised, PAR_PER_UNIT, unitiseBond, unitiseEquity, prevailingPrice, syncHolding, indexedRedemptionValue, redemptionValue, promoteToUnitised, projectHoldingsToState, resize, addValue, addToCountryBases, reprice, split, establish, scaleHoldings, rescaleHoldingsToBalance, lotVintage, openingMixOf, openingMixShares, distributeHoldingsCredit, reinvestDividend, holdingsOutOfSync, LOT_POLICIES, compactLots } from './finance/holdings/holding-utils.js';
+import { instrumentOf, securityOf, instrumentFieldOf, isUnitised, PAR_PER_UNIT, unitiseBond, unitiseEquity, prevailingPrice, syncHolding, indexedRedemptionValue, redemptionValue, promoteToUnitised, projectHoldingsToState, resize, addValue, addToCountryBases, reprice, split, establish, scaleHoldings, rescaleHoldingsToBalance, lotVintage, openingMixOf, openingMixShares, vintageLotId, distributeHoldingsCredit, reinvestDividend, holdingsOutOfSync, LOT_POLICIES, compactLots } from './finance/holdings/holding-utils.js';
 import { applyCashBasisInvariant, Holding } from './finance/holdings/holding.js';
 import { couponFederalExempt, couponStateExempt, baseDividendYield, dividendYieldFor, priceOf, computeHoldingsGrowth, computeHoldingsDividends, computeFundIncome, computeHoldingsCoupons, couponFiringFraction, couponFiringIndex, resolvePrevailingCouponRate, couponBucketKey, mergeCouponReinvestLots, computeHoldingsAccretion, computeHoldingsCashInterest } from './finance/holdings/holdings-earnings.js';
 import { consumeHoldings, consumeHoldingsFifo } from './finance/holdings/holdings-fifo.js';
@@ -380,7 +380,7 @@ import { AU_TRADITIONAL_SECURITY_REDEMPTION, auRedemptionContext, isAuOrdinaryBo
 import { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, deferredGainFields, auAcquisitionMs, scalarDeferredGainFields } from './finance/tax/au/au-cgt-2027-constants.js';
 import { S115_105_EPOCH_MS, propertyAuAcquisitionMs, ownerPassesS112_155d, isDeemedSaleProperty, deemedSaleExclusion, stampDeemedSaleProperty, deemedSaleHolds, pre2027BaseUnindexed, auDwellingTaxableFractions, usDwellingAuTaxableFractions } from './finance/tax/au/au-cgt-2027-property.js';
 import { isDeemedSaleLot, stampDeemedSale, isDeemedSaleScalar, stampDeemedSaleScalar, AuCgtDeemedSale2027Reducer } from './finance/tax/au/au-cgt-deemed-sale-2027.js';
-import { AU_DIV230_DEPARTURE, AU_CGT_EVENT_I1, AU_CGT_I1, AU_CGT_I1_APPLY, AU_CGT_EVENT_I1_ORDER, isI1Lot, measureI1Account, isDiv230Lot, measureDiv230Departure, isI1Scalar, isI1Property, measureI1Scalar, measureI1Property, clearAuAcquisition, pinElected, AuCgtEventI1Handler, AuCgtI1ApplyReducer, bookAuCgtI1, I1_LEDGER_FIELDS, AU_PERSON_I1_YTD, withI1Ledger, withoutI1 } from './finance/tax/au/au-cgt-event-i1.js';
+import { AU_DIV230_DEPARTURE, AU_CGT_EVENT_I1, AU_CGT_I1, AU_CGT_I1_APPLY, AU_CGT_EVENT_I1_ORDER, isI1Lot, measureI1Account, isDiv230Lot, measureDiv230Departure, isI1Scalar, isI1Property, measureI1Scalar, measureI1Property, clearAuAcquisition, pinElected, endAuElection, AuCgtEventI1Handler, AuCgtI1ApplyReducer, bookAuCgtI1, I1_LEDGER_FIELDS, AU_PERSON_I1_YTD, withI1Ledger, withoutI1 } from './finance/tax/au/au-cgt-event-i1.js';
 import { AU_DEFERRED_PERSON_FIELD, bookAuDeferredGain } from './finance/tax/au/au-deferred-gain-booking.js';
 import { ITRA_S20_PRORATED_SLICE, auPartYear, proRatedThreshold } from './finance/tax/au/au-part-year.js';
 import { AU_CONCESSIONAL_CAP_BY_FY, AU_TRANSFER_BALANCE_CAP_BY_FY, SG_CHARGE_PERCENTAGE, CARRY_FORWARD_TSB_THRESHOLD, CARRY_FORWARD_YEARS, CARRY_FORWARD_FIRST_ACCRUAL_FY, BRING_FORWARD_MAX_AGE, FIRST_PUBLISHED_FY, LAST_PUBLISHED_FY, concessionalCap, generalNonConcessionalCap, transferBalanceCap, maxContributionsBase, countableQualifyingEarnings, superGuaranteeAmount, concessionalCapWithCarryForward, rollUnusedConcessionalCap, nonConcessionalCap } from './finance/tax/au/au-super-limits.js';
@@ -1719,6 +1719,7 @@ export const Finance = {
   lotVintage,
   openingMixOf,
   openingMixShares,
+  vintageLotId,
   distributeHoldingsCredit,
   reinvestDividend,
   holdingsOutOfSync,
@@ -2451,6 +2452,7 @@ export const Finance = {
   measureI1Property,
   clearAuAcquisition,
   pinElected,
+  endAuElection,
   AuCgtEventI1Handler,
   AuCgtI1ApplyReducer,
   bookAuCgtI1,

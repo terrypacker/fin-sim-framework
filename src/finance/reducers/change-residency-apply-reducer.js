@@ -12,6 +12,7 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { stepsUpCostBaseOnResidency } from '../tax/residency-cost-base-policy.js';
 import { auSpotRate } from '../holdings/au-fx-basis.js';
 import { EXPENSE_FIGURE_PATHS } from '../services/state-schema-registry.js';
+import { endAuElection } from '../tax/au/au-cgt-event-i1.js';
 
 /**
  * Handles CHANGE_RESIDENCY_APPLY actions: a household move, to the action's `to` (absent =
@@ -20,7 +21,10 @@ import { EXPENSE_FIGURE_PATHS } from '../services/state-schema-registry.js';
  *
  * Into Australia:
  *   1. Snapshots balanceAtResidencyChange on each configured investment account via
- *      AccountService.recordResidencyChange, with the s855-45 cost-base step-up.
+ *      AccountService.recordResidencyChange, with the s855-45 cost-base step-up. An asset
+ *      its owners elected to keep under AU CGT when they left (s104-165) loses its
+ *      `auElected` stamp and keeps its pinned AU base: the step-up passes it by (design 143
+ *      phase 4, s855-45(1)(a)).
  *   2. Sets residency = 'AU' on every person, and appends the move to their
  *      `residencyHistory`.
  *   3. Freezes expenseRebaseRates.USD_AUD at the PPP-scaled rate (design 122 §3.3).
@@ -103,7 +107,13 @@ export class ChangeResidencyApplyReducer extends Reducer {
     // 1. Snapshot balanceAtResidencyChange on all registered accounts (and the
     //    residency cost-base step-up + indexation-base stamp where the destination
     //    country applies one).
+    //    Design 143 phase 4 (#778): an elected lot is taxable Australian property only until
+    //    its owners are residents again (s104-165(3)(b)), so the stamp ends here. Its AU base
+    //    was pinned at the departure, so the step-up below passes it by (s855-45(1)(a)).
     for (const account of this.stateRegistry.getAccounts(state)) {
+      if (Array.isArray(account.holdings) && account.holdings.some(h => h?.auElected != null)) {
+        account.holdings = account.holdings.map(endAuElection);
+      }
       this.accountService.recordResidencyChange(account, { country, stepUp, priceLevel, asOfMs: moveMs, auFxRate });
     }
 
@@ -111,10 +121,16 @@ export class ChangeResidencyApplyReducer extends Reducer {
     //     stateRegistry.getAccounts only covers accounts, so iterate collectibles
     //     directly and stamp their AU cost base + indexation level in place on the
     //     live state entry (mirrors the account holdings step-up above).
+    //     An elected collectible's stamp ends as a lot's does (above). That one is
+    //     copy-on-write, into collectibleUpdates; an unstamped record is stepped up in
+    //     place, as it always was.
+    const collectibleUpdates = {};
     if (stepUp && this.collectibleService) {
       for (const col of this.collectibleService.getAll()) {
-        const cs = col.stateKey ? state[col.stateKey] : null;
+        let cs = col.stateKey ? state[col.stateKey] : null;
         if (cs == null) continue;
+        const ended = endAuElection(cs);
+        if (ended !== cs) collectibleUpdates[col.stateKey] = cs = ended;
         this.collectibleService.recordResidencyChange(cs, { country, stepUp, priceLevel, asOfMs: moveMs, auFxRate });
       }
     }
@@ -130,7 +146,7 @@ export class ChangeResidencyApplyReducer extends Reducer {
       for (const prop of this.realPropertyService.getAll()) {
         const ps = prop.stateKey ? state[prop.stateKey] : null;
         if (ps == null) continue;
-        const clone = { ...ps };
+        const clone = endAuElection({ ...ps });   // phase 4: the election ends on return
         this.realPropertyService.recordResidencyChange(clone, { country, stepUp, priceLevel, asOfMs: moveMs, auFxRate });
         propertyUpdates[prop.stateKey] = clone;
       }
@@ -147,7 +163,7 @@ export class ChangeResidencyApplyReducer extends Reducer {
       for (const eq of this.companyEquityService.getAll()) {
         const es = eq.stateKey ? state[eq.stateKey] : null;
         if (es == null) continue;
-        const clone = { ...es };
+        const clone = endAuElection({ ...es });   // phase 4: the election ends on return
         this.companyEquityService.recordResidencyChange(clone, { country, stepUp, priceLevel, asOfMs: moveMs, auFxRate });
         equityUpdates[eq.stateKey] = clone;
       }
@@ -183,6 +199,7 @@ export class ChangeResidencyApplyReducer extends Reducer {
 
     return this.newState({
       ...state,
+      ...collectibleUpdates,
       ...propertyUpdates,
       ...equityUpdates,
       ...rebase,

@@ -4,8 +4,8 @@
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
-answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b, 2 and 3
-are BUILT (§4); phase 4 is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b, 2, 3 and 4
+are BUILT (§4); phase 5 is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -407,7 +407,39 @@ assets only. The lot is reacquired at fair value.
 - No golden moved; the default plan holds no Div 230 lot. Tests EVT-I1-18..21 (including one
   end to end, the plan's dated Treasury made a TIPS).
 
-**Phase 4 — while away, and the return (#778).**
+**Phase 4 — BUILT 8 Dec 2026** (#778). Most of the phase was already true. This slice
+ends the election, keeps new money out of elected lots, and pins the rest with tests.
+- **Sales while away needed no code.** Every AU CGT booking, on the US module's
+  `STOCK_WITHDRAWAL_TAX`, `COLLECTIBLE_SALE_TAX`, `COMPANY_SALE_TAX` and `US_HOUSE_SALE_TAX`
+  and on the AU module's own, is gated on `residency === 'AU'` on the day. That gate gives
+  Art 13(6) for an elected asset and s855-10 for the rest. EVT-I1-24 pins all four. An
+  Australian house sold while away is already pinned: MR-1 (the s118-110(3) denial) and
+  EVT-33 (assessable at non-resident rates, no discountable slice).
+- **The return ends the election** (s104-165(3)(b)). `endAuElection` drops the `auElected`
+  stamp from every lot, collectible, company stake and property in the move into AU, and
+  changes nothing else. The AU base was pinned at the departure, so the step-up passes the
+  asset by. Its AU acquisition date, price level and AUD rate are the original
+  acquisition's. A stamped collectible is now copy-on-write; an unstamped one is stepped up
+  in place, as before.
+- **New money while away.** A reinvestment vintage is one lot per bucket per year, and later
+  payments in that year join it. After an elected departure, that year's vintage is elected,
+  so the rest of the year's money would have taken its pinned base and missed the return's
+  step-up. `vintageLotId` gives those payments a lot of their own (`<id>-2`), in both the
+  equity and the coupon paths. Lot compaction already keeps them apart, because `auElected`
+  is part of its fungibility key.
+- **The US side** is untouched, as planned: no step-up at departure for a citizen.
+- **Flagged, not fixed:**
+  (1) Two other buy paths add money to an existing lot: the opportunistic rebalance's
+  pro-rata buy, and a harvest's rebuy into the same lot. While away, that money joins an
+  elected lot and keeps its pinned base. Both already blend holding periods for every
+  purpose.
+  (2) A sold collectible, stake or property keeps its record at value 0, stamp included.
+  Nothing reads it, and a return clears it.
+  (3) Indexation and the discount for an elected asset held through a foreign stint are
+  phase 5 (s114-25, s115-115).
+- Tests EVT-I1-22..26. No golden moved.
+
+**Phase 4 (as planned) — while away, and the return (#778).**
 - A sale of an **elected** asset while US-resident: AU tax 0 (Art 13(6), which the savings
   clause does not reach because it binds Australia, not the US). The US taxes it as a US-resident
   sale. The stamp is cleared when the asset is gone.
