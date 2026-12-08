@@ -17,6 +17,7 @@ import { retireRateParams }        from './retired-rate-params.js';
 import { retireBehavioralStrategies } from './retired-strategies.js';
 import { retireRothConversionDate } from './retired-roth-conversion-date.js';
 import { stockBondCorrelationWarnings } from '../finance/economic-regimes/stock-bond-correlation.js';
+import { pficExposureWarnings }  from './pfic-advisory.js';
 import { StateRegistry }          from '../finance/services/state-registry.js';
 import { IntlRetirementScenario }  from './intl-retirement-scenario.js';
 import { BlankScenario }           from './blank-scenario.js';
@@ -235,6 +236,12 @@ export class ScenarioLoader {
     this._warnUnpaidBonuses(cfg);
     this._warnAuJobsWithoutFund(cfg);
     this._warnOrphanRecordReferences(cfg);
+    // Issue #780 — PFIC treatment is not modelled; a US citizen's AU funds are under-taxed.
+    for (const msg of pficExposureWarnings(cfg)) {
+      if (_warnedOnce.has(msg)) continue;
+      _warnedOnce.add(msg);
+      console.warn(msg);
+    }
     // Design 134 — farm records that cannot run are an error for jobs' reason: a dangling
     // join is a cost silently missing from a field's P&L.
     const farmErrors = validateFarm(cfg.farm);
