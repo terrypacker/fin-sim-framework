@@ -8,7 +8,7 @@
 | **G2** | §72(t) early-withdrawal penalty inflates the limitation base | **DONE** — §12 | `regularTax` split out; penalty added after credits |
 | **G3** | the re-sourced basket should not exist for this taxpayer | **DONE** — §14 | two baskets; income booked to general/passive by character |
 | **G4** | carryforward pools carry no category, so G3 cannot migrate them cleanly | **DONE** — §14 | option A + idempotent fold into general |
-| **G5** | Art. 22(4) ordering — the US credit must not erode Australia's 22(2) base | **DONE** — §18 | option (b), pre-credit `regularTax` differential; the apportionment §14.5 wanted was moot, and G10 part 2's caps stopped being inert |
+| **G5** | Art. 22(4) ordering — the US credit must not erode Australia's 22(2) base | **DONE** — §18, §23 | §18: option (b), pre-credit `regularTax` differential. §23 (#772): the floor itself — the US credit now stops at the 22(2) portion, which §18 measured but never enforced |
 | **G6** | super withdrawals are US-taxed but enter **no** §904 basket | **DONE** — §15.2 | one line; measured −\$44,225 US / +A\$142,148 AU |
 | **G7** | AU house sale: no main-residence exemption, unapportioned CGT discount, no §121 | **DEFERRED** — §11 | `au-real-property-classes.js:57-58` unchanged; no `mainResidenceFrom` field exists |
 | **G8** | the FITO with/without pass removes the income but keeps its re-sourced numerator | **DONE** — §12 | found by the audit, forced forward by G1's invariant |
@@ -2492,3 +2492,76 @@ with `console.warn` captured — 16 warnings, 8 distinct shapes. `FTC_LIMITATION
 (or any `JOURNAL_STRICT` run) turns the first one into a throw. The figures in §22.2 came
 from a temporary dump of `_computeFtc`'s inputs and of the `ftc` object inside
 `_assertFtcInvariants`; the instrumentation was reverted.
+
+## 23. G5's other half — the US credit stops at the 22(2) portion (#772, 2026-12-08)
+
+### 23.1 What §18 left out
+
+The non-erosion sentence has two consequences, and §18 built one. It measured the 22(2)
+portion **before** the 22(4) credit, so the figure handed to Australia is right. It never
+made the US credit **respect** that figure. `_computeFtc` let the credit run to the full
+§904 limit, and income Australia had relieved by FITO also sat in a §904 basket (re-sourced
+by Art. 27(1)(c)), so the US credited the Australian residue against the same US tax
+Australia had just credited. Both States relieved the same income.
+
+For one item of US-source income with US tax *U* (all of it the 22(2) portion) and
+Australian tax *A > U*:
+
+| | Australia collects | US collects | total |
+|---|---|---|---|
+| treaty | *A − U* | *U* (credit may not reduce it) | ***A*** |
+| before #772 | *A − U* | *U − min(A − U, §904 limit)* | **less than *A*** |
+
+The household paid less than Australia alone charges on income Australia taxes as the
+residence State. §18.4's own chain says it: *"the Australian tax that G5 forgives had
+been almost entirely recoverable as US foreign tax credit"*. It was recoverable only
+because the floor was missing.
+
+### 23.2 Found by
+
+Issue #772, from a study probe that bounds the `auRmdTreatment` positions. ART21 (FITO
+relief) came out well below ART18_FULL (US credit relief), though both should tax an
+RMD at about max(US, AU). The issue suspected ART18_FULL of under-relief. The trace showed
+the reverse: ART18_FULL was right, and ART21 was relieved twice. Under ART18_FULL the
+pension is not US-source, its 22(2) portion is zero, and the floor never applies.
+
+### 23.3 What changed
+
+- `_computeFtc` takes `art22Floor` and removes it from the overall headroom. That
+  limits the credit **as a whole**, as the sentence does, not basket by basket. Foreign tax
+  the floor squeezes out is banked in its basket's vintage pool like any other unused
+  tax, and it can be credited in a later year with room above the floor.
+- `UsTaxSettleHandler` already measures the portion (`usTaxOnUsSource`, USD, with the
+  Art. 10/11 caps). It re-runs `computeUsTax` with that floor **only when** the first
+  pass credited below it, so years where the floor doesn't bind keep one pass.
+  `regularTax` is pre-credit, so the re-run cannot move the portion it is floored at.
+- `ftc.art22Floor` reports the floor on the return; it is 0 when no re-run happened.
+
+### 23.4 Measured
+
+Default synthetic scenario (`cross-border-relief-scenario`): lifetime tax 687,125 →
+847,766 (+23%), ending net worth −1.3%. In every AU-resident year with US-source income
+(2032 on), the US credit had wiped out the US tax that Australia was also crediting. An
+example year: about US\$45k combined against about US\$59k of Australian tax before FITO.
+Now each such year pays the larger of the two plus the uncreditable NIIT. Nine golden fixtures
+re-baselined. The diffs are confined to tax paid, carryover vintages (now non-empty) and
+what follows from them. `US_TAX_REFUND_CREDIT` left the golden coverage: the cross-border
+goldens reached it only through cents of over-withheld FICA in years that the double credit
+had made FICA-only.
+
+On an AU-resident RMD the gap between ART21 and ART18_FULL closes to what the two mechanisms
+really differ by. FITO relieves the US tax on the RMD at the **marginal** rate (the
+with/without differential), while the §904 limitation relieves it at the **average** rate.
+That gap is real, not a defect.
+
+### 23.5 Not changed
+
+- **Which basket loses room.** The floor comes off the shared headroom, so the basket
+  declared second (passive) is squeezed first. Total credit is the same in either order;
+  only the pool that banks the unused tax differs. Apportioning the floor across baskets
+  would need a reading of Reg. §1.904-6 the model doesn't have, for no change in the year's
+  tax.
+- **`after-tax.js` valuation passes** call `computeUsTax` with no floor. They price marginal
+  US tax on a hypothetical liquidation, and they will slightly over-credit an AU resident's
+  US-source income. Flagged, not fixed.
+

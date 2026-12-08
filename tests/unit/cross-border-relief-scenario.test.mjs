@@ -399,8 +399,19 @@ function runDefaultIntlRetirement() {
 //
 //   lifetime tax   696,955 -> 687,125    (-9,830, -1.4%)
 //   net worth   11,942,421 -> 12,093,421 (+151,000, +1.3%)
-const EXPECTED_LIFETIME_TAX = 687_125;
-const EXPECTED_NET_WORTH     = 12_093_421;
+//
+// MOVED UP by #772 — Art. 22(4)'s last sentence, applied: the US credit for Australian tax
+// may not reduce the US tax Australia credits under 22(2). Every AU-resident year from 2032
+// has US-source income, and before this the US credited the Australian tax against the very
+// US tax Australia had already relieved by FITO, so the household paid LESS than Australia
+// alone charges (2035: ~US$45k combined against ~US$59k of Australian tax before FITO). Now
+// each such year pays max(US, AU) plus the uncreditable NIIT. A move back DOWN by about
+// this much would mean the double relief has returned:
+//
+//   lifetime tax   687,125 -> 847,766    (+160,641, +23.4%)
+//   net worth   12,093,421 -> 11,936,773 (-156,648, -1.3%)
+const EXPECTED_LIFETIME_TAX = 847_766;
+const EXPECTED_NET_WORTH     = 11_936_773;
 const TOL = 0.01;
 
 test('design 52 lock-in: default US→AU retiree lifetime tax reflects real §904 FTC + FITO', () => {

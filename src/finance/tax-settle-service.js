@@ -168,10 +168,11 @@ export class TaxSettleService {
    * FTC credit applied after computing gross liability (cannot exceed liability).
    *
    * @param {object} state - Simulation state snapshot
+   * @param {object} [opts] - passed to the module's computeTax (`art22Floor`, #772)
    * @returns {TaxComputationResult} Structured result including line items, rates, netLiability, and taxYear
    */
-  computeUsTax(state) {
-    const result = this._getModule('US', state).computeTax(state);
+  computeUsTax(state, opts) {
+    const result = this._getModule('US', state).computeTax(state, opts);
     const period = state.currentPeriods?.US;
     result.taxYear = period ? new Date(period.startMs).getUTCFullYear() : undefined;
     return result;

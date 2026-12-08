@@ -288,6 +288,71 @@ test('FITO-G5: the Art. 22(2) figure is measured BEFORE the credit for Australia
     `credit did not bind: ${credited.taxDetail.netLiability} vs ${noAuTax.taxDetail.netLiability}`);
 });
 
+test('#772: the Art. 22(4) credit stops at the Art. 22(2) portion — no double relief', () => {
+  // Same 40k of US-source income re-sourced into general, and far more Australian tax
+  // than the US liability. Australia credits the 4,800 the US charges on that income
+  // (FITO); the US credit may take everything ABOVE it, never the 4,800 itself.
+  // Before #772 the credit ran to the full §904 limit, so both States relieved the
+  // same income and the household paid less than max(US, AU) on it.
+  const base = {
+    usFilingSingle: false,
+    effectiveExchangeRates: rate1,
+    currentPeriods: usPeriod2025,
+    people: { primary: { residency: 'AU' } },
+    usOrdinaryIncomeYTD: 100_000,
+    usSourceOrdinaryUsdYTD: 40_000,
+    usSourceGeneralUsdYTD:  40_000,
+    foreignGeneralIncomeYTD: 60_000,  // the rest of the income is genuinely foreign
+    ftcCurrentGeneral: 50_000,
+  };
+  const [apply] = new UsTaxSettleHandler().call({ state: base });
+  const d = apply.taxDetail;
+  const portion = apply.usTaxPaidOnUsSourceAud;   // rate1, so AUD = USD
+  assert.ok(Math.abs(portion - 4_800) < 0.5, `sanity: 22(2) portion ${portion}`);
+  assert.ok(Math.abs(d.netLiability - portion) < 0.01,
+    `US keeps exactly the 22(2) portion: net ${d.netLiability} vs ${portion}`);
+  assert.ok(Math.abs(d.credits - (d.regularTax - portion)) < 0.01, 'credit = regular tax − portion');
+  assert.ok(Math.abs(d.ftc.art22Floor - portion) < 0.01, 'the floor is reported on the FTC');
+  // The tax the floor kept out of the credit is banked, not lost.
+  assert.ok(Math.abs(d.ftc.general.carryforwardRemaining - (50_000 - d.ftc.general.credit)) < 0.01);
+});
+
+test('#772: the floor is inert when the credit never reaches the 22(2) portion', () => {
+  const base = {
+    usFilingSingle: false,
+    effectiveExchangeRates: rate1,
+    currentPeriods: usPeriod2025,
+    people: { primary: { residency: 'AU' } },
+    usOrdinaryIncomeYTD: 100_000,
+    usSourceOrdinaryUsdYTD: 40_000,
+    usSourceGeneralUsdYTD:  40_000,
+    foreignGeneralIncomeYTD: 60_000,
+    ftcCurrentGeneral: 1_000,         // well under regularTax − portion
+  };
+  const [apply] = new UsTaxSettleHandler().call({ state: base });
+  assert.equal(apply.taxDetail.ftc.art22Floor, 0, 'no re-run, so no floor recorded');
+  assert.equal(apply.taxDetail.credits, 1_000);
+});
+
+test('#772: an Art. 18 pension is relieved by the US alone, up to the §904 limit', () => {
+  // ART18_FULL books an AU resident's RMD as foreign general income with no 22(2)
+  // portion. AU tax above the US tax on it ⇒ the US tax on that income is credited away.
+  const base = {
+    usFilingSingle: false,
+    effectiveExchangeRates: rate1,
+    currentPeriods: usPeriod2025,
+    people: { primary: { residency: 'AU' } },
+    usOrdinaryIncomeYTD: 80_000,
+    foreignGeneralIncomeYTD: 80_000,  // the whole return is the pension
+    ftcCurrentGeneral: 30_000,
+  };
+  const [apply] = new UsTaxSettleHandler().call({ state: base });
+  assert.equal(apply.usTaxPaidOnUsSourceAud, 0, 'nothing for Australia to credit');
+  assert.ok(apply.taxDetail.regularTax > 0, 'sanity: there is US tax to relieve');
+  assert.ok(Math.abs(apply.taxDetail.netLiability) < 0.01,
+    `US net tax on the pension ≈ 0, got ${apply.taxDetail.netLiability}`);
+});
+
 test('FITO-G10: Art. 10/11 cap the dividend and interest slices of the Art. 22(2) figure', () => {
   // Same 40k of US-source income, but now it is all dividends and interest. The
   // citizen's marginal rate on it is 12% (4,800 / 40,000); the treaty lets Australia

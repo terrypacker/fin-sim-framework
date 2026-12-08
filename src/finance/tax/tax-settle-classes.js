@@ -300,7 +300,7 @@ export class UsTaxSettleHandler extends TaxSettleHandlerBase {
     // is standing in for.
     if (state.usPersonHousehold === false) return [];
 
-    const taxDetail = this._settleService.computeUsTax(state);
+    let taxDetail = this._settleService.computeUsTax(state);
 
     // Design 52 §4.6 — fund the AU FITO. Measure the *marginal* US tax caused by
     // US-source income via a second pure pass (disregard the US-source removal
@@ -396,6 +396,15 @@ export class UsTaxSettleHandler extends TaxSettleHandlerBase {
       usTaxOnUsSource = marginalOnCapped > treatyCeiling
         ? marginalOnUncapped + treatyCeiling
         : marginalOnAll;
+    }
+    // #772 — Art. 22(4)'s non-erosion sentence, applied. The paragraph above measures
+    // the 22(2) portion with the 22(4) credit disregarded; this is the other half,
+    // which stops that credit eating into it. The first pass credited without a floor,
+    // so it is re-run only when its credit actually reached below the portion — every
+    // other year keeps the one pass. `regularTax` is pre-credit, so the re-run cannot
+    // move the portion it is floored at.
+    if (usTaxOnUsSource > 0 && taxDetail.credits > taxDetail.regularTax - usTaxOnUsSource + 0.005) {
+      taxDetail = this._settleService.computeUsTax(state, { art22Floor: usTaxOnUsSource });
     }
     const usTaxPaidOnUsSourceAud = toAUD(usTaxOnUsSource, 'USD', state);
 

@@ -186,11 +186,10 @@ export const COVERED = [
   'US_PERIOD_ADVANCE',
   'US_SAVINGS_INTEREST_CREDIT',
   'US_TAX_PAYMENT_DEBIT',
-  // Design 141 phase 3: the settle refunds every over-collection, not only instalments. The
-  // cross-border goldens over-withhold FICA by cents in FICA-only years, and au-single-homeowner
-  // settles a negative member liability (a refundable franking offset) from 2047.
+  // Design 141 phase 3: the settle refunds every over-collection, not only instalments.
+  // au-single-homeowner settles a negative member liability (a refundable franking offset)
+  // from 2047.
   'AU_TAX_REFUND_CREDIT',
-  'US_TAX_REFUND_CREDIT',
   'US_TAX_SETTLE_APPLY',
   // Design 95 phase 5 made this reachable: FICA is now withheld from every US
   // paycheque, so the action fires in every golden with a working earner.
@@ -225,6 +224,14 @@ export const KNOWN_GAPS = [
   // household with little other income would clear it. Unit-tested in
   // state-community-college-credit.test.mjs.
   'STATE_TAX_REFUND_CREDIT',
+
+  // ── #772 — a US REFUND. The cross-border goldens reached it only through FICA-only
+  // years, over-withheld by cents, and those years were FICA-only because the US credit
+  // for Australian tax wiped out the income tax on US-source income that Australia had
+  // already credited. With the Art. 22(4) floor that income tax stays, so no golden
+  // over-collects. A US earner who stops work mid-year with withholding above the year's
+  // liability would clear it. Unit-tested in evt-fica and us-carryback-averaging.
+  'US_TAX_REFUND_CREDIT',
 
   // ── Harvest skipped for want of a substitute (design 101 §7.1)
   // `wash-sale-two-books` reached it only by accident. The located rebalance used to shuttle a

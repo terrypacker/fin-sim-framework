@@ -173,7 +173,14 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
   _addlMedicareThresholdMfj    = 250_000;
   _addlMedicareThresholdSingle = 200_000;
 
-  computeTax(state) {
+  /**
+   * @param {object} state
+   * @param {object} [opts]
+   * @param {number} [opts.art22Floor] USD of regular tax the FTC may not reduce: the
+   *   portion Australia credits under Art. 22(2). Only `UsTaxSettleHandler` passes it,
+   *   and only once it has measured that portion; see `_computeFtc`.
+   */
+  computeTax(state, { art22Floor = 0 } = {}) {
     const {
       usOrdinaryIncomeYTD: _usOrdinaryIncomeRaw = 0,
       usNegativeIncomeYTD    = 0,
@@ -588,6 +595,7 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // Additional Medicare surtax and the §72(t) penalty are all outside it.
     const ftc          = this._computeFtc(state, {
       grossTax: regularTax,
+      art22Floor,
       // §904(b)(2)(B)(ii) — "the entire taxable income shall include gain … only in an
       // amount equal to capital gain net income reduced by the rate differential portion
       // of net capital gain". This is the Form 1116 *Worksheet for Line 18*, whose
@@ -1023,7 +1031,7 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
    * the reference run produced a single fraction of 5.157. See _assertFtcInvariants.
    */
   _computeFtc(state, {
-    grossTax, totalTaxable,
+    grossTax, totalTaxable, art22Floor = 0,
     grossIncomeAllSources = 0, unrelatedDeductions = 0,
     generalGross = 0, generalExcluded = 0, generalCapGainAdjustment = 0,
     passiveGross = 0, passiveCapGainAdjustment = 0,
@@ -1038,7 +1046,20 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // break the return's footing (gross + credits = net). Baskets draw in
     // declaration order; whichever runs second keeps its unused foreign tax banked
     // in its own pool rather than losing it.
-    let headroom = Math.max(0, grossTax);
+    //
+    // #772 — Art. 22(4), last sentence: *"The credit so allowed against United States
+    // tax shall not reduce that portion of the United States tax that is creditable
+    // against Australian tax in accordance with paragraph (2)."* Australia has already
+    // relieved that portion by FITO (the settle hands it over as
+    // `usTaxPaidOnUsSourceAud`), so the US credit stops above it. Without this floor
+    // both States relieved the same US-source income: Australia credited the US tax
+    // on it, and the US then credited the Australian residue against that same tax,
+    // because the income also sits in a §904 basket (re-sourced, Art. 27(1)(c)). The
+    // floor is taken off the headroom, not off a basket: the treaty limits the credit
+    // as a whole, and foreign tax it squeezes out is banked by `_drawDownBasket` like
+    // any other unused tax.
+    const floor = Math.min(Math.max(0, grossTax), Math.max(0, art22Floor));
+    let headroom = Math.max(0, grossTax) - floor;
 
     // Form 1116 line 3g. The fraction 3f uses GROSS foreign income — including
     // anything excluded on Form 2555, which lines 3d and 3e both keep even though
@@ -1160,6 +1181,9 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
       // (design 71 §13).
       totalTaxable,
       limitationBase: grossTax,
+      // #772 — the Art. 22(4) non-erosion floor the credit stopped above (0 when the
+      // settle did not need to apply one).
+      art22Floor: floor,
       grossIncomeAllSources,
       unrelatedDeductions,
     };

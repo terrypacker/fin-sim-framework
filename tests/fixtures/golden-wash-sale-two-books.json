@@ -650,7 +650,7 @@
  "cumulativeConsumptionUtility": 165.831129326,
  "cumulativeConsumptionUtilityCount": 84,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 250493.425152,
+ "cumulativeTaxesPaid": 267769.690698,
  "currentPeriods": {
   "AU": {
    "endMs": 2003788800000,
@@ -799,7 +799,7 @@
  "ftcCurrentPassive": 0,
  "ftcCurrentResourced": 0,
  "ftcPoolGeneral": {
-  "2032": 16027.293944
+  "2032": 33303.5594901
  },
  "ftcPoolPassive": {},
  "ftcPoolResourced": {},
@@ -1248,8 +1248,8 @@
  },
  "marketIndexAsOfMs": 1988064000000,
  "metrics": {
-  "netLiquidity": 3159754.71,
-  "netWorth": 6718585.3,
+  "netLiquidity": 3142478.45,
+  "netWorth": 6701309.03,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -2425,7 +2425,7 @@
   },
   "US": {
    "agi": 176282.74,
-   "tax": 13860.89,
+   "tax": 31137.16,
    "year": 2032
   }
  },
@@ -2583,7 +2583,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 475986.557626,
+  "balance": 458710.29208,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -2597,7 +2597,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 475986.557626,
+    "costBasis": 458710.29208,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -2608,7 +2608,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 475986.557626,
+    "marketValue": 458710.29208,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
