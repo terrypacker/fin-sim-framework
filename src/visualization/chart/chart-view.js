@@ -14,6 +14,9 @@ import { readThemeColor, CHART_PALETTE } from '../theme.js';
 import { APP_EVENTS } from '../app-display-settings.js';
 import { keptByRewind } from '../../simulation-framework/bus-messages.js';
 
+/** Half the width, in pixels, of the time window a chart click explains (#692). */
+const CLICK_HALF_WIDTH_PX = 8;
+
 // Toolbox icons for the hover-popup toggle: a speech bubble, struck through when the
 // popup is off. ECharts scales the path to the icon box, so the coordinates are only
 // relative to each other.
@@ -841,7 +844,119 @@ export class ChartView extends BaseComponent {
     // 'Reset View' restores the option the chart was initialised with, which would put
     // the toggle's icon back to on while the flag says otherwise.
     this._chart.on('restore', () => this._chart?.setOption({ toolbox: this._buildToolbox() }));
+    // #692 — a click on the plot asks what changed between the nearest sample and the one
+    // before it. Anywhere on the plot, not only on a point: the line's symbols are hidden.
+    this._chart.getZr().on('click', (e) => this._onPlotClick(e));
     if (this._seriesMap.size > 0) this._doChartUpdate();
+  }
+
+  /**
+   * The window a click means (#692). The chart samples every event, so the sample before
+   * the clicked one is usually a day away; a step the eye sees on the line spans a few
+   * pixels. The window is the time under ±`CLICK_HALF_WIDTH_PX` of the click, snapped
+   * outward to the visible series' samples so a step at the edge is inside it.
+   * @param {number} tLo  time at the left edge of the click
+   * @param {number} tHi  time at the right edge
+   * @returns {{fromMs: number, toMs: number, keys: string[]}|null}
+   */
+  sampleWindowAt(tLo, tHi = tLo) {
+    let fromMs = Infinity, toMs = -Infinity;
+    const keys = [];
+    for (const [key, s] of this._seriesMap) {
+      if (this._hiddenSeries.has(key) || !s.dataArr?.length) continue;
+      keys.push(key);
+      const a = s.dataArr;
+      // First sample at or after tLo, and the one before it (the window opens after that).
+      let lo = 0, hi = a.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid][0] < tLo) lo = mid + 1; else hi = mid; }
+      fromMs = Math.min(fromMs, lo > 0 ? a[lo - 1][0] : -Infinity);
+      // Last sample at or before tHi (at least the first one in the window).
+      let j = lo;
+      while (j + 1 < a.length && a[j + 1][0] <= tHi) j++;
+      toMs = Math.max(toMs, a[Math.min(j, a.length - 1)][0]);
+    }
+    return keys.length ? { fromMs, toMs, keys } : null;
+  }
+
+  _onPlotClick(e) {
+    if (!this.onPointClick || !this._chart) return;
+    const px = [e.offsetX, e.offsetY];
+    if (!this._chart.containPixel({ gridIndex: 0 }, px)) return;
+    // Against the grid: [time, value]. (`{xAxisIndex: 0}` returns null for this chart.)
+    const timeAt = (x) => { const c = this._chart.convertFromPixel({ gridIndex: 0 }, [x, px[1]]); return Array.isArray(c) ? c[0] : c; };
+    const tLo = timeAt(px[0] - CLICK_HALF_WIDTH_PX);
+    const tHi = timeAt(px[0] + CLICK_HALF_WIDTH_PX);
+    if (!Number.isFinite(tLo) || !Number.isFinite(tHi)) return;
+    const win = this.sampleWindowAt(tLo, tHi);
+    if (win) this.onPointClick(win);
+  }
+
+  /**
+   * Show the change list for a clicked window (#692), over the plot; ✕ or Esc closes it.
+   * @param {{rows: object[], more: number, entryCount: number, byRecordFields: boolean}} result
+   * @param {{fromMs: number, toMs: number, journalEmpty?: boolean}} win
+   */
+  showChanges(result, win) {
+    const host = this.container?.parentElement;
+    if (!host) return;
+    this.hideChanges();
+    const fmtDate = (ms) => Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : 'start';
+    const fmtNum  = (n) => (n > 0 ? '+' : '') + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    const box = document.createElement('div');
+    box.className = 'chart-changes';
+    box.dataset.id = 'chart-changes';
+    const head = document.createElement('div');
+    head.className = 'chart-changes-head';
+    head.textContent = `What changed ${fmtDate(win.fromMs)} → ${fmtDate(win.toMs)}`;
+    const close = document.createElement('button');
+    close.className = 'chart-changes-close';
+    close.textContent = '✕';
+    close.title = 'Close';
+    close.addEventListener('click', () => this.hideChanges());
+    head.appendChild(close);
+    box.appendChild(head);
+    const body = document.createElement('div');
+    body.className = 'chart-changes-body';
+    if (win.journalEmpty) {
+      body.textContent = 'This run kept no journal, so its changes cannot be listed.';
+    } else if (result.rows.length === 0) {
+      body.textContent = 'No reducer changed these figures in this window.';
+    } else {
+      const table = document.createElement('table');
+      for (const r of result.rows) {
+        const tr = document.createElement('tr');
+        const cells = [fmtNum(r.delta), r.field, `${r.event} › ${r.action}${r.count > 1 ? ` ×${r.count}` : ''}`];
+        cells.forEach((text, i) => {
+          const td = document.createElement('td');
+          td.textContent = text;
+          if (i === 0) td.className = r.delta < 0 ? 'chart-changes-neg' : 'chart-changes-pos';
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      }
+      body.appendChild(table);
+      const notes = [];
+      if (result.more > 0) notes.push(`${result.more} smaller change${result.more > 1 ? 's' : ''} not shown.`);
+      if (result.byRecordFields) notes.push('Derived figures: listed by the balances and values they are made of, each in its own currency.');
+      if (notes.length) {
+        const foot = document.createElement('div');
+        foot.className = 'chart-changes-foot';
+        foot.textContent = notes.join(' ');
+        body.appendChild(foot);
+      }
+    }
+    box.appendChild(body);
+    host.appendChild(box);
+    this._changesBox = box;
+    this._changesEsc = (ev) => { if (ev.key === 'Escape') this.hideChanges(); };
+    document.addEventListener('keydown', this._changesEsc);
+  }
+
+  hideChanges() {
+    this._changesBox?.remove();
+    this._changesBox = null;
+    if (this._changesEsc) document.removeEventListener('keydown', this._changesEsc);
+    this._changesEsc = null;
   }
 
   _fmtTooltip(params) {

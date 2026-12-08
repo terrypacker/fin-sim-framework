@@ -14,6 +14,7 @@ import { get }                      from '../../finance/monte-carlo/mc-param-pat
 import { EXECUTION_KINDS, EXECUTION_PHASES } from '../../simulation-framework/bus-messages.js';
 import { PRICE_LEVEL_PATHS }        from '../../finance/journal-reporting/journal-price-levels.js';
 import { UsdAudPair }               from '../../finance/fx/usd-aud-pair.js';
+import { explainChanges } from './change-explainer.js';
 
 /** The state paths a real chart restates each point with (design 79 §5). */
 const RATE_TRACK_PATHS = Object.freeze([
@@ -62,6 +63,17 @@ export class ChartPresenter extends BaseComponent {
     this._formatter        = null;       // FieldFormatter over the stamped registry (R2)
     this._onChipRemove     = null;       // chip ✕ callback (R7.3)
     this._drainExecEndMsgs = () => [];
+    this._sim              = null;       // the run the plotted points came from (#692)
+    if (this._view) this._view.onPointClick = (win) => this._explainWindow(win);
+  }
+
+  /** #692 — list the journal's changes in a clicked sample window. */
+  _explainWindow(win) {
+    const entries = this._sim?.journal?.journal ?? [];
+    const result = explainChanges(entries, win.keys?.length
+      ? { fromMs: win.fromMs, toMs: win.toMs, paths: win.keys }
+      : { fromMs: win.fromMs, toMs: win.toMs });
+    this._view.showChanges?.(result, { ...win, journalEmpty: entries.length === 0 });
   }
 
   /**
@@ -176,6 +188,7 @@ export class ChartPresenter extends BaseComponent {
   _project(msg) {
     const state = msg?.sim?.state;
     if (!state) return null;
+    this._sim = msg.sim;
     // Allow-list: read ONLY the active set (the hang fix).
     const values = {};
     for (const path of this._activePaths) {

@@ -575,6 +575,7 @@ import { CollectibleEditor } from './visualization/assets/collectible-editor.js'
 import { CompanyEquityEditor } from './visualization/assets/company-equity-editor.js';
 import { _mainResidenceMode, _mainResidenceFields, RealPropertyEditor } from './visualization/assets/real-property-editor.js';
 import { FIELD_SPECS, SECURITY_FORM_FIELDS, UNREAD_SECURITY_FIELDS, SecurityEditor } from './visualization/assets/security-editor.js';
+import { explainChanges } from './visualization/chart/change-explainer.js';
 import { ChartController } from './visualization/chart/chart-controller.js';
 import { ChartPresenter } from './visualization/chart/chart-presenter.js';
 import { ChartView } from './visualization/chart/chart-view.js';
@@ -3042,6 +3043,7 @@ export const Visualization = {
   SECURITY_FORM_FIELDS,
   UNREAD_SECURITY_FIELDS,
   SecurityEditor,
+  explainChanges,
   ChartController,
   ChartPresenter,
   ChartView,

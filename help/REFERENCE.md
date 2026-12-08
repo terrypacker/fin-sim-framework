@@ -2799,7 +2799,7 @@ what the in-app panel keys on.
 | [Bond Ladders](concepts/bond-ladders.md) | concept | 392 | 1 panel · 10 params · design 66, 121, 125, 128 |
 | [Bonds](panels/bonds.md) | panel | 246 | 1 panel · design 130, 66 |
 | [Bonus](nodes/bonus.md) | node | 169 | design 116 |
-| [Chart](panels/chart.md) | panel | 220 | 1 panel |
+| [Chart](panels/chart.md) | panel | 227 | 1 panel |
 | [Collectible](nodes/collectible.md) | node | 205 | 2 panels · design 57, 88 |
 | [Company Equity](nodes/company.md) | node | 214 | 2 panels · design 49, 72, 88 |
 | [Graph](panels/config-graph.md) | panel | 197 | 1 panel |
