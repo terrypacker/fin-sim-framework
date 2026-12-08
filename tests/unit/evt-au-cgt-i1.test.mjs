@@ -12,7 +12,7 @@
  * evt-au-cgt-i1.test.mjs — design 143 phase 2: CGT event I1 on leaving Australia
  * (s104-160) and the s104-165 election — brokerage lots (2a); standalone collectibles,
  * company equity and US real property (2b); the I1 tax staged to the US passive basket (2c); the
- * worksheet rows (2d).
+ * worksheet rows (2d); and, phase 3 (#836), s230-490 on Div 230 bonds.
  */
 
 import { test } from 'node:test';
@@ -20,8 +20,9 @@ import assert   from 'node:assert/strict';
 
 import {
   AU_CGT_I1, AuCgtEventI1Handler, AuCgtI1ApplyReducer, bookAuCgtI1, clearAuAcquisition, pinElected,
-  measureI1Account, measureI1Scalar, isI1Property, withI1Ledger, withoutI1,
+  measureI1Account, measureI1Scalar, isI1Property, withI1Ledger, withoutI1, AU_DIV230_DEPARTURE,
 } from '../../src/finance/tax/au/au-cgt-event-i1.js';
+import { UsTaxModule2026 } from '../../src/finance/tax/us/us-tax-module-2026.js';
 import { AuTaxSettleApplyReducer } from '../../src/finance/tax/tax-settle-classes.js';
 import { TaxDocumentRegistry }     from '../../src/finance/tax/tax-document-registry.js';
 import { validateResidencyMoves } from '../../src/finance/residency-moves.js';
@@ -337,4 +338,89 @@ test('EVT-I1-17: the departure year\'s CGT worksheet has an I1 row per asset, ca
   // The spouse elected and owns half the house only: no I1 row on their worksheet.
   const spouse = docs.find(d => d.personKey === 'spouse' && /CGT Worksheet/.test(d.title));
   assert.ok(!spouse || !JSON.stringify(spouse).includes('CGT event I1'));
+}));
+
+// ── phase 3 (#836): s230-490 on Div 230 bonds ───────────────────────────────
+
+/** A 10,000 USD TIPS lot bought at par when the rate was 1.5, maturing in 2035: Div 230. */
+const tips = (over = {}) => ({ id: 't1', allocation: 'BOND', inflationLinked: true, marketValue: 10_500,
+  faceValue: 10_000, costBasis: 10_000, purchaseDate: new Date(ms('2026-01-01')),
+  maturityDate: new Date(ms('2035-01-01')), costBaseByCountry: { AU: 10_000 }, auFxBasisRate: 1.5,
+  acquisitionDateByCountry: { AU: ms('2026-01-01') }, ...over });
+const bondState = (holdings, { currency = 'USD' } = {}) => ({
+  people: { primary: { residency: 'AU' } }, effectiveExchangeRates: { USD_AUD: 1.6 },
+  acct: { type: 'brokerage', currency: { code: currency }, ownerId: 'primary', ownershipType: 'sole', holdings },
+});
+
+test('EVT-I1-18: leaving books s230-490 on a Div 230 bond at fair value, election or not', () => {
+  const nominal = tips({ id: 'n1', inflationLinked: false });
+  for (const electors of [[], ['primary']]) {
+    const out = new AuCgtEventI1Handler().call({ data: { moveId: 'out', electors },
+      state: bondState([tips(), nominal]), date: new Date(ms('2030-03-14')) });
+    const d = out.filter(a => a.type === AU_DIV230_DEPARTURE);
+    assert.equal(d.length, 1, `one per account (electors ${electors})`);
+    // AUD: 10,500 × 1.6 − 10,000 × 1.5 = 1,800; in USD at spot, 10,500 − 10,000 × 1.5/1.6.
+    assert.ok(Math.abs(d[0].auTraditionalGain - (10_500 - 10_000 * 1.5 / 1.6)) < 0.01, `${d[0].auTraditionalGain}`);
+    assert.deepEqual(out.find(a => a.type === 'AU_CGT_I1_APPLY').div230Accounts, ['acct']);
+  }
+  const none = new AuCgtEventI1Handler().call({ data: { electors: [] },
+    state: bondState([tips()], { currency: 'AUD' }), date: new Date(ms('2030-03-14')) });
+  assert.equal(none.filter(a => a.type === AU_DIV230_DEPARTURE).length, 0,
+    'an AUD account is outside the redemption scope, and outside s230-490(1)(c) as plainly');
+});
+
+test('EVT-I1-19: the Div 230 lot is reacquired (s230-490(2)(b)); a nominal bond is left alone', () => {
+  const state = bondState([tips(), tips({ id: 'n1', inflationLinked: false })]);
+  const next = new AuCgtI1ApplyReducer().reduce(state,
+    { type: 'AU_CGT_I1_APPLY', ms: ms('2030-03-14'), accounts: [], div230Accounts: ['acct'] });
+  const [t, n] = next.acct.holdings;
+  assert.equal(t.costBaseByCountry?.AU, undefined, 'a return re-stamps it at that day\'s fair value');
+  assert.equal(t.auFxBasisRate, undefined);
+  assert.equal(n.costBaseByCountry.AU, 10_000, 'a nominal bond is not a Div 230 arrangement');
+});
+
+test('EVT-I1-20: booked as ordinary income to the owner, and ledgered for the passive basket', () => {
+  const fn = new Map(new UsTaxModule2026().getReducerFns()).get(AU_DIV230_DEPARTURE);
+  const state = bondState([]);
+  const next = fn(state, { type: AU_DIV230_DEPARTURE, stateKey: 'acct', currency: 'USD', residency: 'AU',
+    auTraditionalGain: 1125 });
+  assert.equal(next.auPersonOrdinaryIncomeYTD.primary, 1800);
+  assert.equal(next.auPersonI1YTD.primary.auPersonOrdinaryIncomeYTD, 1800);
+  assert.equal(withoutI1(next).auPersonOrdinaryIncomeYTD.primary, 0);
+  assert.equal(next.usSourceOrdinaryAudYTD, undefined, 'not in the Art. 22(2) removal set');
+});
+
+test('EVT-I1-21: end to end — an elector\'s TIPS still meets s230-490, and is stepped up again on return', () => quiet(() => {
+  ServiceRegistry.resetAll();
+  const services = ServiceRegistry.getInstance();
+  const cfg = IntlRetirementScenario.buildDefaultConfig({}, '2026-01-01T00:00:00.000Z', '2032-01-01T00:00:00.000Z');
+  delete cfg.parameters.moveDate;
+  cfg.residencyMoves = [{ id: 'in', date: '2027-07-01', country: 'AU' },
+    { id: 'out', date: '2029-03-15', country: 'US', i1Electors: ['primary'] },
+    { id: 'back', date: '2031-07-01', country: 'AU' }];
+  // The plan's dated Treasury, made a TIPS: Div 230 (more than 12 months to run).
+  cfg.accounts.find(a => a.stateKey === 'usStockAccount').holdings.find(h => h.id === 'h-us-treasury').inflationLinked = true;
+  const scenario = new BaseScenario({ context: services.simulationContext, initialState: cfg.initialState ?? {},
+    simStart: new Date(cfg.simStart), simEnd: new Date(cfg.simEnd) });
+  scenario.buildSim();
+  new ScenarioLoader().load(cfg, services);
+  const sim = scenario.sim;
+  const lot = () => sim.state.usStockAccount.holdings.find(h => h.id === 'h-us-treasury');
+
+  sim.stepTo(new Date('2029-03-16T00:00:00Z'));
+  const d = actionsOf(sim, AU_DIV230_DEPARTURE);
+  assert.equal(d.length, 1);
+  assert.equal(d[0].day, '2029-03-14', 'the last resident day');
+  assert.equal(d[0].stateKey, 'usStockAccount');
+  assert.equal(lot().costBaseByCountry?.AU, undefined, 'reacquired; Australia measures nothing while away');
+  assert.ok(sim.state.auPersonI1YTD.primary.auPersonOrdinaryIncomeYTD !== 0, 'ledgered for the passive basket');
+
+  sim.stepTo(new Date('2029-07-02T00:00:00Z'));
+  const settle = actionsOf(sim, 'AU_TAX_SETTLE_APPLY').find(a => a.day === '2029-06-30');
+  assert.ok(settle.i1Tax > 0 && sim.state.ftcCurrentPassive > 0, 'its AU tax is staged to passive');
+
+  sim.stepTo(new Date('2031-07-02T00:00:00Z'));
+  const back = lot();
+  assert.ok(Math.abs(back.costBaseByCountry.AU - back.marketValue) / back.marketValue < 0.01, 'the return\'s fair value');
+  assert.equal(new Date(back.acquisitionDateByCountry.AU).toISOString().slice(0, 10), '2031-07-01');
 }));

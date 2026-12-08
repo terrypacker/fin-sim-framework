@@ -62,6 +62,16 @@ import { toAUD }             from '../tax-fx.js';
 import { characterizeAuCapitalGain } from '../capital-gain-character.js';
 import { bookAuDeferredGain } from './au-deferred-gain-booking.js';
 import { AU_PRE2027_KEY, scalarDeferredGainFields } from './au-cgt-2027-constants.js';
+import { instrumentOf }      from '../../holdings/holding-utils.js';
+import { isDiv230Bond }      from '../../holdings/au-fx-basis.js';
+import { auRedemptionContext, auRedemptionResult } from './au-bond-redemption.js';
+
+/**
+ * Design 143 phase 3 (#836) — the s230-490 deemed disposal of an AU resident's Div 230 bonds
+ * on leaving, booked as `AU_TRADITIONAL_SECURITY_REDEMPTION` is: ordinary income or a
+ * deduction, the AUD fair value less the AUD base, with any 2027 deferred gain beside it.
+ */
+export const AU_DIV230_DEPARTURE = 'AU_DIV230_DEPARTURE';
 
 /** The departure event (one per move out of Australia), on the last resident day. */
 export const AU_CGT_EVENT_I1 = 'AU_CGT_EVENT_I1';
@@ -121,6 +131,35 @@ export function measureI1Account(state, account, asOfMs) {
     }
   }
   return out;
+}
+
+/** A Div 230 bond lot (a TIPS or zero with more than 12 months to run) with a value. */
+export function isDiv230Lot(h, securities) {
+  return (h?.marketValue ?? 0) > 0.005 && isDiv230Bond(h, instrumentOf(h, securities));
+}
+
+/**
+ * The s230-490 result for an account's Div 230 lots on the last resident day, in the
+ * account's currency: each lot disposed of "just before that time for its fair value"
+ * (s230-490(2)(a)), measured exactly as a redemption at that value would be
+ * (`auRedemptionResult`). Null when Australia has nothing to measure there: the same scope
+ * as a redemption (an AU resident's foreign-currency account, `auRedemptionContext`), which
+ * is also where s230-490(1)(c) holds plainly. A foreign bond's later gains are not
+ * assessable to a non-resident.
+ */
+export function measureDiv230Departure(state, account, asOfMs) {
+  const ctx = auRedemptionContext(state, account);
+  if (ctx == null) return null;
+  const securities = state.securities ?? null;
+  const out = { trad: 0, deferred: 0, deferredDiscountable: 0, hasDeferred: false, any: false };
+  for (const h of account.holdings ?? []) {
+    if (!isDiv230Lot(h, securities)) continue;
+    const r = auRedemptionResult(h, h.marketValue, ctx, asOfMs);
+    out.any = true;
+    out.trad += r.trad; out.deferred += r.deferred; out.deferredDiscountable += r.deferredDiscountable;
+    out.hasDeferred ||= r.hasDeferred;
+  }
+  return out.any ? out : null;
 }
 
 /** A standalone collectible or company stake I1 reaches: one with a value. */
@@ -232,7 +271,7 @@ export class AuCgtEventI1Handler extends HandlerEntry {
 
   constructor() {
     super(null, 'CGT Event I1');
-    this.generatedActionTypes = [AU_CGT_I1, AU_CGT_I1_APPLY];
+    this.generatedActionTypes = [AU_CGT_I1, AU_DIV230_DEPARTURE, AU_CGT_I1_APPLY];
   }
 
   call({ data, state, date } = {}) {
@@ -241,12 +280,26 @@ export class AuCgtEventI1Handler extends HandlerEntry {
     const moveId = data?.moveId ?? null;
     const actions = [];
     const restamp = [];
+    const div230Accounts = [];
     for (const [key, a] of Object.entries(state ?? {})) {
       const isAccount = a?.type === ACCOUNT_TYPE.BROKERAGE && Array.isArray(a.holdings);
       if (!isAccount && !isI1Scalar(a) && !isI1Property(a)) continue;
       // Only an owner resident on the day has an I1 event.
       const owners = _owners(state, key).filter(o => state.people?.[o.personKey]?.residency === 'AU');
       if (owners.length === 0) continue;
+      // Phase 3 — s230-490 on the account's Div 230 bonds, for every resident owner: the
+      // s104-165 election covers CGT assets only, so it does not reach them.
+      const d230 = isAccount ? measureDiv230Departure(state, a, ms) : null;
+      if (d230 != null) {
+        actions.push({
+          type: AU_DIV230_DEPARTURE, stateKey: key, residency: 'AU',
+          currency: a.currency?.code ?? a.currency ?? 'USD', ...(moveId ? { moveId } : {}),
+          auTraditionalGain: +d230.trad.toFixed(2),
+          ...(d230.hasDeferred ? { auDeferredGain: +d230.deferred.toFixed(2),
+            auDeferredDiscountableGain: +d230.deferredDiscountable.toFixed(2) } : {}),
+        });
+        div230Accounts.push(key);
+      }
       const m = isAccount ? measureI1Account(state, a, ms)
         : isI1Scalar(a) ? measureI1Scalar(state, a, ms) : measureI1Property(state, a, ms);
       if (m == null) continue;
@@ -272,7 +325,10 @@ export class AuCgtEventI1Handler extends HandlerEntry {
       }
       restamp.push({ stateKey: key, electors: accountElectors });
     }
-    if (restamp.length > 0) actions.push({ type: AU_CGT_I1_APPLY, ms, accounts: restamp });
+    if (restamp.length > 0 || div230Accounts.length > 0) {
+      actions.push({ type: AU_CGT_I1_APPLY, ms, accounts: restamp,
+        ...(div230Accounts.length > 0 ? { div230Accounts } : {}) });
+    }
     return actions;
   }
 }
@@ -304,6 +360,15 @@ export class AuCgtI1ApplyReducer extends Reducer {
       patch[stateKey] = Array.isArray(a.holdings)
         ? { ...a, holdings: a.holdings.map(h => isI1Lot(h) ? restamp(h, electors) : h) }
         : restamp(a, electors);
+    }
+    // Phase 3 — s230-490(2)(b): each Div 230 lot is "acquired again ... for its fair value".
+    // Its AU acquisition goes, as a realised I1 lot's does, so a return re-stamps it at the
+    // return's fair value; while away Australia assesses nothing on it.
+    const securities = state.securities ?? null;
+    for (const key of action?.div230Accounts ?? []) {
+      const a = patch[key] ?? state[key];
+      if (!Array.isArray(a?.holdings)) continue;
+      patch[key] = { ...a, holdings: a.holdings.map(h => isDiv230Lot(h, securities) ? clearAuAcquisition(h) : h) };
     }
     return this.newState(state, patch);
   }
@@ -348,6 +413,9 @@ export function bookAuCgtI1(state, action) {
  * counterfactual removes exactly what I1 added whatever the year's modules book.
  */
 export const I1_LEDGER_FIELDS = Object.freeze([
+  // Phase 3 — the s230-490 balancing adjustment is ordinary income; it is ledgered too, so
+  // its tax goes to the passive basket with I1's (a foreign law disposition either way).
+  'auPersonOrdinaryIncomeYTD',
   'auPersonCapitalGainsYTD', 'auPersonDiscountableGainsYTD',
   'auPersonDeferredCapitalGainsYTD', 'auPersonDeferredDiscountableGainsYTD',
   'auPersonRealCapitalGainsYTD', 'auPersonGrossCapitalLossesYTD',

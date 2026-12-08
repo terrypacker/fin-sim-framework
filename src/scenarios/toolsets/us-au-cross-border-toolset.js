@@ -27,7 +27,7 @@ import { FxProcessReducer }           from '../../finance/fx/fx-process-reducer.
 import { FxPppReducer }               from '../../finance/fx/fx-ppp-reducer.js';
 import { DATE_ANCHORS, assertOnAnchor, saleDateToUtc } from '../year-date-migration.js';
 import { resolveResidencyMoves }      from '../../finance/residency-moves.js';
-import { AU_CGT_EVENT_I1, AU_CGT_EVENT_I1_ORDER, AU_CGT_I1, AU_CGT_I1_APPLY,
+import { AU_CGT_EVENT_I1, AU_CGT_EVENT_I1_ORDER, AU_CGT_I1, AU_CGT_I1_APPLY, AU_DIV230_DEPARTURE,
   AuCgtEventI1Handler, AuCgtI1ApplyReducer } from '../../finance/tax/au/au-cgt-event-i1.js';
 import { DEFAULT_USD_AUD_RATE }       from '../../finance/fx/fx-long-run.js';
 
@@ -185,6 +185,12 @@ export const US_AU_CROSS_BORDER = {
         fields: { stateKey: ValueType.text(), currency: ValueType.text(), residency: ValueType.text(),
                   auTraditionalGain: ValueType.number(), auDeferredGain: ValueType.number(),
                   auDeferredDiscountableGain: ValueType.number() } },
+      // Design 143 phase 3 (#836) — s230-490 on an account's Div 230 bonds on leaving
+      // Australia, in the account's currency; the US tax module books it as a redemption.
+      { type: AU_DIV230_DEPARTURE, cc: null,
+        fields: { stateKey: ValueType.text(), currency: ValueType.text(), residency: ValueType.text(),
+                  moveId: ValueType.text(), auTraditionalGain: ValueType.number(),
+                  auDeferredGain: ValueType.number(), auDeferredDiscountableGain: ValueType.number() } },
       // Design 143 phase 2 — one person's CGT event I1 on one account (in its currency),
       // booked by the AU tax module; and the lot restamp that follows it.
       { type: AU_CGT_I1, cc: 'AU',
@@ -197,7 +203,7 @@ export const US_AU_CROSS_BORDER = {
                   // Design 143 phase 2d — the asset, for the worksheet's NAT 4151 category.
                   assetKind: ValueType.text(), assetCountry: ValueType.text(), isGold: ValueType.any() } },
       { type: AU_CGT_I1_APPLY, cc: null,
-        fields: { ms: ValueType.number(), accounts: ValueType.any() } },
+        fields: { ms: ValueType.number(), accounts: ValueType.any(), div230Accounts: ValueType.any() } },
       // INTL_TRANSFER_RECORD: journal-only marker for inline cross-border cash
       // sweeps in replenishSavings (design 44 Gap A / A2).
       {

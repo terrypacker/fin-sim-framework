@@ -488,7 +488,8 @@ export class AuTaxSettleHandler extends TaxSettleHandlerBase {
   }
 
   /**
-   * Design 143 phase 2c — the AU tax attributable to CGT event I1 this year, in AUD: each
+   * Design 143 phase 2c — the AU tax attributable to leaving Australia this year (CGT event
+   * I1 and, from phase 3, the s230-490 Div 230 disposal), in AUD: each
    * person's liability less their liability without the I1 bookings (`withoutI1`), floored
    * at 0 per person, as the FITO counterfactual measures its slice. Null in a year with no
    * I1, so every other settle runs exactly the one computation it always did.

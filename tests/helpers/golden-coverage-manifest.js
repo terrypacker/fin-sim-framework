@@ -100,7 +100,8 @@ export const COVERED = [
   'CASH_SLEEVE_INTEREST_APPLY',
   'CHANGE_RESIDENCY_APPLY',
   // Design 143 phase 2 — CGT event I1 on leaving Australia (golden 'au-departure-i1').
-  'AU_CGT_I1', 'AU_CGT_I1_APPLY',
+  'AU_CGT_I1',
+  'AU_DIV230_DEPARTURE', 'AU_CGT_I1_APPLY',
   'COLLECTIBLE_SALE_APPLY',
   'COLLECTIBLE_SALE_TAX',
   'COMPANY_SALE_APPLY',
