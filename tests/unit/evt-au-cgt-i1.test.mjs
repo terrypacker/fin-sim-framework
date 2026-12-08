@@ -20,8 +20,9 @@ import assert   from 'node:assert/strict';
 
 import {
   AU_CGT_I1, AuCgtEventI1Handler, AuCgtI1ApplyReducer, bookAuCgtI1, clearAuAcquisition, pinElected,
-  measureI1Account, measureI1Scalar, isI1Property, withI1Ledger, withoutI1, AU_DIV230_DEPARTURE,
+  measureI1Account, measureI1Scalar, isI1Property, withI1Ledger, withoutI1, AU_DIV230_DEPARTURE, endAuElection,
 } from '../../src/finance/tax/au/au-cgt-event-i1.js';
+import { vintageLotId, distributeHoldingsCredit } from '../../src/finance/holdings/holding-utils.js';
 import { UsTaxModule2026 } from '../../src/finance/tax/us/us-tax-module-2026.js';
 import { AuTaxSettleApplyReducer } from '../../src/finance/tax/tax-settle-classes.js';
 import { TaxDocumentRegistry }     from '../../src/finance/tax/tax-document-registry.js';
@@ -423,4 +424,117 @@ test('EVT-I1-21: end to end — an elector\'s TIPS still meets s230-490, and is 
   const back = lot();
   assert.ok(Math.abs(back.costBaseByCountry.AU - back.marketValue) / back.marketValue < 0.01, 'the return\'s fair value');
   assert.equal(new Date(back.acquisitionDateByCountry.AU).toISOString().slice(0, 10), '2031-07-01');
+}));
+
+// ── phase 4 (#778): while away, and the return ──────────────────────────────
+
+test('EVT-I1-22: the election ends on return — only the stamp goes; a record without one is untouched', () => {
+  const elected = pinElected(lot({ id: 'a', acquisitionDateByCountry: { AU: ms('2024-01-01') }, auFxBasisRate: 1.5 }), ['p1'], 7);
+  const ended = endAuElection(elected);
+  assert.equal(ended.auElected, undefined);
+  assert.deepEqual({ ...ended, auElected: elected.auElected }, elected, 'base, date and AUD rate kept (s855-45(1)(a))');
+  const plain = lot({ id: 'b' });
+  assert.equal(endAuElection(plain), plain, 'same reference: no journal churn');
+});
+
+test('EVT-I1-23: money reinvested while away opens its own vintage, not the elected one', () => {
+  const v = (id, over) => ({ ...lot({ id, purchaseDate: new Date(ms('2028-02-01')) }), ...over });
+  assert.equal(vintageLotId([v('reinvest-a-E-2028')], 'reinvest-a-E-2028'), 'reinvest-a-E-2028');
+  const stamped = [v('reinvest-a-E-2028', { auElected: { p1: 1 } })];
+  assert.equal(vintageLotId(stamped, 'reinvest-a-E-2028'), 'reinvest-a-E-2028-2');
+  assert.equal(vintageLotId([...stamped, v('reinvest-a-E-2028-2', { auElected: { p1: 2 } })], 'reinvest-a-E-2028'),
+    'reinvest-a-E-2028-3', 'a second elected departure in the year');
+  // Through the credit path: the elected vintage keeps its pinned base and its money.
+  const held = [pinElected(v('reinvest-acct-EQUITY-2028'), ['p1'], 1)];
+  const out = distributeHoldingsCredit(held, 50, { stateKey: 'acct', year: 2028, purchaseMs: ms('2028-09-01') });
+  const old = out.find(h => h.id === 'reinvest-acct-EQUITY-2028');
+  assert.equal(old.marketValue, 150);
+  assert.equal(old.costBaseByCountry.AU, 100);
+  const fresh = out.find(h => h.id !== old.id);
+  assert.ok(fresh && fresh.marketValue === 50 && fresh.auElected == null && fresh.costBaseByCountry == null,
+    'the new money has no AU base, so the return steps it up');
+});
+
+test('EVT-I1-24: a sale while US-resident books no AU tax, elected (Art 13(6)) or not (s855-10)', () => {
+  const fns = new Map(new UsTaxModule2026().getReducerFns());
+  const state = { ...bondState([lot({ id: 'a', auElected: { primary: 1 } })]), usCapitalGainsYTD: 0,
+    people: { primary: { residency: 'US' } } };
+  const auKeys = (s) => Object.keys(s).filter(k => /^au|^foreignPassive|^usSource/.test(k)).sort();
+  const sale = { stateKey: 'acct', currency: 'USD', residency: 'US', gain: 50, auGain: 50, auIndexedGain: 40,
+    auDiscountableGain: 50, usLongTermGain: 50, auLongTermGain: 50, proceeds: 150, costBasis: 100,
+    auDeferredGain: 20, auDeferredDiscountableGain: 20 };
+  for (const type of ['STOCK_WITHDRAWAL_TAX', 'COLLECTIBLE_SALE_TAX', 'COMPANY_SALE_TAX', 'US_HOUSE_SALE_TAX']) {
+    const next = fns.get(type)(state, { type, ...sale });
+    assert.deepEqual(auKeys(next), auKeys(state), `${type}: nothing Australian booked`);
+    assert.ok(Object.keys(next).some(k => /^us(?!Source)/.test(k) && next[k] !== state[k]),
+      `${type}: the US taxes it as a resident's sale`);
+  }
+});
+
+test('EVT-I1-25: an elector\'s round trip — elected lots keep their AU base, lots bought away step up', () => quiet(() => {
+  const { sim } = run([
+    { id: 'out', date: '2028-03-15', country: 'US', i1Electors: ['primary', 'spouse'] },
+    { id: 'back', date: '2030-07-01', country: 'AU' },
+  ]);
+  // Every brokerage lot with a value, keyed `<account>/<lot id>`.
+  const lots = () => new Map(Object.entries(sim.state).filter(([, v]) => v?.type === 'brokerage' && Array.isArray(v.holdings))
+    .flatMap(([k, v]) => v.holdings.filter(h => h.marketValue > 0).map(h => [`${k}/${h.id}`, h])));
+  const ratio = (h) => (h.costBaseByCountry?.AU ?? 0) / h.costBasis;
+
+  sim.stepTo(new Date('2028-03-16T00:00:00Z'));
+  const atDeparture = lots();
+  const before = new Map([...atDeparture].filter(([, h]) => h.auElected != null)
+    .map(([id, h]) => [id, { ratio: ratio(h), date: h.acquisitionDateByCountry?.AU, fx: h.auFxBasisRate }]));
+  assert.ok(before.size > 0, 'the departure stamped lots');
+
+  sim.stepTo(new Date('2030-06-30T00:00:00Z'));
+  assert.equal(actionsOf(sim, AU_CGT_I1).length, 0, 'the election realised nothing');
+  // A vintage lot is dated its fiscal year's start, so "bought away" is "not there at the departure".
+  const away = [...lots()].filter(([id, h]) => !atDeparture.has(id) && h.allocation === 'EQUITY');
+  assert.ok(away.length > 0, 'lots were bought while away');
+  assert.ok(away.every(([, h]) => h.auElected == null && h.costBaseByCountry?.AU == null),
+    'unstamped, with no AU base: new money never joins an elected vintage');
+
+  sim.stepTo(new Date('2030-07-02T00:00:00Z'));
+  const now = lots();
+  let kept = 0;
+  for (const [id, b] of before) {
+    const h = now.get(id);
+    if (!h) continue;   // sold while away
+    kept++;
+    assert.equal(h.auElected, undefined, `${id}: the election ended (s104-165(3)(b))`);
+    assert.ok(Math.abs(ratio(h) - b.ratio) < 1e-6, `${id}: the original AU base, not the return's value`);
+    assert.equal(h.acquisitionDateByCountry?.AU, b.date, `${id}: the original AU acquisition date`);
+    assert.equal(h.auFxBasisRate, b.fx, `${id}: the original AUD rate`);
+  }
+  assert.ok(kept > 0);
+  for (const [id] of away) {
+    const h = now.get(id);
+    if (!h) continue;
+    assert.ok(Math.abs(h.costBaseByCountry.AU - h.marketValue) / h.marketValue < 0.01, `${id}: stepped up`);
+    assert.equal(new Date(h.acquisitionDateByCountry.AU).toISOString().slice(0, 10), '2030-07-01');
+  }
+}));
+
+test('EVT-I1-26: an elector\'s stake, collectible and US house keep their AU base on return', () => quiet(() => {
+  const { sim } = run([
+    { id: 'in', date: '2027-07-01', country: 'AU' },
+    { id: 'out', date: '2029-07-01', country: 'US', i1Electors: ['primary', 'spouse'] },
+    { id: 'back', date: '2030-07-01', country: 'AU' },
+  ], { startingResidency: 'US' });
+  const keys = ['companyEquityAccount', 'collectibleAccount', 'usHouseProperty'];
+  sim.stepTo(new Date('2029-07-02T00:00:00Z'));
+  const pinned = Object.fromEntries(keys.map(k => [k, sim.state[k].costBaseByCountry?.AU]));
+  for (const k of keys) {
+    assert.ok(sim.state[k].auElected != null, `${k}: stamped`);
+    assert.ok(pinned[k] > 0, `${k}: base pinned`);
+  }
+  sim.stepTo(new Date('2030-07-02T00:00:00Z'));
+  for (const k of keys) {
+    const a = sim.state[k];
+    assert.equal(a.auElected, undefined, `${k}: the election ended`);
+    assert.equal(a.costBaseByCountry.AU, pinned[k], `${k}: not stepped up`);
+    assert.equal(new Date(a.acquisitionDateByCountry.AU).toISOString().slice(0, 10), '2027-07-01',
+      `${k}: still acquired at the first arrival`);
+  }
 }));

@@ -34,7 +34,10 @@
  * (cost base, date, price level, AUD rate and pre-2027 base): the gain is booked, and a later
  * return steps it up afresh under s855-45 instead of keeping the first arrival's base. A lot
  * an owner elected keeps its AU base, pinned, so the return's step-up skips it, as
- * s855-45(1)(a) requires of an asset that is taxable Australian property.
+ * s855-45(1)(a) requires of an asset that is taxable Australian property. The return ends
+ * the election (`endAuElection`, phase 4); a sale while away books nothing Australian,
+ * because every AU CGT booking is gated on residency on the day (Art 13(6) for an elected
+ * asset, s855-10 for the rest).
  *
  * Phase 2b adds the household's other non-TAP assets, each measured by its own sale path's
  * arithmetic at market value: standalone collectibles (with the s118-5 / s118-10
@@ -249,6 +252,20 @@ export function pinElected(h, electors, ms) {
   }
   for (const k of electors) out.auElected[k] = ms;
   return out;
+}
+
+/**
+ * Design 143 phase 4 (#778) — the record as it is once its owners are Australian residents
+ * again. s104-165(3)(b): an elected asset is taxable Australian property only until they
+ * become residents again, so the stamp goes. Nothing else changes: the pinned AU base, the
+ * AU acquisition date, the price level and the AUD rate are the original acquisition's,
+ * which the s855-45 step-up does not touch for taxable Australian property (s855-45(1)(a)).
+ * The same reference when there is no stamp, so an unelected record shows no journal churn.
+ */
+export function endAuElection(h) {
+  if (h?.auElected == null) return h;
+  const { auElected: _ended, ...rest } = h;
+  return rest;
 }
 
 /** The owners of a state entry, as `[{ personKey, fraction }]`; the primary when unowned. */

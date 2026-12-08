@@ -914,6 +914,24 @@ function _incomeBucketKey(h) {
 }
 
 /**
+ * Design 143 phase 4 (#778) — the id this year's vintage lot goes by. A vintage stamped
+ * `auElected` (its owners left Australia after it opened and made the s104-165 election) is
+ * taxable Australian property that keeps its AU base on their return. New money bought
+ * while they are away is not: it is a fresh acquisition, which the return steps up
+ * (s855-45). So the year's later payments open a lot of their own, `<id>-2`, instead of
+ * joining it. With no elected vintage the id is unchanged.
+ *
+ * @param {Array<object>} holdings
+ * @param {string} baseId  `reinvest-<stateKey>-<bucket>-<year>`
+ * @returns {string}
+ */
+export function vintageLotId(holdings, baseId) {
+  let id = baseId;
+  for (let n = 2; holdings.some(h => h?.id === id && h.auElected != null); n++) id = `${baseId}-${n}`;
+  return id;
+}
+
+/**
  * Reinvest a cash credit (a dividend, or a coupon on the pre-§G10b path) into the
  * account's holdings, as a NEW LOT per (sleeve bucket x year).
  *
@@ -1027,7 +1045,7 @@ export function distributeHoldingsCredit(holdings, amount, {
     placed = +(placed + share).toFixed(2);
     if (share === 0) return;
 
-    const lotId = `reinvest-${stateKey}-${key}-${year}`;
+    const lotId = vintageLotId(next, `reinvest-${stateKey}-${key}-${year}`);
     const idx   = next.findIndex(h => h?.id === lotId);
     if (idx >= 0) {
       // Same bucket, same year — the vintage lot this year's earlier payments opened.
