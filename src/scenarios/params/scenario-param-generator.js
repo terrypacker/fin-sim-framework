@@ -190,6 +190,20 @@ export class ScenarioParamGenerator {
         const r = moveReach.get(m.id);
         return r ? { ...e, dateReach: r } : e;
       }));
+      // Design 143 phase 2 (Q10) — on leaving Australia, each person's s104-165 election is
+      // its own lever, `move.<id>.elect.<personId>`.
+      if (m.country === 'US') {
+        const persons = (cfg.persons ?? []).filter(p => p?.id != null);
+        const electors = new Set(m.i1Electors ?? []);
+        const record = { name, ...Object.fromEntries(persons.map(p => [p.id, electors.has(p.id)])) };
+        add(this._expand('move', 'residencyMove', record, `${m.id}.elect`, persons.map(p => ({
+          field: p.id, label: `${p.name || p.id} defers CGT event I1`, type: 'Boolean',
+          mc: false, opt: true, group: 'Cross Border',
+          description: 'On this move out of Australia, this person makes the s104-165 election: '
+            + 'CGT event I1 books nothing for them, and their assets stay inside Australian CGT '
+            + 'until sold or until they return.',
+        }))));
+      }
     }
     // Design 134 — the farm records' levers, `farm.<kind>.<id>.<field>`, grouped per table.
     for (const [kind, template] of Object.entries(FARM_PARAM_TEMPLATES)) {

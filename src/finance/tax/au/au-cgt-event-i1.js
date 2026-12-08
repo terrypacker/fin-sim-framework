@@ -1,0 +1,266 @@
+/*
+ * Copyright (c) 2026 Terry Packer.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+/**
+ * au-cgt-event-i1.js — CGT event I1 on leaving Australia, and the s104-165 election
+ * (design 143 phase 2, #777).
+ *
+ * ITAA 1997 s104-160: when an individual stops being an Australian resident, every CGT asset
+ * they own just before then that is not taxable Australian property is treated as sold at its
+ * market value at that time (subs (2)–(4)); a gain AND a loss both count. s104-165(2): an
+ * individual may choose to disregard every I1 gain and loss; each asset is then taxable
+ * Australian property until it is disposed of or they become a resident again (s104-165(3)).
+ *
+ * The event runs on the departure's LAST RESIDENT DAY, after that day's income and before any
+ * settle (`AU_CGT_EVENT_I1_ORDER`), so a departure dated 1 July books into the year that ends
+ * the day before. It walks the household's brokerage accounts the way the 2027 deemed sale
+ * does (`au-cgt-deemed-sale-2027.js`) and, for each owner of each account:
+ *
+ * - **not elected** — measures the account as if every lot were sold at market value, with
+ *   the sale path's own FIFO (`consumeHoldings`: AU cost base, AUD rate, discount clock,
+ *   indexation, the 2027 deferred gain), and emits one `AU_CGT_I1` per person with their
+ *   ownership share. Only Australia books it: the US recognises nothing (the AU tax is
+ *   credited in the passive basket, design 143 §3 Q1, a later slice of this phase).
+ * - **elected** — books nothing and stamps each lot `auElected[personKey] = ms`.
+ *
+ * `AU_CGT_I1_APPLY` then restamps the lots. A lot I1 realised loses its AU acquisition
+ * (cost base, date, price level, AUD rate and pre-2027 base): the gain is booked, and a later
+ * return steps it up afresh under s855-45 instead of keeping the first arrival's base. A lot
+ * an owner elected keeps its AU base, pinned, so the return's step-up skips it, as
+ * s855-45(1)(a) requires of an asset that is taxable Australian property.
+ *
+ * **Not in this slice:** standalone collectibles, company equity and US real property
+ * (phase 2b); cash (#835); bonds — Div 230 bonds are phase 3, and whether I1 reaches a
+ * nominal (s26BB) bond is unread; IRA / 401(k) / Roth (Q6, #840).
+ */
+
+import { HandlerEntry }      from '../../../simulation-framework/handlers.js';
+import { Reducer, PRIORITY } from '../../../simulation-framework/reducers.js';
+import { ACCOUNT_TYPE }      from '../../assets/account.js';
+import { ALLOCATION }        from '../../holdings/allocation.js';
+import { consumeHoldings }   from '../../holdings/holdings-fifo.js';
+import { disposalTermFields, auCpiRate } from '../../holdings/holding-period.js';
+import { auFxContext, AU_FX_BASIS_RATE } from '../../holdings/au-fx-basis.js';
+import { resolveAttributionFractions } from '../../ownership-utils.js';
+import { primaryPersonKey }  from '../../residency-utils.js';
+import { toAUD }             from '../tax-fx.js';
+import { characterizeAuCapitalGain } from '../capital-gain-character.js';
+import { bookAuDeferredGain } from './au-deferred-gain-booking.js';
+import { AU_PRE2027_KEY }    from './au-cgt-2027-constants.js';
+
+/** The departure event (one per move out of Australia), on the last resident day. */
+export const AU_CGT_EVENT_I1 = 'AU_CGT_EVENT_I1';
+/** One person's I1 result on one account, booked by the AU tax module. */
+export const AU_CGT_I1 = 'AU_CGT_I1';
+/** The lot restamp after I1 (cleared, or pinned and stamped elected). */
+export const AU_CGT_I1_APPLY = 'AU_CGT_I1_APPLY';
+/** After the day's income (0) and before instalments (90) and settles (100). */
+export const AU_CGT_EVENT_I1_ORDER = 80;
+
+/** Whether I1 reaches this lot in this slice: a non-cash, non-bond lot with a value. */
+export function isI1Lot(h) {
+  if (!h || h.allocation === ALLOCATION.CASH || h.allocation === ALLOCATION.BOND) return false;
+  return (h.marketValue ?? 0) > 0;
+}
+
+/**
+ * The account's I1 result, measured as a sale of every I1 lot at market value, in the
+ * account's currency. Null when it has no I1 lot. Nothing is consumed: the FIFO's
+ * `newHoldings` is discarded.
+ *
+ * @param {object} state
+ * @param {object} account  a brokerage account
+ * @param {number} asOfMs   the last resident day
+ */
+export function measureI1Account(state, account, asOfMs) {
+  const lots = (account.holdings ?? []).filter(isI1Lot);
+  if (lots.length === 0) return null;
+  const proceeds = lots.reduce((s, h) => s + h.marketValue, 0);
+  const level = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
+  const r = consumeHoldings(lots, proceeds, {
+    indexation: { level, asOfMs, country: 'AU', cpiRate: auCpiRate(state) },
+    terms: { asOfMs, countries: ['US', 'AU'] },
+    securities: state.securities ?? null,
+    ...auFxContext(state, account),
+  });
+  const auBasis   = r.realizedBasisByCountry?.AU ?? r.realizedBasis;
+  const auIdx     = r.realizedIndexedBasisByCountry?.AU ?? auBasis;
+  const eq        = disposalTermFields(r.realizedGainByCountryAndTerm);
+  const coll      = disposalTermFields(r.collectibleGainByCountryAndTerm);
+  const deferred  = [r.deferredGainByCountry?.AU, r.collectibleDeferredGainByCountry?.AU]
+    .filter(Boolean);
+  const out = {
+    proceeds:        +proceeds.toFixed(2),
+    costBasis:       +auBasis.toFixed(2),
+    auGain:          +Math.max(0, proceeds - auBasis).toFixed(2),
+    auIndexedGain:   +Math.max(0, proceeds - auIdx).toFixed(2),
+    auShortTermGain: +(eq.auShortTermGain + coll.auShortTermGain).toFixed(2),
+    auLongTermGain:  +(eq.auLongTermGain + coll.auLongTermGain).toFixed(2),
+  };
+  if (deferred.length > 0) {
+    const gain = deferred.reduce((s, t) => s + t.gain, 0);
+    const disc = deferred.reduce((s, t) => s + t.discountable, 0);
+    if (gain !== 0 || disc !== 0) {
+      out.auDeferredGain = +gain.toFixed(2);
+      out.auDeferredDiscountableGain = +disc.toFixed(2);
+    }
+  }
+  return out;
+}
+
+/** The lot with its AU acquisition removed (I1 realised it), so a return steps it up afresh. */
+export function clearAuAcquisition(h) {
+  const out = { ...h };
+  const strip = (field, keys) => {
+    if (h[field] == null) return;
+    const rest = { ...h[field] };
+    for (const k of keys) delete rest[k];
+    if (Object.keys(rest).length > 0) out[field] = rest; else delete out[field];
+  };
+  strip('costBaseByCountry', ['AU', AU_PRE2027_KEY]);
+  strip('acquisitionDateByCountry', ['AU']);
+  delete out.acquisitionPriceLevel;
+  delete out[AU_FX_BASIS_RATE];
+  delete out.auElected;
+  return out;
+}
+
+/** The lot with its AU base pinned (the FIFO's fallback made explicit) and the electors stamped. */
+export function pinElected(h, electors, ms) {
+  const out = { ...h, auElected: { ...(h.auElected ?? {}) } };
+  if (h.costBaseByCountry?.AU == null) {
+    out.costBaseByCountry = { ...(h.costBaseByCountry ?? {}), AU: h.costBasis ?? 0 };
+  }
+  for (const k of electors) out.auElected[k] = ms;
+  return out;
+}
+
+/** The owners of a state entry, as `[{ personKey, fraction }]`; the primary when unowned. */
+function _owners(state, key) {
+  const f = resolveAttributionFractions(state, { stateKey: key }, key);
+  if (f != null && f.length > 0) return f.filter(o => o.fraction > 0);
+  const primary = primaryPersonKey(state);
+  return primary != null ? [{ personKey: primary, fraction: 1 }] : [];
+}
+
+const _toMs = (d) => (d instanceof Date ? d.getTime() : (typeof d === 'number' ? d : Date.parse(d)));
+
+/**
+ * Handles `AU_CGT_EVENT_I1` (data `{ moveId, electors }`) for a household leaving Australia.
+ */
+export class AuCgtEventI1Handler extends HandlerEntry {
+  static description = 'On the last day as an Australian resident, books CGT event I1 (s104-160) on each brokerage lot for every owner who did not make the s104-165 election, and stamps the electors\' lots instead.';
+  static type        = 'AuCgtEventI1Handler';
+  static eventType   = AU_CGT_EVENT_I1;
+
+  constructor() {
+    super(null, 'CGT Event I1');
+    this.generatedActionTypes = [AU_CGT_I1, AU_CGT_I1_APPLY];
+  }
+
+  call({ data, state, date } = {}) {
+    const ms = _toMs(date);
+    const electors = new Set(data?.electors ?? []);
+    const moveId = data?.moveId ?? null;
+    const actions = [];
+    const restamp = [];
+    for (const [key, a] of Object.entries(state ?? {})) {
+      if (a?.type !== ACCOUNT_TYPE.BROKERAGE || !Array.isArray(a.holdings)) continue;
+      // Only an owner resident on the day has an I1 event.
+      const owners = _owners(state, key).filter(o => state.people?.[o.personKey]?.residency === 'AU');
+      if (owners.length === 0) continue;
+      const m = measureI1Account(state, a, ms);
+      if (m == null) continue;
+      const currency = a.currency?.code ?? a.currency ?? 'USD';
+      const accountElectors = owners.filter(o => electors.has(o.personKey)).map(o => o.personKey);
+      for (const { personKey, fraction } of owners) {
+        if (electors.has(personKey)) continue;
+        const share = (v) => +(v * fraction).toFixed(2);
+        actions.push({
+          type: AU_CGT_I1, personKey, stateKey: key, currency, residency: 'AU',
+          description: a.name || key, ...(moveId ? { moveId } : {}),
+          proceeds: share(m.proceeds), costBasis: share(m.costBasis),
+          auGain: share(m.auGain), auIndexedGain: share(m.auIndexedGain),
+          auShortTermGain: share(m.auShortTermGain), auLongTermGain: share(m.auLongTermGain),
+          ...(m.auDeferredGain != null ? {
+            auDeferredGain: share(m.auDeferredGain),
+            auDeferredDiscountableGain: share(m.auDeferredDiscountableGain),
+          } : {}),
+        });
+      }
+      restamp.push({ stateKey: key, electors: accountElectors });
+    }
+    if (restamp.length > 0) actions.push({ type: AU_CGT_I1_APPLY, ms, accounts: restamp });
+    return actions;
+  }
+}
+
+/**
+ * Applies `AU_CGT_I1_APPLY`: each listed account's I1 lots are pinned and stamped when any
+ * owner elected, else cleared of their AU acquisition. A joint account with one elector is
+ * pinned for both: lots carry one AU base, not one per owner (design 143 phase 2 note).
+ */
+export class AuCgtI1ApplyReducer extends Reducer {
+  static description = 'After CGT event I1: clears the AU acquisition of each lot I1 realised, so a return steps it up afresh; pins the AU base and stamps the electors on each lot whose owner made the s104-165 election.';
+  static type        = 'AuCgtI1ApplyReducer';
+  static actionType  = AU_CGT_I1_APPLY;
+
+  constructor() {
+    super('CGT Event I1 Apply', PRIORITY.PRE_PROCESS);
+    this.reducedActionTypes = [AU_CGT_I1_APPLY];
+  }
+
+  static fromJSON(d) { const r = new AuCgtI1ApplyReducer(); r.id = d.id; return r; }
+
+  reduce(state, action) {
+    const patch = {};
+    for (const { stateKey, electors = [] } of action?.accounts ?? []) {
+      const a = state[stateKey];
+      if (!a || !Array.isArray(a.holdings)) continue;
+      patch[stateKey] = {
+        ...a,
+        holdings: a.holdings.map(h => !isI1Lot(h) ? h
+          : electors.length > 0 ? pinElected(h, electors, action.ms) : clearAuAcquisition(h)),
+      };
+    }
+    return this.newState(state, patch);
+  }
+}
+
+/**
+ * The AU tax module's booking of one `AU_CGT_I1`: the signed gain or loss into the person's
+ * capital gains, the Div 115 eligible slice beside it, and the s112-160 deferred gain (I1 is a
+ * realisation event, s977-5; design 143 §3 Q4b). No US booking and no FITO removal set: the
+ * US recognises no income on I1.
+ */
+export function bookAuCgtI1(state, action) {
+  if (action?.residency !== 'AU') return state;
+  const ccy = action.currency ?? 'USD';
+  const auChar = characterizeAuCapitalGain(action, action.auGain ?? 0);
+  const fractions = resolveAttributionFractions(state, action, null);
+  const total = toAUD(auChar.short + auChar.long, ccy, state);
+  const disc  = toAUD(auChar.long, ccy, state);
+  let next;
+  if (fractions == null) {
+    next = { ...state,
+      auCapitalGainsYTD:      (state.auCapitalGainsYTD ?? 0) + total,
+      auDiscountableGainsYTD: (state.auDiscountableGainsYTD ?? 0) + disc };
+  } else {
+    const spread = (map, amount) => {
+      const out = { ...(map ?? {}) };
+      for (const { personKey, fraction } of fractions) out[personKey] = (out[personKey] ?? 0) + amount * fraction;
+      return out;
+    };
+    next = { ...state,
+      auPersonCapitalGainsYTD:      spread(state.auPersonCapitalGainsYTD, total),
+      auPersonDiscountableGainsYTD: spread(state.auPersonDiscountableGainsYTD, disc) };
+  }
+  return bookAuDeferredGain(state, next, action, null, ccy);
+}

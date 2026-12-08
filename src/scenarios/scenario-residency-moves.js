@@ -50,6 +50,9 @@ export function replaceScenarioResidencyMoves(scenario, rows) {
       date:    moveDay(r.date),
       country: r.country,
       ...(r.country === 'US' && r.usState ? { usState: r.usState } : {}),
+      // Design 143 phase 2 — the s104-165 electors, on a departure only.
+      ...(r.country === 'US' && Array.isArray(r.i1Electors) && r.i1Electors.length > 0
+        ? { i1Electors: [...r.i1Electors] } : {}),
     };
   }).sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
   const params = scenarioParamValues(scenario);
@@ -57,6 +60,7 @@ export function replaceScenarioResidencyMoves(scenario, rows) {
     startingResidency: params.startingResidency ?? 'US',
     legacyMoveDate:    params.moveDate ?? null,
     simStart:          scenario?.simStart ?? null,
+    personIds:         Array.isArray(scenario?.persons) ? scenario.persons.map(p => p.id) : null,
   });
   if (errors.length > 0) return errors;
   if (next.length > 0) scenario.residencyMoves = next;

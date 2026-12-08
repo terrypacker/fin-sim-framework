@@ -4,8 +4,8 @@
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
-answered the same day (§9.2); the state-tax part went to #839. **Phases 1a and 1b are BUILT
-(§4); phase 2 is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b and 2a are
+BUILT (§4); phase 2b is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -248,7 +248,41 @@ Tests: a move on 15 March into AU taxes the year with 4 months of the \$4,736 an
 by the non-resident days; a departure on 10 October and a return on 2 May in one year give two
 periods (s18(1)(a) and (b)); a 1 July move is byte-identical.
 
-**Phase 2 — CGT event I1 and the election (#777).**
+**Phase 2a — BUILT 8 Dec 2026** (branch `design-143-phase-1a`): I1 and the election for
+brokerage lots. Phase 2 is built in four slices: 2a brokerage lots, the election and its
+lever; 2b standalone collectibles, company equity and US real property; 2c the I1 tax into
+the US passive basket; 2d the worksheet rows. What 2a does and where it departs from the plan:
+- `tax/au/au-cgt-event-i1.js`. One `AU_CGT_EVENT_I1` per authored move to the US, dated the
+  last resident day, in order band 80 (after the day's income, before instalments and
+  settles). Each brokerage account is measured by the sale path's own FIFO over every lot at
+  market value, and one `AU_CGT_I1` per non-electing owner carries their ownership share. The
+  AU module books it signed, with the Div 115 slice, the FY2027 real bucket and the s112-160
+  deferred gain. Nothing is booked on the US side, and nothing goes into the FITO removal set.
+- **A phase 1a defect, found and fixed here.** The s855-45 step-up skips any lot that
+  already has an AU cost base. So on a return every lot kept its first arrival's base, and
+  phase 1a's test replaced the service with a mock and missed it. Phase 2 fixes it at the
+  departure, where the law puts it. A lot I1 realised loses its AU acquisition (base, date,
+  price level, AUD rate and pre-2027 base), so a return steps it up afresh and the realised
+  deferred gain cannot book twice. An elected lot keeps its base, pinned, so the return skips
+  it, as s855-45(1)(a) requires of taxable Australian property. Phase 4's "on return" rule
+  therefore holds for lots already.
+- **The stamp is a map,** `auElected: { [personKey]: ms }`, not `{ personId, ms }`: a joint
+  lot can have one elector and one non-elector.
+- `i1Electors` is a checkset column in the editor. Each person's choice is the lever
+  `move.<id>.elect.<personId>`, which decodes to id `<id>.elect`.
+- **Limits, flagged:**
+  (1) Lots carry one AU base, not one per owner, so a joint lot with one elector is pinned
+  for both. The non-elector's share is not stepped up on return.
+  (2) Bonds are outside I1 until phase 3. Whether I1 reaches a nominal (s26BB) bond is
+  unread. Bond lots therefore keep their AU base across a departure and are not stepped up
+  on return.
+  (3) A departure dated exactly 1 July 2027 meets the 2027 deemed sale first. The period
+  advance runs before the move that day, so the household is still resident and its lots
+  are stamped.
+  (4) IRA, 401(k) and Roth accounts are excluded pending #840 (Q6).
+- New golden `au-departure-i1`; every other fixture is unchanged.
+
+**Phase 2 (as planned) — CGT event I1 and the election (#777).**
 - Per-person election, as s104-165(2) is (owner, Q3). Each departure is its own I1 event with
   its own choice, so with more than one departure the choice belongs to the person **on that
   move**: `i1Electors` on the departure row (Q10).

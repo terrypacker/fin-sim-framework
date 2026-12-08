@@ -10,9 +10,9 @@ tools: []
 design: [143-au-exit-and-remaining-au-cgt.md]
 sources: [src/visualization/residency/residency-moves-editor.js, src/finance/residency-moves.js]
 stamps:
-  node:residency-move: 21457a
-  src/visualization/residency/residency-moves-editor.js: 161b7d
-  src/finance/residency-moves.js: 4b76e6
+  node:residency-move: 5a981b
+  src/visualization/residency/residency-moves-editor.js: edb249
+  src/finance/residency-moves.js: b2045e
 ---
 
 Every time the household changes country, as one table: leaving Australia, coming back,
@@ -26,9 +26,11 @@ residency, and no two moves can share a day. What it refuses is listed under the
 and nothing is written until it passes. The change reaches the run on the next Rebuild.
 
 Moving into Australia resets the Australian cost base of what the household owns to its
-value that day, on every arrival. Moving out books no Australian tax yet: the deemed sale
-on leaving and the election to defer it are still to come (design 143), so a plan that
-leaves Australia understates what it owes there.
+value that day. Moving out treats each brokerage holding as sold at its value on the last
+day as a resident (CGT event I1), gains and losses alike, in that Australian year. A person
+can defer that instead, and then those holdings keep their Australian cost base, so a later
+return does not reset them. Bonds, cash, retirement accounts, property, company stakes and
+standalone collectibles are not yet part of it (design 143).
 
 ## Fields
 
@@ -40,3 +42,6 @@ leaves Australia understates what it owes there.
 - `usState` — For a move to the US, the state lived in on arrival, which decides state
   income tax from then on. Keep current leaves each person's state as it was, which for a
   plan that started in Australia is usually none.
+- `i1Electors` — For a move out of Australia, the people who defer the deemed sale
+  (the s104-165 election). Each person's choice is also a sweep axis in Cross Border, so a
+  study can compare deferring with not.
