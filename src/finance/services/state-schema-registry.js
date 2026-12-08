@@ -473,6 +473,8 @@ export class StateSchemaRegistry {
     // Pre-split per-basket staging. Read-only legacy: nothing writes these now.
     this.register('ftcCurrentGeneral',           ParameterValueType.currency('USD'));
     this.register('ftcCurrentPassive',           ParameterValueType.currency('USD'));
+    // Design 143 phase 2c — the year's CGT event I1 ledger, per person and bucket.
+    this.registerPattern('auPersonI1YTD.*.*',    ParameterValueType.currency('AUD'));
     this.register('ftcCurrentResourced',         ParameterValueType.currency('USD'));
     // 10-year carryforward pools, per basket: { [vintageCY]: remainingUSD }.
     this.registerPattern('ftcPoolGeneral.*',     ParameterValueType.currency('USD'));

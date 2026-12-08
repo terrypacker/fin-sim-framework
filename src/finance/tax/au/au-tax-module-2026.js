@@ -9,7 +9,7 @@
  */
 
 import { bookAuDeferredGain } from './au-deferred-gain-booking.js';
-import { AU_CGT_I1, bookAuCgtI1 } from './au-cgt-event-i1.js';
+import { AU_CGT_I1, bookAuCgtI1, withI1Ledger } from './au-cgt-event-i1.js';
 import { BaseTaxModule } from '../base-tax-module.js';
 import { accumulateByOwnership, resolveAttributionAsset, ownershipFractions } from '../../ownership-utils.js';
 import { toUSD, toAUD } from '../tax-fx.js';
@@ -216,7 +216,8 @@ export class AuTaxModule2026 extends BaseTaxModule {
       ...this._auWagesReducerFns(),
       ...this._inheritanceReducerFns(),
       // Design 143 phase 2 — CGT event I1 on leaving Australia (s104-160).
-      [AU_CGT_I1, bookAuCgtI1],
+      // Design 143 phase 2c — ledgered, so the settle can price the I1 slice of the tax.
+      [AU_CGT_I1, withI1Ledger(bookAuCgtI1)],
     ]);
   }
 

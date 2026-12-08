@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 14 node types (223 fields) · 190 action types · 108 tools · 409 state field types · 89 topics · 151 design docs
+269 parameters · 44 farm record parameters · 37 panels · 14 node types (223 fields) · 190 action types · 108 tools · 410 state field types · 89 topics · 151 design docs
 
 ---
 
@@ -2155,7 +2155,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `AU_TAX_INSTALMENT_DEBIT` | amount: currency(AUD), quarter: number | AU_TAX |
 | `AU_TAX_PAYMENT_DEBIT` | amount: currency(AUD), escalated: boolean, section988: any | AU_TAX |
 | `AU_TAX_REFUND_CREDIT` | amount: currency(AUD) | AU_TAX |
-| `AU_TAX_SETTLE_APPLY` | tax: number, taxDetail: any, personTaxDetails: any, fxRate: number, fundTax: currency(AUD), fyStartYear: number, limitIndexFactor: number | AU_TAX |
+| `AU_TAX_SETTLE_APPLY` | tax: number, taxDetail: any, personTaxDetails: any, fxRate: number, fundTax: currency(AUD), fyStartYear: number, limitIndexFactor: number, i1Tax: currency(AUD) | AU_TAX |
 | `AU_TRADITIONAL_SECURITY_REDEMPTION` | stateKey: text, currency: text, residency: text, auTraditionalGain: number, auDeferredGain: number, auDeferredDiscountableGain: number | US_AU_CROSS_BORDER |
 | `AU_WAGES_INCOME_APPLY` | amount: currency(AUD), residency: text, personKey: text, targetKey: text, workCountry: text, netAmount: currency(AUD), splits: any, sacrificed: currency(AUD) | AU_INCOME |
 | `AU_WAGES_INCOME_TAX` | amount: currency(AUD), residency: text, personKey: text, workCountry: text | AU_INCOME |
@@ -2311,7 +2311,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (409)
+## State field types (410)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2455,6 +2455,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `auPersonEarnedIncomeYTD.*` | currency(AUD) |
 | `auPersonFrankingCreditYTD.*` | currency(AUD) |
 | `auPersonGrossCapitalLossesYTD.*` | currency(AUD) |
+| `auPersonI1YTD.*.*` | currency(AUD) |
 | `auPersonNonResidentWithholdingYTD.*` | currency(AUD) |
 | `auPersonNrWithholdingInterestYTD.*` | currency(AUD) |
 | `auPersonNrWithholdingUnfrankedDividendYTD.*` | currency(AUD) |
@@ -2811,7 +2812,7 @@ what the in-app panel keys on.
 | [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 396 | 12 panels · design 79, 89 |
 | [Recorded MPC Runs](concepts/recorded-mpc-runs.md) | concept | 400 | 1 panel · 3 params · design 81, 80 |
 | [Reducer](nodes/reducer.md) | node | 243 | 3 panels · design 2, 16 |
-| [Residency Moves](nodes/residency-move.md) | node | 229 | design 143 |
+| [Residency Moves](nodes/residency-move.md) | node | 247 | design 143 |
 | [Return Assumptions](concepts/return-assumptions.md) | concept | 361 | 2 panels · 14 params · design 99, 106, 127 |
 | [Roth Conversions](concepts/roth-conversions.md) | concept | 374 | 2 panels · 9 params · design 29 |
 | [Scenario](panels/scenario.md) | panel | 201 | 1 panel |

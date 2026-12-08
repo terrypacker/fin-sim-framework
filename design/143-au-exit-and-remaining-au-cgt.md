@@ -4,8 +4,8 @@
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
-answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b, 2a and 2b
-are BUILT (§4); phase 2c is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b and 2a–2c
+are BUILT (§4); phase 2d is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -304,6 +304,28 @@ the US passive basket; 2d the worksheet rows. What 2a does and where it departs 
   Phase 2d's worksheet rows must read `auGain`, not the raw split.
   (3) The collectables loss quarantine (s108-10(1)) is applied on the worksheet only, for an
   I1 loss as for a sale's loss.
+
+**Phase 2c — BUILT 8 Dec 2026:** the I1 tax into the US passive basket (§3 Q1).
+- **The ledger.** Each `AU_CGT_I1` booking is wrapped (`withI1Ledger`) to record, per person,
+  what it added to each AU capital bucket: nominal, discountable, deferred, real and gross
+  losses. The ledger is `auPersonI1YTD`, which the AU settle resets. It diffs the buckets
+  rather than restating the booking, so the 2027 module's real bucket is covered without a
+  second copy of its arithmetic.
+- **The slice.** In a year with a ledger, the AU settle handler runs `computeAuTaxPerPerson`
+  a second time on `withoutI1(state)`. Each person's slice is their liability less that
+  counterfactual, floored at 0. The settle action carries the total as `i1Tax`. A year
+  without I1 runs the one computation it always did.
+- **The staging.** The settle reducer stages that slice, capped at the creditable tax (Div 293
+  still excluded), into `ftcCurrentPassive`. That pre-split field was in the US reset list but
+  nothing wrote it; the US limitation already adds it to the passive basket. Only the rest of
+  the tax goes into `ftcCurrentForeignTax` for the income-mix apportionment. The total staged
+  is unchanged; only the basket moves.
+- **Flagged:**
+  (1) The household-total settle path, used when no per-person income exists, prices no
+  slice. Its I1 tax is apportioned with the rest, as before 2c.
+  (2) Per §3 Q1, a later Art 27(1)(c) re-sourcing of the carryforward is not modelled.
+  Current-year income alone is re-sourced, as today. The carryforward reading stays
+  unverified.
 
 **Phase 2 (as planned) — CGT event I1 and the election (#777).**
 - Per-person election, as s104-165(2) is (owner, Q3). Each departure is its own I1 event with
