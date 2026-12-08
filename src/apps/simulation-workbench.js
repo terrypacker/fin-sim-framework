@@ -28,13 +28,6 @@ import { seasonWindow }            from '../finance/farm/farm-records.js';
 // its grain is sold into the year after harvest, so the window is the season's own.
 const FARM_WINDOW = seasonWindow(FarmScenario.DEFAULT_CROP_YEAR);
 
-const CHART_SERIES = [
-  { key: 'usSavingsAccount.balance', color: '#60a5fa', label: 'US Savings'    },
-  { key: 'auSavingsAccount.balance', color: '#34d399', label: 'AU Savings'    },
-  { key: 'superAccount.balance',     color: '#f59e0b', label: 'Super'         },
-  { key: 'stockAccount.balance',     color: '#a78bfa', label: 'US Stock'      },
-];
-
 /**
  * Pre-built scenarios available in the SimulationWorkbench dropdown.
  *
@@ -82,8 +75,8 @@ const PREBUILT_SCENARIOS = [
 export class SimulationWorkbench extends WorkbenchApp {
   constructor() {
     super({
+      // No fixed chart series (#312): the chart colours whatever is charted from its palette.
       prebuiltScenarios: PREBUILT_SCENARIOS,
-      chartSeries:       CHART_SERIES,
     });
   }
 }
