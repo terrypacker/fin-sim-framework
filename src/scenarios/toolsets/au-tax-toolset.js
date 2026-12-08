@@ -59,9 +59,9 @@ export const AU_TAX = {
                   // index factor this year was assessed under. Declared so the journal
                   // can explain a cap that differs from the published table.
                   limitIndexFactor: ValueType.number(),
-                  // `i1Tax` (design 143 phase 2c) — the AUD slice of `tax` attributable to
-                  // CGT event I1, staged straight to the US passive basket. Present only in a
-                  // departure year.
+                  // `i1Tax` (design 143 phases 2c and 3) — the AUD slice of `tax` attributable
+                  // to leaving Australia (CGT event I1 and the s230-490 Div 230 disposal),
+                  // staged straight to the US passive basket. Present only in a departure year.
                   i1Tax: ValueType.currency('AUD') } },
       // ── design 107 §6–§8 — instalments and the refund they make routine ─────────
       // The instalment is its OWN family, not TAX_PAYMENT_DEBIT: it chains one of those to

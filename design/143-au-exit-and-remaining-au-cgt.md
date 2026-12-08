@@ -4,8 +4,8 @@
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
-answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b and 2
-are BUILT (§4); phase 3 is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b, 2 and 3
+are BUILT (§4); phase 4 is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -378,6 +378,34 @@ with more than 12 months to run), s230-490 books the s230-445 balancing adjustme
 (AUD value − AUD base, ordinary income or deduction), in the same departure handler. A Div 230
 lot is not an I1 asset: s230-20(4) (VOL05:15898) keeps a gain Div 230 takes into account out of every provision outside the Division. The election does not reach it: s104-165 covers CGT
 assets only. The lot is reacquired at fair value.
+
+**Phase 3 — BUILT 8 Dec 2026** (#836):
+- **The event.** The same departure handler measures each brokerage account's Div 230 lots
+  (`isDiv230Bond`: a TIPS or zero with more than 12 months to run) at fair value, by the
+  redemption arithmetic: `auRedemptionResult` with market value in place of par, so AUD fair
+  value less AUD base, plus any 2027 deferred gain. It emits one `AU_DIV230_DEPARTURE` per
+  account. The US tax module books that with the redemption's own function
+  (`bookAuTraditional`): ordinary income or a deduction, attributed by ownership, outside the
+  Art 22(2) removal set.
+- **The election does not reach it.** s104-165 covers CGT assets only, so an elector's Div 230
+  bonds are settled like anyone's.
+- **Reacquisition (s230-490(2)(b)).** `AU_CGT_I1_APPLY` carries `div230Accounts`, and the
+  reducer clears each Div 230 lot's AU acquisition. Australia measures nothing on it while
+  away, and a return re-stamps it at the return's fair value. The phase 1a return defect is
+  now closed for these lots.
+- **US credit.** The ledger (phase 2c) now includes `auPersonOrdinaryIncomeYTD`, and the
+  booking is wrapped in it. The tax on the s230-490 amount, another foreign law disposition
+  the US does not recognise, is staged to passive with I1's in the settle's `i1Tax`.
+- **Scope, flagged.**
+  (1) The same scope as a redemption: an AU resident's foreign-currency account
+  (`auRedemptionContext`). That is where s230-490(1)(c) holds plainly, since a foreign bond's
+  later gains are not assessable to a non-resident. An AUD-account Div 230 bond is not deemed
+  disposed.
+  (2) Nominal coupon bonds (s26BB) still get neither I1 nor s230-490. Whether I1 reaches a
+  traditional security is unread, and until it is decided they keep their first arrival's AU
+  base across a return: #842.
+- No golden moved; the default plan holds no Div 230 lot. Tests EVT-I1-18..21 (including one
+  end to end, the plan's dated Treasury made a TIPS).
 
 **Phase 4 — while away, and the return (#778).**
 - A sale of an **elected** asset while US-resident: AU tax 0 (Art 13(6), which the savings

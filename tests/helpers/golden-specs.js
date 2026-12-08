@@ -121,7 +121,8 @@ export const GOLDEN_SPECS = [
       + 'primary\'s half of the joint US house; the s104-165 election made by the spouse, '
       + 'whose only reachable asset is that half (so the house is pinned for both, the '
       + 'one-base-per-asset limit); the restamp after I1, the '
-      + 'realised 2027 deferred gain, and the 2029-30 part-year resident year (ITRA s20, '
+      + 'realised 2027 deferred gain, the s230-490 disposal and reacquisition of the '
+      + 'dated Treasury (made a TIPS, so Div 230), and the 2029-30 part-year resident year (ITRA s20, '
       + 'MLA s9) that the departure falls in. Short: the move in, two resident years, and '
       + 'the year after leaving.',
     simStart: new Date(Date.UTC(2026, 0, 1)),
@@ -132,6 +133,10 @@ export const GOLDEN_SPECS = [
         { id: 'in',  date: '2027-07-01', country: 'AU' },
         { id: 'out', date: '2030-03-15', country: 'US', i1Electors: ['spouse'] },
       ];
+      // Design 143 phase 3 — the plan's dated Treasury made a TIPS (Div 230: more than 12
+      // months to run), so the departure also books s230-490 and reacquires the lot.
+      cfg.accounts.find(a => a.stateKey === 'usStockAccount')
+        .holdings.find(h => h.id === 'h-us-treasury').inflationLinked = true;
     },
   },
   {

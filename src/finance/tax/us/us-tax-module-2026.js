@@ -9,6 +9,7 @@
  */
 
 import { bookAuDeferredGain } from '../au/au-deferred-gain-booking.js';
+import { AU_DIV230_DEPARTURE, withI1Ledger } from '../au/au-cgt-event-i1.js';
 import { BaseTaxModule } from '../base-tax-module.js';
 import { resolveAttributionFractions } from '../../ownership-utils.js';
 import { toAUD, toUSD, disposalCurrency, isAuDomiciledDisposal } from '../tax-fx.js';
@@ -400,6 +401,17 @@ export class UsTaxModule2026 extends BaseTaxModule {
   }
 
   _usBrokerageReducerFns() {
+    // Design 142 phase 3 (#805) — Australia's s26BB / Div 230 result booked to the owner as
+    // ordinary income with the 2027 deferred gain beside it. Shared by the maturity redemption
+    // and, from design 143 phase 3, the s230-490 departure (below).
+    const bookAuTraditional = (state, action) => {
+      if (action.residency !== 'AU') return state;
+      const ccy     = disposalCurrency(action);
+      const tradAud = toAUD(action.auTraditionalGain ?? 0, ccy, state);
+      let next = state;
+      if (tradAud !== 0) next = bookAuResident(state, { ...state }, action, 'usStockAccount', { auOrdinaryIncomeYTD: tradAud });
+      return bookAuDeferredGain(state, next, action, 'usStockAccount', ccy);
+    };
     return [
       // EVT-11: fixed income earnings — US-source ordinary income; AU ordinary
       //         income if resident, relieved by FITO.
@@ -629,14 +641,11 @@ export class UsTaxModule2026 extends BaseTaxModule {
       // the 2027 deferred gain beside it. Not in the Art. 22(2) removal set: the US imposes
       // no tax on a par redemption beyond §988 (design 87 §G9), which SECTION_988_GAIN
       // books on its own, so there is no US tax on this amount for Australia to credit.
-      ['AU_TRADITIONAL_SECURITY_REDEMPTION', (state, action) => {
-        if (action.residency !== 'AU') return state;
-        const ccy     = disposalCurrency(action);
-        const tradAud = toAUD(action.auTraditionalGain ?? 0, ccy, state);
-        let next = state;
-        if (tradAud !== 0) next = bookAuResident(state, { ...state }, action, 'usStockAccount', { auOrdinaryIncomeYTD: tradAud });
-        return bookAuDeferredGain(state, next, action, 'usStockAccount', ccy);
-      }],
+      ['AU_TRADITIONAL_SECURITY_REDEMPTION', bookAuTraditional],
+      // Design 143 phase 3 (#836) — s230-490 on leaving Australia: the same measure as a
+      // redemption, at fair value, ledgered with CGT event I1 so its AU tax is staged to the
+      // US passive basket with I1's (phase 2c).
+      [AU_DIV230_DEPARTURE, withI1Ledger(bookAuTraditional)],
     ];
   }
 

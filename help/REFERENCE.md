@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 14 node types (223 fields) · 190 action types · 108 tools · 410 state field types · 89 topics · 151 design docs
+269 parameters · 44 farm record parameters · 37 panels · 14 node types (223 fields) · 191 action types · 108 tools · 410 state field types · 89 topics · 151 design docs
 
 ---
 
@@ -2109,7 +2109,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (190)
+## Journal action types (191)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2123,7 +2123,8 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `ADD_REGIME_APPLY` | regime: any | ECONOMIC_REGIMES |
 | `ASSET_APPRECIATE_APPLY` | stateKey: text, delta: number | US_REAL_PROPERTY |
 | `AU_CGT_I1` | personKey: text, stateKey: text, currency: text, residency: text, description: text, moveId: text, proceeds: number, costBasis: number, auGain: number, auIndexedGain: number, auShortTermGain: number, auLongTermGain: number, auDeferredGain: number, auDeferredDiscountableGain: number, assetKind: text, assetCountry: text, isGold: any | US_AU_CROSS_BORDER |
-| `AU_CGT_I1_APPLY` | ms: number, accounts: any | US_AU_CROSS_BORDER |
+| `AU_CGT_I1_APPLY` | ms: number, accounts: any, div230Accounts: any | US_AU_CROSS_BORDER |
+| `AU_DIV230_DEPARTURE` | stateKey: text, currency: text, residency: text, moveId: text, auTraditionalGain: number, auDeferredGain: number, auDeferredDiscountableGain: number | US_AU_CROSS_BORDER |
 | `AU_DIVIDEND_FRANKED_NONRESIDENT_APPLY` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_DIVIDEND_FRANKED_NONRESIDENT_CASH_APPLY` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_DIVIDEND_FRANKED_NONRESIDENT_TAX` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
@@ -2812,7 +2813,7 @@ what the in-app panel keys on.
 | [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 396 | 12 panels · design 79, 89 |
 | [Recorded MPC Runs](concepts/recorded-mpc-runs.md) | concept | 400 | 1 panel · 3 params · design 81, 80 |
 | [Reducer](nodes/reducer.md) | node | 243 | 3 panels · design 2, 16 |
-| [Residency Moves](nodes/residency-move.md) | node | 236 | design 143 |
+| [Residency Moves](nodes/residency-move.md) | node | 250 | design 143 |
 | [Return Assumptions](concepts/return-assumptions.md) | concept | 361 | 2 panels · 14 params · design 99, 106, 127 |
 | [Roth Conversions](concepts/roth-conversions.md) | concept | 374 | 2 panels · 9 params · design 29 |
 | [Scenario](panels/scenario.md) | panel | 201 | 1 panel |
