@@ -1,14 +1,16 @@
 # 143 — Leaving Australia: CGT event I1, the s104-165 election, the return, and the remaining AU CGT gaps
 
 **Status:** PROPOSED 8 Dec 2026; phase 6's #787 BUILT the same day. A plan for issue clusters #831 (AU exit) and #832 (AU CGT
-2027 gaps), written to be picked up in a later session. The owner decides Q1–Q9 (§9) before
-phase 1. Phase 0 is BUILT (#776, commit 925d3264). #781's research is answered in §3 from the
-sources on disk.
+2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
+8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
+and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
+answered the same day (§9.2); the state-tax part went to #839. **Phase 1a is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered in §3 from the sources on disk.
 
-Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #788, #789, #787 (the
-2027 gaps). Adjacent and deliberately outside this design: #835 (Div 775 on USD cash), #780
-(PFIC), #440 (part-year tax-free threshold), #662 (downsizer thresholds), #690 (super
-components). §8 says why each stays out.
+Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
+residency), #788, #789, #787 (the 2027 gaps). Adjacent and deliberately outside this design:
+#835 (Div 775 on USD cash), #780 (PFIC), #662 (downsizer thresholds), #690 (super components).
+§8 says why each stays out.
 
 ## 1. The problem
 
@@ -29,13 +31,23 @@ resident owes on **leaving** is missing:
   2027 deferral (s112-155(1)(d)) and the discount (s115-105/115-115) all change once an
   owner has been a foreign resident.
 
+Two limits on how a move is authored also have to go:
+
+- **One move, one direction.** `moveDate` is a single scalar. A household that leaves, comes
+  back and leaves again cannot be written down at all.
+- **1 July only** (design 117 D5). Real moves happen on any day. The pin exists because a
+  part-year resident's tax was not modelled (#440), and the departure needs the same rules.
+
 Until phase 0, a plan that started in AU with a move date silently re-ran the entry step-up
-(#776). It now refuses the move and says so; that guard comes out when phase 1 lands.
+(#776). It now refuses the move and says so; that guard comes out when phase 1a lands.
 
 ## 2. The law, from disk
 
 ITAA 1997 compilation 266 (`docs/au-tax/ITAA-1997/C2026C00324VOL*.txt`); treaty, protocol and
-Technical Explanations in `docs/us-tax/`.
+Technical Explanations in `docs/us-tax/`. For part-year residency, fetched 8 Dec 2026 by the
+Federal Register route in `docs/au-tax/SOURCES.md`: the Income Tax Rates Act 1986, compilation
+66 (`docs/au-tax/ITRA-1986/C2026C00300.txt`), and the Medicare Levy Act 1986, compilation 53
+(`docs/au-tax/MLA-1986/C2026C00295.txt`).
 
 | Rule | Where | What it decides |
 |---|---|---|
@@ -50,6 +62,12 @@ Technical Explanations in `docs/us-tax/`.
 | s855-10 foreign resident | VOL09:36074 | a foreign resident (just before the event) disregards a gain or loss on an asset that is not TAP. |
 | s118-305 super | VOL03:28581 | gains on rights to a superannuation fund are disregarded (relevant to Q6). |
 | s118-5 / s118-10 | VOL03:25382 / 25389 | a car's gain/loss is disregarded; so is a collectable's whose first cost-base element is \$500 or less. |
+| ITRA s3 "resident taxpayer" | ITRA:420 | anyone who is not a *prescribed non-resident*, i.e. not a non-resident "at all times during the year" (ITRA:378). **A part-year resident is a resident taxpayer for the whole year:** resident rates on the year's whole taxable income. |
+| ITRA s18 part-year residency period | ITRA:1404 | (1)(a) resident from 1 July, ceasing during a month: the period runs to the **end of that month**; (b) starting during a month: from the **start of that month** to 30 June; (c) both in one year. (2)(b) a whole year is not a part-year period. |
+| ITRA s20(1) pro-rated threshold | ITRA:1445 | with one or more part-year periods, the tax-free threshold becomes (threshold − \$4,736) + \$4,736 × months in a part-year period ÷ 12. |
+| MLA s9(1) | MLA:827 | the Medicare levy is reduced by the share of the year's **days** on which the person was a *prescribed person*. |
+| ITAA 1936 s251U(1)(d) | ITAA-1936 VOL04:834 | a person is a prescribed person for a period during the whole of which they were a non-resident. |
+| s61-110(1)(a) LITO | VOL02:22348 | the offset is for an individual who is a resident "at any time" in the year. No pro-ration. |
 | s230-490 | VOL05:23243 | Div 230 financial arrangement: disposal and reacquisition at fair value on a change of residence (#836). |
 | Treaty Art 13(5)–(7) | Protocol-2001:640–660 | (5) the other State may treat a departure deemed sale as a sale and reacquisition; (6) an individual who elects to defer is taxable on the later sale **only** in the State they now live in. |
 | Savings clause Art 1(3)–(4) | Convention-1982:217–231 | the US may tax a citizen as if the treaty did not exist, except Art 22, 23, 24, 27(1) and a few others. **Art 13(5) and 13(6) are not excepted.** |
@@ -67,11 +85,14 @@ is disregarded. Its deferred gain waits for the real disposal, and s112-155(1)(d
 then (phase 5).
 
 **Q4a — which income year is a departure in?** s104-160(2): the time of I1 is when residency
-stops. The model's moves are pinned to 1 July (design 117 D5). Proposed convention (Q1):
-residency ends at the **end of 30 June**. I1, the Div 230 deemed disposal and any 2027
-deferred gain are booked into the **last resident year**, at 30 June market values, before
-the AU settle runs. The person is a foreign resident for the whole of the next year. That
-keeps #440 latent, as the 1 July arrival already does.
+stops. **Decided (owner, Q1, 8 Dec 2026): any day, with #440 built here.** A move's date is the
+first day in the new country, so residency ends at the **end of the day before**. I1, the
+Div 230 deemed disposal and any 2027 deferred gain are booked then, at that day's market
+values, into the income year that contains it. That year is a part-year resident year: a
+resident taxpayer for the whole year (ITRA s3), with the pro-rated threshold (ITRA s20) and a
+reduced Medicare levy (MLA s9). A departure dated 1 July is the old convention exactly: the
+deemed disposals land on 30 June in the last resident year, and the next year is wholly
+non-resident.
 
 **Q1 — can the I1 tax be credited in the US, and when?** The mechanism is settled. I1 is a
 foreign law disposition (§1.861-20(b)(9)). Its AU tax goes to the category a US sale would
@@ -109,27 +130,97 @@ phase is measured on a departure plan in the study directory, not here.
 **Phase 0 — BUILT (#776).** A plan starting in AU does not schedule the US→AU move; Move Date
 is inert with a reason; the reducer refuses to step up an all-AU household again.
 
-**Phase 1 — a departure that can happen (no tax yet).** Authoring per Q2. Recommended: two
-more scalar dates beside `moveDate`, `auDepartureDate` and `auReturnDate`, each pinned to 1 July,
-each a sweepable lever, with a load-time check of their order against `startingResidency` and
-`moveDate`. Mechanics:
-- a departure handler on 30 June, ordered **before** the AU settle, that books the deemed
-  disposals (phases 2–3), and `CHANGE_RESIDENCY` on 1 July carrying `to: 'US'`;
-- `ChangeResidencyApplyReducer` takes the destination from the action; outbound it flips
-  residency and stamps `residencySinceMs`, and does **no** step-up;
-- an append-only `people[*].residencyHistory: [{ fromMs, country }]`, written by every move
-  and seeded at start. Phase 5 reads it instead of per-lot day counters (§6);
-- the return is the existing inbound path, gated per phase 4.
+**Phase 1a — a residency-moves table (still 1 July; no tax yet).** Decided (owner, Q2): a
+household can move back and forth any number of times, so moves are a table, not scalar dates.
 
-Tests: a departure plan's AU side stops treating the household as resident on 1 July
-(non-resident brackets, no FITO); a plan without one is byte-identical.
+*The record.* A new cfg record type `residencyMove` on `cfg.residencyMoves`, one row per move,
+built with the row-list editor like `job` (design 116):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | text | Stable id; the generated-param key uses it. |
+| `date` | Date | The first day in the new country. Anchored to 1 July in 1a; the anchor is removed in 1b. |
+| `country` | select `US` / `AU` | The destination. |
+| `usState` | select | For a move to the US only: the state lived in on arrival. Empty keeps the person's current `residencyState`. The year of the move is #839. |
+| `i1Electors` | checkset of people | For a move out of AU only: the people who make the s104-165 election on this departure (Q10). Swept as `move.<moveId>.elect.<personId>`. |
+
+The rows are household-wide: every person moves on the row's date, as `moveDate` does today.
+Moves for one person alone are not in this design (Q13).
+
+*The namespace.* `move.<moveId>.date` is a generated per-record param (design 55): added to
+`GENERATED_KEY_PREFIXES`, cascaded onto the row by the loader, and sweepable in MC and Opt
+with the 1 July anchor. Dates are absolute, not gaps from the previous move: an absolute date
+is what the author and the reports mean. Each row's sweep range is bounded by its neighbours'
+dates, and the loader errors on any order the rows cannot have (below), as the backstop.
+
+*Loader checks* (errors, not warnings: an inert move is a silent wrong answer). The rows are
+sorted by date. Each row's `country` must differ from the residency in force before it,
+starting from `startingResidency`. No two rows may share a date. `usState` is only allowed on a
+move to the US, and `i1Electors` only on a move out of AU.
+
+*Migration.* `moveDate` becomes a single `country: 'AU'` row, with a fixed id, in the loader's
+year/date migration step (design 117's precedent). Every sweep axis, opt variable and study
+config keyed `moveDate` is rewritten to `move.<id>.date`. The event, its date and the handler
+are unchanged, so the run is byte-identical. If the params snapshot in state carries the old
+key, the goldens move only there: re-gold and read the diff. `stateMoveDate` stays as it is
+(#839 covers state tax in the year of a move).
+
+*Mechanics.*
+- one `CHANGE_RESIDENCY` event per row, carrying `to`. `ChangeResidencyApplyReducer` takes the
+  destination from the action. Inbound is today's step-up, gated per phase 4. Outbound it flips
+  residency, stamps `residencySinceMs` and does **no** step-up;
+- a departure handler at the end of the day before each move out of AU, ordered **before**
+  any AU settle that day. It books the deemed disposals (phases 2–3);
+- an append-only `people[*].residencyHistory: [{ fromMs, country }]`, seeded at start and
+  written by every move. Phase 5 reads it instead of per-lot day counters (§6), and phase 1b
+  reads it for part-year months and days;
+- phase 0's guard (refusing the move for a plan that starts in AU) is removed. An AU start with
+  a move to the US is now a departure.
+
+*Audit.* 73 source files read a person's `residency`. Most test it on the day they run, and
+those follow the flips unchanged. The ones to find and fix assume the household moves once,
+US→AU, and never back: for example `_movesOutOfAu`, the residence inflation index behind
+`monthlyExpenses` (`inflationAccumulator.RESIDENCE`), the settlement currency, and the US source
+rule at `us-tax-module-2026.js:783`, which "follows `moveDate`". Phase 1a starts with that list
+and pins each item with a test.
+
+Tests: AU→US→AU→US on one plan; the AU side treats the household as non-resident between the
+moves (non-resident brackets, no FITO) and resident again after the return; a plan with only
+`moveDate` is byte-identical after migration; each loader check fires.
+
+**Phase 1b — part-year residency, any day (#440).** Decided (owner, Q1): moves may fall on any
+day. The `dateAnchor` on `move.<id>.date` comes off, and the AU settle learns the part-year
+rules. All of the following read `residencyHistory` at the 30 June settle:
+- **Rates.** The person is a resident taxpayer for the year (ITRA s3), so resident brackets
+  apply to the year's whole taxable income. What is assessable is unchanged: worldwide income
+  while resident, and AU-source income while not. AU income accrual is already gated by
+  residency on the day (#440's own note); the phase checks each income stream for that.
+- **Threshold.** ITRA s20(1): (threshold − \$4,736) + \$4,736 × part-year months ÷ 12. The
+  months follow s18: a resident period counts from the start of the month it begins to the
+  end of the month it ends, and a year can have more than one (leave and return in one year).
+  The \$4,736 is projected with the threshold, at inflation plus `auBracketIndexSpread` (Q12).
+- **Medicare levy.** MLA s9(1): reduced by the share of the year's days on which the person
+  was a non-resident for the whole period (s251U(1)(d)).
+- **LITO** is unchanged: s61-110(1)(a) needs residency "at any time" in the year.
+- **The US side** needs nothing: a citizen is taxed on the calendar year either way.
+- **Market values** for a deemed disposal on a day that is not a month end are the latest
+  prices the model holds on that day.
+
+A plan whose moves all fall on 1 July has no part-year residency period (s18(2)(b)), so it is
+byte-identical.
+
+Tests: a move on 15 March into AU taxes the year with 4 months of the \$4,736 and the levy cut
+by the non-resident days; a departure on 10 October and a return on 2 May in one year give two
+periods (s18(1)(a) and (b)); a 1 July move is byte-identical.
 
 **Phase 2 — CGT event I1 and the election (#777).**
-- Per-person election (Q3: recommended as a field on the person record, `auExitElection`, so it
-  is per individual as s104-165(2) is).
+- Per-person election, as s104-165(2) is (owner, Q3). Each departure is its own I1 event with
+  its own choice, so with more than one departure the choice belongs to the person **on that
+  move**: `i1Electors` on the departure row (Q10).
 - **Not elected:** for each owner, each non-TAP CGT asset they own (owner share per design 76):
   brokerage lots, standalone collectibles, company equity and foreign (US) real property. The
-  gain or loss is market value at 30 June less the AUD cost base (design 142). The discount and
+  gain or loss is market value at the end of the last resident day less the AUD cost base
+  (design 142). The discount and
   indexation follow the existing per-lot character. The 2027 deferred gain is realised (§3 Q4b).
   AU real property is TAP and untouched. Retirement wrappers per Q6. Gains and **losses** both
   book: s104-160(4) and s102-5 netting.
@@ -141,12 +232,12 @@ Tests: a departure plan's AU side stops treating the household as resident on 1 
 - The journal and AU CGT worksheet get an I1 row per asset (NAT 4151 tables read off the journal
   diff).
 
-Tests: elect vs not on the same plan (gain realised once at 30 June, vs zero with every lot
+Tests: elect vs not on the same plan (gain realised once on the last resident day, vs zero with every lot
 stamped); a TAP house untouched both ways; an I1 loss nets against a same-year gain; the I1 AU
 tax lands in passive, not apportioned.
 
 **Phase 3 — Div 230 on departure (#836).** For Div 230 lots (design 142 phase 4: TIPS and zeros
-with more than 12 months to run), s230-490 books the s230-445 balancing adjustment at 30 June
+with more than 12 months to run), s230-490 books the s230-445 balancing adjustment on the last resident day
 (AUD value − AUD base, ordinary income or deduction), in the same departure handler. A Div 230
 lot is not an I1 asset: s230-20(4) (VOL05:15898) keeps a gain Div 230 takes into account out of every provision outside the Division. The election does not reach it: s104-165 covers CGT
 assets only. The lot is reacquired at fair value.
@@ -212,8 +303,13 @@ lot whose owner never leaves is byte-identical.
   function of the owner's moves and the lot's dates. A per-lot counter would have to be advanced
   on every lot on every day. A short append-only list per person is exact and costs nothing
   while no one moves.
-- **The departure books at 30 June, the residency flips on 1 July.** One convention for both
-  directions, and no part-year resident year.
+- **A move's date is the first day in the new country.** Residency ends at the end of the day
+  before, and the deemed disposals book then. One convention for both directions. On 1 July
+  it is the old 30 June / 1 July split, with no part-year year.
+- **Moves are a table, not scalar dates** (owner, Q2). A fixed pair of departure and return
+  dates cannot describe a second departure, and the table costs one generated namespace.
+- **Part-year residency is built here** (owner, Q1). The history list is the state #440 said
+  it lacked, so the extra cost is the settle rules alone, and the departure needs them anyway.
 - **The I1 credit goes straight to passive.** §1.861-20(d)(2)(ii)(C) decides the category from
   the property, not from the year's income mix.
 - **Stamps, not a parallel asset class.** An elected asset is the same lot with a flag, which
@@ -221,9 +317,11 @@ lot whose owner never leaves is byte-identical.
 
 ## 7. Order and size
 
-0 → 1 → 2 → 3 → 4 → 5 is a chain: each phase needs the one before. Phase 6 is independent and
-can go anywhere; #787 is a good warm-up. Rough size by analogy with design 142's phases:
-phase 1 medium (authoring + reducer + history), phase 2 large (every asset kind, the election,
+0 → 1a → 1b → 2 → 3 → 4 → 5 is a chain: each phase needs the one before. 1b could follow 2
+instead (I1 on 1 July needs no part-year rules), but it would then have to revisit 2's dates.
+Phase 6 is independent and can go anywhere; #787 is a good warm-up. Rough size by analogy with
+design 142's phases: phase 1a medium-large (the table, its editor, the namespace, the migration,
+the reducer, the history and the residency audit), phase 1b small-medium, phase 2 large (every asset kind, the election,
 the credit staging, the worksheet), phase 3 small, phase 4 medium, phase 5 medium, phase 6 small
 each.
 
@@ -234,32 +332,35 @@ each.
   answer it before phase 2 treats USD cash as outside I1.
 - **#780 PFIC.** A US-side rule for AU-domiciled funds, independent of where the owner lives.
   Its advisory (phase 1 of that issue) is worth doing before any study that holds AU funds.
-- **#440 part-year threshold.** Stays latent under the 30 June / 1 July convention.
 - **#662 downsizer, #690 super components.** Unrelated to residency.
 
 ## 9. Questions for the owner
 
-1. **Departure income year.** Book I1 at the end of 30 June into the last resident year (§3
-   Q4a)? *Recommended.* The alternative is 1 July into the next year, which would need #440.
-2. **Authoring.** Two scalar dates `auDepartureDate` / `auReturnDate` beside `moveDate`
-   (sweepable, simple)? *Recommended.* The alternative is a residency-moves table, which is more
-   general but needs a generated-param namespace to be sweepable.
-3. **The election's home.** A per-person record field `auExitElection`? *Recommended.* The
-   alternative is a household param, which cannot express two people electing differently.
-4. **Part IVA lever.** Build the sell-and-rebuy-while-abroad lever (default off, labelled) or
-   leave it out until a study asks?
-5. **NIIT.** Keep no credit (today), and fetch the case law before any switch? *Recommended.*
-6. **IRA/Roth at I1.** Exclude retirement wrappers from I1 for now, consistent with s118-305 if
-   AU law treats them as superannuation funds? The model's s99B foreign-trust reading of the Roth
-   points the other way, and a Roth interest would then be a CGT asset. Needs research before
-   phase 2 closes; *recommended* to exclude them and file the research.
-7. **#788.** (a) index from max(acquisition, 1 July 2027); (b) keep the back-cast as a proxy,
-   labelled; (c) let the author state a 30 June 2027 value so the deemed sale can run.
-   *Recommended:* (c) with (a) as the fallback when no value is given. It is the only option that
-   follows the Act, and (a) is the Act's own indexation window.
-8. **s104-166 transitional rule** (short-term residents) is not on disk. Fetch IT(TP)A 1997 and
-   read it, or record it as out of scope for a long-term resident household? *Recommended:*
-   record as out of scope.
-9. **The study.** Once phases 1–4 are built, a paired MC study of elect vs not vs sell-abroad on
-   the base plan, with departure and return years as levers. Its numbers go in the study
-   directory, not here.
+### 9.1 Answered 8 Dec 2026
+
+| Q | Question | Answer |
+|---|---|---|
+| 1 | Departure income year: book I1 at 30 June into the last resident year, keeping #440 latent? | **No: build #440 here.** Moves may fall on any day, and the departure year is a part-year resident year (§3 Q4a, phase 1b). |
+| 2 | Authoring: two scalar dates, or a residency-moves table? | **A table**, because a household may move back and forth (phase 1a). New namespace `move.<moveId>.date`. |
+| 3 | The election's home: a per-person field? | **Per person.** With repeated departures this becomes per person per departure (Q10). |
+| 4 | Part IVA lever: build it, or wait until a study asks? | **Either.** It is built with phase 4, because Q9's study has a sell-abroad arm that needs it. Default off, labelled as in §3 Q2. |
+| 5 | NIIT: no credit, and fetch the case law before any switch? | **Agreed.** |
+| 6 | IRA/Roth at I1: exclude for now and file the research? | **Agreed.** File the research issue when phase 2 starts. |
+| 7 | #788: author-stated 30 June 2027 value, with indexing from max(acquisition, 1 July 2027) as the fallback? | **Agreed.** |
+| 8 | s104-166 (short-term residents): fetch IT(TP)A 1997 or record as out of scope? | **Out of scope for now.** Back-and-forth moves make short stints more likely, so revisit it if a study has one. |
+| 9 | The study: paired MC of elect vs not vs sell-abroad, departure and return dates as levers? | **Agreed.** With the table, the levers are the `move.<id>.date` keys. |
+
+### 9.2 Raised by those answers, answered 8 Dec 2026
+
+| Q | Question | Answer |
+|---|---|---|
+| 10 | The election with more than one departure: per person on the person record, or per person per departure? | **Per departure.** `i1Electors`, a checkset of people on the departure row. The sweep axis is a generated boolean `move.<moveId>.elect.<personId>`. |
+| 11 | US state tax on a move | **Filed as #839, outside this design.** The move row carries `usState` so a return picks a state. |
+| 12 | Indexing the ITRA s20 \$4,736 | **With the threshold**, at inflation plus `auBracketIndexSpread`. When brackets are frozen, both stay at the Act's figures. |
+| 13 | Moves for one person | **Household-wide only.** A `personIds` column can be added later without migrating the rows. |
+
+Q11's detail, corrected after the question was first written: state income accrues only while
+the primary person is US-resident (`state-income-classification.js:136-138`), and the 31
+December settle tests residency on that day only (`state-tax-settle-service.js:77`). So in a
+US→AU move year, January–June state income accrues and is then never taxed. In a return year,
+only the income after the return accrues, and it is taxed with full-year brackets and deductions.
