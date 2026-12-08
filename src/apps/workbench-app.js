@@ -45,6 +45,7 @@ import { TimelineView }               from '../visualization/timeline/timeline-v
 import { TimelinePresenter }          from '../visualization/timeline/timeline-presenter.js';
 import { TimeControls }               from '../visualization/time-controls.js';
 import { GraphBuilderPresenter }      from '../visualization/graph-builder/graph-builder-presenter.js';
+import { wireExecutionLayerReset }    from '../visualization/graph-builder/execution-layer-reset.js';
 import { ConfigGraphView }            from '../visualization/graph-builder/config-graph-view.js';
 import { ServiceRegistry }            from '../services/service-registry.js';
 import {
@@ -386,6 +387,14 @@ export class WorkbenchApp extends BaseComponent {
       actionService:  registry.actionService,
       reducerService: registry.reducerService,
       onEditNode:     (node) => this._openNodeInInspector(node),
+    });
+    // #348 — a reset (TimeControls, over the app bus) clears the nodes' execution layer.
+    this._unsubExecLayerReset?.();
+    this._unsubExecLayerReset = wireExecutionLayerReset(this.appBus, {
+      eventService:   registry.eventService,
+      handlerService: registry.handlerService,
+      actionService:  registry.actionService,
+      reducerService: registry.reducerService,
     });
 
     //TODO This should be put into the builder-presenter too
@@ -1091,7 +1100,6 @@ export class WorkbenchApp extends BaseComponent {
 
     this.timeControls = new TimeControls({
       scenario:        this.scenario,
-      configPresenter: this.configPresenter,
       timelineView:    this.timelinePresenter,
       chartView:       this.chartPresenter,
       timeLabel:       $('timeLabel'),
@@ -1307,6 +1315,8 @@ export class WorkbenchApp extends BaseComponent {
     if (this._wbShell) this._wbShell.runtime.watchlist = null;
     if (this.configGraphView)   this.configGraphView.destroy();
     if (this.configPresenter)   this.configPresenter.destroy();
+    this._unsubExecLayerReset?.();
+    this._unsubExecLayerReset = null;
     if (this.configList)        this.configList.destroy();
     if (this.timelinePresenter) this.timelinePresenter.destroy();
     if (this.mcPresenter)       this.mcPresenter.destroy();

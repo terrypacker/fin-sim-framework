@@ -123,10 +123,6 @@ export class GraphBuilderPresenter {
     return this._controller.createNewNode(kind, subtype);
   }
 
-  resetForReplay() {
-    this._controller.resetForReplay();
-  }
-
   // ── Delegating accessors (preserve backwards-compatibility for tests) ──────
 
   get eventNodeCreatedListeners()   { return this._controller.eventNodeCreatedListeners; }

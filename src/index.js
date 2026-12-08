@@ -619,6 +619,7 @@ import { BaseGraphView } from './visualization/graph-builder/base-graph-view.js'
 import { detectMidXObstacles, chooseClearMidX } from './visualization/graph-builder/collision-detector.js';
 import { ColumnLayout } from './visualization/graph-builder/column-layout.js';
 import { ConfigGraphView } from './visualization/graph-builder/config-graph-view.js';
+import { resetExecutionLayer, wireExecutionLayerReset } from './visualization/graph-builder/execution-layer-reset.js';
 import { GraphBuilderController } from './visualization/graph-builder/graph-builder-controller.js';
 import { GraphBuilderPresenter } from './visualization/graph-builder/graph-builder-presenter.js';
 import { GraphBuilderView } from './visualization/graph-builder/graph-builder-view.js';
@@ -3096,6 +3097,8 @@ export const Visualization = {
   chooseClearMidX,
   ColumnLayout,
   ConfigGraphView,
+  resetExecutionLayer,
+  wireExecutionLayerReset,
   GraphBuilderController,
   GraphBuilderPresenter,
   GraphBuilderView,

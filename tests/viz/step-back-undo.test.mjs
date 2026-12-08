@@ -66,7 +66,6 @@ function makeControls(sim) {
   const timelineUpdates = [];
   const tc = new TimeControls({
     scenario:        { sim, simStart: START, simEnd: END },
-    configPresenter: { resetForReplay() {} },
     timelineView:    { update() { timelineUpdates.push(1); }, reset() {} },
     chartView:       null,
     timeLabel:       label,

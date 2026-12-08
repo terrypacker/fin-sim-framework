@@ -680,3 +680,29 @@ test('TimeControls.setRenderThrottle: delegates to PlaybackProgressComponent', (
   tc.setRenderThrottle(1000);
   assert.strictEqual(tc._progress._renderThrottleMs, 1000);
 });
+
+// ── #348: reset goes over the app bus ─────────────────────────────────────────
+test('#348: reset publishes SIM_RESET, and the execution-layer wiring clears every node service', async () => {
+  const { APP_EVENTS } = await import('../../src/visualization/app-display-settings.js');
+  const { wireExecutionLayerReset } = await import('../../src/visualization/graph-builder/execution-layer-reset.js');
+  const scenario = makeScenario();
+  const appBus = new EventBus();
+  const seen = [];
+  appBus.subscribe(APP_EVENTS.SIM_RESET, (m) => seen.push(m));
+  const calls = [];
+  const svc = (name) => ({ updateAllData: (d) => calls.push([name, d]) });
+  const unsub = wireExecutionLayerReset(appBus, {
+    eventService: svc('event'), handlerService: svc('handler'), actionService: svc('action'), reducerService: svc('reducer'),
+  });
+  const tc = new TimeControls({ scenario, timelineView: null, chartView: null,
+    timeLabel: document.createElement('span'), timeSlider: document.createElement('input'), appBus });
+  tc.reset();
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].date.getTime(), scenario.simStart.getTime());
+  assert.deepEqual(calls.map(c => c[0]), ['event', 'handler', 'action', 'reducer']);
+  assert.deepEqual(calls[0][1], { breakPointHit: false, fired: false, breakpoint: false, breakpointContext: null, stateChanges: [] });
+  assert.equal(scenario.sim.rewound, true);
+  unsub();
+  tc.reset();
+  assert.equal(calls.length, 4, 'unsubscribed');
+});

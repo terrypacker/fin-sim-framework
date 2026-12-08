@@ -14,6 +14,9 @@ const STORAGE_KEY = 'finsim.displaySettings.v1';
 
 export const APP_EVENTS = {
   DISPLAY_SETTINGS_CHANGED: 'app.display.settings.changed',
+  // The user reset the run to its start (TimeControls.reset, #348). Payload: { date }.
+  // Anything that keeps per-run state outside the sim clears it on this message.
+  SIM_RESET: 'app.sim.reset',
 };
 
 /**

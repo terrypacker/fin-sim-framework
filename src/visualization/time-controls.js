@@ -13,10 +13,10 @@ import { PlaybackProgressComponent } from './simulation/playback-progress-compon
 import { APP_EVENTS }                from './app-display-settings.js';
 
 export class TimeControls extends BaseComponent {
-  constructor({ scenario, configPresenter, timelineView, chartView, timeLabel, timeSlider, displaySettings, appBus, onReset }) {
+  constructor({ scenario, timelineView, chartView, timeLabel, timeSlider, displaySettings, appBus, onReset }) {
     super();
     this.scenario = scenario;
-    this.configPresenter = configPresenter;
+    this._appBus         = appBus ?? null;
     this.timelineView = timelineView;
     this.chartView = chartView;
     this.timeLabel = timeLabel;
@@ -116,7 +116,8 @@ export class TimeControls extends BaseComponent {
   reset() {
     this._stepHistory = [];
 
-    this.configPresenter.resetForReplay();
+    // Per-run state kept outside the sim (the graph's execution layer) clears itself on this.
+    this._appBus?.publish({ type: APP_EVENTS.SIM_RESET, date: this.scenario.simStart });
     this.chartView?.resetHistory();
     this.scenario.sim.journal.reset();
     this.scenario.sim.history.resetForReplay();

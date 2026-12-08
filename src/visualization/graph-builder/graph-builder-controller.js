@@ -342,25 +342,5 @@ export class GraphBuilderController {
     this.reducerService.updateReducer(reducer.id, { reducedActionTypes: types });
   }
 
-  // ── Configuration Lifecycle ─────────────────────────────
-  /**
-   * TODO Need to have a central location to reset the sim  See #348
-   * Clear out any used meta and data from our nodes
-   * - data.breakpointHit
-   * - data.fired
-   * - data.breakpoint
-   */
-  resetForReplay() {
-    const data = {
-      breakPointHit: false,
-      fired: false,
-      breakpoint: false,
-      breakpointContext: null,
-      stateChanges: []
-    };
-    this.eventService.updateAllData(data);
-    this.handlerService.updateAllData(data);
-    this.actionService.updateAllData(data);
-    this.reducerService.updateAllData(data);
-  }
+
 }
