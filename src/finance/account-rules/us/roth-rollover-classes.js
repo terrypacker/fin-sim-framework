@@ -37,8 +37,12 @@ function ownerAgeDecimal(state, date) {
  * from regular Roth contributions.
  *
  * rothAccount fields added by this module:
- *   rolloverContribBasis   — principal rolled over from IRA (after income tax at conversion)
- *   rolloverEarningsBasis  — earnings accrued on the rollover principal inside the Roth
+ *   rolloverContribBasis   — the contributions share of converted IRA money
+ *   rolloverEarningsBasis  — the source IRA's EARNINGS share, carried across at conversion
+ *                            (design 84 Option 2b). Nothing else credits it: growth on the
+ *                            converted principal after the conversion is the Roth's own
+ *                            growth and lands in `earningsBasis`, as §408A(d)(4)(B) orders
+ *                            conversion amounts, not the earnings on them (#834).
  *
  * Withdrawal rules (per spec):
  *   EVT-43  rollover contributions   → no US or AU tax

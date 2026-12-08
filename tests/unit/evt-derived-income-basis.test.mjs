@@ -291,3 +291,23 @@ test('G2: the runtime s99B charge follows the derived slice, not all earnings', 
     assert.equal(tax.penaltyAmount, 10_000, 'the §72(t) charge is untouched by s99B characterisation');
   }
 });
+
+test('#834: growth on converted principal is the Roth\'s own earnings, never the rollover bucket', () => {
+  // The rollover earnings bucket holds the IRA earnings carried across at conversion
+  // and nothing else (design 84 correction, #834). A year's growth on a Roth that holds
+  // converted money must land in `earningsBasis` (and its yield in the derived pool),
+  // leaving both rollover buckets exactly where the conversion put them.
+  const base = rothState({ contributionBasis: 100_000, earningsBasis: 600_000 });
+  base.rothAccount = { ...base.rothAccount, rolloverContribBasis: 250_000, rolloverEarningsBasis: 50_000 };
+  const before = base.rothAccount;
+  const { apply, account } = runYear(base, { growthRate: 0.07, dividendYield: 0.0175 });
+
+  assert.ok(apply.amount > 0, 'the wrapper grew');
+  assert.equal(account.rolloverContribBasis,  before.rolloverContribBasis);
+  assert.equal(account.rolloverEarningsBasis, before.rolloverEarningsBasis,
+    'nothing credits growth to the rollover earnings bucket');
+  assert.equal(account.earningsBasis, before.earningsBasis + apply.amount,
+    'the whole year, converted principal included, is the Roth\'s own earnings');
+  assert.equal(account.derivedIncomeBasis, 17_500,
+    'yield on converted principal is derived income and reaches the s99B pool');
+});

@@ -384,10 +384,11 @@ function _isAuResidentOwner(account, state) {
  * `rolloverContribBasis`, the *contributions* leg of any converted principal.
  * Everything else is trust income:
  *
- *   - `earningsBasis`          — growth on regular contributions
+ *   - `earningsBasis`          — the Roth's own growth, on regular contributions
+ *                                AND on converted principal after the conversion
  *   - `rolloverEarningsBasis`  — the source IRA's earnings carried across at
- *                                conversion (design 84 Option 2b), plus growth on
- *                                the converted principal thereafter
+ *                                conversion (design 84 Option 2b), and nothing else
+ *                                (#834)
  *
  * Both are DERIVED against the same balance (design 53 §8), so summing them and
  * clamping to the balance is safe against a stale ledger.

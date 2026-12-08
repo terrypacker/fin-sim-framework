@@ -793,6 +793,16 @@ carried-across slice. Conservative, and unreachable on this plan (conversions 20
 drawdown from age 59+). Making it exact needs the lots to track both legs while excluding
 post-conversion growth — a fifth pool — which is not worth it until a scenario reaches it.
 
+*Correction (9 Dec 2026, #834).* The mix described above never happens. Nothing credits
+`rolloverEarningsBasis` after the conversion: post-conversion growth on converted principal is
+booked by `ROTH_EARNINGS_APPLY` to `earningsBasis`, as the Roth's own earnings, drawn last and
+under flat §72(t). That is the decided definition. §408A(d)(4)(B) orders *conversion amounts*,
+not the earnings on them, so the bucket holds only the IRA earnings carried across at conversion.
+The yield on that growth still joins `derivedIncomeBasis`, so s99B reaches it when derived and
+not when unrealised (G2). What stays simplified is the carried-across slice itself: it gets
+flat §72(t) rather than the §408A(d)(3)(F) five-year window, which over-charges only under 59½
+*and* inside the window.
+
 **Measured.** Full suite green (4304 unit + 975 viz); three tests moved, each of which
 encoded the contributions-first behaviour.
 
