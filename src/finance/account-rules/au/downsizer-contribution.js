@@ -26,8 +26,8 @@
  * action rather than reusing one that looks close enough.
  *
  * ─── the eligibility coupling worth knowing before modelling a sale ────────────
- * s292-102(1)(b) requires that the dwelling qualified — **at least partly** — for the
- * main residence CGT exemption. So this is the same lever as design 83 G7's
+ * s292-102(1)(d) requires that the dwelling qualified — **at least partly** — for the
+ * main residence CGT exemption ("wholly or partially disregarded under Subdivision 118-B"). So this is the same lever as design 83 G7's
  * `mainResidenceFrom`: a dwelling that was never the taxpayer's main residence produces
  * no exemption, and therefore no downsizer contribution either. For a rented dwelling
  * the decision to move in before selling buys two things at once — a slice of s118-185
@@ -43,23 +43,31 @@
  * "money into super is money sheltered" is a domestic one and does not survive the
  * border.
  *
- * ─── figures are UNVERIFIED against the ATO ──────────────────────────────────
- * The age threshold moved 65 → 60 → 55 across 2018–2023 and the cap has been
- * A\$300,000 since introduction. Both are transcribed from secondary knowledge, not from
- * an ATO publication on disk — ato.gov.au blocks automated fetches, and this repository
- * has been burned before by bases taken from anywhere but the authority. Verify before
- * relying on a result that turns on them.
+ * ─── figures verified against the Act (8 Dec 2026, #662) ───────────────────────
+ * Read from ITAA 1997 compilation 266 (docs/au-tax/ITAA-1997/C2026C00324VOL06.txt, s292-102):
+ *   (1)(a)  "when you are aged 55 years or over"                     → DOWNSIZER_MIN_AGE
+ *   (1)(f)  the dwelling is located in Australia                       → the country gate
+ *   (1)(g)  contributed within 90 days of the change of ownership      (not modelled: same day)
+ *   (2)(a)  held by you, your spouse or former spouse "at all times during the 10 years
+ *           ending just before the disposal"                           → DOWNSIZER_MIN_OWNERSHIP_YEARS
+ *   (3)(a)  "$300,000, less any other contribution already covered"   → DOWNSIZER_CAP_AUD
+ *   (3)(b)  the capital proceeds of the interest and any related spousal interest
+ *                                                                      → the joint proceeds ceiling
+ * Age is tested at the sale date, which (1)(g)'s 90-day window can straddle; a birthday in
+ * that window is the one case it gets wrong. The "no work test, no total-super-balance
+ * limit" claim above is about the contribution rules outside this section and is not
+ * checked here.
  */
 
 import { ageAt } from '../../mpc/harvest.js';
 
-/** s292-102(1): minimum age at the time of the contribution. */
+/** s292-102(1)(a): minimum age at the time of the contribution. */
 export const DOWNSIZER_MIN_AGE = 55;
 
-/** s292-102(2): maximum per person, per lifetime-eligible disposal. */
+/** s292-102(3)(a): maximum per person, less any earlier downsizer contribution. */
 export const DOWNSIZER_CAP_AUD = 300_000;
 
-/** s292-102(1)(a): the dwelling must have been held for at least this long. */
+/** s292-102(2)(a): held by the owner, a spouse or a former spouse for the 10 years before the sale. */
 export const DOWNSIZER_MIN_OWNERSHIP_YEARS = 10;
 
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
@@ -86,7 +94,7 @@ export function downsizerContributions({ prop, proceeds, exemptFraction, acquisi
 
   if (prop?.claimDownsizerContribution !== true) return none('not-claimed');
   if (prop?.country !== 'AU') return none('not-an-australian-dwelling');
-  // s292-102(1)(b): "at least partly" — a wholly assessable dwelling is not a main
+  // s292-102(1)(d): "wholly or partially disregarded" — a wholly assessable dwelling is not a main
   // residence for this purpose, so the same field that decides G7's exemption decides
   // eligibility here.
   if (!(exemptFraction > 0)) return none('no-main-residence-exemption');
@@ -96,7 +104,7 @@ export function downsizerContributions({ prop, proceeds, exemptFraction, acquisi
   }
   if (!(proceeds > 0)) return none('no-proceeds');
 
-  // Per-person cap, then the joint proceeds ceiling: s292-102(2) also limits the TOTAL
+  // Per-person cap, then the joint proceeds ceiling: s292-102(3)(b) also limits the TOTAL
   // across both members of a couple to the sale price, so a modest home cannot fund
   // A$600,000 between two people.
   const eligible = (owners ?? []).filter(o => {

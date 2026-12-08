@@ -2261,11 +2261,13 @@ them:
   quantity a downsize preserves is the *ratio* between the home sold and the home bought.
 - **The s292-102 downsizer contribution** (`au/downsizer-contribution.js`). Up to
   A\$300,000 per person into super, outside the caps. Its eligibility gate is
-  s292-102(1)(b) — the dwelling must have qualified *at least partly* for the
+  s292-102(1)(d) — the dwelling must have qualified *at least partly* for the
   main-residence exemption — which makes it **the same lever as `mainResidenceFrom`**.
   Moving in before selling buys a slice of s118-185 and the entire downsizer capacity
   together, and for a long-rented dwelling the second is frequently the larger. Figures
-  are transcribed from secondary knowledge and are **unverified against the ATO**.
+  were transcribed from secondary knowledge; **verified 8 Dec 2026 against the Act on
+  disk** (compilation 266: age (1)(a), 10 years (2)(a), cap (3)(a), joint ceiling (3)(b);
+  #662).
 
 Suite green throughout: 4,581 + 996, with no golden re-baseline — every pre-G7 property
 keeps its exact answer, because a bare `isPrimaryResidence` can only mean "throughout"
