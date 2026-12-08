@@ -156,3 +156,16 @@ test('addActionDefinition reuses an existing action node of the same type', () =
   expect(after).toBe(before); // no duplicate node created
   expect(handler.generatedActionTypes).toContain(action.type);
 });
+
+test('#183: addActionDefinition on a REDUCER creates the action node, or wires to the existing one', () => {
+  controller.addActionDefinition(reducer, { type: 'METRIC_183', config: { actionClass: 'AmountAction', value: 1 } });
+  const created = registry.actionService.getByType('METRIC_183');
+  expect(created).toBeTruthy();
+  expect(reducer.generatedActionTypes).toContain('METRIC_183');
+  expect(registry.graph.getEdges({ from: reducer.id, to: created.id, type: EDGE_TYPES.GENERATES_ACTION })).toHaveLength(1);
+
+  const before = registry.actionService.getAll().filter(a => a.type === action.type).length;
+  controller.addActionDefinition(reducer, { type: action.type, config: { actionClass: 'AmountAction', value: 2 } });
+  expect(registry.actionService.getAll().filter(a => a.type === action.type)).toHaveLength(before);
+  expect(registry.graph.getEdges({ from: reducer.id, to: action.id, type: EDGE_TYPES.GENERATES_ACTION })).toHaveLength(1);
+});
