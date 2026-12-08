@@ -1,6 +1,6 @@
 # 143 — Leaving Australia: CGT event I1, the s104-165 election, the return, and the remaining AU CGT gaps
 
-**Status:** PROPOSED 8 Dec 2026. A plan for issue clusters #831 (AU exit) and #832 (AU CGT
+**Status:** PROPOSED 8 Dec 2026; phase 6's #787 BUILT the same day. A plan for issue clusters #831 (AU exit) and #832 (AU CGT
 2027 gaps), written to be picked up in a later session. The owner decides Q1–Q9 (§9) before
 phase 1. Phase 0 is BUILT (#776, commit 925d3264). #781's research is answered in §3 from the
 sources on disk.
@@ -184,7 +184,7 @@ Tests: a lot held through a foreign stint loses indexation and gets the apportio
 lot whose owner never leaves is byte-identical.
 
 **Phase 6 — the 2027 gaps (#832).**
-- **#787** (independent, small): s118-5 needs a flag on the collectible (`auCgtExempt: 'CAR'`);
+- **#787** — BUILT 8 Dec 2026 (d63e81a2). s118-5 is a flag on the collectible (`auCgtExemption: 'CAR'`);
   s118-10 needs none, because the first element of the AU cost base is already on the record.
   Both disregard gain **and** loss. The au-single-homeowner golden's car stops paying AU CGT
   (re-gold and read the diff). US treatment unchanged.
