@@ -13,7 +13,8 @@ import { accumulateByOwnership, resolveAttributionAsset, resolveAttributionFract
 import { toAUD, isAuDomiciledDisposal } from '../tax-fx.js';
 import { signedAuCapitalGain, auRealCapitalGain } from '../capital-gain-character.js';
 import { isPersonalPropertyGainForeignSource } from '../us/us-tax-module-2026.js';
-import { cgtDiscountFraction, toMs } from '../../account-rules/main-residence.js';
+import { toMs } from '../../account-rules/main-residence.js';
+import { auResidencyTest, residencySpells } from './au-residency-tests.js';
 import { AU_DEEMED_SALE_MS } from './au-cgt-2027-constants.js';
 import { AU_CGT_I1, bookAuCgtI1, withI1Ledger } from './au-cgt-event-i1.js';
 import { ownershipFractions } from '../../ownership-utils.js';
@@ -67,7 +68,9 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
       const realGain = this._realGain(action, action.auGain ?? action.gain ?? 0);
       // Design 76 Gap C: resolve the same account the parent's gross-bucket path
       // resolved, so the real bucket slices identically (see _recordRealGain).
-      return this._recordRealGain(next, state, realGain, resolveAttributionAsset(state, action, 'auStockAccount'));
+      return this._bookCaseADiscount(
+        this._recordRealGain(next, state, realGain, resolveAttributionAsset(state, action, 'auStockAccount')),
+        state, action, 'auStockAccount', action.currency ?? 'AUD');
     });
 
     // Design 143 phase 2 — CGT event I1: the real (indexed) bucket beside the nominal one,
@@ -79,7 +82,8 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
       const next = bookAuCgtI1(state, action);
       if (action.residency !== 'AU') return next;
       const realGainAud = toAUD(this._realGain(action, action.auGain ?? 0), action.currency ?? 'USD', state);
-      return this._recordUsSourceReal(next, action, null, realGainAud, { usSource: false });
+      return this._bookCaseADiscount(this._recordUsSourceReal(next, action, null, realGainAud, { usSource: false }),
+        state, action, null, action.currency ?? 'USD');
     }));
 
     const baseHouse = fns.get('AU_HOUSE_SALE_TAX');
@@ -131,8 +135,9 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
       // converting those as USD overstated the gain by the exchange rate. `?? 'USD'`
       // leaves every US-domiciled disposal exactly as it was.
       const realGainAud = toAUD(realGainNative, action.currency ?? 'USD', state);
-      return this._recordUsSourceReal(state, action, 'usStockAccount', realGainAud,
-        { usSource: !(isPersonalPropertyGainForeignSource(state) || isAuDomiciledDisposal(state, action)) });
+      return this._bookCaseADiscount(this._recordUsSourceReal(state, action, 'usStockAccount', realGainAud,
+        { usSource: !(isPersonalPropertyGainForeignSource(state) || isAuDomiciledDisposal(state, action)) }),
+        state, action, 'usStockAccount', action.currency ?? 'USD');
     });
 
     // Company equity: AU-assessable from the s855-45 stepped-up basis and indexed
@@ -144,8 +149,8 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
       if (action.residency !== 'AU') return state;
       const realGainUsd = this._realGain(action, action.auGain ?? action.gain ?? 0);
       const realGainAud = toAUD(realGainUsd, 'USD', state);
-      return this._recordUsSourceReal(state, action, null, realGainAud,
-        { usSource: !isPersonalPropertyGainForeignSource(state) });
+      return this._bookCaseADiscount(this._recordUsSourceReal(state, action, null, realGainAud,
+        { usSource: !isPersonalPropertyGainForeignSource(state) }), state, action, null, 'USD');
     });
 
     // US house (foreign real property, design 62 §5): AU-assessable for a resident
@@ -174,8 +179,9 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
       const realGainAud = toAUD(realGainNative, action.currency ?? 'USD', state);
       // An AU-held gold sleeve or collectible is AU-source: real bucket only, as the
       // AU-native AU_STOCK path books it (Art. 22(2); see isAuDomiciledDisposal).
-      return this._recordUsSourceReal(state, action, null, realGainAud,
-        { usSource: !(isPersonalPropertyGainForeignSource(state) || isAuDomiciledDisposal(state, action)) });
+      return this._bookCaseADiscount(this._recordUsSourceReal(state, action, null, realGainAud,
+        { usSource: !(isPersonalPropertyGainForeignSource(state) || isAuDomiciledDisposal(state, action)) }),
+        state, action, null, action.currency ?? 'USD');
     });
 
     return fns;
@@ -293,21 +299,48 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
     if (!((action.saleMs ?? 0) >= AU_DEEMED_SALE_MS)) return next;
     const gain = AuTaxModule2026.auAssessableHouseGain(action);
     if (!(gain > 0)) return next;
-    const caseAFrom = Math.max(AU_DEEMED_SALE_MS, action.acquisitionMs ?? -Infinity);
     let baseMap = next.auPersonPost2027DiscountBaseYTD, allowMap = next.auPersonPost2027DiscountAllowanceYTD;
     for (const { personKey, fraction } of ownershipFractions(asset, state.people)) {
       const person = state.people[personKey];
-      const since  = toMs(person?.residencySinceMs);
-      if (person?.residency !== 'AU' || since == null || !(since > caseAFrom) || !(fraction > 0)) continue;
+      if (person?.residency !== 'AU' || !(fraction > 0)) continue;
+      // Design 143 phase 5 — read from the owner's residency spells, so a departure and a
+      // return count, and the percentage counts every resident day, not only the last stay.
+      const test = auResidencyTest(residencySpells(person), toMs(action.acquisitionMs), action.saleMs);
+      if (!test?.caseA) continue;
       const share = gain * fraction;
-      const pct   = cgtDiscountFraction({
-        acquisitionMs: action.acquisitionMs, saleMs: action.saleMs,
-        residencySinceMs: since, residencyAtSale: 'AU',
-      }).fraction;
+      const pct   = test.fraction;
       baseMap  = { ...(baseMap  ?? {}), [personKey]: (baseMap?.[personKey]  ?? 0) + share };
       allowMap = { ...(allowMap ?? {}), [personKey]: (allowMap?.[personKey] ?? 0) + share * pct };
     }
     if (baseMap === next.auPersonPost2027DiscountBaseYTD) return next;
+    return { ...next, auPersonPost2027DiscountBaseYTD: baseMap, auPersonPost2027DiscountAllowanceYTD: allowMap };
+  }
+
+  /**
+   * Design 143 phase 5 — Case A on a lot, a stake or a collectible: the disposal's gain
+   * that is a discount gain at the s115-115 percentage (`auPost2027DiscountBase`) and the
+   * discount it earns (`auPost2027DiscountAllowance`), into the per-person buckets the
+   * dwelling's Case A uses (design 132 §7.5). Attributed as the real gain beside it was;
+   * an unattributed disposal goes to the primary person. Nothing when the action has none.
+   */
+  _bookCaseADiscount(next, state, action, canonicalKey, currency) {
+    const base = action.auPost2027DiscountBase;
+    if (!(base > 0)) return next;
+    const baseAud  = toAUD(base, currency, state);
+    const allowAud = toAUD(action.auPost2027DiscountAllowance ?? 0, currency, state);
+    let fractions = resolveAttributionFractions(state, action, canonicalKey);
+    if (fractions == null || fractions.length === 0) {
+      const primary = Object.keys(state.people ?? {})[0];
+      if (primary == null) return next;
+      fractions = [{ personKey: primary, fraction: 1 }];
+    }
+    let baseMap  = { ...(next.auPersonPost2027DiscountBaseYTD ?? {}) };
+    let allowMap = { ...(next.auPersonPost2027DiscountAllowanceYTD ?? {}) };
+    for (const { personKey, fraction } of fractions) {
+      if (!(fraction > 0)) continue;
+      baseMap[personKey]  = (baseMap[personKey]  ?? 0) + baseAud  * fraction;
+      allowMap[personKey] = (allowMap[personKey] ?? 0) + allowAud * fraction;
+    }
     return { ...next, auPersonPost2027DiscountBaseYTD: baseMap, auPersonPost2027DiscountAllowanceYTD: allowMap };
   }
 

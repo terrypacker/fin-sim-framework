@@ -8,7 +8,8 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { deferredGainFields } from '../tax/au/au-cgt-2027-constants.js';
+import { deferredGainFields, post2027DiscountFields } from '../tax/au/au-cgt-2027-constants.js';
+import { auSpellsForDisposal } from '../tax/au/au-residency-tests.js';
 import { Reducer, PRIORITY }    from '../../simulation-framework/reducers.js';
 import { buyIntoLadder }        from './bond-ladder-reducer.js';
 import { ALLOCATION }           from '../holdings/allocation.js';
@@ -172,7 +173,8 @@ export class RebalanceToTargetApplyReducer extends Reducer {
     const taxActions = [];
     const consumeOptsFor = () => ({
       selection,
-      indexation: { level: auLevel, asOfMs: auAsOfMs, country: 'AU', cpiRate: auCpiRate(state) },
+      indexation: { level: auLevel, asOfMs: auAsOfMs, country: 'AU', cpiRate: auCpiRate(state),
+        auSpells: auSpellsForDisposal(state) },   // design 143 phase 5
       terms:      { asOfMs: auAsOfMs, countries: ['US', 'AU'] },
       securities,
       ...auFxContext(state, account),   // design 142
@@ -546,6 +548,7 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
       proceeds, costBasis: realizedBasis, description: 'rebalance',
       // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
       ...deferredGainFields(fifo, { collectible: true }),
+      ...post2027DiscountFields(fifo, { collectible: true }),   // design 143 phase 5
     };
   }
   // CGT 50%-discount-eligible slice (design 62 §4): gain from lots held ≥12 months from
@@ -573,6 +576,7 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
       // Design 76 Gap C — attribute the gain to the account that was rebalanced.
       residency, proceeds, costBasis: realizedBasis, description: 'rebalance', stateKey,
       ...deferredGainFields(fifo),
+      ...post2027DiscountFields(fifo),
     };
   }
   return {
@@ -581,6 +585,7 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
     usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain,
     residency, proceeds, costBasis: realizedBasis, description: 'rebalance', stateKey,
     ...deferredGainFields(fifo),
+    ...post2027DiscountFields(fifo),
   };
 }
 

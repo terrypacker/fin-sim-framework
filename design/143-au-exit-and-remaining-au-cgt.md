@@ -4,8 +4,8 @@
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
-answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b, 2, 3 and 4
-are BUILT (§4); phase 5 is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b, 2, 3, 4 and 5
+are BUILT (§4); phase 6's #788 and #789 remain.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -456,7 +456,52 @@ ends the election, keeps new money out of elected lots, and pins the rest with t
 Tests: a round trip keeps an elected lot's AU base and steps up a lot bought in the US; an
 elected lot sold between the moves pays no AU tax.
 
-**Phase 5 — the reform's residency tests per asset (#779).** At an AU disposal, read the owner's
+**Phase 5 — BUILT 8 Dec 2026** (#779).
+- **`tax/au/au-residency-tests.js`** reads an owner's residency spells: `residencyHistory`
+  when they have moved, otherwise the two spells `residencySinceMs` implies, which is
+  design 132's single interval. For one asset and one event it answers three questions:
+  - **s115-105:** was there a foreign day after 8 May 2012 between the AU acquisition and
+    the event?
+  - **Case A:** was there one on or after the later of 1 July 2027 and the acquisition?
+  - **s115-115:** resident days over twice the days held. Days before 9 May 2012 count as
+    resident, by (3)'s formula.
+
+  Moves are household-wide (Q13), so the primary person's spells answer for every owner.
+  The tests run only for an AU resident with a foreign spell. Every other disposal takes
+  the unchanged path, so no golden moved.
+- **When s115-105 applies to a disposal on or after 1 July 2027,** s112-155(1)(d) undoes
+  the deemed sale. The asset is measured from its kept `AU_PRE2027` base, with no deferred
+  gain, and it is not indexed: s114-25 in Case A, s960-275(1B) in Case B. A Case A gain
+  held 12 months from the original acquisition (s112-160(5)) is a discount gain at the
+  s115-115 percentage. It books into the per-person Case A buckets a dwelling already uses
+  (design 132 §7.5), as `auPost2027DiscountBase` and `auPost2027DiscountAllowance` on the
+  action. Case B gets 0%, as decided on 14 Nov 2026. This also answers #779's last point:
+  the 1 July 2027 stamp is a record the sale can ignore, as a dwelling's always was.
+- **Where it runs.**
+  - Lots: in the FIFO (`indexation.auSpells`), which is every path through it: the
+    drawdown, both brokerage sale reducers, the rebalance and I1. The real lot carries
+    the remainder of a partial sale, deemed sale and all.
+  - Collectibles and company stakes: their sale reducers and the I1 measurement, through
+    `auScalarReform`.
+  - A harvest: its own lot arithmetic, with the same helper.
+  - Dwellings: `ownerPassesS112_155d` and the Case A booking now read the spells. Without
+    a history they give exactly the old answers.
+- **Not modelled, flagged.**
+  (1) A disposal before 1 July 2027 still takes the full 50%. Its discount follows the
+  term split, and only a departure and a return both before that date reach it. The 2026
+  dwelling path still reads `residencySinceMs`.
+  (2) The s115-115(4) market-value choice, and temporary residents.
+  (3) An asset with no acquisition date is taken as acquired on 9 May 2012, the most the
+  owner could be denied.
+  (4) Case A on a property at I1: `bookAuCgtI1` does not run the dwelling's Case A
+  booking.
+  (5) As before (design 132 §6), a foreign resident selling an AU dwelling gets no
+  s115-115 discount.
+- Tests RT-1..14, including one end to end. A stake elected on leaving and sold after the
+  return takes Case A at about 44.5%. The same stake realised by I1 is stepped up on
+  return and indexed as before.
+
+**Phase 5 (as planned) — the reform's residency tests per asset (#779).** At an AU disposal, read the owner's
 `residencyHistory` over the asset's holding period:
 - s114-25: any foreign-resident day in [max(1 July 2027, AU acquisition), event] ⇒ no
   indexation. A lot stepped up on return has its AU acquisition at the return, so it indexes

@@ -8,7 +8,8 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { deferredGainFields } from '../../tax/au/au-cgt-2027-constants.js';
+import { deferredGainFields, post2027DiscountFields } from '../../tax/au/au-cgt-2027-constants.js';
+import { auSpellsForDisposal } from '../../tax/au/au-residency-tests.js';
 import { Reducer, PRIORITY, AccountServiceReducer } from '../../../simulation-framework/reducers.js';
 import { HandlerEntry }       from '../../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../../simulation-framework/actions.js';
@@ -323,7 +324,7 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
     // Design 142 — the AU base is translated only when the lots ARE the basis; an
     // action-supplied `costBasis` (the bare-event API) names no lots and so no rate.
     const auFx = action.costBasis == null ? auFxContext(state, sa) : {};
-    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null, ...auFx });
+    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state), auSpells: auSpellsForDisposal(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null, ...auFx });
     const realizedBasis = action.costBasis != null ? action.costBasis : r.realizedBasis;
     const newHoldings   = r.newHoldings;
     // #800 — a loss this sale realizes enters the §1091 ledger. Only when the lots are the
@@ -392,6 +393,8 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
       { type: 'STOCK_WITHDRAWAL_TAX', currency: 'USD', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain, auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain, residency, usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain, proceeds: equityProceeds, costBasis: equityBasis, description: sa.name || key, stateKey: key,
         // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
         ...(action.costBasis != null ? {} : deferredGainFields(r)),
+        // Design 143 phase 5 — Case A's s115-115 discount.
+        ...(action.costBasis != null ? {} : post2027DiscountFields(r)),
         ...(washPending.length > 0 ? { washPending } : {}) },
     ];
     // Widened from `collectibleGain > 0` for the reason the sibling drawdown path
@@ -409,7 +412,8 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
       // standalone collectible (design 91 §8.9): without them this disposal is assessed
       // but never disclosed on the AU CGT worksheet.
       taxActions.push({ type: 'COLLECTIBLE_SALE_TAX', currency: 'USD', gain: collectibleGain, auGain: collectibleAuGain, auIndexedGain: collectibleIndexedAuGain, isGold: true, residency, usShortTermGain: cUsShort, usLongTermGain: cUsLong, auShortTermGain: cAuShort, auLongTermGain: cAuLong, proceeds: collectibleProceeds, costBasis: collectibleBasis, stateKey: key,
-        ...(action.costBasis != null ? {} : deferredGainFields(r, { collectible: true })) });
+        ...(action.costBasis != null ? {} : deferredGainFields(r, { collectible: true })),
+        ...(action.costBasis != null ? {} : post2027DiscountFields(r, { collectible: true })) });
     }
     // Design 87 G9 — the second Reg. §1.988-2(b)(5) trigger, "or the instrument is
     // disposed of". Wired on the US reducer too even though a USD account has no §988

@@ -68,6 +68,7 @@ import { AU_PRE2027_KEY, scalarDeferredGainFields } from './au-cgt-2027-constant
 import { instrumentOf }      from '../../holdings/holding-utils.js';
 import { isDiv230Bond }      from '../../holdings/au-fx-basis.js';
 import { auRedemptionContext, auRedemptionResult } from './au-bond-redemption.js';
+import { auSpellsForDisposal, auScalarReform, scalarPost2027DiscountFields } from './au-residency-tests.js';
 
 /**
  * Design 143 phase 3 (#836) — the s230-490 deemed disposal of an AU resident's Div 230 bonds
@@ -106,7 +107,8 @@ export function measureI1Account(state, account, asOfMs) {
   const proceeds = lots.reduce((s, h) => s + h.marketValue, 0);
   const level = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
   const r = consumeHoldings(lots, proceeds, {
-    indexation: { level, asOfMs, country: 'AU', cpiRate: auCpiRate(state) },
+    // Phase 5 — an earlier stay abroad brings the residency tests (s115-105, s114-25).
+    indexation: { level, asOfMs, country: 'AU', cpiRate: auCpiRate(state), auSpells: auSpellsForDisposal(state) },
     terms: { asOfMs, countries: ['US', 'AU'] },
     securities: state.securities ?? null,
     ...auFxContext(state, account),
@@ -125,6 +127,12 @@ export function measureI1Account(state, account, asOfMs) {
     auShortTermGain: +(eq.auShortTermGain + coll.auShortTermGain).toFixed(2),
     auLongTermGain:  +(eq.auLongTermGain + coll.auLongTermGain).toFixed(2),
   };
+  const p27 = [r.post2027DiscountByCountry?.AU, r.collectiblePost2027DiscountByCountry?.AU].filter(Boolean);
+  const p27Base = p27.reduce((s, t) => s + t.base, 0);
+  if (p27Base > 0) {
+    out.auPost2027DiscountBase      = +p27Base.toFixed(2);
+    out.auPost2027DiscountAllowance = +p27.reduce((s, t) => s + t.allowance, 0).toFixed(2);
+  }
   if (deferred.length > 0) {
     const gain = deferred.reduce((s, t) => s + t.gain, 0);
     const disc = deferred.reduce((s, t) => s + t.discountable, 0);
@@ -183,13 +191,16 @@ export function measureI1Scalar(state, a, asOfMs) {
   const currency = a.currency?.code ?? a.currency ?? (a.country === 'AU' ? 'AUD' : 'USD');
   const proceeds = a.value;
   const mul      = auBaseMul(a, auFxContext(state, a));
-  const auBasis  = (a.costBaseByCountry?.AU ?? a.costBasis ?? 0) * mul;
+  // Phase 5 — measured with its deemed sale undone, unindexed, when s115-105 applies.
+  const reform   = auScalarReform(state, a, asOfMs);
+  const aAu      = reform?.asset ?? a;
+  const auBasis  = (aAu.costBaseByCountry?.AU ?? a.costBasis ?? 0) * mul;
   // #787 — a car (s118-5) or a collectable costing A$500 or less (s118-10) has no AU result.
   if (a.kind === 'collectible' && auCgtExemptionFor(a, auBasis, currency, state) != null) return null;
   const auGain   = Math.max(0, proceeds - auBasis);
   // Bullion and company equity index under the reform; a true collectible does not.
   let auIndexedGain = auGain;
-  const indexes = a.kind === 'company' || a.isGold === true;
+  const indexes = (a.kind === 'company' || a.isGold === true) && reform == null;
   if (indexes && a.acquisitionPriceLevel != null) {
     const nowLevel = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
     auIndexedGain = Math.max(0, proceeds - auBasis * (nowLevel / a.acquisitionPriceLevel));
@@ -201,7 +212,8 @@ export function measureI1Scalar(state, a, asOfMs) {
     proceeds: +proceeds.toFixed(2), costBasis: +auBasis.toFixed(2),
     auGain: +auGain.toFixed(2), auIndexedGain: +auIndexedGain.toFixed(2),
     auShortTermGain: terms.auShortTermGain, auLongTermGain: terms.auLongTermGain,
-    ...scalarDeferredGainFields(a, asOfMs, mul),
+    ...scalarDeferredGainFields(aAu, asOfMs, mul),
+    ...scalarPost2027DiscountFields(reform, auGain, asOfMs),
   };
 }
 
@@ -338,6 +350,11 @@ export class AuCgtEventI1Handler extends HandlerEntry {
             auDeferredGain: share(m.auDeferredGain),
             auDeferredDiscountableGain: share(m.auDeferredDiscountableGain),
           } : {}),
+          // Phase 5 — Case A's s115-115 discount, for an owner back from an earlier stay.
+          ...(m.auPost2027DiscountBase != null ? {
+            auPost2027DiscountBase: share(m.auPost2027DiscountBase),
+            auPost2027DiscountAllowance: share(m.auPost2027DiscountAllowance),
+          } : {}),
         });
       }
       restamp.push({ stateKey: key, electors: accountElectors });
@@ -436,6 +453,8 @@ export const I1_LEDGER_FIELDS = Object.freeze([
   'auPersonCapitalGainsYTD', 'auPersonDiscountableGainsYTD',
   'auPersonDeferredCapitalGainsYTD', 'auPersonDeferredDiscountableGainsYTD',
   'auPersonRealCapitalGainsYTD', 'auPersonGrossCapitalLossesYTD',
+  // Phase 5 — Case A's s115-115 discount on an I1 gain.
+  'auPersonPost2027DiscountBaseYTD', 'auPersonPost2027DiscountAllowanceYTD',
 ]);
 
 /** The I1 ledger: `{ [personKey]: { [field]: AUD } }`, reset by the AU settle. */

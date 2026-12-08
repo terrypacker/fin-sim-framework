@@ -15,6 +15,7 @@ import { resolveDestinationCashKey, resolveSaleDestinationKey, creditSaleProceed
 import { singleAssetTermFields } from '../../holdings/holding-period.js';
 import { toMs } from '../main-residence.js';
 import { scalarDeferredGainFields } from '../../tax/au/au-cgt-2027-constants.js';
+import { auScalarReform, scalarPost2027DiscountFields } from '../../tax/au/au-residency-tests.js';
 
 import { auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
 import { toAUD } from '../../tax/tax-fx.js';
@@ -97,10 +98,15 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
     // non-gold and pre-move sales are unchanged.
     const isGold   = col?.isGold === true;
     // Design 142 Q3 — the AU base at its acquisition rate, re-expressed at today's.
-    const auBasis  = (col?.costBaseByCountry?.AU ?? costBasis) * auBaseMul(col, auFxContext(state, col));
+    // Design 143 phase 5 — s115-105 applies when the owners lived abroad while holding it:
+    // after 2027 the collectible is measured with its deemed sale undone, unindexed.
+    const saleMs   = toMs(date) ?? state.currentPeriods?.US?.startMs ?? null;
+    const reform   = auScalarReform(state, col, saleMs);
+    const colAu    = reform?.asset ?? col;
+    const auBasis  = (colAu?.costBaseByCountry?.AU ?? costBasis) * auBaseMul(col, auFxContext(state, col));
     const auGain   = Math.max(0, salePrice - auBasis);
     let auIndexedGain = auGain;
-    if (isGold && col?.acquisitionPriceLevel != null) {
+    if (isGold && col?.acquisitionPriceLevel != null && reform == null) {
       const nowLevel = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
       const indexedBasis = auBasis * (nowLevel / col.acquisitionPriceLevel);
       auIndexedGain = Math.max(0, salePrice - indexedBasis);
@@ -147,7 +153,8 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
         usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain,
         // Design 132 — the s112-160 deferred gain of a collectible held across 1 July 2027.
         ...(exempt ? { auCgtExempt: exempt }
-          : scalarDeferredGainFields(col, toMs(date), auBaseMul(col, auFxContext(state, col)))),
+          : { ...scalarDeferredGainFields(colAu, toMs(date), auBaseMul(col, auFxContext(state, col))),
+              ...scalarPost2027DiscountFields(reform, auGain, saleMs) }),
         proceeds: salePrice, costBasis,
         ownershipType: col?.ownershipType, ownerId: col?.ownerId, owners: col?.owners }]
     );

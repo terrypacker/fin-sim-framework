@@ -14,6 +14,7 @@ import { toMs } from '../account-rules/main-residence.js';
 import { resize, addValue, promoteToUnitised, prevailingPrice, instrumentOf } from '../holdings/holding-utils.js';
 import { identityGroupOf } from '../holdings/security.js';
 import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
+import { auScalarReform, scalarPost2027DiscountFields } from '../tax/au/au-residency-tests.js';
 import { ALLOCATION } from '../holdings/allocation.js';
 import { auBaseMul, auFxContext, auFxStampRate, withAuFxRate, isAuOrdinaryBond } from '../holdings/au-fx-basis.js';
 
@@ -95,9 +96,13 @@ export class StockHarvestApplyReducer extends Reducer {
     // the lot's purchaseDate, matching consumeHoldings.
     // Design 142 — the AU base at the rate of its AU acquisition, re-expressed at today's.
     const auMul = auBaseMul(source, auFxContext(state, account));
-    const auBasisShare = +(((source.costBaseByCountry?.AU ?? source.costBasis) ?? 0) * basisFrac * auMul).toFixed(2);
-    const auGainLoss   = +(consume - auBasisShare).toFixed(2);
     const purchasedMs  = source.purchaseDate != null ? new Date(source.purchaseDate).getTime() : null;
+    // Design 143 phase 5 — a lot s115-105 reaches is measured with its deemed sale undone
+    // (s112-155(1)(d)); in Case A its gain earns the s115-115 discount.
+    const reform  = auScalarReform(state, source, toMs(date) ?? state.currentPeriods?.AU?.startMs ?? null);
+    const auLot   = reform?.asset ?? source;
+    const auBasisShare = +(((auLot.costBaseByCountry?.AU ?? source.costBasis) ?? 0) * basisFrac * auMul).toFixed(2);
+    const auGainLoss   = +(consume - auBasisShare).toFixed(2);
     // Design 83 G7 (F3) — the CGT event date, not the start of the AU financial year
     // containing it. This one value does three jobs below: the ≥12-month Div 115 gate,
     // the §1222 short/long split, and the `saleMs` stamped on the emitted payload. The
@@ -112,8 +117,8 @@ export class StockHarvestApplyReducer extends Reducer {
     const auDiscountableGain = held12mo ? Math.max(0, auGainLoss) : 0;
     // Design 132 — a lot held across 1 July 2027 carries its s112-160 deferred gain, whose
     // 12-month test runs from the original (AU) acquisition to this harvest.
-    const preBase = source.costBaseByCountry?.[AU_PRE2027_KEY];
-    let deferredFields = {};
+    const preBase = auLot.costBaseByCountry?.[AU_PRE2027_KEY];
+    let deferredFields = scalarPost2027DiscountFields(reform, auGainLoss, asOfMs);
     if (preBase != null) {
       const deferredGain = +(((source.costBaseByCountry?.AU ?? source.costBasis ?? 0) - preBase) * basisFrac * auMul).toFixed(2);
       const auAcqMs = toMs(source.acquisitionDateByCountry?.AU) ?? purchasedMs;

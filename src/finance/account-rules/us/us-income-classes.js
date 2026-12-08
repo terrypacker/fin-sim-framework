@@ -16,6 +16,7 @@ import { resolveCashKey, resolveDestinationCashKey, resolveSaleDestinationKey, c
 import { singleAssetTermFields } from '../../holdings/holding-period.js';
 import { toMs } from '../main-residence.js';
 import { scalarDeferredGainFields } from '../../tax/au/au-cgt-2027-constants.js';
+import { auScalarReform, scalarPost2027DiscountFields } from '../../tax/au/au-residency-tests.js';
 import { wageAt, hasSpells } from '../../payroll/employment.js';
 import { businessIncomeAmounts } from '../../payroll/business-income.js';
 
@@ -260,13 +261,18 @@ export class CompanySaleApplyReducer extends AccountServiceReducer {
     // Falls back to the raw gain when no AU basis was stamped, so pre-move sales and
     // non-moving scenarios are byte-identical to pre-72 behavior.
     // Design 142 Q3 — the AU base at its acquisition rate, re-expressed at today's.
-    const auBasis = (eq?.costBaseByCountry?.AU ?? costBasis) * auBaseMul(eq, auFxContext(state, eq));
+    // Design 143 phase 5 — s115-105 applies when the owners lived abroad while holding it:
+    // after 2027 the stake is measured with its deemed sale undone and is not indexed.
+    const saleMs0 = toMs(date) ?? state.currentPeriods?.US?.startMs ?? null;
+    const reform  = auScalarReform(state, eq, saleMs0);
+    const eqAu    = reform?.asset ?? eq;
+    const auBasis = (eqAu?.costBaseByCountry?.AU ?? costBasis) * auBaseMul(eq, auFxContext(state, eq));
     const auGain  = Math.max(0, salePrice - auBasis);
     // AU CGT-reform indexation (design 57): index the stepped-up basis from the
     // deemed-acquisition price level to the sale-year level. Without a stamped level
     // there is nothing to index from, so the real gain is the nominal AU gain.
     let auIndexedGain = auGain;
-    if (eq?.acquisitionPriceLevel != null) {
+    if (eq?.acquisitionPriceLevel != null && reform == null) {
       const nowLevel     = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
       const indexedBasis = auBasis * (nowLevel / eq.acquisitionPriceLevel);
       auIndexedGain = Math.max(0, salePrice - indexedBasis);
@@ -299,7 +305,8 @@ export class CompanySaleApplyReducer extends AccountServiceReducer {
       { type: 'COMPANY_SALE_TAX', gain, auGain, auIndexedGain, residency,
       usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain,
       // Design 132 — the s112-160 deferred gain of a stake held across 1 July 2027.
-      ...scalarDeferredGainFields(eq, saleMs, auBaseMul(eq, auFxContext(state, eq))),
+      ...scalarDeferredGainFields(eqAu, saleMs, auBaseMul(eq, auFxContext(state, eq))),
+      ...scalarPost2027DiscountFields(reform, auGain, saleMs),
       // Sale detail for Schedule D / Form 8949 (mirrors US_HOUSE_SALE_TAX). `gain`
       // alone identifies the tax, not the disposal — a return has to show what was
       // sold, for how much, and against what basis.
