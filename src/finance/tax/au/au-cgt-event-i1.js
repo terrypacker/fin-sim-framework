@@ -86,10 +86,26 @@ export const AU_CGT_I1_APPLY = 'AU_CGT_I1_APPLY';
 /** After the day's income (0) and before instalments (90) and settles (100). */
 export const AU_CGT_EVENT_I1_ORDER = 80;
 
-/** Whether I1 reaches this lot in this slice: a non-cash, non-bond lot with a value. */
-export function isI1Lot(h) {
-  if (!h || h.allocation === ALLOCATION.CASH || h.allocation === ALLOCATION.BOND) return false;
-  return (h.marketValue ?? 0) > 0;
+/**
+ * Whether I1 reaches this lot: a non-cash lot with a value that is not a Div 230 bond.
+ *
+ * #842 — a nominal (traditional-security) bond IS reached. It is a CGT asset and not taxable
+ * Australian property, so s104-160(3) takes it in. s26BB(2) ITAA 1936 includes a gain only
+ * on a "disposal or redemption", which I1 is not, so nothing else is assessable because of
+ * the event and s118-20 does not reduce the capital gain. The departure result is therefore
+ * an ordinary capital gain or loss, discountable after 12 months. Do NOT apply the #806
+ * carve-out (`withoutTraditionalSecurity`) here: that carve-out exists because a disposal is
+ * a s26BB event. The same holds for a TIPS that is not under Div 230 (12 months or less to run).
+ * A Div 230 lot is left out: s230-20(4) keeps it out of I1, and s230-490 measures it instead
+ * (`measureDiv230Departure`).
+ *
+ * @param {object} h
+ * @param {object|null} [securities]  state.securities, to resolve the lot's instrument
+ */
+export function isI1Lot(h, securities = null) {
+  if (!h || h.allocation === ALLOCATION.CASH) return false;
+  if (!((h.marketValue ?? 0) > 0)) return false;
+  return !(h.allocation === ALLOCATION.BOND && isDiv230Bond(h, instrumentOf(h, securities)));
 }
 
 /**
@@ -102,7 +118,7 @@ export function isI1Lot(h) {
  * @param {number} asOfMs   the last resident day
  */
 export function measureI1Account(state, account, asOfMs) {
-  const lots = (account.holdings ?? []).filter(isI1Lot);
+  const lots = (account.holdings ?? []).filter(h => isI1Lot(h, state.securities ?? null));
   if (lots.length === 0) return null;
   const proceeds = lots.reduce((s, h) => s + h.marketValue, 0);
   const level = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
@@ -392,7 +408,7 @@ export class AuCgtI1ApplyReducer extends Reducer {
       if (!a) continue;
       // An account's lots, or a collectible, company stake or property as one asset.
       patch[stateKey] = Array.isArray(a.holdings)
-        ? { ...a, holdings: a.holdings.map(h => isI1Lot(h) ? restamp(h, electors) : h) }
+        ? { ...a, holdings: a.holdings.map(h => isI1Lot(h, state.securities ?? null) ? restamp(h, electors) : h) }
         : restamp(a, electors);
     }
     // Phase 3 — s230-490(2)(b): each Div 230 lot is "acquired again ... for its fair value".

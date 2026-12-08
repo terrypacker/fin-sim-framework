@@ -1,7 +1,7 @@
 {
  "activeRegimes": [],
  "auCapitalGainsYTD": 0,
- "auCgtEffectiveRate": 0.267481716215,
+ "auCgtEffectiveRate": 0.256708790125,
  "auDeductibleSuperYTD": 0,
  "auDiscountAllowanceYTD": 0,
  "auDiscountApportionedBaseYTD": 0,
@@ -17,15 +17,8 @@
   "drawdownPriority": 1,
   "holdings": [
    {
-    "acquisitionDateByCountry": {
-     "AU": 1814400000000
-    },
-    "acquisitionPriceLevel": 1.07628196845,
     "allocation": "BOND",
     "appreciationSchedule": null,
-    "costBaseByCountry": {
-     "AU": 1069.06
-    },
     "costBasis": 1000,
     "couponFrequency": 2,
     "couponRate": null,
@@ -202,8 +195,8 @@
    "symbol": "A$"
   },
   "drawdownPriority": 0,
-  "fxBasisRate": 1.48022826876,
-  "fxBasisUsd": 2075.96359619,
+  "fxBasisRate": 1.48022802163,
+  "fxBasisUsd": 2075.96394278,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -568,7 +561,7 @@
  "cumulativeConsumptionUtility": 118.450806662,
  "cumulativeConsumptionUtilityCount": 60,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 247725.761592,
+ "cumulativeTaxesPaid": 248880.128282,
  "currentPeriods": {
   "AU": {
    "endMs": 1940630400000,
@@ -665,16 +658,8 @@
   "drawdownPriority": 1,
   "holdings": [
    {
-    "acquisitionDateByCountry": {
-     "AU": 1814400000000
-    },
-    "acquisitionPriceLevel": 1.07628196845,
     "allocation": "BOND",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.50075038182,
-    "costBaseByCountry": {
-     "AU": 86684.27
-    },
     "costBasis": 80000,
     "couponFrequency": 2,
     "couponRate": null,
@@ -713,12 +698,12 @@
  "ftcPoolGeneral": {
   "2028": 26431.5121755,
   "2029": 21707.2849347,
-  "2030": 1098.53449398
+  "2030": 1098.83998254
  },
  "ftcPoolPassive": {
   "2028": 2880.33161846,
   "2029": 2445.69754642,
-  "2030": 42513.9373757
+  "2030": 43672.1367767
  },
  "ftcPoolResourced": {},
  "fxAnchorRates": {
@@ -991,8 +976,8 @@
  },
  "marketIndexAsOfMs": 1924905600000,
  "metrics": {
-  "netLiquidity": 1800739.71,
-  "netWorth": 5058983.18,
+  "netLiquidity": 1799566.54,
+  "netWorth": 5057810,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1645,8 +1630,8 @@
    }
   },
   "US": {
-   "agi": 182538.81,
-   "tax": 29341.15,
+   "agi": 182520,
+   "tax": 29337.37,
    "year": 2030
   }
  },
@@ -1730,7 +1715,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 243651.004077,
+  "balance": 242477.827387,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -1744,7 +1729,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 243651.004077,
+    "costBasis": 242477.827387,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1755,7 +1740,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 243651.004077,
+    "marketValue": 242477.827387,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -1884,16 +1869,8 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionDateByCountry": {
-     "AU": 1814400000000
-    },
-    "acquisitionPriceLevel": 1.07628196845,
     "allocation": "BOND",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.50075038182,
-    "costBaseByCountry": {
-     "AU": 21169.11
-    },
     "costBasis": 21000,
     "couponFrequency": 2,
     "couponRate": 0.04,
@@ -1916,16 +1893,8 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionDateByCountry": {
-     "AU": 1814400000000
-    },
-    "acquisitionPriceLevel": 1.07628196845,
     "allocation": "BOND",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.50075038182,
-    "costBaseByCountry": {
-     "AU": 15120.79
-    },
     "costBasis": 15000,
     "couponFrequency": 2,
     "couponRate": 0.04,

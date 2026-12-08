@@ -20,7 +20,7 @@ import assert   from 'node:assert/strict';
 
 import {
   AU_CGT_I1, AuCgtEventI1Handler, AuCgtI1ApplyReducer, bookAuCgtI1, clearAuAcquisition, pinElected,
-  measureI1Account, measureI1Scalar, isI1Property, withI1Ledger, withoutI1, AU_DIV230_DEPARTURE, endAuElection,
+  measureI1Account, measureI1Scalar, isI1Property, isI1Lot, withI1Ledger, withoutI1, AU_DIV230_DEPARTURE, endAuElection,
 } from '../../src/finance/tax/au/au-cgt-event-i1.js';
 import { vintageLotId, distributeHoldingsCredit } from '../../src/finance/holdings/holding-utils.js';
 import { UsTaxModule2026 } from '../../src/finance/tax/us/us-tax-module-2026.js';
@@ -42,14 +42,15 @@ const lot = (over) => ({ allocation: 'EQUITY', marketValue: 150, costBasis: 100,
 const account = (holdings, over = {}) => ({ type: 'brokerage', currency: 'AUD', holdings, ownershipType: 'sole', ownerId: 'p1', ...over });
 const people = { p1: { id: 'p1', residency: 'AU' }, p2: { id: 'p2', residency: 'AU' } };
 
-test('EVT-I1-1: an account measures as a sale of every lot at market value; cash and bonds are left out', () => {
+test('EVT-I1-1: an account measures as a sale of every lot at market value; cash is left out, a nominal bond is not', () => {
   const a = account([lot(), lot({ marketValue: 80, costBasis: 100 }),
     lot({ allocation: 'CASH', marketValue: 500, costBasis: 500 }), lot({ allocation: 'BOND', marketValue: 900, costBasis: 100 })]);
   const m = measureI1Account({ people }, a, ms('2028-03-14'));
-  assert.equal(m.proceeds, 230);
-  assert.equal(m.costBasis, 200);
-  // Signed per lot: +50 and −20, both held over a year.
-  assert.equal(m.auShortTermGain + m.auLongTermGain, 30);
+  // #842 — the bond is a CGT asset I1 reaches; s26BB needs a disposal or redemption.
+  assert.equal(m.proceeds, 1130);
+  assert.equal(m.costBasis, 300);
+  // Signed per lot: +50, −20 and +800, all held over a year.
+  assert.equal(m.auShortTermGain + m.auLongTermGain, 830);
   assert.equal(measureI1Account({ people }, account([lot({ allocation: 'CASH' })]), 0), null);
 });
 
@@ -147,7 +148,7 @@ test('EVT-I1-7: not elected, I1 books on the last resident day; elected, nothing
   el.sim.stepTo(new Date('2028-03-16T00:00:00Z'));
   for (const key of new Set(booked.map(a => a.stateKey))) {
     if (!Array.isArray(el.sim.state[key].holdings)) continue;
-    const lots = el.sim.state[key].holdings.filter(h => h.allocation === 'EQUITY' && h.marketValue > 0);
+    const lots = el.sim.state[key].holdings.filter(h => isI1Lot(h, el.sim.state.securities ?? null));
     assert.ok(lots.length > 0 && lots.every(h => Object.keys(h.auElected ?? {}).length > 0), `${key} stamped`);
   }
   el.sim.stepTo(new Date(el.cfg.simEnd));
@@ -175,7 +176,7 @@ test('EVT-I1-9: leaving and coming back steps the realised lots up again at the 
   let atReturn = null;
   sim.stepTo(new Date('2030-07-01T00:00:00Z'));
   sim.stepTo(new Date('2030-07-02T00:00:00Z'));
-  // Equity: bonds are outside I1 until phase 3, so they keep their first arrival's base.
+  // Equity is checked here; a nominal bond (#842) is cleared by I1 the same way, EVT-I1-23.
   atReturn = sim.state.usStockAccount.holdings.filter(h => h.marketValue > 0 && h.allocation === 'EQUITY');
   assert.ok(atReturn.length > 0);
   for (const h of atReturn) {
@@ -538,3 +539,27 @@ test('EVT-I1-26: an elector\'s stake, collectible and US house keep their AU bas
       `${k}: still acquired at the first arrival`);
   }
 }));
+
+// ── #842: a nominal bond meets I1 ───────────────────────────────────────────
+
+test('EVT-I1-22: a nominal bond books an I1 capital gain beside the Div 230 lot\'s s230-490 result', () => {
+  const nominal = tips({ id: 'n1', inflationLinked: false });
+  const out = new AuCgtEventI1Handler().call({ data: { moveId: 'out', electors: [] },
+    state: bondState([tips(), nominal]), date: new Date(ms('2030-03-14')) });
+  const i1 = out.filter(a => a.type === AU_CGT_I1);
+  assert.equal(i1.length, 1, 'one I1 row for the account');
+  // Only the nominal lot: 10,500 proceeds; its AU base 10,000 re-expressed at today's rate.
+  assert.equal(i1[0].proceeds, 10_500);
+  assert.ok(Math.abs(i1[0].costBasis - 10_000 * 1.5 / 1.6) < 0.01, `${i1[0].costBasis}`);
+  assert.equal(out.filter(a => a.type === AU_DIV230_DEPARTURE).length, 1, 'the TIPS still meets s230-490');
+});
+
+test('EVT-I1-23: the nominal bond loses its AU acquisition, so a return steps it up', () => {
+  const state = bondState([tips(), tips({ id: 'n1', inflationLinked: false })]);
+  const next = new AuCgtI1ApplyReducer().reduce(state, { type: 'AU_CGT_I1_APPLY', ms: ms('2030-03-14'),
+    accounts: [{ stateKey: 'acct', electors: [] }], div230Accounts: [] });
+  const [t, n] = next.acct.holdings;
+  assert.equal(n.costBaseByCountry?.AU, undefined, 'cleared by I1');
+  assert.equal(n.acquisitionDateByCountry?.AU, undefined);
+  assert.equal(t.costBaseByCountry.AU, 10_000, 'the Div 230 lot is s230-490\'s, not I1\'s');
+});

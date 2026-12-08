@@ -275,7 +275,7 @@ the US passive basket; 2d the worksheet rows. What 2a does and where it departs 
   for both. The non-elector's share is not stepped up on return.
   (2) Bonds are outside I1 until phase 3. Whether I1 reaches a nominal (s26BB) bond is
   unread. Bond lots therefore keep their AU base across a departure and are not stepped up
-  on return.
+  on return. *Resolved 9 Dec 2026 (#842): I1 reaches it; see phase 3 limit (2).*
   (3) A departure dated exactly 1 July 2027 meets the 2027 deemed sale first. The period
   advance runs before the move that day, so the household is still resident and its lots
   are stamped.
@@ -404,6 +404,16 @@ assets only. The lot is reacquired at fair value.
   (2) Nominal coupon bonds (s26BB) still get neither I1 nor s230-490. Whether I1 reaches a
   traditional security is unread, and until it is decided they keep their first arrival's AU
   base across a return: #842.
+  *Resolved 9 Dec 2026 (#842), read from the Acts on disk.* I1 reaches a nominal bond. It is a
+  CGT asset and not taxable Australian property, so s104-160(3) takes it in. s26BB(2)
+  ITAA 1936 includes a gain only on a "disposal or redemption", which I1 is not, so no other
+  provision includes an amount "because of the event" and s118-20(1) leaves the capital gain
+  whole. The departure result is an ordinary capital gain or loss, discountable after
+  12 months; the #806 carve-out to ordinary income is not applied. A later sale by the
+  non-resident is a foreign-source s26BB gain, which is not assessable to them (s6-5(3)).
+  The same reasoning reaches a TIPS outside Div 230 (12 months or less to run). I1 clears the
+  lot's AU acquisition like any other realised lot, so a return steps it up.
+  `isI1Lot` now admits every non-cash lot except a Div 230 bond.
 - No golden moved; the default plan holds no Div 230 lot. Tests EVT-I1-18..21 (including one
   end to end, the plan's dated Treasury made a TIPS).
 
