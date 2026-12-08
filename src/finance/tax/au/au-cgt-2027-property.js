@@ -34,8 +34,9 @@ import { primaryPersonKey }   from '../../residency-utils.js';
 import { isMainResidenceThroughout, mainResidenceWindow, toMs } from '../../account-rules/main-residence.js';
 
 import { assetCurrency, auSpotRate } from '../../holdings/au-fx-basis.js';
-/** s115-105(2)(d)–(e): only foreign residence AFTER 8 May 2012 counts. */
-export const S115_105_EPOCH_MS = Date.UTC(2012, 4, 9);
+import { S115_105_EPOCH_MS, residencySpells, foreignMsIn } from './au-residency-tests.js';
+
+export { S115_105_EPOCH_MS };
 
 const SIX_YEARS_MS = 6 * 365 * 24 * 60 * 60 * 1000;
 
@@ -46,16 +47,15 @@ export function propertyAuAcquisitionMs(prop) {
 
 /**
  * s112-155(1)(d) for one owner: s115-105 would NOT apply, i.e. the owner was an AU
- * resident for every day of the holding after 8 May 2012. The model has one residency
- * interval per person (`residencySinceMs` to now), so this is a comparison of its start.
- * An unknown acquisition passes only when the owner has always been resident.
+ * resident for every day of the holding after 8 May 2012. Read from the owner's residency
+ * spells (design 143 phase 5), so a departure and a return both count; a person with no
+ * history gets design 132's single interval (`residencySinceMs` to now). An unknown
+ * acquisition passes only when the owner has been resident since 8 May 2012.
  */
 export function ownerPassesS112_155d(person, acquisitionMs) {
   if (person?.residency !== 'AU') return false;
-  const since = toMs(person.residencySinceMs);
-  if (since == null) return true;
-  if (acquisitionMs == null) return since <= S115_105_EPOCH_MS;
-  return since <= Math.max(acquisitionMs, S115_105_EPOCH_MS);
+  const from = Math.max(acquisitionMs ?? S115_105_EPOCH_MS, S115_105_EPOCH_MS);
+  return !(foreignMsIn(residencySpells(person), from, Infinity) > 0);
 }
 
 /** The dwelling's owners with a positive share, falling back to the primary person. */

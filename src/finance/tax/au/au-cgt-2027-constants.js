@@ -37,6 +37,21 @@ export function deferredGainFields(fifo, { collectible = false } = {}) {
   return { auDeferredGain: t.gain, auDeferredDiscountableGain: t.discountable };
 }
 
+/**
+ * Design 143 phase 5 — the Case A discount fields a disposal action carries: the gain
+ * that is a discount gain at the s115-115 percentage, and the discount it earns. Empty
+ * unless a Case A lot was consumed. In the drawn account's currency.
+ *
+ * @param {object}  fifo                   a `consumeHoldings` result
+ * @param {{collectible?: boolean}} [opts] the gold slice reads its own tally
+ * @returns {{auPost2027DiscountBase?: number, auPost2027DiscountAllowance?: number}}
+ */
+export function post2027DiscountFields(fifo, { collectible = false } = {}) {
+  const t = (collectible ? fifo?.collectiblePost2027DiscountByCountry : fifo?.post2027DiscountByCountry)?.AU;
+  if (t == null || (t.base === 0 && t.allowance === 0)) return {};
+  return { auPost2027DiscountBase: t.base, auPost2027DiscountAllowance: t.allowance };
+}
+
 /** The lot's AU acquisition instant: the s855-45 deemed date when stamped, else its purchase. */
 export function auAcquisitionMs(h) {
   const raw = h?.acquisitionDateByCountry?.AU ?? h?.purchaseDate ?? null;

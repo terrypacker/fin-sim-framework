@@ -200,6 +200,8 @@ export const US_AU_CROSS_BORDER = {
                   auGain: ValueType.number(), auIndexedGain: ValueType.number(),
                   auShortTermGain: ValueType.number(), auLongTermGain: ValueType.number(),
                   auDeferredGain: ValueType.number(), auDeferredDiscountableGain: ValueType.number(),
+                  // Design 143 phase 5 — Case A's s115-115 discount.
+                  auPost2027DiscountBase: ValueType.number(), auPost2027DiscountAllowance: ValueType.number(),
                   // Design 143 phase 2d — the asset, for the worksheet's NAT 4151 category.
                   assetKind: ValueType.text(), assetCountry: ValueType.text(), isGold: ValueType.any() } },
       { type: AU_CGT_I1_APPLY, cc: null,

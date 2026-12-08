@@ -9,7 +9,8 @@
  */
 
 import { auBaseMul, isAuOrdinaryBond } from './au-fx-basis.js';
-import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
+import { AU_PRE2027_KEY, AU_DEEMED_SALE_MS } from '../tax/au/au-cgt-2027-constants.js';
+import { auResidencyTest, withoutDeemedSale } from '../tax/au/au-residency-tests.js';
 import { ALLOCATION, isCollectibleAllocation } from './allocation.js';
 import { buildHoldingsComparator } from './holdings-selection.js';
 import { isLongTerm, YEAR_MS }     from './holding-period.js';
@@ -102,7 +103,13 @@ import { instrumentOf, instrumentFieldOf, securityOf } from './holding-utils.js'
  * from its own deemed-acquisition date where one was stamped, else `purchaseDate`.
  *
  * @param {Object}  [opts={}]
- * @param {{ level?: number, asOfMs: number, country: string, cpiRate?: number }|null} [opts.indexation=null]
+ * @param {{ level?: number, asOfMs: number, country: string, cpiRate?: number, auSpells?: Array|null }|null} [opts.indexation=null]
+ *   `auSpells` (design 143 phase 5): the AU-resident owner's residency spells, given only when
+ *   they hold a foreign spell. A lot whose testing period holds a foreign day after 8 May
+ *   2012 (s115-105) is then measured with its 1 July 2027 deemed sale undone
+ *   (s112-155(1)(d)), unindexed (s114-25 or s960-275(1B)), and, in Case A, adds to
+ *   `post2027DiscountByCountry` at the s115-115 percentage. A disposal before 2027 is
+ *   unchanged (its discount follows the term split; not modelled, design 143 phase 5).
  * @param {{ sleeveOrder?: string[], sleeveWeights?: Object<string,number>, sleeveScore?: Function, lotStrategy?: string, sleeveInclude?: Set<string> }|null} [opts.selection=null]
  *   The design-65 selection policy; null ⇒ FIFO (identical to the historic behavior).
  *   `sleeveInclude` (design 97) narrows the draw to those ALLOCATION classes: lots outside
@@ -208,6 +215,11 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
   const collDeferred = { gain: 0, discountable: 0 };
   let anyDeferred = false;
   const deferredAsOfMs = indexation?.asOfMs ?? terms?.asOfMs ?? null;
+  // Design 143 phase 5 — the residency tests, only for an owner with a foreign spell.
+  const auSpells = indexation?.country === 'AU' && indexation?.asOfMs != null ? (indexation.auSpells ?? null) : null;
+  const post27     = { base: 0, allowance: 0 };
+  const collPost27 = { base: 0, allowance: 0 };
+  let anyPost27 = false;
   const sorted = [...holdings].sort(buildHoldingsComparator(selection, securities, terms));
   let remaining     = amount;
   let realizedBasis = 0;
@@ -307,17 +319,26 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     // today's rate: base × (lot rate ÷ spot). Exactly 1 for a lot with no rate, a caller
     // that passes no spot, or a rate equal to spot, so all three are today's arithmetic.
     const auMul = auBaseMul(h, { auSpot, auOpeningRate });
+    // Design 143 phase 5 (#779) — `reform` is non-null when s115-105 applies to this lot.
+    // After 2027 the lot is then measured as `hm`, its deemed sale undone; the real lot
+    // `h` still carries the remainder. A nominal or Div 230 bond is not a CGT asset.
+    const reform = auSpells && !isCash
+      && !(h.allocation === ALLOCATION.BOND && isAuOrdinaryBond(h, instrumentOf(h, securities)))
+      ? auResidencyTest(auSpells, h.acquisitionDateByCountry?.AU ?? _purchaseMs(h), indexation.asOfMs)
+      : null;
+    const undo = reform != null && indexation.asOfMs >= AU_DEEMED_SALE_MS;
+    const hm   = undo ? withoutDeemedSale(h) : h;
     realizedBasis += basisShare;
     if (isCollectibleAllocation(h.allocation)) {
       collectibleProceeds += take;
       collectibleBasis    += basisShare;
     }
     for (const c of countries) {
-      const cb = h.costBaseByCountry?.[c] ?? (h.costBasis ?? 0);
+      const cb = hm.costBaseByCountry?.[c] ?? (h.costBasis ?? 0);
       realizedBasisByCountry[c] += isCash ? take : cb * fraction * (c === 'AU' ? auMul : 1);
     }
     if (idxCountry) {
-      const cb        = h.costBaseByCountry?.[idxCountry] ?? (h.costBasis ?? 0);
+      const cb        = hm.costBaseByCountry?.[idxCountry] ?? (h.costBasis ?? 0);
       const lotLevel  = h.acquisitionPriceLevel;
       // The ≥12-month CGT clock runs from the country's DEEMED-acquisition date when
       // the lot was stepped up on the resident's move (design 62 §4) — the ATO restarts
@@ -327,7 +348,9 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
       const acqTs     = acqMs ?? 0;
       const held12mo  = (indexation.asOfMs - acqTs) >= TWELVE_MONTHS_MS;
       // CPI index factor ≥ 1 (indexation only ratchets the basis up; never a loss).
-      const factor    = held12mo ? _indexFactor(lotLevel, acqMs, indexation) : 1;
+      // Phase 5 — none for a lot s115-105 reaches after 2027: s114-25 in Case A, and in
+      // Case B s960-275(1B) has no factor for the pre-2027 cost.
+      const factor    = held12mo && !undo ? _indexFactor(lotLevel, acqMs, indexation) : 1;
       // Cash is never indexed either: ratcheting a currency balance's basis up would
       // manufacture a capital LOSS out of inflation on money that cannot have one.
       const idxBasisShare = isCash ? take : cb * fraction * (idxCountry === 'AU' ? auMul : 1);
@@ -340,6 +363,15 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
       if (held12mo && !isCollectibleAllocation(h.allocation)) {
         realizedDiscountableGainByCountry[idxCountry] += Math.max(0, take - idxBasisShare);
       }
+      // Phase 5 — Case A: a discount gain at the s115-115 percentage (s115-100(c)), held
+      // 12 months from the original acquisition (s112-160(5)).
+      if (undo && reform.caseA && held12mo && !isCash) {
+        const g = take - idxBasisShare;
+        if (g > 0) {
+          const t = isCollectibleAllocation(h.allocation) ? collPost27 : post27;
+          t.base += g; t.allowance += g * reform.fraction; anyPost27 = true;
+        }
+      }
       // Split the gold (collectible) slice out so the caller can index gold while
       // leaving equity's own indexed basis intact (both already counted above).
       if (isCollectibleAllocation(h.allocation)) {
@@ -348,10 +380,10 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
       }
     }
     // Design 132 — the deemed sale's deferred gain on the units leaving with this take.
-    const preBase = h.costBaseByCountry?.[AU_PRE2027_KEY];
+    const preBase = hm.costBaseByCountry?.[AU_PRE2027_KEY];
     if (preBase != null && !isCash) {
       anyDeferred = true;
-      const auBase = h.costBaseByCountry?.AU ?? (h.costBasis ?? 0);
+      const auBase = hm.costBaseByCountry?.AU ?? (h.costBasis ?? 0);
       // Design 142 (#790) — at the lot's rate, like every AU figure: the deemed sale set
       // that rate to 30 June 2027's, so this is the deferred gain fixed in AUD that day.
       const d      = (auBase - preBase) * fraction * auMul;
@@ -377,7 +409,7 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
       const isColl = isCollectibleAllocation(h.allocation);
       const bucket = isColl ? collectibleGainByCountryAndTerm : realizedGainByCountryAndTerm;
       for (const c of termCountries) {
-        const cb       = h.costBaseByCountry?.[c] ?? (h.costBasis ?? 0);
+        const cb       = hm.costBaseByCountry?.[c] ?? (h.costBasis ?? 0);
         const cbShare  = isCash ? take : cb * fraction * (c === 'AU' ? auMul : 1);
         // The country's own acquisition date: the deemed one where a residency step-up
         // stamped it (AU, s855-45), else the real purchase date. Only AU steps up
@@ -491,7 +523,11 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     }
   }
   const round = b => ({ gain: +b.gain.toFixed(2), discountable: +b.discountable.toFixed(2) });
+  const roundP = b => ({ base: +b.base.toFixed(2), allowance: +b.allowance.toFixed(2) });
   return {
+    // Design 143 phase 5 — present only when a Case A lot was consumed.
+    ...(anyPost27 ? { post2027DiscountByCountry: { AU: roundP(post27) },
+                      collectiblePost2027DiscountByCountry: { AU: roundP(collPost27) } } : {}),
     // Design 132 — present only when a stamped lot was consumed, so every other disposal's
     // result (and the action built from it) is unchanged.
     ...(anyDeferred ? { deferredGainByCountry: { AU: round(deferred) },

@@ -67,7 +67,7 @@ export const US_COLLECTIBLES = {
       // disposal is mislabelled USD in the journal's display layer while every
       // computation on it is correct.
       { type: 'COLLECTIBLE_SALE_TAX', family: 'CAPITAL_GAINS', cc: 'US',
-        fields: { auDeferredGain: ValueType.currency('USD'), auDeferredDiscountableGain: ValueType.currency('USD'), gain: ValueType.currency('USD'), auGain: ValueType.currency('USD'), auIndexedGain: ValueType.currency('USD'), isGold: ValueType.boolean(), currency: ValueType.text(), usShortTermGain: ValueType.currency('USD'), usLongTermGain: ValueType.currency('USD'), auShortTermGain: ValueType.currency('USD'), auLongTermGain: ValueType.currency('USD'), residency: ValueType.text() , stateKey: ValueType.text(), ownershipType: ValueType.text(),
+        fields: { auDeferredGain: ValueType.currency('USD'), auDeferredDiscountableGain: ValueType.currency('USD'), auPost2027DiscountBase: ValueType.currency('USD'), auPost2027DiscountAllowance: ValueType.currency('USD'), gain: ValueType.currency('USD'), auGain: ValueType.currency('USD'), auIndexedGain: ValueType.currency('USD'), isGold: ValueType.boolean(), currency: ValueType.text(), usShortTermGain: ValueType.currency('USD'), usLongTermGain: ValueType.currency('USD'), auShortTermGain: ValueType.currency('USD'), auLongTermGain: ValueType.currency('USD'), residency: ValueType.text() , stateKey: ValueType.text(), ownershipType: ValueType.text(),
                   // #787 — the AU exemption that zeroed the au* fields; the AU worksheet skips the row.
                   auCgtExempt: ValueType.text(), ownerId: ValueType.text(), owners: ValueType.any(),
                   proceeds: ValueType.currency('USD'), costBasis: ValueType.currency('USD'),

@@ -8,7 +8,8 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { deferredGainFields } from '../tax/au/au-cgt-2027-constants.js';
+import { deferredGainFields, post2027DiscountFields } from '../tax/au/au-cgt-2027-constants.js';
+import { auSpellsForDisposal } from '../tax/au/au-residency-tests.js';
 import { AssetService } from './asset-service.js';
 import { EventBus } from '../../simulation-framework/event-bus.js';
 import { InsufficientFundsError, ACCOUNT_TYPE } from '../assets/account.js';
@@ -1849,7 +1850,8 @@ export class AccountService extends AssetService {
       // path that raises 98% of a real plan's disposals.
       const saleMs = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : null);
       const auCtx = residency === 'AU'
-        ? { asOfMs: saleMs, country: 'AU', level: auCpiLevel, cpiRate: auCpiRate(state) }
+        ? { asOfMs: saleMs, country: 'AU', level: auCpiLevel, cpiRate: auCpiRate(state),
+            auSpells: auSpellsForDisposal(state) }   // design 143 phase 5
         : null;
       // Signed, charactered gain (design 90 §9 step 2). Note this is NOT gated on
       // residency the way `auCtx` above is: the US §1222 short/long split applies to
@@ -1935,6 +1937,7 @@ export class AccountService extends AssetService {
           proceeds: equityProceeds, costBasis: +(realizedBasis - collBasis).toFixed(2), description: account.name || key,
           // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
           ...deferredGainFields(brokerageFifo),
+          ...post2027DiscountFields(brokerageFifo),   // design 143 phase 5
           // Design 76 Gap B: attribute the AU gain to this account's owner.
           stateKey: account.stateKey ?? key,
           // #800 — the US module appends these to `washPendingLosses`. Absent when empty.
@@ -1970,6 +1973,7 @@ export class AccountService extends AssetService {
             // carried them all along, off the same FIFO tally.
             proceeds: collProceeds, costBasis: collBasis,
             ...deferredGainFields(brokerageFifo, { collectible: true }),
+            ...post2027DiscountFields(brokerageFifo, { collectible: true }),
             description: account.name || key,
             stateKey: account.stateKey ?? key,
           });

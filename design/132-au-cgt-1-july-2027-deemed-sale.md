@@ -108,9 +108,8 @@ acquired at the move, so s112-155(1)(b) is not met.
 - **Mixed-residency co-owners** of a dwelling (§7.2): when one owner fails s112-155(1)(d) and
   another passes, the model stamps neither, so the passing owner's share loses its deferral.
   A per-owner deemed sale would need two cost bases on one dwelling.
-- **s112-155(1)(d) for lots and scalar assets** is not tested. It only matters for an asset
-  that keeps a pre-residency AU acquisition date. The s855-45 step-up moves that date for
-  every non-TAP asset, so no plan in the suite reaches it.
+- **s112-155(1)(d) for lots and scalar assets:** built by design 143 phase 5, at the sale,
+  from the owner's residency history.
 - **The US dwelling's AU base ignores depreciation and improvements** made after the s855-45
   step-up. This gap predates design 132, and §7.3 keeps it.
 - **A foreign resident at the sale** still gets no s115-115 discount on an AU dwelling (the
@@ -130,8 +129,8 @@ acquired at the move, so s112-155(1)(b) is not met.
 - **Scenarios that start after 1 July 2027** with assets acquired before it: the 30 June
   2027 market value is not known, so those assets keep the whole-gain treatment. That
   includes a dwelling's back-cast indexation, which §7.1 shows the Act does not support.
-- **CGT event I1** on leaving Australia (s104-160) is not modelled, so a deferred gain is
-  never realised by emigration.
+- **CGT event I1** on leaving Australia (s104-160): built by design 143 phase 2, which
+  realises the deferred gain.
 - **The pre-2027 back-cast for lots and scalar assets** the deemed sale never reached
   (issue #788). s960-275(1B) gives no factor for pre-2027 expenditure.
 - **New residential dwellings** (s115-102: 50% after 2027, no minimum tax, and excluded

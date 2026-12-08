@@ -8,7 +8,8 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { deferredGainFields } from '../../tax/au/au-cgt-2027-constants.js';
+import { deferredGainFields, post2027DiscountFields } from '../../tax/au/au-cgt-2027-constants.js';
+import { auSpellsForDisposal } from '../../tax/au/au-residency-tests.js';
 import { Reducer, PRIORITY, AccountServiceReducer } from '../../../simulation-framework/reducers.js';
 import { HandlerEntry }       from '../../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../../simulation-framework/actions.js';
@@ -406,7 +407,7 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
     // Design 90 §9 step 2 — the signed, §1222-charactered split. Requested for BOTH
     // countries even though this is an AU account: a US person is taxed on worldwide
     // gains, so the US character of an AU disposal is not optional.
-    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null });
+    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state), auSpells: auSpellsForDisposal(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null });
     const realizedBasis = action.costBasis != null ? action.costBasis : r.realizedBasis;
     const newHoldings   = r.newHoldings;
     // AU cost-base reset (design 36 §12.2): realized AU basis from each lot's
@@ -458,6 +459,8 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
            proceeds: collectibleProceeds, costBasis: collectibleBasis,
            // Design 132 — the gold slice's s112-160 deferred gain, if any.
            ...(action.costBasis != null ? {} : deferredGainFields(r, { collectible: true })),
+           // Design 143 phase 5 — Case A's s115-115 discount.
+           ...(action.costBasis != null ? {} : post2027DiscountFields(r, { collectible: true })),
            description: sa.name || key, stateKey: key }]
       : [];
 
@@ -477,7 +480,8 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
       },
       [{ type: 'AU_STOCK_WITHDRAWAL_TAX', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain, auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain, residency, usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain, proceeds: equityProceeds, costBasis: equityBasis, description: sa.name || key, stateKey: key,
          // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
-         ...(action.costBasis != null ? {} : deferredGainFields(r)) },
+         ...(action.costBasis != null ? {} : deferredGainFields(r)),
+         ...(action.costBasis != null ? {} : post2027DiscountFields(r)) },
        ...goldTax,
        // Design 87 G9 — the second Reg. §1.988-2(b)(5) trigger: "or the instrument is
        // disposed of". A foreign-currency bond sold before maturity realizes the same
