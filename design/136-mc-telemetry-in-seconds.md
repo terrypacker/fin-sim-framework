@@ -182,6 +182,15 @@ watch-capture series are byte-identical before and after, apart from random even
 `npm test` green. A `full` workbench run (undo log on) of the reference plan is 8.8 s → 3.4 s;
 `off` and `diffs` unchanged within noise.
 
+**Superseded in part, 8 Dec 2026 (#823).** The event-level diff is off at `full` too: it cost
+~600 ms of a ~2.5 s reference-plan path (full + undo), almost all of it copying `holdings`
+arrays, for one reader that kept only the latest diff per event node. The graph panel now
+merges an event's changes from the diffs its reducer execution nodes already keep (the same
+diff each journal entry carries): first `before`, last `after` per field, in run order
+(`GraphQueryApi.reducerChanges`). Accepted loss (owner, 4 Dec 2026): changes no reducer makes,
+a handler's in-place write or a derived metric, are no longer shown for an event. The capture
+code stays for a caller that passes `eventDiffs: true`, and TELEMETRY-8/9 still check it.
+
 ### 5.4 Verification
 
 - Part 1: the MC `spending` arm files are byte-identical before and after (the method of design 78
@@ -727,7 +736,7 @@ Step 1 succeeds when full telemetry costs at most 30% more than none. After step
   event diff. A reducer diff walks at most 5% of the top-level keys (2.3% measured; a full
   walk is 100%). `stream` does exactly the work of `diffs`. At `full` and `metrics` the only
   whole-state copies are the history snapshots, one each, and `full` takes one event diff
-  per event. The silent levels count zero everywhere.
+  per event (none since #823, 8 Dec 2026: see §5.3). The silent levels count zero everywhere.
 - **Probe.** `scripts/lab/perf-path.mjs` as §9.1, plus `--undo`, `--reps`, and `--ab DIR`,
   which runs the same plan in this tree and another checkout in alternating child
   processes. Paths are timed with the counters off, and the counts come from one more,

@@ -144,9 +144,14 @@ export class GraphNodeExecHistory extends BaseComponent {
     }
 
     // ── Most-recent instance state diff ──────────────────────────────────────
-    const diff = latest.meta?.stateDiff ?? [];
+    // A reducer keeps its own diff. An event, handler or action shows the merged changes of
+    // the reducers it ran (#823): no level diffs whole events any more, and reducer changes
+    // are complete (a handler's in-place write or a derived metric is not among them).
+    const own  = latest.meta?.stateDiff ?? [];
+    const diff = own.length || node.kind === 'reducer' ? own : (api.reducerChanges?.(latest.id) ?? []);
     if (diff.length) {
-      parts.push('<div class="node-header" style="margin-top:8px">Last State Changes</div>');
+      const title = own.length ? 'Last State Changes' : 'Last State Changes (by its reducers)';
+      parts.push(`<div class="node-header" style="margin-top:8px">${title}</div>`);
       for (const ch of diff) {
         const delta = ch.delta != null
           ? `<span class="diff-pos">(${ch.delta > 0 ? '+' : ''}${this._fmtField(ch.field, ch.delta)})</span>`

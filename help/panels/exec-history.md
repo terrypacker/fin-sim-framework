@@ -21,6 +21,9 @@ often as it should* (instance count), and *is it changing what it should change*
 (the last diff). A node with a healthy count and an empty diff is the quiet failure
 worth catching — it ran, and did nothing.
 
+For an event, handler or action the diff is the reducers' changes beneath it, merged
+per field. A handler that writes state directly, or a derived metric, is not in it.
+
 It also reports diffExecution coverage: config nodes missing from the execution
 chain, or present in it and not in the config. That is a consistency check on the
 graph itself rather than on your plan.

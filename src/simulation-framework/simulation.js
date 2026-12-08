@@ -217,13 +217,15 @@ const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
  * a whole-state clone as well, which was 52% of a `diffs` run that no reader saw
  * (design 136 §5.2); the views that read a few paths now read them from live state as
  * the message is published, and the diff is taken against a capture of the event's
- * start rather than two clones (§5.3). Off at `diffs`: the message is still published,
- * with `stateDiff` null.
+ * start rather than two clones (§5.3). Off at `full`, `diffs` and `stream` (#823): the
+ * message is still published, with `stateDiff` null, and the graph panel merges an event's
+ * changes from its reducers' diffs instead. `opts.eventDiffs: true` turns it back on.
  *
  * `graph` and `eventDiffs` only mean anything when `silent`
  * is false, so on the silent levels they are moot — and left `true`, so a caller that
  * overrides `opts.silent: false` on one of them keeps exactly the behaviour it had
- * before these switches existed. Only `diffs` and `stream` turn them off.
+ * before these switches existed. Only `diffs` and `stream` turn them off (and `full`
+ * turns off `eventDiffs`, #823).
  *
  * `retain` says whether the journal keeps its entries; only `stream` turns it off.
  *
@@ -231,7 +233,7 @@ const _yearEnd = year => new Date(Date.UTC(year, 11, 31));
  *   graph: boolean, eventDiffs: boolean}>}
  */
 export const TELEMETRY_LEVELS = {
-  full:    { silent: false, journal: true,  retain: true,  snapshots: true,  graph: true,  eventDiffs: true  },
+  full:    { silent: false, journal: true,  retain: true,  snapshots: true,  graph: true,  eventDiffs: false },
   diffs:   { silent: false, journal: true,  retain: true,  snapshots: false, graph: false, eventDiffs: false },
   stream:  { silent: false, journal: true,  retain: false, snapshots: false, graph: false, eventDiffs: false },
   journal: { silent: true,  journal: true,  retain: true,  snapshots: false, graph: true,  eventDiffs: true  },

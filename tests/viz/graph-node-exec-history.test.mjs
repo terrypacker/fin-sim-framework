@@ -48,3 +48,27 @@ test('_fmtField: without schemaRegistry uses plain formatter', () => {
   const c = new GraphNodeExecHistory({ container: document.createElement('div'), graphRenderer: null, graphQueryApi: null });
   expect(c._fmtField('usSavingsAccount.balance', 1234)).toBe('1,234');
 });
+
+// #823: an event node's panel shows the merged changes of the reducers it ran.
+test('#823: an event node lists the changes its reducers made; a reducer keeps its own', () => {
+  const merged = [{ field: 'usSavingsAccount.balance', before: 100, after: 130, delta: 30 }];
+  const asked = [];
+  const api = {
+    getInstances: () => [{ id: 'ev#1', kind: 'event', timestamp: new Date(Date.UTC(2026, 0, 1)), meta: {} }],
+    reducerChanges: (id) => { asked.push(id); return merged; },
+    diffExecution: () => ({ missing: [], extra: [] }),
+  };
+  const c = new GraphNodeExecHistory({ container: document.createElement('div'), graphRenderer: null, graphQueryApi: api });
+  c.showNode({ id: 'ev', kind: 'event', name: 'Payday' });
+  const text = c._container.textContent;
+  expect(asked).toEqual(['ev#1']);
+  expect(text).toContain('Last State Changes (by its reducers)');
+  expect(text).toContain('usSavingsAccount.balance');
+  expect(text).toContain('+30');
+
+  asked.length = 0;
+  api.getInstances = () => [{ id: 'r#1', kind: 'reducer', timestamp: new Date(), meta: { stateDiff: [] } }];
+  c.showNode({ id: 'r', kind: 'reducer', name: 'Apply' });
+  expect(asked).toEqual([]);
+  expect(c._container.textContent).not.toContain('Last State Changes');
+});

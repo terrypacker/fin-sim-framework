@@ -16,7 +16,8 @@
  *   WORK-1  `diffs` and `stream`: no whole-state copy and no full diff, ever (phases 1a, 1b)
  *   WORK-2  every level that diffs walks only the keys a reducer changed, plus the
  *           in-place records (phase 1b): a few percent of the state, not all of it
- *   WORK-3  `full` and `metrics`: the only whole-state copies are the history snapshots,
+ *   WORK-3  `full` and `metrics`: the only whole-state copies are the history snapshots, and
+ *           `full` takes no event-level diff (#823),
  *           and `full` diffs each event exactly once from a capture (design 136 §5.3)
  *   WORK-4  the silent levels diff nothing and copy nothing
  *   WORK-5  the counters count only while on, and SIM_VERIFY_DIFFS's own work is not counted
@@ -91,7 +92,7 @@ test('WORK-3: full and metrics copy whole state only for history snapshots', () 
     assert.equal(counts.diffStates, 0);
   }
   const { sim, counts } = pathAt('full');
-  assert.equal(counts.eventDiffs, sim.eventExecutions, 'full: one capture-based diff per event');
+  assert.equal(counts.eventDiffs, 0, 'full: no event-level diff (#823); the panel merges reducer diffs');
 });
 
 test('WORK-4: the silent levels diff nothing and copy nothing', () => {

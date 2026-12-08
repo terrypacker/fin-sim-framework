@@ -24,6 +24,7 @@
  * A zero is not a crash, so nothing failed loudly. Hence this test.
  */
 
+import { GraphQueryApi } from '../../src/graph/graph-query-api.js';
 import { test }             from 'node:test';
 import assert               from 'node:assert/strict';
 import { loadScenarioSim }  from '../helpers/scenario-harness.js';
@@ -139,11 +140,12 @@ test("TELEMETRY-6: 'diffs' keeps every stateDiff and drops what nothing reads", 
   assert.equal(diffs.sim.journal.snapshots, undefined, 'no level keeps per-day journal state snapshots (design 139 Q5)');
 });
 
-test("TELEMETRY-7: 'diffs' publishes EXECUTION_END(EVENT) without the event diff; no level clones state", () => {
+test("TELEMETRY-7: 'diffs' and 'full' publish EXECUTION_END(EVENT) without the event diff; no level clones state", () => {
   // Design 136 §5.2. The event-level diff was half of a 'diffs' run on the reference
-  // plan, and its one reader is a workbench view. 'diffs' still publishes the message
-  // (subscribers that count or date events keep working) but carries no diff. 'full'
-  // keeps the diff; since §5.3 no level carries a whole-state clone.
+  // plan, and its one reader is a workbench view. The levels still publish the message
+  // (subscribers that count or date events keep working) but carry no diff: 'full' since
+  // #823, where the graph panel merges the event's reducer diffs instead. Since §5.3 no
+  // level carries a whole-state clone.
   const endEvents = (telemetry) => {
     const { sim } = loadScenarioSim({ simStart: SIM_START, simEnd: SIM_END, telemetry });
     const msgs = [];
@@ -162,7 +164,7 @@ test("TELEMETRY-7: 'diffs' publishes EXECUTION_END(EVENT) without the event diff
 
   const full = endEvents('full');
   assert.equal(full.msgs.length, diffs.msgs.length, 'same events at both levels');
-  assert.ok(full.msgs.some(m => m.stateDiff?.length > 0), "'full' keeps the event-level diff");
+  for (const m of full.msgs) assert.equal(m.stateDiff, null, "'full' no longer diffs per event (#823)");
   for (const m of [...full.msgs, ...diffs.msgs]) {
     assert.ok(!('stateSnapshot' in m), 'no message carries a state clone (design 136 §5.3)');
     assert.equal(m.payload.data.stateBefore, undefined);
@@ -192,7 +194,7 @@ function eventDiffSim(register, { derivedMetrics = null } = {}) {
       other:   { stateKey: 'other', balance: 5 },
       cash:    7,
     },
-    opts: { telemetry: 'full', inPlaceMutable: v => typeof v.balance === 'number', derivedMetrics },
+    opts: { telemetry: 'full', eventDiffs: true, inPlaceMutable: v => typeof v.balance === 'number', derivedMetrics },
   });
   register(sim);
   const got = [], want = [];
@@ -281,4 +283,31 @@ test("TELEMETRY-11: 'stream' picks no payload unless a sink asks for one", () =>
   streamWith(sink);
   assert.ok(sink.seen.length > 0);
   assert.ok(sink.seen.every(e => e.action.data === null), 'no sink asked, so no payload was picked');
+});
+
+test("TELEMETRY-10 (#823): at 'full' an event's reducer changes, from the execution graph, are its journal entries merged per field", () => {
+  const { sim } = loadScenarioSim({ simStart: SIM_START, simEnd: SIM_END, telemetry: 'full' });
+  sim.stepTo(new Date(SIM_END));
+  const api = new GraphQueryApi(sim.executionGraph.graph);
+  const events = [...api.getByKind('event')].filter(n => n.layer === 'execution');
+  assert.ok(events.length > 100);
+  // The journal, grouped by event execution: entries of one event share its date and event node.
+  let checked = 0;
+  for (const ev of events.slice(0, 400)) {
+    const entries = sim.journal.journal.filter(e =>
+      e.event.nodeId === ev.definitionId && e.date.getTime() === new Date(ev.timestamp).getTime());
+    const want = new Map();
+    for (const e of entries) for (const d of e.stateDiff ?? []) {
+      const m = want.get(d.field);
+      if (m) m.after = d.after; else want.set(d.field, { before: d.before, after: d.after });
+    }
+    const got = api.reducerChanges(ev.id);
+    for (const g of got) {
+      const w = want.get(g.field);
+      assert.ok(w, `${ev.name}: ${g.field} is in the journal`);
+      assert.deepEqual([g.before, g.after], [w.before, w.after], `${ev.name}: ${g.field}`);
+    }
+    if (got.length) checked++;
+  }
+  assert.ok(checked > 50, `events with reducer changes checked: ${checked}`);
 });

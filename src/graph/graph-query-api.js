@@ -348,6 +348,34 @@ export class GraphQueryApi extends QueryApi {
   }
 
   /**
+   * The state changes an execution made, from the reducers under it (#823): each reducer
+   * execution node keeps its own diff (the one its journal entry carries), so an event's,
+   * handler's or action's changes are those of the reducers it ran, merged per field in run
+   * order: the first `before`, the last `after`, the delta recomputed. Changes no reducer made
+   * (a handler's in-place write, a derived metric) are not in it.
+   * @param {string} instanceId — UUID of an execution-layer node.
+   * @returns {Array<{field: string, before: *, after: *, delta: number|null}>}
+   */
+  reducerChanges(instanceId) {
+    const byField = new Map();
+    for (const n of this.traceExecution(instanceId)) {
+      if (n.kind !== 'reducer') continue;
+      for (const d of n.meta?.stateDiff ?? []) {
+        const m = byField.get(d.field);
+        if (m) m.after = d.after;
+        else byField.set(d.field, { field: d.field, before: d.before, after: d.after });
+      }
+    }
+    const out = [];
+    for (const m of byField.values()) {
+      const delta = typeof m.before === 'number' && typeof m.after === 'number' ? m.after - m.before : null;
+      if (delta === 0) continue;
+      out.push({ ...m, delta });
+    }
+    return out;
+  }
+
+  /**
    * Config path forward from a definition node via config-layer edges
    * (HANDLED_BY, GENERATES_ACTION, REDUCES_ACTION).  Uses null edge-type
    * filter which, starting from a config node, only reaches other config
