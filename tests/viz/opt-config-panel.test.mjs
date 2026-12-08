@@ -179,3 +179,38 @@ describe('OptConfigPanel — design 114 §16: INERT levers and the Liquidity Poo
     panel.destroy();
   });
 });
+
+describe('OptConfigPanel — enum values can be left out (#537)', () => {
+  const lever = () => ({ paramKey: 'testEnumLever', label: 'Test Enum Lever', type: 'enum',
+    enabled: true, values: ['TAX_EFFICIENT', 'PRO_RATA', 'PRIORITY'] });
+
+  test('clicking a pill drops its value from getConfig and the candidate count', () => {
+    const { container, panel } = makePanel();
+    panel.setVariables([lever()]);
+    const pills = [...container.querySelectorAll('[data-id="opt-enum-pill"]')];
+    expect(pills.map(p => p.textContent)).toEqual(['TAX_EFFICIENT', 'PRO_RATA', 'PRIORITY']);
+    pills[1].click();
+    expect(pills[1].classList.contains('opt-enum-pill--off')).toBe(true);
+    const cfg = panel.getConfig();
+    expect(cfg.optimizationConfigs[0].values).toEqual(['TAX_EFFICIENT', 'PRIORITY']);
+    expect(cfg.optimizationConfigs[0].enabled).toBe(true);
+    expect(cfg.candidateCount).toBe(2);
+    expect(container.querySelector('.opt-var-count').textContent).toBe('2v');
+    pills[1].click();                                             // back in
+    expect(panel.getConfig().optimizationConfigs[0].values).toEqual(['TAX_EFFICIENT', 'PRO_RATA', 'PRIORITY']);
+    panel.destroy();
+  });
+
+  test('the last value cannot be left out, and the choice survives a variable refresh', () => {
+    const { container, panel } = makePanel();
+    panel.setVariables([lever()]);
+    let pills = [...container.querySelectorAll('[data-id="opt-enum-pill"]')];
+    pills.forEach(p => p.click());
+    expect(panel.getConfig().optimizationConfigs[0].values).toEqual(['PRIORITY']);
+    panel.setVariables([lever()]);
+    pills = [...container.querySelectorAll('[data-id="opt-enum-pill"]')];
+    expect(pills.map(p => p.classList.contains('opt-enum-pill--off'))).toEqual([true, true, false]);
+    expect(panel.getConfig().optimizationConfigs[0].values).toEqual(['PRIORITY']);
+    panel.destroy();
+  });
+});

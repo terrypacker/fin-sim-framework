@@ -108,6 +108,9 @@ export class OptConfigPanel extends BaseComponent {
       if (!row) return { ...cfg };
 
       const out     = { ...cfg, enabled: row.enabledCb.checked };
+      if (row.excluded?.size > 0) {
+        out.values = cfg.values.filter(v => !row.excluded.has(String(v)));
+      }
       if (cfg.type === OPT_PARAM_TYPES.DATE && row.minInp) {
         // ISO-day bounds, a whole-number step in months (years when anchored).
         if (row.minInp.value) out.min = row.minInp.value;
@@ -157,6 +160,7 @@ export class OptConfigPanel extends BaseComponent {
       const row = this._rowMap.get(cfg.paramKey);
       if (!row) continue;
       const snap = { enabled: row.enabledCb.checked };
+      if (row.excluded) snap.excluded = [...row.excluded];
       if (cfg.type === OPT_PARAM_TYPES.DATE && row.minInp) {
         snap.min  = row.minInp.value;
         snap.max  = row.maxInp.value;
@@ -385,12 +389,39 @@ export class OptConfigPanel extends BaseComponent {
     };
 
     if (cfg.type === OPT_PARAM_TYPES.ENUM) {
-      // Read-only pills for enum values
+      // One pill per value; click to leave a value out of the search (#537). At least one
+      // stays in, so an enabled lever always has something to try.
       const pct = v => (typeof v === 'number' && v > 0 && v < 1) ? `${(v * 100).toFixed(0)}%` : String(v);
-      rangeRow.innerHTML =
-        `<div class="opt-enum-values">` +
-        cfg.values.map(v => `<span class="opt-enum-pill">${pct(v)}</span>`).join(' ') +
-        `</div>`;
+      const excluded = new Set((cfg.excluded ?? []).map(String));
+      const wrap = document.createElement('div');
+      wrap.className = 'opt-enum-values';
+      for (const v of cfg.values) {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'opt-enum-pill';
+        pill.dataset.id = 'opt-enum-pill';
+        pill.textContent = pct(v);
+        const sync = () => {
+          const off = excluded.has(String(v));
+          pill.classList.toggle('opt-enum-pill--off', off);
+          pill.setAttribute('aria-pressed', String(!off));
+          pill.title = off ? 'Left out of the search. Click to include.' : 'Included in the search. Click to leave out.';
+        };
+        sync();
+        this.listen(pill, 'click', () => {
+          const key = String(v);
+          if (excluded.has(key)) excluded.delete(key);
+          else if (excluded.size < cfg.values.length - 1) excluded.add(key);
+          sync();
+          valCountEl.textContent = `${cfg.values.length - excluded.size}v`;
+          this._updateCount();
+        });
+        wrap.appendChild(pill);
+      }
+      rangeRow.appendChild(wrap);
+      const valCountEl = labelRow.querySelector('.opt-var-count');
+      valCountEl.textContent = `${cfg.values.length - excluded.size}v`;
+      refs = { ...refs, excluded };
     } else {
       // Editable min / max / step inputs. A DATE (design 117 §5.2) takes date bounds and a
       // step in months, or in years when it is pinned to an anchor day (shown, not typed).

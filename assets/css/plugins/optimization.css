@@ -129,9 +129,20 @@
 .opt-enum-pill {
   display: inline-block;
   background: var(--border);
+  border: none;
   border-radius: 3px;
   padding: 0 4px;
   margin: 1px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.opt-enum-pill--off {
+  background: transparent;
+  color: var(--text-muted);
+  text-decoration: line-through;
+  outline: 1px dashed var(--border);
 }
 
 /* ── Runs panel ── */
