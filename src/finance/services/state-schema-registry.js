@@ -377,6 +377,9 @@ export class StateSchemaRegistry {
     this.register('priorMarkMs',                     ParameterValueType.date());
     this.registerPattern('*.acquisitionDateByCountry.*',            ParameterValueType.date());
     this.registerPattern('*.holdings.*.acquisitionDateByCountry.*', ParameterValueType.date());
+    // Design 143 — the day a person made the s104-165 election over the asset (CGT event I1).
+    this.registerPattern('*.auElected.*',                           ParameterValueType.date());
+    this.registerPattern('*.holdings.*.auElected.*',                ParameterValueType.date());
     this.registerPattern('*.rolloverConversions.*.conversionMs',    ParameterValueType.date());
     this.registerPattern('washPendingLosses.*.ms',         ParameterValueType.date());
     this.registerPattern('washPendingLosses.*.heldFromMs', ParameterValueType.date());

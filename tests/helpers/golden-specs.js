@@ -117,9 +117,10 @@ export const GOLDEN_SPECS = [
     description:
       'Design 143 — a household that arrives on 1 July 2027 and leaves on 15 March 2030, '
       + 'the only golden that leaves Australia. Pins CGT event I1 (s104-160) on the last '
-      + 'resident day on the primary\'s accounts, the s104-165 election made by a spouse '
-      + 'who owns no brokerage account (so it books nothing and stamps nothing), the lot '
-      + 'restamp after I1, the '
+      + 'resident day on the primary\'s accounts, collectible and company stake, and on the '
+      + 'primary\'s half of the joint US house; the s104-165 election made by the spouse, '
+      + 'whose only reachable asset is that half (so the house is pinned for both, the '
+      + 'one-base-per-asset limit); the restamp after I1, the '
       + 'realised 2027 deferred gain, and the 2029-30 part-year resident year (ITRA s20, '
       + 'MLA s9) that the departure falls in. Short: the move in, two resident years, and '
       + 'the year after leaving.',

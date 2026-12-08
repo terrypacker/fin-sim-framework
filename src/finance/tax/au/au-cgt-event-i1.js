@@ -36,8 +36,13 @@
  * an owner elected keeps its AU base, pinned, so the return's step-up skips it, as
  * s855-45(1)(a) requires of an asset that is taxable Australian property.
  *
- * **Not in this slice:** standalone collectibles, company equity and US real property
- * (phase 2b); cash (#835); bonds — Div 230 bonds are phase 3, and whether I1 reaches a
+ * Phase 2b adds the household's other non-TAP assets, each measured by its own sale path's
+ * arithmetic at market value: standalone collectibles (with the s118-5 / s118-10
+ * exemptions), company equity, and US real property (the main-residence exemption and the
+ * 2027 dwelling deferral, `usPropertyAuMeasure`). Australian real property is taxable
+ * Australian property and I1 does not reach it (s104-160(3)).
+ *
+ * **Not reached:** cash (#835); bonds — Div 230 bonds are phase 3, and whether I1 reaches a
  * nominal (s26BB) bond is unread; IRA / 401(k) / Roth (Q6, #840).
  */
 
@@ -46,14 +51,17 @@ import { Reducer, PRIORITY } from '../../../simulation-framework/reducers.js';
 import { ACCOUNT_TYPE }      from '../../assets/account.js';
 import { ALLOCATION }        from '../../holdings/allocation.js';
 import { consumeHoldings }   from '../../holdings/holdings-fifo.js';
-import { disposalTermFields, auCpiRate } from '../../holdings/holding-period.js';
-import { auFxContext, AU_FX_BASIS_RATE } from '../../holdings/au-fx-basis.js';
+import { disposalTermFields, auCpiRate, singleAssetTermFields } from '../../holdings/holding-period.js';
+import { auFxContext, auBaseMul, assetCurrency, AU_FX_BASIS_RATE } from '../../holdings/au-fx-basis.js';
+import { auCgtExemptionFor } from '../../account-rules/us/us-collectible-classes.js';
+import { usPropertyAuMeasure } from '../../account-rules/us/us-real-property-classes.js';
+import { toMs } from '../../account-rules/main-residence.js';
 import { resolveAttributionFractions } from '../../ownership-utils.js';
 import { primaryPersonKey }  from '../../residency-utils.js';
 import { toAUD }             from '../tax-fx.js';
 import { characterizeAuCapitalGain } from '../capital-gain-character.js';
 import { bookAuDeferredGain } from './au-deferred-gain-booking.js';
-import { AU_PRE2027_KEY }    from './au-cgt-2027-constants.js';
+import { AU_PRE2027_KEY, scalarDeferredGainFields } from './au-cgt-2027-constants.js';
 
 /** The departure event (one per move out of Australia), on the last resident day. */
 export const AU_CGT_EVENT_I1 = 'AU_CGT_EVENT_I1';
@@ -115,6 +123,66 @@ export function measureI1Account(state, account, asOfMs) {
   return out;
 }
 
+/** A standalone collectible or company stake I1 reaches: one with a value. */
+export function isI1Scalar(a) {
+  return (a?.kind === 'collectible' || a?.kind === 'company') && (a.value ?? 0) > 0;
+}
+
+/** A foreign (non-TAP) real property I1 reaches: not Australian, with a value. */
+export function isI1Property(a) {
+  return a?.kind === 'real-property' && a.country != null && a.country !== 'AU' && (a.value ?? 0) > 0;
+}
+
+/**
+ * A collectible's or company stake's I1 result, by the arithmetic of its sale reducer
+ * (`CollectibleSaleApplyReducer`, `CompanySaleApplyReducer`) at market value.
+ */
+export function measureI1Scalar(state, a, asOfMs) {
+  const currency = a.currency?.code ?? a.currency ?? (a.country === 'AU' ? 'AUD' : 'USD');
+  const proceeds = a.value;
+  const mul      = auBaseMul(a, auFxContext(state, a));
+  const auBasis  = (a.costBaseByCountry?.AU ?? a.costBasis ?? 0) * mul;
+  // #787 — a car (s118-5) or a collectable costing A$500 or less (s118-10) has no AU result.
+  if (a.kind === 'collectible' && auCgtExemptionFor(a, auBasis, currency, state) != null) return null;
+  const auGain   = Math.max(0, proceeds - auBasis);
+  // Bullion and company equity index under the reform; a true collectible does not.
+  let auIndexedGain = auGain;
+  const indexes = a.kind === 'company' || a.isGold === true;
+  if (indexes && a.acquisitionPriceLevel != null) {
+    const nowLevel = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
+    auIndexedGain = Math.max(0, proceeds - auBasis * (nowLevel / a.acquisitionPriceLevel));
+  }
+  const terms = singleAssetTermFields({ proceeds, usBasis: a.costBasis ?? 0, auBasis,
+    acquisitionMs: null, auAcquisitionMs: a.acquisitionDateByCountry?.AU ?? null, saleMs: asOfMs });
+  return {
+    currency,
+    proceeds: +proceeds.toFixed(2), costBasis: +auBasis.toFixed(2),
+    auGain: +auGain.toFixed(2), auIndexedGain: +auIndexedGain.toFixed(2),
+    auShortTermGain: terms.auShortTermGain, auLongTermGain: terms.auLongTermGain,
+    ...scalarDeferredGainFields(a, asOfMs, mul),
+  };
+}
+
+/** A US property's I1 result, measured exactly as its sale would be at market value. */
+export function measureI1Property(state, a, asOfMs) {
+  const m = usPropertyAuMeasure(state, a, a.value, asOfMs, 'AU');
+  if (m.auBasis == null) return null;
+  // As `UsHouseSaleApplyReducer` splits it: the depreciation-adjusted US basis, the
+  // property's own acquisition date, and a loss only on a property held for income.
+  const dep = a.accumulatedDepreciation ?? 0;
+  const terms = singleAssetTermFields({ proceeds: a.value, usBasis: Math.max(0, (a.costBasis ?? 0) - dep),
+    auBasis: m.auBasis, acquisitionMs: toMs(a.acquisitionDate),
+    auAcquisitionMs: a.acquisitionDateByCountry?.AU ?? toMs(a.acquisitionDate), saleMs: asOfMs,
+    deductibleLoss: a.isPrimaryResidence !== true || dep > 0 });
+  return {
+    currency: assetCurrency(a) ?? 'USD',
+    proceeds: +a.value.toFixed(2), costBasis: +m.auBasis.toFixed(2),
+    auGain: m.auGain, auIndexedGain: m.auIndexedGain,
+    auShortTermGain: terms.auShortTermGain, auLongTermGain: terms.auLongTermGain,
+    ...m.deferredFields,
+  };
+}
+
 /** The lot with its AU acquisition removed (I1 realised it), so a return steps it up afresh. */
 export function clearAuAcquisition(h) {
   const out = { ...h };
@@ -129,6 +197,8 @@ export function clearAuAcquisition(h) {
   delete out.acquisitionPriceLevel;
   delete out[AU_FX_BASIS_RATE];
   delete out.auElected;
+  // A property's record of the 2027 deemed sale goes with it: I1 realised that deferral.
+  delete out.auDeemedSale2027;
   return out;
 }
 
@@ -172,13 +242,15 @@ export class AuCgtEventI1Handler extends HandlerEntry {
     const actions = [];
     const restamp = [];
     for (const [key, a] of Object.entries(state ?? {})) {
-      if (a?.type !== ACCOUNT_TYPE.BROKERAGE || !Array.isArray(a.holdings)) continue;
+      const isAccount = a?.type === ACCOUNT_TYPE.BROKERAGE && Array.isArray(a.holdings);
+      if (!isAccount && !isI1Scalar(a) && !isI1Property(a)) continue;
       // Only an owner resident on the day has an I1 event.
       const owners = _owners(state, key).filter(o => state.people?.[o.personKey]?.residency === 'AU');
       if (owners.length === 0) continue;
-      const m = measureI1Account(state, a, ms);
+      const m = isAccount ? measureI1Account(state, a, ms)
+        : isI1Scalar(a) ? measureI1Scalar(state, a, ms) : measureI1Property(state, a, ms);
       if (m == null) continue;
-      const currency = a.currency?.code ?? a.currency ?? 'USD';
+      const currency = m.currency ?? a.currency?.code ?? a.currency ?? 'USD';
       const accountElectors = owners.filter(o => electors.has(o.personKey)).map(o => o.personKey);
       for (const { personKey, fraction } of owners) {
         if (electors.has(personKey)) continue;
@@ -221,14 +293,14 @@ export class AuCgtI1ApplyReducer extends Reducer {
 
   reduce(state, action) {
     const patch = {};
+    const restamp = (x, electors) => electors.length > 0 ? pinElected(x, electors, action.ms) : clearAuAcquisition(x);
     for (const { stateKey, electors = [] } of action?.accounts ?? []) {
       const a = state[stateKey];
-      if (!a || !Array.isArray(a.holdings)) continue;
-      patch[stateKey] = {
-        ...a,
-        holdings: a.holdings.map(h => !isI1Lot(h) ? h
-          : electors.length > 0 ? pinElected(h, electors, action.ms) : clearAuAcquisition(h)),
-      };
+      if (!a) continue;
+      // An account's lots, or a collectible, company stake or property as one asset.
+      patch[stateKey] = Array.isArray(a.holdings)
+        ? { ...a, holdings: a.holdings.map(h => isI1Lot(h) ? restamp(h, electors) : h) }
+        : restamp(a, electors);
     }
     return this.newState(state, patch);
   }

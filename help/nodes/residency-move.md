@@ -26,11 +26,12 @@ residency, and no two moves can share a day. What it refuses is listed under the
 and nothing is written until it passes. The change reaches the run on the next Rebuild.
 
 Moving into Australia resets the Australian cost base of what the household owns to its
-value that day. Moving out treats each brokerage holding as sold at its value on the last
-day as a resident (CGT event I1), gains and losses alike, in that Australian year. A person
-can defer that instead, and then those holdings keep their Australian cost base, so a later
-return does not reset them. Bonds, cash, retirement accounts, property, company stakes and
-standalone collectibles are not yet part of it (design 143).
+value that day. Moving out treats what the household owns outside Australia as sold at its
+value on the last day as a resident (CGT event I1): brokerage holdings, company stakes,
+standalone collectibles and US property, gains and losses alike, in that Australian year.
+Australian property is not part of it. A person can defer that instead, and then those
+assets keep their Australian cost base, so a later return does not reset them. Bonds, cash
+and retirement accounts are not yet part of it (design 143).
 
 ## Fields
 
