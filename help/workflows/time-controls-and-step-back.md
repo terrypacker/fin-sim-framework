@@ -11,7 +11,7 @@ sources: [src/visualization/time-controls.js, src/simulation-framework/undo-log.
 stamps:
   panel:config-graph: 82a0c7
   panel:timeline: 6001ee
-  src/visualization/time-controls.js: 877801
+  src/visualization/time-controls.js: b7221a
   src/simulation-framework/undo-log.js: 31ed51
 ---
 

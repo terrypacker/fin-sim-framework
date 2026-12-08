@@ -304,12 +304,47 @@ export class GraphQueryApi extends QueryApi {
   }
 
   /**
-   * Backward causality chain to an execution node via EXECUTES edges.
-   * Returns [rootEvent, ..., node] — root-first order.
+   * Backward causality chain to an execution node. Returns [rootEvent, ..., node],
+   * root-first.
+   *
+   * An action a reducer emitted is recorded as EXECUTED by the enclosing handler, with an
+   * EMITS edge from that reducer. The reducer is its cause, so the walk takes EMITS first and
+   * EXECUTES otherwise: event → handler → action → reducer → action → reducer, the path the
+   * config graph draws (#225). Following EXECUTES alone jumped from the second action back to
+   * the handler, a step no config edge joins.
    * @param {string} nodeId — UUID of an execution-layer node.
    */
   traceCausality(nodeId) {
-    return this.traceBackward(nodeId, EXECUTION_EDGE_TYPES.EXECUTES);
+    const result  = [];
+    const visited = new Set();
+    let   current = this._graph.getNode(nodeId);
+    while (current && !visited.has(current.id)) {
+      visited.add(current.id);
+      result.push(current);
+      const parent = this._graph.getIncoming(current.id, EXECUTION_EDGE_TYPES.EMITS)[0]
+                  ?? this._graph.getIncoming(current.id, EXECUTION_EDGE_TYPES.EXECUTES)[0];
+      current = parent ? this._graph.getNode(parent.from) : null;
+    }
+    return result.reverse();
+  }
+
+  /**
+   * The config-node ids along an instance's causal chain, root first: what the config graph
+   * highlights for it. An action built by handler code (not from an ActionDefinition) carries no
+   * definition id, so it resolves to the config action node of its type (#225).
+   * @param {string} instanceId — UUID of an execution-layer node.
+   * @returns {string[]}
+   */
+  configLineage(instanceId) {
+    const ids = [];
+    for (const n of this.traceCausality(instanceId)) {
+      let id = n.definitionId ?? null;
+      if (!id && n.kind === 'action') {
+        id = this.getByKind('action').find(c => c.layer !== 'execution' && c.type === n.name)?.id ?? null;
+      }
+      if (id) ids.push(id);
+    }
+    return ids;
   }
 
   /**

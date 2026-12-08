@@ -21,7 +21,7 @@ stamps:
   panel:spending: 157a8d
   panel:mc-results: cc2f55
   panel:opt-results: 154951
-  src/visualization/app-display-settings.js: ec6c02
+  src/visualization/app-display-settings.js: 6430bb
   src/finance/services/state-schema-registry.js: 1bf979
 ---
 

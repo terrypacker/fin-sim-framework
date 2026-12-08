@@ -217,9 +217,7 @@ export class GraphNodeExecHistory extends BaseComponent {
 
   _highlightLineage(latest) {
     if (!this._graphQueryApi || !this._graphRenderer) return;
-    const chain     = this._graphQueryApi.traceCausality(latest.id);
-    const configIds = chain.map(n => n.definitionId).filter(Boolean);
-    this._graphRenderer.setHighlight(configIds);
+    this._graphRenderer.setHighlight(this._graphQueryApi.configLineage(latest.id));
   }
 
   _field(label, valueHtml) {

@@ -179,6 +179,34 @@ describe('GraphQueryApi.traceCausality', () => {
   });
 });
 
+describe('GraphQueryApi lineage through an emitted action (#225)', () => {
+  // r1 emits a2 (type A2, reduced by r2). The sim records a2#1 as EXECUTED by the handler,
+  // with an EMITS edge from r1#1; a2#1 carries no definition id (handler-built action).
+  function emitted() {
+    const g = buildGraph();
+    const a2 = configNode('a2', 'action'); a2.type = 'A2';
+    g.addNode(a2);
+    g.addNode(configNode('r2', 'reducer'));
+    g.addEdge(new Edge({ from: 'r1', to: 'a2', type: EDGE_TYPES.GENERATES_ACTION }));
+    g.addEdge(new Edge({ from: 'a2', to: 'r2', type: EDGE_TYPES.REDUCES_ACTION }));
+    g.addNode(new SimGraphNode({ id: 'a2#1', kind: 'action', layer: 'execution', name: 'A2', definitionId: null }));
+    g.addNode(execNode('r2#1', 'reducer', 'r2'));
+    g.addEdge(new Edge({ from: 'h1#1', to: 'a2#1', type: EXECUTION_EDGE_TYPES.EXECUTES }));
+    g.addEdge(new Edge({ from: 'r1#1', to: 'a2#1', type: EXECUTION_EDGE_TYPES.EMITS }));
+    g.addEdge(new Edge({ from: 'a2#1', to: 'r2#1', type: EXECUTION_EDGE_TYPES.EXECUTES }));
+    return new GraphQueryApi(g);
+  }
+
+  test('traceCausality walks back through the reducer that emitted the action', () => {
+    assert.deepStrictEqual(emitted().traceCausality('r2#1').map(n => n.id),
+      ['ev1#1', 'h1#1', 'a1#1', 'r1#1', 'a2#1', 'r2#1']);
+  });
+
+  test('configLineage resolves a definition-less action by its type', () => {
+    assert.deepStrictEqual(emitted().configLineage('r2#1'), ['ev1', 'h1', 'a1', 'r1', 'a2', 'r2']);
+  });
+});
+
 // ─── getConfigPath ────────────────────────────────────────────────────────────
 
 describe('GraphQueryApi.getConfigPath', () => {

@@ -96,7 +96,7 @@ limitations under the License.
 
   /* Edge colors (graph builder) */
   --edge-color:           #334155;
-  --edge-color-highlight: var(--accent-primary);
+  --edge-color-highlight: var(--cyan);   /* lineage (#225): not the selection accent */
 
   /* Semantic kind colors */
   --kind-event:        #3b82f6;
@@ -176,7 +176,7 @@ limitations under the License.
 
   /* Edge colors */
   --edge-color:           #cbd5e1;
-  --edge-color-highlight: var(--accent-primary);
+  --edge-color-highlight: #0891b2;      /* lineage (#225): a cyan that reads on white, not the selection accent */
 
   /* Semantic kind colors — slightly darker for AA contrast on white */
   --kind-event:        #2563eb;
@@ -261,7 +261,7 @@ limitations under the License.
 
   /* Edge colors */
   --edge-color:           #374151;
-  --edge-color-highlight: var(--amber);
+  --edge-color-highlight: var(--cyan);   /* lineage (#225): not the selection accent */
 
   /* Semantic kind colors */
   --kind-event:        #60a5fa;
