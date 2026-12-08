@@ -13,7 +13,8 @@ import { HandlerEntry }       from '../../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../../simulation-framework/actions.js';
 import { findLoanForProperty, findLoansForProperty, propertyLoanPayoffs } from '../loan-classes.js';
 import { singleAssetTermFields, auIndexedCostBase, auCpiLevel, auCpiRate, YEAR_MS } from '../../holdings/holding-period.js';
-import { deemedSaleHolds, pre2027BaseUnindexed, auDwellingTaxableFractions } from '../../tax/au/au-cgt-2027-property.js';
+import { deemedSaleHolds, pre2027BaseUnindexed, auDwellingTaxableFractions, isAuNewResidentialDwelling } from '../../tax/au/au-cgt-2027-property.js';
+import { AU_DEEMED_SALE_MS } from '../../tax/au/au-cgt-2027-constants.js';
 import { resolveDestinationCashKey, resolveSaleDestinationKey, creditSaleProceeds } from '../cash-routing.js';
 import { auMainResidenceExemption, unrecaptured1250Gain, toMs } from '../main-residence.js';
 import { downsizerContributions } from './downsizer-contribution.js';
@@ -189,7 +190,10 @@ export class AuHouseSaleApplyReducer extends AccountServiceReducer {
     //
     // Design 132 §7.4: a dwelling the deemed sale examined and does not reach has no
     // indexation factor for its pre-2027 expenditure (s960-275(1B)), so it is not indexed.
-    const indexedAuBasis = pre2027BaseUnindexed(state, propState, saleMs)
+    // #789 — a new residential dwelling sold from 1 July 2027 is never indexed: s114-25(2)(a)
+    // keeps (1A) off an asset s115-102 applies to, which takes the 50% discount instead.
+    const newDwelling = isAuNewResidentialDwelling(propState) && saleMs != null && saleMs >= AU_DEEMED_SALE_MS;
+    const indexedAuBasis = newDwelling || pre2027BaseUnindexed(state, propState, saleMs)
       ? sellingCost + auBasisRaw
       : sellingCost + auIndexedCostBase({
       auBasis:               auBasisRaw,
@@ -252,6 +256,8 @@ export class AuHouseSaleApplyReducer extends AccountServiceReducer {
          // every other sale's payload is unchanged.
          ...(deemedReason != null ? { auDeemedSaleReason: deemedReason } : {}),
          ...deferredFields,
+         // #789 — s115-102 decides the AU module's treatment; present only when set.
+         ...(newDwelling ? { auNewResidentialDwelling: true } : {}),
          depreciationGain:  unrecaptured1250Gain(gain, accumulatedDep),
          acquisitionMs:     toMs(propState?.acquisitionDate),
          saleMs,

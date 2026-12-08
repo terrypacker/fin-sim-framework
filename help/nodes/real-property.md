@@ -8,7 +8,7 @@ design: [75-house-costs-and-property-return-path.md, 83-us-au-tax-treaty-intrica
 stamps:
   panel:config-list: c29391
   panel:config-graph: 82a0c7
-  node:real-property: e31906
+  node:real-property: 9200de
 ---
 
 A dwelling or land parcel: the most configurable record in the app, because a house is
@@ -83,3 +83,4 @@ after the sale.
 - `repairSigma` — The lognormal shape of repair severity — how heavy the tail is. Higher means more of the cost arrives in rare, large repairs, which is what actually threatens a plan with a thin cash buffer.
 - `capitalizeRepairs` — The fraction of each repair treated as a capital improvement rather than maintenance. It lifts the cost basis and so cuts the eventual capital-gains tax. Zero treats every repair as pure maintenance.
 - `speculative` — Simulate this property but do not count it as yours. It still appreciates, still sells on its sale date and still pays the tax — but until it converts it is worth zero in net worth and in everything downstream of it. Disclosed separately as "incl. speculative", so nothing is hidden. Incompatible with a drawdown priority.
+- `auNewResidentialDwelling` — Tick only for an Australian dwelling that meets the government's "new residential dwelling" requirements (ITAA97 s26-160(3)); the model cannot check them, so it takes your word. For an owner who stayed an Australian resident, a sale from 1 July 2027 then keeps the 50% discount instead of indexation, and is outside the 30% minimum tax; the 1 July 2027 deemed sale does not apply to it. An owner who lived abroad after 8 May 2012 gets no special treatment.

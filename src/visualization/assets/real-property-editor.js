@@ -178,6 +178,7 @@ export class RealPropertyEditor extends BaseComponent {
     // pre-construction lot or a dwelling with no buyer is speculative in exactly the
     // sense a private stake is.
     el.querySelector('[data-id="speculative"]').checked = this._node?.speculative === true;
+    el.querySelector('[data-id="auNewResidentialDwelling"]').checked = this._node?.auNewResidentialDwelling === true;
 
     // Rental income (design 48)
     el.querySelector('[data-id="rentalEnabled"]').checked      = this._node?.rentalEnabled      ?? false;
@@ -392,6 +393,7 @@ export class RealPropertyEditor extends BaseComponent {
       ownershipType:        el.querySelector('[data-id="ownershipType"]').value,
       ownerId:              el.querySelector('[data-id="ownerId"]').value || null,
       speculative:          el.querySelector('[data-id="speculative"]').checked,
+      auNewResidentialDwelling: el.querySelector('[data-id="auNewResidentialDwelling"]').checked,
       // Rental income (design 48)
       rentalEnabled:        el.querySelector('[data-id="rentalEnabled"]').checked,
       monthlyRent:          +el.querySelector('[data-id="monthlyRent"]').value,

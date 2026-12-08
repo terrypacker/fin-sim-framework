@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 14 node types (223 fields) · 191 action types · 108 tools · 410 state field types · 89 topics · 151 design docs
+269 parameters · 44 farm record parameters · 37 panels · 14 node types (224 fields) · 191 action types · 108 tools · 411 state field types · 89 topics · 151 design docs
 
 ---
 
@@ -833,7 +833,7 @@ menu files it under.
 
 ---
 
-## Node types (14 kinds · 223 fields)
+## Node types (14 kinds · 224 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -1066,7 +1066,7 @@ Explained in [`help/nodes`](nodes/account.md). 7 field(s) described by a record 
 - **`bookingFxRate`** — §988 Booking FX · `number` · topic
   Foreign units per USD on the date the debt was incurred. A non-USD loan held by a US person realises ordinary gain or loss on each principal repayment, measured against this rate. Blank stamps it at the first payment, which treats the loan as incurred then and so understates the exposure on a loan already outstanding at the start of the run.
 
-### Real Property — `real-property` (54 fields)
+### Real Property — `real-property` (55 fields)
 
 Explained in [`help/nodes`](nodes/real-property.md). 6 field(s) described by a record parameter.
 
@@ -1178,6 +1178,8 @@ Explained in [`help/nodes`](nodes/real-property.md). 6 field(s) described by a r
   The fraction of each repair treated as a capital improvement rather than maintenance. It lifts the cost basis and so cuts the eventual capital-gains tax. Zero treats every repair as pure maintenance.
 - **`speculative`** — Speculative · `checkbox` · topic
   Simulate this property but do not count it as yours. It still appreciates, still sells on its sale date and still pays the tax — but until it converts it is worth zero in net worth and in everything downstream of it. Disclosed separately as "incl. speculative", so nothing is hidden. Incompatible with a drawdown priority.
+- **`auNewResidentialDwelling`** — AU New Dwelling (s115-102) · `checkbox` · topic
+  Tick only for an Australian dwelling that meets the government's "new residential dwelling" requirements (ITAA97 s26-160(3)); the model cannot check them, so it takes your word. For an owner who stayed an Australian resident, a sale from 1 July 2027 then keeps the 50% discount instead of indexation, and is outside the 30% minimum tax; the 1 July 2027 deemed sale does not apply to it. An owner who lived abroad after 8 May 2012 gets no special treatment.
 
 ### Collectibles — `collectible` (12 fields)
 
@@ -2139,7 +2141,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `AU_FIXED_INCOME_EARNINGS_APPLY` | amount: currency(AUD), residency: text, stateKey: text | AU_BANKING |
 | `AU_FIXED_INCOME_EARNINGS_TAX` | amount: currency(AUD), residency: text, stateKey: text | AU_BANKING |
 | `AU_HOUSE_SALE_APPLY` | salePrice: currency(AUD), costBasis: currency(AUD), stateKey: text, mortgageBalance: currency(AUD), residency: text, ownershipType: text, ownerId: text, owners: any, loanKeys: any, breakCost: currency(AUD), loanPayoffs: any, sellingCost: currency(AUD) | AU_REAL_PROPERTY |
-| `AU_HOUSE_SALE_TAX` | usShortTermGain: currency(AUD), usLongTermGain: currency(AUD), auShortTermGain: currency(AUD), auLongTermGain: currency(AUD), gain: currency(AUD), auIndexedGain: currency(AUD), auDeferredGain: currency(AUD), auDeferredDiscountableGain: currency(AUD), auDeemedSaleReason: text, depreciationGain: currency(AUD), residency: text, proceeds: currency(AUD), sellingCost: currency(AUD), costBasis: currency(AUD), description: text, ownershipType: text, ownerId: text, owners: any, auTaxableFraction: number, auExemptionReason: text, acquisitionMs: number, saleMs: number, mainResidenceFrom: text, mainResidenceUntil: text, isPrimaryResidence: boolean | AU_REAL_PROPERTY |
+| `AU_HOUSE_SALE_TAX` | usShortTermGain: currency(AUD), usLongTermGain: currency(AUD), auShortTermGain: currency(AUD), auLongTermGain: currency(AUD), gain: currency(AUD), auIndexedGain: currency(AUD), auDeferredGain: currency(AUD), auDeferredDiscountableGain: currency(AUD), auDeemedSaleReason: text, auNewResidentialDwelling: boolean, depreciationGain: currency(AUD), residency: text, proceeds: currency(AUD), sellingCost: currency(AUD), costBasis: currency(AUD), description: text, ownershipType: text, ownerId: text, owners: any, auTaxableFraction: number, auExemptionReason: text, acquisitionMs: number, saleMs: number, mainResidenceFrom: text, mainResidenceUntil: text, isPrimaryResidence: boolean | AU_REAL_PROPERTY |
 | `AU_INVESTMENT_INTEREST_DEDUCTION` | loanKey: text, amount: number, residency: text, currency: text, ownerId: text, ownershipType: text, owners: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |
 | `AU_PERIOD_ADVANCE` | period: any | AU_TAX |
 | `AU_QUALIFYING_EARNINGS_APPLY` | amount: currency(AUD), personKey: text, clamps: any, carriedForward: currency(AUD), employerKey: text | AU_RETIREMENT |
@@ -2312,7 +2314,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (410)
+## State field types (411)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2463,6 +2465,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `auPersonOrdinaryIncomeYTD.*` | currency(AUD) |
 | `auPersonPost2027DiscountAllowanceYTD.*` | currency(AUD) |
 | `auPersonPost2027DiscountBaseYTD.*` | currency(AUD) |
+| `auPersonPost2027NewDwellingYTD.*` | currency(AUD) |
 | `auPersonRealCapitalGainsYTD.*` | currency(AUD) |
 | `auPersonSuperStreamYTD.*.*` | currency(AUD) |
 | `auPersonSuperTaxYTD.*` | currency(AUD) |

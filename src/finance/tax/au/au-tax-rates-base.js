@@ -448,6 +448,7 @@ export class AuTaxRatesBase extends BaseTaxRatesModule {
       ...(capLoss.post2027DiscountBase != null ? {
         auPost2027DiscountBaseYTD:      capLoss.post2027DiscountBase,
         auPost2027DiscountAllowanceYTD: capLoss.post2027DiscountAllowance,
+        ...(capLoss.post2027NewDwelling != null ? { auPost2027NewDwellingYTD: capLoss.post2027NewDwelling } : {}),
       } : {}),
     };
 

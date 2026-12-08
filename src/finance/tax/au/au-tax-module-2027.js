@@ -16,6 +16,7 @@ import { isPersonalPropertyGainForeignSource } from '../us/us-tax-module-2026.js
 import { toMs } from '../../account-rules/main-residence.js';
 import { auResidencyTest, residencySpells } from './au-residency-tests.js';
 import { AU_DEEMED_SALE_MS } from './au-cgt-2027-constants.js';
+import { YEAR_MS } from '../../holdings/holding-period.js';
 import { AU_CGT_I1, bookAuCgtI1, withI1Ledger } from './au-cgt-event-i1.js';
 import { ownershipFractions } from '../../ownership-utils.js';
 
@@ -107,8 +108,8 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
       const realGain = auRealCapitalGain(
         AuTaxModule2026.auAssessableHouseGain(action), action.auIndexedGain);
       const asset = { ownershipType: action.ownershipType, ownerId: action.ownerId, owners: action.owners };
-      return this._bookPost2027Discount(
-        this._recordRealGain(next, state, realGain, asset), state, action, asset);
+      return this._bookPost2027Discount(this._bookNewDwelling(
+        this._recordRealGain(next, state, realGain, asset), state, action, asset), state, action, asset);
     });
 
     // ── Cross-border (US-source) resident capital gains ──────────────────────
@@ -314,6 +315,39 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
     }
     if (baseMap === next.auPersonPost2027DiscountBaseYTD) return next;
     return { ...next, auPersonPost2027DiscountBaseYTD: baseMap, auPersonPost2027DiscountAllowanceYTD: allowMap };
+  }
+
+  /**
+   * #789 — s115-102: an individual's discount capital gain on a new residential dwelling
+   * from an event on or after 1 July 2027 keeps the 50% discount (s115-100(a)), is not
+   * indexed (s114-25(2)(a), the emitter's `auIndexedGain`), and is not a minimum tax
+   * capital gain (s119-5(2)(b)). Only for an owner s115-105 does not reach
+   * (s115-102(1)(b)); an owner it does reach takes Case A or B instead. A discount gain
+   * needs 12 months from the acquisition (s115-25). It books into the Case A buckets at
+   * 50%, plus `auPersonPost2027NewDwellingYTD`, which the rates take out of the minimum
+   * tax's base. The s115-102(5) choice to index instead is not modelled.
+   */
+  _bookNewDwelling(next, state, action, asset) {
+    if (action.auNewResidentialDwelling !== true || state.people == null) return next;
+    if (!((action.saleMs ?? 0) >= AU_DEEMED_SALE_MS)) return next;
+    const gain = AuTaxModule2026.auAssessableHouseGain(action);
+    if (!(gain > 0)) return next;
+    const acq = toMs(action.acquisitionMs);
+    if (acq != null && action.saleMs - acq < YEAR_MS) return next;
+    let baseMap = next.auPersonPost2027DiscountBaseYTD, allowMap = next.auPersonPost2027DiscountAllowanceYTD;
+    let ndMap = next.auPersonPost2027NewDwellingYTD;
+    for (const { personKey, fraction } of ownershipFractions(asset, state.people)) {
+      const person = state.people[personKey];
+      if (person?.residency !== 'AU' || !(fraction > 0)) continue;
+      if (auResidencyTest(residencySpells(person), acq, action.saleMs) != null) continue;
+      const share = gain * fraction;
+      baseMap  = { ...(baseMap  ?? {}), [personKey]: (baseMap?.[personKey]  ?? 0) + share };
+      allowMap = { ...(allowMap ?? {}), [personKey]: (allowMap?.[personKey] ?? 0) + share * 0.5 };
+      ndMap    = { ...(ndMap    ?? {}), [personKey]: (ndMap?.[personKey]    ?? 0) + share };
+    }
+    if (ndMap === next.auPersonPost2027NewDwellingYTD) return next;
+    return { ...next, auPersonPost2027DiscountBaseYTD: baseMap, auPersonPost2027DiscountAllowanceYTD: allowMap,
+      auPersonPost2027NewDwellingYTD: ndMap };
   }
 
   /**
