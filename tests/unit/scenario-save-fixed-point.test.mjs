@@ -146,3 +146,20 @@ test('FIX-4 Monthly Expenses names the units the sim uses, on every load (#820)'
   assert.equal(unit(fixed), 'AUD');
   assert.match(fixed.params.find(p => p.name === 'monthlyExpenses').unitNote, /Expense Denomination/);
 }));
+
+test('FIX-5 a headless node-backed choice survives a save without the class id (#804)', () => quiet(() => {
+  const W = ['2026-01-01T00:00:00.000Z', '2036-01-01T00:00:00.000Z'];
+  const headless = IntlRetirementScenario.buildDefaultConfig({ drawdownStrategy: 'ROTH_FIRST' }, ...W);
+  const first = open(headless);
+  // Saved as a headless caller saves it: no class id.
+  const bare = (cfg) => JSON.parse(JSON.stringify(ScenarioSerializer.serializeScenario({
+    ...cfg, simStart: new Date(cfg.simStart), simEnd: new Date(cfg.simEnd) })));
+  const saved = bare(first.cfg);
+  assert.equal(saved.params.find(p => p.name === 'drawdownStrategy')?.value, 'ROTH_FIRST',
+    'the save carries the strategy the run used');
+  const second = open({ ...saved, scenarioId: 'intl-retirement' });
+  assert.equal(second.state, first.state, 'the first open with the class runs what the headless load ran');
+  const third = open(save(second.cfg, IntlRetirementScenario));
+  assert.equal(third.state, first.state, 'and so does the next one');
+  assert.equal(third.cfg.parameters.drawdownStrategy, 'ROTH_FIRST');
+}));

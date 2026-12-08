@@ -1240,6 +1240,32 @@ export class ScenarioLoader {
   }
 
   /**
+   * Issue #804 — the scenario-class params a cfg with no resolvable class actually ran.
+   *
+   * A headless `buildDefaultConfig()` cfg carries no class id, so its scenario params live only
+   * in the flat bag, which the save does not write. The first open that names the class then
+   * materialized them from the schema DEFAULT, and the next open cascaded that default over the
+   * records (ROTH_FIRST came back TAXABLE_FIRST). So: every key a registered scenario schema
+   * declares and the bag holds a value for is materialized, with that value. A key the bag
+   * does not hold is not, so no default is ever invented. The first class that declares a key
+   * supplies its metadata, as the node fallback in `_normalizeParams` does; a load that names
+   * the class re-syncs it.
+   * @private
+   */
+  _unresolvedScenarioSchema(cfg) {
+    const out = [];
+    const seen = new Set();
+    for (const cls of SCENARIO_CLASS_BY_ID.values()) {
+      for (const s of (cls?.getParamSchema?.() ?? [])) {
+        if (seen.has(s.key) || cfg.parameters?.[s.key] === undefined) continue;
+        seen.add(s.key);
+        out.push(s);
+      }
+    }
+    return out;
+  }
+
+  /**
    * Merge the combined scenario + toolset param schema into cfg.params.
    *
    * Three cases:
@@ -1255,7 +1281,7 @@ export class ScenarioLoader {
    * @private
    */
   _mergeParamSchema(cfg, toolsetParamSchema) {
-    const scenarioSchema = cfg.scenarioClass?.getParamSchema?.() ?? [];
+    const scenarioSchema = cfg.scenarioClass?.getParamSchema?.() ?? this._unresolvedScenarioSchema(cfg);
     const scenarioKeys   = new Set(scenarioSchema.map(s => s.key));
     const toolsetEntries = [];
     const seenToolsetKeys = new Set();
