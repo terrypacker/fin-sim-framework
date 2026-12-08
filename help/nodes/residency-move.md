@@ -28,11 +28,11 @@ and nothing is written until it passes. The change reaches the run on the next R
 Moving into Australia resets the Australian cost base of what the household owns to its
 value that day. Moving out treats what the household owns outside Australia as sold at its
 value on the last day as a resident (CGT event I1): brokerage holdings, company stakes,
-standalone collectibles and US property, gains and losses alike, in that Australian year.
-Australian property is not part of it. The US taxes nothing then; the Australian tax becomes
-a US credit for passive income, mostly carried forward. A person can defer that instead, and then those
-assets keep their Australian cost base, so a later return does not reset them. Bonds, cash
-and retirement accounts are not yet part of it (design 143).
+standalone collectibles and US property, gains and losses alike. Each is a row on that
+year's CGT worksheet. The Australian tax becomes a US credit for passive income, mostly
+carried forward. A person can defer instead; their assets then keep their Australian cost
+base, so a later return does not reset them. Bonds, cash and retirement accounts are not
+yet included (design 143).
 
 ## Fields
 

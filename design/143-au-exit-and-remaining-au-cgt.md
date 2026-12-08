@@ -4,8 +4,8 @@
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
-answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b and 2a–2c
-are BUILT (§4); phase 2d is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b and 2
+are BUILT (§4); phase 3 is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -326,6 +326,29 @@ the US passive basket; 2d the worksheet rows. What 2a does and where it departs 
   (2) Per §3 Q1, a later Art 27(1)(c) re-sourcing of the carryforward is not modelled.
   Current-year income alone is re-sourced, as today. The carryforward reading stays
   unverified.
+
+**Phase 2d — BUILT 8 Dec 2026:** the worksheet rows. Phase 2 is complete.
+- `_extractAuDisposals` (`tax-document-registry.js`) takes `AU_CGT_I1` as a disposal of an
+  AU-resident owner. It gets one row per asset per person, described "CGT event I1 —
+  <asset>" and dated the last resident day.
+- **Category.** The action carries `assetKind`, `assetCountry` and `isGold`, and
+  `_i1Category` places the row by the rules the asset's sale uses: AU brokerage under
+  "Listed shares (ASX)", US brokerage and company stakes under "Other shares", bullion under
+  "Other CGT assets", a true collectable under "Collectables", and US property under "Other
+  real estate".
+- **The 2b concern is met by construction.** The rows are split by `characterizeAuCapitalGain`,
+  as every sale row is, so a main residence I1 fully exempts shows proceeds equal to its cost
+  base and no gain. An I1 row names its one taxpayer, so even a zero-gain row is placed by
+  `personKey`, not by ownership inference.
+- **The label survives the modal.** The tax-document modal swaps a row's description for the
+  asset's display name (design 70), which would drop "CGT event I1". The keyed cell carries
+  the label as a `prefix`, which the modal keeps in front of the name. Every other row is
+  unchanged. Checked in the browser.
+- The rows foot to the return's capital gains (EVT-I1-17).
+- **Not in the CAPITAL_GAINS family, deliberately.** That family's report sums the US gain
+  (`gain`), and I1 has none: the US recognises nothing.
+- **As for a sale:** the s112-160 deferred gain is a line on the return summary, not on the
+  row. The collectables loss quarantine (s108-10(1)) is the worksheet's existing rule.
 
 **Phase 2 (as planned) — CGT event I1 and the election (#777).**
 - Per-person election, as s104-165(2) is (owner, Q3). Each departure is its own I1 event with

@@ -19,6 +19,7 @@ import { AuTaxDocument2027 }     from './au/au-tax-document-2027.js';
 import { TAX_FX_PAIR }           from './tax-fx.js';
 import { FxTimeline, convertAtRate } from './fx-timeline.js';
 import { characterizeAuCapitalGain } from './capital-gain-character.js';
+import { AU_CGT_I1 }             from './au/au-cgt-event-i1.js';
 
 /**
  * TaxDocumentRegistry — registry for BaseTaxDocumentModule instances.
@@ -259,7 +260,24 @@ const AU_ASSET_CATEGORY = {
  */
 function _auAssetCategory(actionType, data) {
   if (actionType === 'COLLECTIBLE_SALE_TAX' && data?.isGold) return 'Other CGT assets';
+  if (actionType === AU_CGT_I1) return _i1Category(data);
   return AU_ASSET_CATEGORY[actionType] ?? 'Other CGT assets';
+}
+
+/**
+ * Design 143 phase 2d — the category of a CGT event I1 row, by the asset I1 reached, on the
+ * same rules as that asset's sale: an AU brokerage holds ASX shares, a US one foreign-listed
+ * "Other shares", a company stake is "Other shares", bullion is not a collectable, and a
+ * US property is "Other real estate" (I1 never reaches Australian real estate, s104-160(3)).
+ */
+function _i1Category(d) {
+  switch (d?.assetKind) {
+    case 'account':       return d.assetCountry === 'AU' ? 'Listed shares (ASX)' : 'Other shares';
+    case 'company':       return 'Other shares';
+    case 'collectible':   return d.isGold ? 'Other CGT assets' : 'Collectables';
+    case 'real-property': return 'Other real estate';
+    default:              return 'Other CGT assets';
+  }
 }
 
 /**
@@ -368,17 +386,24 @@ function _extractAuDisposals(currentEntry, journal, settleRate, typeRegistry = n
 
     disposals.push({
       stateKey:    d.stateKey ?? null,
-      description: d.description
+      description: t === AU_CGT_I1 ? `CGT event I1 — ${d.description ?? d.stateKey ?? 'asset'}`
+                   : d.description
                    ?? (t === 'AU_HOUSE_SALE_TAX' ? 'AU Real Property' : null)
                    ?? DEFAULT_DISPOSAL_DESCRIPTION[t] ?? 'Investment Account',
       category:    _auAssetCategory(t, d),
+      // Design 143 phase 2d — a deemed disposal, not a sale: the label survives the modal's
+      // swap of the description for the asset's display name.
+      ...(t === AU_CGT_I1 ? { eventLabel: 'CGT event I1' } : {}),
       dateSold:    new Date(e.date),
       proceeds:    d.proceeds,
       rate:        impliedRate,
       // Native-currency AU figures; the display layer scales by rate × the person's share.
       discountable: auChar.long,
       other:        auChar.short,
-      shares:       Object.keys(shares).length > 0 ? shares : null,
+      // An I1 row names its one taxpayer, so even a zero-gain row (a main residence I1
+      // reached, fully exempt) is placed by the record, not by inference.
+      shares:       Object.keys(shares).length > 0 ? shares
+                    : (t === AU_CGT_I1 && d.personKey ? { [d.personKey]: 1 } : null),
       audTotal,
     });
   }
@@ -409,6 +434,9 @@ function _isAuAssessableDisposal(type, data) {
   if (data?.auCgtExempt) return false;
   // AU-specific action types are AU-source and always assessable here.
   if (type === 'AU_STOCK_WITHDRAWAL_TAX' || type === 'AU_HOUSE_SALE_TAX') return true;
+  // Design 143 — CGT event I1 is emitted only for an owner resident on the day, and carries
+  // its own currency (the asset's), so it needs no entry in the fallback map.
+  if (type === AU_CGT_I1) return data?.residency === 'AU';
   // Everything else is AU-assessable only while the taxpayer is an AU resident —
   // residents are taxed on worldwide capital gains, non-residents only on taxable
   // Australian property (s855-10), which the two types above already cover.
@@ -535,6 +563,7 @@ function _worksheetRowsFor({ disposals, shareByStateKey }, personKey) {
       // these rows read `usStockAccount` instead of "US Brokerage (Terry)".
       stateKey:     d.stateKey,
       description:  d.description,
+      ...(d.eventLabel ? { eventLabel: d.eventLabel } : {}),
       category:     d.category,
       dateSold:     d.dateSold,
       proceeds,
