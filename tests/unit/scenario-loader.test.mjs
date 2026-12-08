@@ -1041,3 +1041,26 @@ test('_normalizeRetirementBasis: leaves brokerage/cash roles ledger-free (does n
     assert.ok(!('earningsBasis' in a), `${a.role} must not gain a derived earningsBasis`);
   }
 });
+
+test('#461: a saved scenario missing a toolset its class now has gains it, and compiles it', () => {
+  const count = () => {
+    const s = ServiceRegistry.getInstance();
+    return s.handlerService.getAll().length + s.reducerService.getAll().length;
+  };
+  const full = freshDeclarativeConfig();
+  loadIntoFreshServices(full);
+  const fullCount = count();
+
+  const old = freshDeclarativeConfig();
+  old.scenarioId = 'p:intl-retirement';   // what a saved copy of the prebuilt carries
+  old.toolsets = old.toolsets.filter(t => t !== 'US_STATE_TAX');
+  loadIntoFreshServices(old);
+  assert.deepEqual(old.toolsets, full.toolsets, 'class order restored');
+  assert.equal(count(), fullCount, 'the merged toolset is compiled, not just listed');
+
+  // A scenario with all of them keeps its list (and order) untouched, extras included.
+  const saved = ['CUSTOM_X', 'AU_TAX', 'US_TAX'];
+  assert.strictEqual(ScenarioLoader._mergeToolsets(saved, ['US_TAX', 'AU_TAX']), saved);
+  assert.deepEqual(ScenarioLoader._mergeToolsets(['CUSTOM_X', 'US_TAX'], ['US_TAX', 'AU_TAX']),
+    ['US_TAX', 'AU_TAX', 'CUSTOM_X']);
+});

@@ -1609,6 +1609,8 @@ export class ScenarioLoader {
    * at harvest time by {@link ScenarioLoader.recordDeletedDefaults}, so it always
    * reflects the user's latest live account set before this merge runs.
    *
+   * Toolsets merge too, without tombstones (#461): see {@link ScenarioLoader._mergeToolsets}.
+   *
    * No-op when cfg has no scenarioClass (raw JSON imports without class metadata).
    * @private
    */
@@ -1646,6 +1648,26 @@ export class ScenarioLoader {
     cfg.realProperties = append(cfg.realProperties, defaults.realProperties, r => r.stateKey, tombstones.realProperties);
     cfg.collectibles   = append(cfg.collectibles,   defaults.collectibles,   r => r.stateKey, tombstones.collectibles);
     cfg.companyEquities = append(cfg.companyEquities, defaults.companyEquities, r => r.stateKey, tombstones.companyEquities);
+    cfg.toolsets        = ScenarioLoader._mergeToolsets(cfg.toolsets, defaults.toolsets);
+  }
+
+  /**
+   * A toolset the scenario class gained after this scenario was saved (#461). The saved
+   * list froze at save time, so a newer toolset's params showed in the editor (the schema is
+   * live) while nothing compiled them. The class's toolsets are its wiring, not user data:
+   * no editor removes one, so there is no tombstone. Only when one is missing does the list
+   * change, to the class's order with any of the scenario's own appended, so a scenario that
+   * already has them all compiles exactly as before.
+   * @param {string[]} saved
+   * @param {string[]} classDefaults
+   * @returns {string[]}
+   */
+  static _mergeToolsets(saved, classDefaults) {
+    if (!Array.isArray(saved) || !Array.isArray(classDefaults)) return saved;
+    const have = new Set(saved);
+    if (classDefaults.every(t => have.has(t))) return saved;
+    const ordered = new Set(classDefaults);
+    return [...classDefaults, ...saved.filter(t => !ordered.has(t))];
   }
 
   /**
