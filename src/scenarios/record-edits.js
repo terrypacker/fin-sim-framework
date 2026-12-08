@@ -30,6 +30,7 @@
  */
 
 import { GENERATED_KEY_PREFIXES } from './params/generated-param-keys.js';
+import { pruneRecordReferences, recordStateKeys, orphanRecordReferences } from './prune-record-references.js';
 
 /** Top-level record fields a config-node Save owns. */
 export const RECORD_FIELDS = Object.freeze([
@@ -93,6 +94,14 @@ export function mergeRecordEdits(stored, live) {
       if (isRecordParamKey(key)) next.parameters[key] = clone(value);
     }
   }
+
+  // #766 — a record that left with this Save takes its events, handler wiring, watchlist
+  // entries and starting state with it. The stored copy keeps the graph and `initialState` it
+  // was saved with, and a headless run boots from them.
+  // Leftovers a file saved before #766 already carries go too, so any node Save cleans it.
+  const liveKeys = recordStateKeys(live);
+  const gone = [...recordStateKeys(stored)].filter(k => !liveKeys.has(k));
+  pruneRecordReferences(next, [...gone, ...orphanRecordReferences(next).map(o => o.key)]);
 
   return next;
 }

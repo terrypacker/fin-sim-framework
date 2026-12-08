@@ -109,6 +109,7 @@ import { ScenarioComparePresenter }  from '../visualization/scenario-compare/sce
 import { DecisionGraphPresenter }    from '../visualization/decision-graph/decision-graph-presenter.js';
 import { showScenarioLoadError, storedCopyProblems }
   from '../visualization/scenario/scenario-load-error-overlay.js';
+import { pruneRecordReferences, recordStateKeys, orphanRecordReferences } from '../scenarios/prune-record-references.js';
 
 const STORAGE_KEY = 'sim-workbench-layout-prod';
 
@@ -1662,8 +1663,13 @@ export class WorkbenchApp extends BaseComponent {
     const cfg = this._loadedCfg;
     if (!cfg || cfg.prebuilt) return;
     const registry = ServiceRegistry.getInstance();
+    const before = recordStateKeys(cfg);
     Object.assign(cfg, ScenarioSerializer.snapshotDomainRecords(registry));
     ScenarioLoader.recordDeletedDefaults(cfg);
+    // #766 — the live copy too, so an export before the next Rebuild carries no leftovers.
+    const after = recordStateKeys(cfg);
+    pruneRecordReferences(cfg, [...[...before].filter(k => !after.has(k)),
+                                ...orphanRecordReferences(cfg).map(o => o.key)]);
     const written = registry.scenarioRegistry.persistRecordEdits(
       cfg, (next) => storedCopyProblems(next).length === 0);
     if (!written) console.info('[WorkbenchApp] node edit kept in memory only — not persisted');

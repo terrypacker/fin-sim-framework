@@ -100,6 +100,7 @@ import { validateMsbsAccounts } from '../finance/account-rules/au/msbs.js';
 import { JOB_DATE_PARAM_FIELDS, FARM_PARAM_TABLES } from './params/record-param-templates.js';
 import { bakeLiquidityAxes, isLiquidityAxisKey, LIQUIDITY_AXIS_TARGET_PARAMS } from '../finance/pools/liquidity-axis-bake.js';
 import { MonthlyExpensesHandler } from '../finance/handlers/monthly-expenses-handler.js';
+import { orphanRecordReferences } from './prune-record-references.js';
 export { synthesizeWeightedPriorities } from './params/lever-weights.js';
 
 /**
@@ -222,6 +223,7 @@ export class ScenarioLoader {
     }
     this._warnUnpaidBonuses(cfg);
     this._warnAuJobsWithoutFund(cfg);
+    this._warnOrphanRecordReferences(cfg);
     // Design 134 — farm records that cannot run are an error for jobs' reason: a dangling
     // join is a cost silently missing from a field's P&L.
     const farmErrors = validateFarm(cfg.farm);
@@ -289,6 +291,26 @@ export class ScenarioLoader {
         ? `${mode}, set by Expense Denomination.`
         : `${base}, this plan's expense currency, in today's prices and re-based for the `
           + `country you live in (Expense Denomination: RESIDENCE).`;
+    }
+  }
+
+  /**
+   * Issue #766 — a scenario saved before deleting a record cleaned up after it still names the
+   * deleted stateKey. The one that costs money is `initialState`: the sim boots from it before
+   * this load runs, so the deleted property and its loan are carried, and counted in net
+   * worth, to the end of the run. Said once per message, as the other load warnings are.
+   * @private
+   */
+  _warnOrphanRecordReferences(cfg) {
+    for (const { key, where } of orphanRecordReferences(cfg)) {
+      const msg = `Scenario still references deleted record "${key}" in ${where.join(', ')}. `
+        + (where.some(w => w.startsWith('initialState.'))
+          ? 'Its starting state is carried into the run (and its value counted in net worth). '
+          : '')
+        + 'Open the scenario in the workbench and save any record to clean it up (issue #766).';
+      if (_warnedOnce.has(msg)) continue;
+      _warnedOnce.add(msg);
+      console.warn(msg);
     }
   }
 

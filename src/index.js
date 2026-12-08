@@ -468,6 +468,7 @@ import { WHOLE_NUMBER_RECORD_FIELDS, DATE_RECORD_FIELDS, roundRecordField } from
 import { BALANCE_TARGET, ACCOUNT_PARAM_TEMPLATES, PERSON_PARAM_TEMPLATE, JOB_PARAM_TEMPLATE, JOB_DATE_PARAM_FIELDS, REAL_PROPERTY_PARAM_TEMPLATE, COLLECTIBLE_PARAM_TEMPLATE, COMPANY_EQUITY_PARAM_TEMPLATE, BEQUEST_PARAM_TEMPLATE, INHERITED_RA_PARAM_TEMPLATE, FARM_PARAM_TEMPLATES, FARM_PARAM_TABLES } from './scenarios/params/record-param-templates.js';
 import { decodeGeneratedParamKey, ScenarioParamGenerator } from './scenarios/params/scenario-param-generator.js';
 import { fillScenarioSchemaBag } from './scenarios/params/scenario-schema-bag.js';
+import { STATE_KEYED_RECORD_FIELDS, recordStateKeys, paramRecordStateKey, pruneRecordReferences, orphanRecordReferences } from './scenarios/prune-record-references.js';
 import { RECORD_FIELDS, RECORD_PARAM_PREFIXES, isRecordParamKey, mergeRecordEdits } from './scenarios/record-edits.js';
 import { RETIRED_RATE_PARAMS, INTEREST_DEFAULTS, retireRateParams } from './scenarios/retired-rate-params.js';
 import { RETIRED_ROTH_CONVERSION_DATE_PARAMS, retireRothConversionDate } from './scenarios/retired-roth-conversion-date.js';
@@ -2813,6 +2814,11 @@ export const Scenarios = {
   decodeGeneratedParamKey,
   ScenarioParamGenerator,
   fillScenarioSchemaBag,
+  STATE_KEYED_RECORD_FIELDS,
+  recordStateKeys,
+  paramRecordStateKey,
+  pruneRecordReferences,
+  orphanRecordReferences,
   RECORD_FIELDS,
   RECORD_PARAM_PREFIXES,
   isRecordParamKey,
