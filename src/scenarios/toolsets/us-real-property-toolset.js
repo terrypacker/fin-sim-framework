@@ -384,5 +384,7 @@ function _propertyToStatePlain(prop, startYear) {
     // how design 76 Gap A lost `ownershipType`. Projected only when TRUE so an
     // unflagged plan's state (and the golden fixture) is byte-identical (D2).
     ...(prop.speculative === true ? { speculative: true } : {}),
+    // #788 — read by the late-start deemed sale; projected only when set.
+    ...(prop.auValueJune2027 != null ? { auValueJune2027: prop.auValueJune2027 } : {}),
   };
 }

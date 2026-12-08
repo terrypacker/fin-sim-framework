@@ -148,10 +148,11 @@ export function singleAssetTermFields({ proceeds, usBasis, auBasis, acquisitionM
  *      AU resident holds on 30 June 2027 is now stamped by the deemed sale (lots and
  *      collectibles/company stakes take branch 1 from the July 2027 level; a dwelling
  *      carries an `auDeemedSale2027` record), and an examined-but-excluded dwelling is
- *      not back-cast (design 132 §7.4). The back-cast now reaches only a pre-2027 asset
- *      nothing examined, mainly a scenario that starts after the date. There it has no
- *      footing in the Act (s960-275(1B) has no factor for pre-2027 expenditure); it is
- *      kept as a proxy, and issue #788 records the choice. The pre-run CPI is not
+ *      not back-cast (design 132 §7.4). A run that starts after the date stamps its
+ *      assets on its first day (#788, `AU_DEEMED_SALE_LATE`), so the back-cast now
+ *      reaches only a pre-2027 asset nothing stamped, such as one owned by a foreign
+ *      resident at the start. It has no footing in the Act (s960-275(1B) has no factor for
+ *      pre-2027 expenditure) and is kept as a proxy. The pre-run CPI is not
  *      observed, so the run's own CPI rate stands in for it. Authors who know the real
  *      figure can set `acquisitionPriceLevel` on the asset and take branch 1 instead.
  *

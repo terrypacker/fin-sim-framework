@@ -45,6 +45,9 @@ export class Asset extends SimGraphNode {
     // pre-construction property and an unauthenticated artwork are speculative in
     // exactly the same sense as a private stake. Absent ⇒ false ⇒ today's behaviour.
     this.speculative      = opts.speculative === true;
+    // #788 — the author's market value at 30 June 2027, read only by a run that starts
+    // after that date (the deemed sale's value). Set only when given, so nothing else moves.
+    if (opts.auValueJune2027 != null && opts.auValueJune2027 !== '') this.auValueJune2027 = +opts.auValueJune2027;
     assertSpeculativeConsistency(this);
     rejectRetiredYearFields(opts, name);
   }

@@ -130,5 +130,7 @@ function _companyEquityToStatePlain(eq) {
     // how design 76 Gap A lost `ownershipType`. Projected only when TRUE so an
     // unflagged plan's state (and the golden fixture) is byte-identical (D2).
     ...(eq.speculative === true ? { speculative: true } : {}),
+    // #788 — read by the late-start deemed sale; projected only when set.
+    ...(eq.auValueJune2027 != null ? { auValueJune2027: eq.auValueJune2027 } : {}),
   };
 }

@@ -5,7 +5,7 @@
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
 answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b, 2, 3, 4 and 5
-are BUILT (§4), and phase 6's #789; #788 remains (Q7 is being reconsidered).** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+are BUILT (§4), and so is phase 6 (#787, #788, #789).** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -522,7 +522,29 @@ lot whose owner never leaves is byte-identical.
   Both disregard gain **and** loss. The au-single-homeowner golden's car stops paying AU CGT
   (re-gold and read the diff). US treatment unchanged.
 - **#788** (decision Q7): the pre-2027 back-cast index for an asset the deemed sale never
-  reached.
+  reached. BUILT 8 Dec 2026. Only a run that **starts** after 1 July 2027 reaches it: every
+  earlier run is stamped by the period advance that opens the date. Such a run now gets a
+  one-time event on its first day (`AU_CGT_DEEMED_SALE_LATE`) that applies the same stamp,
+  with three changes:
+  - **The value at 30 June 2027** is the author's when given: a security's
+    `auPriceJune2027` × the lot's units, or an asset's `auValueJune2027` (property,
+    collectible, company stake). Otherwise it is interpolated: constant growth from the AU
+    cost base on the acquisition date to the value at the start, read at the date
+    (geometric; linear from a zero cost). An undated lot takes its start value. The stamp
+    records which (`auDeemedSale2027Source`, or `valueSource` on a dwelling's record).
+  - **The July 2027 CPI level** is the start level deflated at the run's CPI rate.
+  - **Depreciation and improvements** at the date are taken as those at the start.
+
+  Why the fallback changed. A worked case: cost 100k (2020), 160k on 30 June 2027, 180k at
+  a 2029 start, sold mid-2035 for 260k at 2.5% CPI. The law assesses about 95k. Indexing
+  from July 2027 on the original cost (the first answer) assesses 138k, all of it inside
+  the 30% minimum tax; the old back-cast 113k. Interpolation estimates 163k at the date and
+  assesses about 93k. It is wrong only where the growth was uneven, and the author's value
+  fixes that case.
+
+  The back-cast remains for a pre-2027 asset nothing stamped (e.g. a foreign resident's at
+  the start). FX: a foreign-currency asset is translated at the start's rate, since the
+  30 June 2027 rate is not observed. Tests: `tests/unit/au-cgt-deemed-sale-late.test.mjs`.
 - **#789**: s115-102 new residential dwellings. BUILT 8 Dec 2026. The definition is not on
   disk: s26-160(3) leaves "new residential dwelling" to a ministerial legislative instrument
   ((4) says what it may cover; (4A) says its purpose is adding to Australia's housing supply),
@@ -607,7 +629,7 @@ each.
 | 4 | Part IVA lever: build it, or wait until a study asks? | **Either.** It is built with phase 4, because Q9's study has a sell-abroad arm that needs it. Default off, labelled as in §3 Q2. |
 | 5 | NIIT: no credit, and fetch the case law before any switch? | **Agreed.** |
 | 6 | IRA/Roth at I1: exclude for now and file the research? | **Agreed.** File the research issue when phase 2 starts. |
-| 7 | #788: author-stated 30 June 2027 value, with indexing from max(acquisition, 1 July 2027) as the fallback? | **Agreed.** |
+| 7 | #788: author-stated 30 June 2027 value, with indexing from max(acquisition, 1 July 2027) as the fallback? | **Agreed**, then revised 8 Dec 2026: the fallback is interpolation, not indexing (see phase 6). |
 | 8 | s104-166 (short-term residents): fetch IT(TP)A 1997 or record as out of scope? | **Out of scope for now.** Back-and-forth moves make short stints more likely, so revisit it if a study has one. |
 | 9 | The study: paired MC of elect vs not vs sell-abroad, departure and return dates as levers? | **Agreed.** With the table, the levers are the `move.<id>.date` keys. |
 

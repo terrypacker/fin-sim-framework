@@ -18,7 +18,29 @@ import { AuPeriodAdvanceHandler, AuPeriodAdvanceReducer }
 import { AuTaxSettleHandler, AuTaxSettleApplyReducer, AuTaxPaymentDebitReducer }
   from '../../finance/tax/tax-settle-classes.js';
 import { ValueType } from '../../simulation-framework/type-registry.js';
-import { AuCgtDeemedSale2027Reducer } from '../../finance/tax/au/au-cgt-deemed-sale-2027.js';
+import { AuCgtDeemedSale2027Reducer, AuCgtDeemedSaleLateHandler, AU_DEEMED_SALE_LATE } from '../../finance/tax/au/au-cgt-deemed-sale-2027.js';
+import { OneOffEvent } from '../../simulation-framework/events/one-off-event.js';
+
+/** #788 — a run starting after 1 July 2027 applies the deemed sale on its first day. */
+const _lateStart = (context) => context.startDate >= new Date(Date.UTC(2027, 6, 2));
+
+/**
+ * The late-start event and its handler, made once per context so the handler names the
+ * event it handles (as `TaxService` wires the period advance). First on the start date,
+ * before anything else can sell an asset.
+ */
+function _lateStamp(context) {
+  if (!_lateStart(context)) return null;
+  if (context._auLateStamp) return context._auLateStamp;
+  const event = new OneOffEvent({
+    name: 'AU CGT Deemed Sale (late start)', type: AU_DEEMED_SALE_LATE,
+    date: context.startDate, order: -2, data: {}, enabled: true, color: '#78909C',
+  });
+  const handler = new AuCgtDeemedSaleLateHandler();
+  handler.handledEvents.push(event);
+  context._auLateStamp = { event, handler };
+  return context._auLateStamp;
+}
 
 /**
  * AU_TAX toolset — declarative shell around TaxService for AU.
@@ -39,10 +61,12 @@ export const AU_TAX = {
   dependencies: ['AU_BANKING'],
 
   types: {
-    handlers: [AuPeriodAdvanceHandler, AuTaxSettleHandler],
+    handlers: [AuPeriodAdvanceHandler, AuTaxSettleHandler, AuCgtDeemedSaleLateHandler],
     reducers: [AuPeriodAdvanceReducer, AuTaxSettleApplyReducer, AuTaxPaymentDebitReducer, BalanceSnapshotReducer, AuCgtDeemedSale2027Reducer],
     actions: [
       { type: 'AU_PERIOD_ADVANCE',  fields: { period: ValueType.any() } },
+      // #788 — the deemed sale for a run that starts after 1 July 2027.
+      { type: AU_DEEMED_SALE_LATE, fields: { startMs: ValueType.number() } },
       { type: 'AU_TAX_SETTLE_APPLY', family: 'TAX_SETTLE_APPLY', cc: 'AU',
         // `fundTax` (design 77 §5.4) — AUD Div 295 super fund tax for the FY. Must be
         // declared: pickPayload keeps ONLY declared fields, so an undeclared field
@@ -272,11 +296,13 @@ export const AU_TAX = {
   },
 
   schedules(context) {
-    return [..._getContributions(context).events];
+    const late = _lateStamp(context);
+    return [..._getContributions(context).events, ...(late ? [late.event] : [])];
   },
 
   handlers(context) {
-    return [..._getContributions(context).handlers];
+    const late = _lateStamp(context);
+    return [..._getContributions(context).handlers, ...(late ? [late.handler] : [])];
   },
 
   reducers(context) {
@@ -285,7 +311,8 @@ export const AU_TAX = {
       ..._getBalanceSnapshotReducer(context),
       // Design 132 — the 1 July 2027 deemed sale (Subdiv 112-E). Only a run that reaches
       // that date can stamp anything, so a run ending before it gets no reducer at all.
-      ...(context.endDate >= new Date(Date.UTC(2027, 6, 1)) && context.startDate < new Date(Date.UTC(2027, 6, 2))
+      ...((context.endDate >= new Date(Date.UTC(2027, 6, 1)) && context.startDate < new Date(Date.UTC(2027, 6, 2)))
+        || _lateStart(context)
         ? [new AuCgtDeemedSale2027Reducer()] : []),
     ];
   },

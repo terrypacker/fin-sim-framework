@@ -26,6 +26,7 @@
  */
 
 import { Reducer, PRIORITY } from '../../../simulation-framework/reducers.js';
+import { HandlerEntry }      from '../../../simulation-framework/handlers.js';
 import { ACCOUNT_TYPE }      from '../../assets/account.js';
 import { ALLOCATION }        from '../../holdings/allocation.js';
 import { resolveAttributionFractions } from '../../ownership-utils.js';
@@ -34,9 +35,10 @@ import { primaryPersonKey }  from '../../residency-utils.js';
 import { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, auAcquisitionMs as _auAcquisitionMs, scalarDeferredGainFields }
   from './au-cgt-2027-constants.js';
 
-import { isDeemedSaleProperty, stampDeemedSaleProperty } from './au-cgt-2027-property.js';
+import { isDeemedSaleProperty, stampDeemedSaleProperty, propertyAuAcquisitionMs } from './au-cgt-2027-property.js';
 import { assetCurrency, auBaseMul, auFxContext, isDiv230Bond } from '../../holdings/au-fx-basis.js';
-import { instrumentOf } from '../../holdings/holding-utils.js';
+import { instrumentOf, securityOf } from '../../holdings/holding-utils.js';
+import { auCpiLevel, auCpiRate, YEAR_MS } from '../../holdings/holding-period.js';
 
 export { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, scalarDeferredGainFields };
 
@@ -72,8 +74,9 @@ export function isDeemedSaleLot(h, securities = null) {
  * @param {object} h
  * @param {number} auLevel
  * @param {{ auSpot?: number|null, auOpeningRate?: number|null }|null} [fx]
+ * @param {number} [value] the 30 June 2027 market value; a late start passes its estimate (#788)
  */
-export function stampDeemedSale(h, auLevel, fx = null) {
+export function stampDeemedSale(h, auLevel, fx = null, value = h.marketValue) {
   const mul = fx ? auBaseMul(h, fx) : 1;
   const preBase = (h.costBaseByCountry?.AU ?? h.costBasis ?? 0) * mul;
   const out = {
@@ -81,7 +84,7 @@ export function stampDeemedSale(h, auLevel, fx = null) {
     costBaseByCountry: {
       ...(h.costBaseByCountry ?? {}),
       [AU_PRE2027_KEY]: +(+preBase).toFixed(2),
-      AU: +(h.marketValue ?? 0).toFixed(2),
+      AU: +(value ?? 0).toFixed(2),
     },
     acquisitionPriceLevel: auLevel,
   };
@@ -111,7 +114,7 @@ export function isDeemedSaleScalar(a) {
  * The stamped scalar asset: the same three changes as a lot, measured on `value` —
  * including design 142's translation (#790) when `fx` is given (a foreign-currency asset).
  */
-export function stampDeemedSaleScalar(a, auLevel, fx = null) {
+export function stampDeemedSaleScalar(a, auLevel, fx = null, value = a.value) {
   const mul = fx ? auBaseMul(a, fx) : 1;
   const preBase = (a.costBaseByCountry?.AU ?? a.costBasis ?? 0) * mul;
   const out = {
@@ -119,7 +122,7 @@ export function stampDeemedSaleScalar(a, auLevel, fx = null) {
     costBaseByCountry: {
       ...(a.costBaseByCountry ?? {}),
       [AU_PRE2027_KEY]: +(+preBase).toFixed(2),
-      AU: +(a.value ?? 0).toFixed(2),
+      AU: +(value ?? 0).toFixed(2),
     },
     acquisitionPriceLevel: auLevel,
   };
@@ -138,30 +141,138 @@ function _ownedByAuResident(state, key) {
   return primary != null && state.people?.[primary]?.residency === 'AU';
 }
 
+// ─── #788 — a run that starts after 1 July 2027 ──────────────────────────────
+
+/** The one-time event (and action) that stamps a run starting after 1 July 2027. */
+export const AU_DEEMED_SALE_LATE = 'AU_CGT_DEEMED_SALE_LATE';
+
+/**
+ * The 30 June 2027 market value of an asset held at a run that starts after the date
+ * (design 143 Q7, #788). The deemed sale happened in law, but the run never saw that day.
+ *
+ * - `authored` — the author's value for the date (a security's `auPriceJune2027` times the
+ *   lot's units, or an asset's `auValueJune2027`). Exact when it is right.
+ * - Otherwise interpolated: the value grows from the cost at the acquisition to the value
+ *   at the start at one constant rate, read at 30 June 2027. Geometric when both ends are
+ *   positive, else linear. Same answer as the law when the asset grew steadily.
+ * - Undated (a seed lot of unknown age): the start value. Nothing places the growth
+ *   before or after the date, and the run is assumed to start soon after it.
+ *
+ * @returns {{ value: number, source: 'authored'|'interpolated'|'start-value' }}
+ */
+export function lateJune2027Value({ authored = null, cost = 0, value = 0, acqMs = null, startMs }) {
+  if (authored != null && authored !== '' && Number.isFinite(+authored) && +authored >= 0) {
+    return { value: +(+authored).toFixed(2), source: 'authored' };
+  }
+  if (acqMs == null || !(startMs > acqMs)) return { value: +(+value).toFixed(2), source: 'start-value' };
+  const t = Math.min(1, Math.max(0, (AU_DEEMED_SALE_MS - acqMs) / (startMs - acqMs)));
+  const v = cost > 0 && value > 0 ? cost * (value / cost) ** t : cost + (value - cost) * t;
+  return { value: +v.toFixed(2), source: 'interpolated' };
+}
+
+/**
+ * The AU CPI level at 1 July 2027 from a later start: the level now, deflated at the run's
+ * CPI rate. The pre-run series is not observed, the same footing as the back-cast it replaces.
+ */
+export function lateJune2027PriceLevel(state, startMs) {
+  const years = Math.max(0, startMs - AU_DEEMED_SALE_MS) / YEAR_MS;
+  return auCpiLevel(state) / (1 + auCpiRate(state)) ** years;
+}
+
+const _toMs = (v) => {
+  if (v == null) return null;
+  const t = v instanceof Date ? v.getTime() : (typeof v === 'number' ? v : Date.parse(v));
+  return Number.isFinite(t) ? t : null;
+};
+
+/** The 30 June 2027 value of one lot at a late start. */
+function _lotJune2027(h, securities, startMs) {
+  const price = securityOf(h, securities)?.auPriceJune2027;
+  return lateJune2027Value({
+    authored: price != null && h.units != null ? price * h.units : null,
+    cost:  h.costBaseByCountry?.AU ?? h.costBasis ?? 0,
+    value: h.marketValue ?? 0,
+    acqMs: _auAcquisitionMs(h),
+    startMs,
+  });
+}
+
+/** The 30 June 2027 value of a scalar asset or dwelling at a late start. */
+function _assetJune2027(a, acqMs, startMs) {
+  return lateJune2027Value({
+    authored: a.auValueJune2027 ?? null,
+    cost:  a.costBaseByCountry?.AU ?? a.costBasis ?? 0,
+    value: a.value ?? 0,
+    acqMs, startMs,
+  });
+}
+
+/**
+ * Schedules the late stamp: a one-time event on the start date. A handler is needed only
+ * because the engine reaches reducers through actions.
+ */
+export class AuCgtDeemedSaleLateHandler extends HandlerEntry {
+  static type        = 'AuCgtDeemedSaleLateHandler';
+  static category    = 'handler';
+  static eventType   = AU_DEEMED_SALE_LATE;
+  static description = 'On the first day of a run that starts after 1 July 2027, dispatches the action that applies the 1 July 2027 deemed sale to the assets the run starts with (#788).';
+
+  constructor() {
+    super(null, 'AU CGT Deemed Sale (late start)');
+    this.generatedActionTypes = [AU_DEEMED_SALE_LATE];
+  }
+
+  call({ date }) {
+    return [{ type: AU_DEEMED_SALE_LATE, startMs: date.getTime() }];
+  }
+}
+
 export class AuCgtDeemedSale2027Reducer extends Reducer {
   static type        = 'AuCgtDeemedSale2027Reducer';
-  static description = 'On the AU period advance that opens FY2027 (1 July 2027), stamps every brokerage lot, standalone collectible and company stake an AU resident acquired before that date with the s112-155 deemed sale and reacquisition: the pre-2027 AU cost base is kept for the deferred gain, the market value becomes the AU cost base, and indexation starts at the July 2027 CPI level. Real property gets a record of the deemed sale (market value, CPI level, depreciation and improvements at the date) and whether s112-155(1)(d) let it apply (design 132).';
+  static description = 'On the AU period advance that opens FY2027 (1 July 2027), stamps every brokerage lot, standalone collectible and company stake an AU resident acquired before that date with the s112-155 deemed sale and reacquisition: the pre-2027 AU cost base is kept for the deferred gain, the market value becomes the AU cost base, and indexation starts at the July 2027 CPI level. Real property gets a record of the deemed sale (market value, CPI level, depreciation and improvements at the date) and whether s112-155(1)(d) let it apply (design 132). A run that starts after the date applies the same stamp on its first day, at the 30 June 2027 value the author gave or one interpolated from cost to the starting value (#788).';
   static actionType  = null;
 
   constructor() {
     // After InflationAdjustReducer (PRE_PROCESS + 2), which advances `cpiAccumulator`.
     super('AU CGT Deemed Sale 2027', PRIORITY.PRE_PROCESS + 3);
-    this.reducedActionTypes = ['AU_PERIOD_ADVANCE'];
+    this.reducedActionTypes = ['AU_PERIOD_ADVANCE', AU_DEEMED_SALE_LATE];
   }
 
   reduce(state, action) {
+    if (action?.type === AU_DEEMED_SALE_LATE) return this._lateStamp(state, action.startMs);
     if (action?.period?.startMs !== AU_DEEMED_SALE_MS) return this.newState(state);
-    const auLevel = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
+    return this.newState(state, this._stamp(state, auCpiLevel(state), null));
+  }
+
+  /**
+   * #788 — the deemed sale for a run that starts after 1 July 2027 (design 143 Q7). The
+   * same stamp, measured at the 30 June 2027 value (`lateJune2027Value`) and the July 2027
+   * CPI level, and marked with how the value was found. Residency is read at the start.
+   */
+  _lateStamp(state, startMs) {
+    if (!(startMs > AU_DEEMED_SALE_MS)) return this.newState(state);
+    return this.newState(state, this._stamp(state, lateJune2027PriceLevel(state, startMs), startMs));
+  }
+
+  /** The stamps, as a state patch. `lateStartMs` null ⇒ the date itself: market value. */
+  _stamp(state, auLevel, lateStartMs) {
+    const late = lateStartMs != null;
     const patch = {};
     for (const [key, a] of Object.entries(state)) {
       if (isDeemedSaleProperty(a)) {
-        patch[key] = stampDeemedSaleProperty(state, a, auLevel);
+        if (!late) { patch[key] = stampDeemedSaleProperty(state, a, auLevel); continue; }
+        const v = _assetJune2027(a, propertyAuAcquisitionMs(a), lateStartMs);
+        const out = stampDeemedSaleProperty(state, { ...a, value: v.value }, auLevel);
+        patch[key] = { ...out, value: a.value, auDeemedSale2027: { ...out.auDeemedSale2027, valueSource: v.source } };
         continue;
       }
       if (isDeemedSaleScalar(a)) {
         if (_ownedByAuResident(state, key)) {
           const ccy = assetCurrency(a);
-          patch[key] = stampDeemedSaleScalar(a, auLevel, ccy != null && ccy !== 'AUD' ? auFxContext(state, a) : null);
+          const fx  = ccy != null && ccy !== 'AUD' ? auFxContext(state, a) : null;
+          if (!late) { patch[key] = stampDeemedSaleScalar(a, auLevel, fx); continue; }
+          const v = _assetJune2027(a, _auAcquisitionMs(a) ?? _toMs(a.acquisitionDate), lateStartMs);
+          patch[key] = { ...stampDeemedSaleScalar(a, auLevel, fx, v.value), auDeemedSale2027Source: v.source };
         }
         continue;
       }
@@ -172,8 +283,13 @@ export class AuCgtDeemedSale2027Reducer extends Reducer {
       // Design 142 — a foreign-currency account's lots are translated at the deemed sale.
       const ccy = a.currency?.code ?? a.currency ?? null;
       const fx  = ccy != null && ccy !== 'AUD' ? auFxContext(state, a) : null;
-      patch[key] = { ...a, holdings: a.holdings.map(h => isDeemedSaleLot(h, sec) ? stampDeemedSale(h, auLevel, fx) : h) };
+      patch[key] = { ...a, holdings: a.holdings.map(h => {
+        if (!isDeemedSaleLot(h, sec)) return h;
+        if (!late) return stampDeemedSale(h, auLevel, fx);
+        const v = _lotJune2027(h, sec, lateStartMs);
+        return { ...stampDeemedSale(h, auLevel, fx, v.value), auDeemedSale2027Source: v.source };
+      }) };
     }
-    return this.newState(state, patch);
+    return patch;
   }
 }

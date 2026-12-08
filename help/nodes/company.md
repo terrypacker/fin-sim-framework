@@ -9,7 +9,7 @@ sources: [src/finance/assets/company-equity.js]
 stamps:
   panel:config-list: c29391
   panel:config-graph: 82a0c7
-  node:company: 0f188d
+  node:company: 5ab78e
   src/finance/assets/company-equity.js: 9b0324
 ---
 
@@ -45,3 +45,4 @@ not modelled; see design 49 for what is and is not claimed.
 - `ownershipType` — Sole or joint, which decides how the gain is split between people. It matters most when the two have different marginal rates or different residencies at the exit.
 - `ownerId` — The person holding the stake when ownership is sole. Their residency and rate at the sale date is what the gain is taxed at.
 - `speculative` — Simulate this stake but do not count it as yours. It still appreciates, still sells on its sale date and still pays the tax — but until it converts it is worth zero in net worth and in everything downstream of net worth. This is the honest setting for an exit that may never come, and it is disclosed separately as "incl. speculative" rather than hidden. Incompatible with a drawdown priority.
+- `auValueJune2027` — The stake's market value on 30 June 2027. Read only by a plan starting later than that, for an Australian-resident owner, as the price of the 2027 reform's deemed sale and reacquisition. If you leave it empty, a value is interpolated assuming the stake compounded evenly from its cost to its starting value.

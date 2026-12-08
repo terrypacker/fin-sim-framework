@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 14 node types (224 fields) · 191 action types · 108 tools · 411 state field types · 89 topics · 151 design docs
+269 parameters · 44 farm record parameters · 37 panels · 14 node types (228 fields) · 192 action types · 108 tools · 411 state field types · 89 topics · 151 design docs
 
 ---
 
@@ -833,7 +833,7 @@ menu files it under.
 
 ---
 
-## Node types (14 kinds · 224 fields)
+## Node types (14 kinds · 228 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -1066,7 +1066,7 @@ Explained in [`help/nodes`](nodes/account.md). 7 field(s) described by a record 
 - **`bookingFxRate`** — §988 Booking FX · `number` · topic
   Foreign units per USD on the date the debt was incurred. A non-USD loan held by a US person realises ordinary gain or loss on each principal repayment, measured against this rate. Blank stamps it at the first payment, which treats the loan as incurred then and so understates the exposure on a loan already outstanding at the start of the run.
 
-### Real Property — `real-property` (55 fields)
+### Real Property — `real-property` (56 fields)
 
 Explained in [`help/nodes`](nodes/real-property.md). 6 field(s) described by a record parameter.
 
@@ -1178,10 +1178,12 @@ Explained in [`help/nodes`](nodes/real-property.md). 6 field(s) described by a r
   The fraction of each repair treated as a capital improvement rather than maintenance. It lifts the cost basis and so cuts the eventual capital-gains tax. Zero treats every repair as pure maintenance.
 - **`speculative`** — Speculative · `checkbox` · topic
   Simulate this property but do not count it as yours. It still appreciates, still sells on its sale date and still pays the tax — but until it converts it is worth zero in net worth and in everything downstream of it. Disclosed separately as "incl. speculative", so nothing is hidden. Incompatible with a drawdown priority.
+- **`auValueJune2027`** — AU Value 30 Jun 2027 · `number` · topic
+  Only for a plan that starts after 1 July 2027 and an Australian owner. Australia treated the dwelling as sold and bought back at its 30 June 2027 market value; enter that value if you know it. Left blank, the model estimates it by assuming the dwelling grew at a steady rate from its cost base on the acquisition date to its value at the plan's start.
 - **`auNewResidentialDwelling`** — AU New Dwelling (s115-102) · `checkbox` · topic
   Tick only for an Australian dwelling that meets the government's "new residential dwelling" requirements (ITAA97 s26-160(3)); the model cannot check them, so it takes your word. For an owner who stayed an Australian resident, a sale from 1 July 2027 then keeps the 50% discount instead of indexation, and is outside the 30% minimum tax; the 1 July 2027 deemed sale does not apply to it. An owner who lived abroad after 8 May 2012 gets no special treatment.
 
-### Collectibles — `collectible` (12 fields)
+### Collectibles — `collectible` (13 fields)
 
 Explained in [`help/nodes`](nodes/collectible.md). 1 field(s) described by a record parameter.
 
@@ -1207,10 +1209,12 @@ Explained in [`help/nodes`](nodes/collectible.md). 1 field(s) described by a rec
   The person who owns it when ownership is sole. Their residency and marginal rate are what the sale is taxed at, so this is a tax input rather than a label.
 - **`speculative`** — Speculative · `checkbox` · topic
   Simulate this asset but do not count it as yours. It still appreciates, still sells on its sale date and still pays the tax — but until it converts it is worth zero in net worth and in everything downstream of net worth. For a stake that may never find a buyer. Disclosed separately as "incl. speculative", so nothing is hidden. Incompatible with a drawdown priority.
+- **`auValueJune2027`** — AU Value 30 Jun 2027 · `number` · topic
+  What the item was worth on 30 June 2027, used only when the plan begins after that date and an owner is an Australian resident: Australia's 2027 reform deems it sold and reacquired at that figure. Blank means unknown, and the model estimates it from steady growth between the purchase and the plan's first day.
 - **`auCgtExemption`** — AU CGT Exemption · `select` · topic
   Car or motor cycle: Australia disregards the gain or loss on its sale (s118-5), so an Australian resident pays no Australian tax on it and it is left off the Australian CGT worksheet. The US still taxes the sale. No setting is needed for a collectable that cost \\$500 or less, which is exempt automatically (s118-10).
 
-### Company Equity — `company` (11 fields)
+### Company Equity — `company` (12 fields)
 
 Explained in [`help/nodes`](nodes/company.md). 1 field(s) described by a record parameter.
 
@@ -1236,6 +1240,8 @@ Explained in [`help/nodes`](nodes/company.md). 1 field(s) described by a record 
   The person holding the stake when ownership is sole. Their residency and rate at the sale date is what the gain is taxed at.
 - **`speculative`** — Speculative · `checkbox` · topic
   Simulate this stake but do not count it as yours. It still appreciates, still sells on its sale date and still pays the tax — but until it converts it is worth zero in net worth and in everything downstream of net worth. This is the honest setting for an exit that may never come, and it is disclosed separately as "incl. speculative" rather than hidden. Incompatible with a drawdown priority.
+- **`auValueJune2027`** — AU Value 30 Jun 2027 · `number` · topic
+  The stake's market value on 30 June 2027. Read only by a plan starting later than that, for an Australian-resident owner, as the price of the 2027 reform's deemed sale and reacquisition. If you leave it empty, a value is interpolated assuming the stake compounded evenly from its cost to its starting value.
 
 ### Inheritance — `bequest` (7 fields)
 
@@ -1256,7 +1262,7 @@ Explained in [`help/nodes`](nodes/bequest.md). 1 field(s) described by a record 
 - **`paidViaEstate`** — AU super paid via estate (no +2% Medicare) · `check` · topic
   Tick when an Australian super death benefit is paid to the estate rather than directly to the beneficiary. It avoids the additional 2% Medicare levy on the taxable component, which is the whole of the difference; the 15% (or 30%) tax on the taxable component paid to a non-dependant applies either way.
 
-### Securities — `security` (19 fields)
+### Securities — `security` (20 fields)
 
 Explained in [`help/nodes`](nodes/security.md). 0 field(s) described by a record parameter.
 
@@ -1298,6 +1304,8 @@ Explained in [`help/nodes`](nodes/security.md). 0 field(s) described by a record
   No cash coupon: the price accretes to par and the accretion is imputed as ordinary income anyway, by the month under monthly earnings, so a lot accretes only while it is held. The tax arrives without the cash, which is the point of modelling it.
 - **`inflationLinked`** — Inflation-linked (TIPS) · `check` · topic
   Principal indexes to CPI, and the accretion is imputed ordinary income. Same shape as a zero: taxable before it is spendable.
+- **`auPriceJune2027`** — Price at 30 Jun 2027 · `number` · topic
+  The security's price per unit on 30 June 2027, in its own currency. A plan that starts after that date uses it to value each holding (units × price) for Australia's 2027 deemed sale and reacquisition. Holdings without a unit count, or a security left blank, get an estimate from steady growth between the purchase and the start.
 
 ### Events — `event` (7 fields)
 
@@ -2111,7 +2119,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (191)
+## Journal action types (192)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2124,6 +2132,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `ACCUMULATE_DEFICIT` | amount: number | AU_RETIREMENT, US_RETIREMENT |
 | `ADD_REGIME_APPLY` | regime: any | ECONOMIC_REGIMES |
 | `ASSET_APPRECIATE_APPLY` | stateKey: text, delta: number | US_REAL_PROPERTY |
+| `AU_CGT_DEEMED_SALE_LATE` | startMs: number | AU_TAX |
 | `AU_CGT_I1` | personKey: text, stateKey: text, currency: text, residency: text, description: text, moveId: text, proceeds: number, costBasis: number, auGain: number, auIndexedGain: number, auShortTermGain: number, auLongTermGain: number, auDeferredGain: number, auDeferredDiscountableGain: number, auPost2027DiscountBase: number, auPost2027DiscountAllowance: number, assetKind: text, assetCountry: text, isGold: any | US_AU_CROSS_BORDER |
 | `AU_CGT_I1_APPLY` | ms: number, accounts: any, div230Accounts: any | US_AU_CROSS_BORDER |
 | `AU_DIV230_DEPARTURE` | stateKey: text, currency: text, residency: text, moveId: text, auTraditionalGain: number, auDeferredGain: number, auDeferredDiscountableGain: number | US_AU_CROSS_BORDER |

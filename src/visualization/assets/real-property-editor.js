@@ -178,6 +178,7 @@ export class RealPropertyEditor extends BaseComponent {
     // pre-construction lot or a dwelling with no buyer is speculative in exactly the
     // sense a private stake is.
     el.querySelector('[data-id="speculative"]').checked = this._node?.speculative === true;
+    el.querySelector('[data-id="auValueJune2027"]').value = this._node?.auValueJune2027 ?? '';
     el.querySelector('[data-id="auNewResidentialDwelling"]').checked = this._node?.auNewResidentialDwelling === true;
 
     // Rental income (design 48)
@@ -393,6 +394,9 @@ export class RealPropertyEditor extends BaseComponent {
       ownershipType:        el.querySelector('[data-id="ownershipType"]').value,
       ownerId:              el.querySelector('[data-id="ownerId"]').value || null,
       speculative:          el.querySelector('[data-id="speculative"]').checked,
+      // #788 — blank means "not known": the late-start stamp interpolates instead.
+      auValueJune2027: el.querySelector('[data-id="auValueJune2027"]').value === ''
+        ? null : +el.querySelector('[data-id="auValueJune2027"]').value,
       auNewResidentialDwelling: el.querySelector('[data-id="auNewResidentialDwelling"]').checked,
       // Rental income (design 48)
       rentalEnabled:        el.querySelector('[data-id="rentalEnabled"]').checked,

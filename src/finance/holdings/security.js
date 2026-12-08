@@ -78,6 +78,8 @@ export const SECURITY_FIELDS = Object.freeze([
   // bond instrument fields (design 94 §5.1); absent on an equity security
   'parPerUnit', 'couponRate', 'couponFrequency', 'maturityDate', 'duration',
   'zeroCoupon', 'inflationLinked',
+  // #788 — the price per unit at 30 June 2027, for a run that starts after that date
+  'auPriceJune2027',
 ]);
 
 /**

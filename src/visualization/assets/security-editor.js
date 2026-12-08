@@ -86,6 +86,9 @@ export const FIELD_SPECS = Object.freeze([
   { field: 'duration', label: 'Duration (yr)', kind: 'number', step: '0.1', section: 'bond' },
   { field: 'zeroCoupon', label: 'Zero-coupon / OID', kind: 'check', declarable: false, section: 'bond' },
   { field: 'inflationLinked', label: 'Inflation-linked (TIPS)', kind: 'check', declarable: false, section: 'bond' },
+  // #788 — read by the late-start deemed sale (`au-cgt-deemed-sale-2027.js`): units × this
+  // price is a lot's 30 June 2027 value in a run that starts after that date.
+  { field: 'auPriceJune2027', label: 'Price at 30 Jun 2027', kind: 'number', step: '0.01', section: 'au' },
 ]);
 
 /**
@@ -107,6 +110,7 @@ const SECTIONS = Object.freeze([
   { key: 'equity', label: 'Instrument' },
   { key: 'hedge',  label: 'Currency hedge' },
   { key: 'bond',   label: 'Fixed income' },
+  { key: 'au',     label: 'Australian CGT' },
 ]);
 
 /**
