@@ -63,8 +63,21 @@ function _fxContributions(context) {
  *   Reads: us* keys from US_TAX; au* keys from AU_TAX
  *
  * Typical usage: toolsets: ["US_RETIREMENT", "AU_RETIREMENT", "US_AU_CROSS_BORDER"]
- * For AU→US migrants, set startingResidency: 'AU' in parameters.
+ * A plan that starts in Australia sets startingResidency: 'AU'. The move date models a US→AU
+ * move only, so it is not scheduled for such a plan (#776); an AU→US move is #777.
  */
+/** #776 — a move date on a plan that starts in AU would be an AU→US move, which is not modelled. */
+function _movesOutOfAu(p) {
+  return (p.startingResidency ?? 'US') === 'AU';
+}
+
+const _warned = new Set();
+function _warnOnce(msg) {
+  if (_warned.has(msg)) return;
+  _warned.add(msg);
+  console.warn(msg);
+}
+
 export const US_AU_CROSS_BORDER = {
   id: 'US_AU_CROSS_BORDER',
   capabilities: ['cross-border'],
@@ -163,6 +176,9 @@ export const US_AU_CROSS_BORDER = {
         description: 'The day of the US→AU migration. Only 1 July is accepted, the first day of '
           + 'the AU financial year, until a part-year resident\'s tax is modelled; the year is the '
           + 'choice. Leave unset for no move.',
+        inertWhen: [{ param: 'startingResidency', equals: 'AU' }],
+        inertReason: 'Not read: the plan starts AU-resident, and this date models a move INTO '
+          + 'Australia only. A move from Australia to the US is not modelled yet.',
       },
       {
         key: 'startingResidency', label: 'Starting Residency',
@@ -296,7 +312,10 @@ export const US_AU_CROSS_BORDER = {
 
     // CHANGE_RESIDENCY fires on the move date, which must be a 1 Jul (design 117 D5).
     const moveDay = assertOnAnchor('moveDate', context.parameters.moveDate);
-    if (moveDay) {
+    if (moveDay && _movesOutOfAu(context.parameters)) {
+      _warnOnce('Move Date is set on a plan that starts AU-resident. The move models US→AU only, '
+        + 'so it is not scheduled and the plan stays AU-resident throughout (#776).');
+    } else if (moveDay) {
       const moveDate = saleDateToUtc(moveDay);
       events.push(new OneOffEvent({
         name:    'Change Residency',
@@ -336,7 +355,7 @@ export const US_AU_CROSS_BORDER = {
     }
 
     // Residency change handler
-    if (p.moveDate) {
+    if (p.moveDate && !_movesOutOfAu(p)) {
       const changeResEvent = context.schedulesById['CHANGE_RESIDENCY'];
       const changeResHandler = new ChangeResidencyHandler();
       if (changeResEvent) changeResHandler.handledEvents.push(changeResEvent);

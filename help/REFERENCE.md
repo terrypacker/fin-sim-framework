@@ -178,6 +178,7 @@ scenario's own schema), which is where to go to change it.
   Fixed fee per international wire transfer in USD
 - **`moveDate`** — US→AU Move Date · `Date` · default — · sweep: mc+opt · via US_AU_CROSS_BORDER
   The day of the US→AU migration. Only 1 July is accepted, the first day of the AU financial year, until a part-year resident's tax is modelled; the year is the choice. Leave unset for no move.
+  *Not read: the plan starts AU-resident, and this date models a move INTO Australia only. A move from Australia to the US is not modelled yet.*
 - **`startingResidency`** — Starting Residency · `Enum` · default — · one of `US`, `AU` · sweep: opt · via US_AU_CROSS_BORDER
   Starting country of tax residency for all persons (e.g. "US", "AU"). Defaults to "US" when unset.
 - **`usFeieElected`** — US FEIE Elected (Form 2555) · `Boolean` · default `false` · sweep: opt · via US_AU_CROSS_BORDER

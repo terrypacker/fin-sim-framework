@@ -56,6 +56,14 @@ export class ChangeResidencyApplyReducer extends Reducer {
   }
 
   reduce(state, action, date) {
+    // #776 — this reducer models a move INTO Australia and nothing else. A household that is
+    // already AU-resident enters nowhere, and running the s855-45 step-up again would reset
+    // every non-TAP AU cost base to market value: an untaxed step-up with no exit. The
+    // toolset no longer schedules the move for a plan that starts in AU; this guards any
+    // other route to the action. The outbound move is #777 (under #831).
+    const persons = Object.values(state.people ?? {});
+    if (persons.length > 0 && persons.every(p => p?.residency === 'AU')) return this.newState(state, {});
+
     // Destination of the move (matches the residency flip below). When the
     // destination country steps up the cost base on becoming resident (AU
     // ITAA97 s855-45, design 36 §12.2), recordResidencyChange resets the AU
