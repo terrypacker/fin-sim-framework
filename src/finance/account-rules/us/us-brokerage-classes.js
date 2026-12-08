@@ -23,6 +23,7 @@ import { section988ForBondPrincipal } from '../bond-currency-basis.js';
 import { toMs } from '../main-residence.js';
 import { withoutTraditionalSecurity } from '../../tax/au/au-traditional-security.js';
 import { auFxStampRate, auFxContext } from '../../holdings/au-fx-basis.js';
+import { washPendingEntriesForDisposal } from '../../tax/us/wash-sale.js';
 
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
@@ -325,6 +326,12 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
     const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null, ...auFx });
     const realizedBasis = action.costBasis != null ? action.costBasis : r.realizedBasis;
     const newHoldings   = r.newHoldings;
+    // #800 — a loss this sale realizes enters the §1091 ledger. Only when the lots are the
+    // basis: an action-supplied `costBasis` names no lots, so there is nothing to match.
+    const washPending = action.costBasis == null && sa.country !== 'AU'
+      ? washPendingEntriesForDisposal({ before: sa.holdings ?? [], after: newHoldings,
+          securities: state.securities ?? null, stateKey: key, ms: asOfMs })
+      : [];
     // AU cost-base reset (design 36 §12.2): the realized AU basis sums each lot's
     // stepped-up cost base; no step-up ⇒ falls back to realizedBasis (auGain === gain).
     const realizedAuBasis        = r.realizedBasisByCountry?.AU ?? realizedBasis;
@@ -384,7 +391,8 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
       // path emits the same action type for an AU-domiciled account.
       { type: 'STOCK_WITHDRAWAL_TAX', currency: 'USD', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain, auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain, residency, usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain, proceeds: equityProceeds, costBasis: equityBasis, description: sa.name || key, stateKey: key,
         // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
-        ...(action.costBasis != null ? {} : deferredGainFields(r)) },
+        ...(action.costBasis != null ? {} : deferredGainFields(r)),
+        ...(washPending.length > 0 ? { washPending } : {}) },
     ];
     // Widened from `collectibleGain > 0` for the reason the sibling drawdown path
     // documents: a gold sleeve sold below basis emitted NO action at all, so the loss

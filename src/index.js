@@ -449,7 +449,7 @@ import { UsTaxRates2025 } from './finance/tax/us/us-tax-rates-2025.js';
 import { UsTaxRates2026 } from './finance/tax/us/us-tax-rates-2026.js';
 import { UsTaxRates2027 } from './finance/tax/us/us-tax-rates-2027.js';
 import { UsTaxRatesBase, _computeBusinessLossLimits, _regularTaxOn, _farmingLossCarryback, _computeFarmIncomeAveraging, _computeQbiDeduction, _computeInvestmentInterestLimitation, ORDINARY_CAPITAL_LOSS_CAP, _computeCapitalLossLimitation, _computeCapitalLossBasketAdjustment, _computeRateDifferentialAdjustment, _computePassiveLossLimitation, _drawDownBasket } from './finance/tax/us/us-tax-rates-base.js';
-import { resolveWashSales } from './finance/tax/us/wash-sale.js';
+import { resolveWashSales, washPendingEntriesForDisposal } from './finance/tax/us/wash-sale.js';
 import { PERIOD_ADVANCE_ORDER, TaxService } from './finance/tax-service.js';
 import { TaxSettleService, US_BRACKET_BASE_YEAR, usRatesForYear, usBracketGrossIncomeCeiling, usLtcgZeroBandGrossCeiling } from './finance/tax-settle-service.js';
 import { EDGE_TYPES, createEdgeId, Edge } from './graph/edge.js';
@@ -2602,6 +2602,7 @@ export const Finance = {
   _computePassiveLossLimitation,
   _drawDownBasket,
   resolveWashSales,
+  washPendingEntriesForDisposal,
   PERIOD_ADVANCE_ORDER,
   TaxService,
   TaxSettleService,

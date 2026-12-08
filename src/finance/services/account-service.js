@@ -32,6 +32,7 @@ import { realizeCurrencyDisposition } from '../account-rules/currency-basis.js';
 import { section988ForBondPrincipal } from '../account-rules/bond-currency-basis.js';
 import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
+import { washPendingEntriesForDisposal } from '../tax/us/wash-sale.js';
 import { AU_FX_BASIS_RATE, auFxStampRate, auFxContext } from '../holdings/au-fx-basis.js';
 
 // Cash/savings roles: drawn before investments (cash band) and liquid across the
@@ -1864,6 +1865,13 @@ export class AccountService extends AssetService {
       const brokerageFifo = account.type === ACCOUNT_TYPE.BROKERAGE
         ? consumeHoldings(account.holdings ?? [], withdraw, { indexation: auCtx, selection: acctSelection, terms: termCtx, securities: state?.securities ?? null, ...auFxContext(state, account) })
         : null;
+      // #800 — a loss this sale realizes enters the §1091 ledger, as a rebalance leg's does.
+      // Read here, before transaction() below touches the lots. US-domiciled only (§1091 is
+      // resolved against the US return; the rebalancer's rule).
+      const washPending = brokerageFifo && account.country !== 'AU'
+        ? washPendingEntriesForDisposal({ before: account.holdings, after: brokerageFifo.newHoldings,
+            securities: state?.securities ?? null, stateKey: account.stateKey ?? key, ms: saleMs })
+        : [];
 
       this._creditTarget(targetAccount, +credited, date, depositAllocation, auCpiLevel, state);
       this.transaction(account,       -withdraw, date);
@@ -1929,6 +1937,8 @@ export class AccountService extends AssetService {
           ...deferredGainFields(brokerageFifo),
           // Design 76 Gap B: attribute the AU gain to this account's owner.
           stateKey: account.stateKey ?? key,
+          // #800 — the US module appends these to `washPendingLosses`. Absent when empty.
+          ...(washPending.length > 0 ? { washPending } : {}),
         });
         const collTerms = disposalTermFields(brokerageFifo.collectibleGainByCountryAndTerm);
         const collSigned = collTerms.usShortTermGain + collTerms.usLongTermGain;

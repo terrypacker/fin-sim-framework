@@ -616,6 +616,11 @@ export class UsTaxModule2026 extends BaseTaxModule {
           // Design 132 — the s112-160 deferred gain of a lot held across 1 July 2027.
           next = bookAuDeferredGain(state, next, action, 'usStockAccount', disposalCcy);
         }
+        // #800 — a drawdown sale's §1091 entries. Appended, never replaced: the rebalancer
+        // and the harvester write the same ledger, and the April filing resolves them all.
+        if (action.washPending?.length > 0) {
+          next = { ...next, washPendingLosses: [...(state.washPendingLosses ?? []), ...action.washPending] };
+        }
         return next;
       }],
       // Design 142 phase 3 (#805) — an AU resident's foreign-currency nominal bond

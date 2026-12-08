@@ -10,6 +10,7 @@
 
 import { identityGroupOf }   from '../../holdings/security.js';
 import { ACCOUNT_ROLES }     from '../../state/account-roles.js';
+import { isLongTerm }        from '../../holdings/holding-period.js';
 
 /**
  * §1091, as a pure function: which of the year's realized losses the wash-sale rule
@@ -195,6 +196,71 @@ function _matchUnits(replacements, entry) {
     takes.push({ lot: r, units: take });
   }
   return takes;
+}
+
+/**
+ * Issue #800 — the §1091 pending entries a DRAWDOWN sale writes: the pool draw that pays for
+ * spending, a tax bill or a transfer (`AccountService._drawPenaltyFree`), and the event-driven
+ * `StockWithdrawalApplyReducer`.
+ *
+ * The harvester and the rebalancer wrote the ledger; a spending sale did not. So a taxable
+ * sale at a loss in a down year, followed within 30 days by the rebalance that restores the
+ * mix by buying the same class inside an IRA (design 61's location swap), kept the whole loss
+ * (Rev. Rul. 2008-5 destroys it), and a taxable rebuy took it at once (§1091(d) defers it).
+ *
+ * Same entry shape as the rebalancer's `_washPendingEntries`, one per identity group, and the
+ * same exclusions: EQUITY lots only (`_replacementLots` matches nothing else), un-securitised
+ * lots make no identity claim, and a lot with no consumed units is skipped rather than allowed
+ * to match at fraction 1. One difference: a draw consumes several allocations at once, so the
+ * leg-level signed split cannot say which part of it is the equity loss. Character is read
+ * per lot instead, with the §1222 test and the acquisition date `consumeHoldings` uses. Per lot
+ * is also what §1091 asks: it disallows the loss on each share sold, not a netted figure.
+ *
+ * The caller decides scope: a US-domiciled taxable brokerage only, as the rebalancer does.
+ *
+ * @param {object[]} before    - the account's lots before the sale
+ * @param {object[]} after     - `consumeHoldings(...).newHoldings`
+ * @param {number|null} ms     - the sale date
+ * @returns {object[]} `{ ms, heldFromMs, group, units, shortLoss, longLoss, stateKey }`
+ */
+export function washPendingEntriesForDisposal({ before, after, securities = null, stateKey, ms }) {
+  if (ms == null || !Array.isArray(before) || before.length === 0) return [];
+  const left = new Map((after ?? []).map(h => [h.id, h]));
+  const byGroup = new Map();
+  for (const h of before) {
+    if (h?.allocation !== 'EQUITY') continue;
+    const group = identityGroupOf(h, securities);
+    if (group == null) continue;
+    const a = left.get(h.id);
+    const units    = (h.units ?? 0) - (a?.units ?? 0);
+    const proceeds = (h.marketValue ?? 0) - (a?.marketValue ?? 0);
+    const basis    = (h.costBasis   ?? 0) - (a?.costBasis   ?? 0);
+    if (!(units > 0) || proceeds <= 0) continue;
+    const loss = basis - proceeds;
+    if (loss <= 0) continue;
+    const bought = _lotMs(h);
+    const acq    = h.acquisitionDateByCountry?.US ?? bought ?? 0;
+    const rec = byGroup.get(group) ?? { units: 0, shortLoss: 0, longLoss: 0, heldFromMs: null };
+    rec.units += units;
+    if (isLongTerm('US', ms - acq)) rec.longLoss += loss; else rec.shortLoss += loss;
+    if (bought != null) rec.heldFromMs = rec.heldFromMs == null ? bought : Math.min(rec.heldFromMs, bought);
+    byGroup.set(group, rec);
+  }
+  const out = [];
+  for (const [group, rec] of byGroup) {
+    const shortLoss = +rec.shortLoss.toFixed(2);
+    const longLoss  = +rec.longLoss.toFixed(2);
+    if (shortLoss <= 0 && longLoss <= 0) continue;
+    out.push({ ms, heldFromMs: rec.heldFromMs, group, units: +rec.units.toFixed(6),
+               shortLoss, longLoss, stateKey });
+  }
+  return out;
+}
+
+function _lotMs(h) {
+  if (!h?.purchaseDate) return null;
+  const t = h.purchaseDate instanceof Date ? h.purchaseDate.getTime() : new Date(h.purchaseDate).getTime();
+  return Number.isNaN(t) ? null : t;
 }
 
 /** §1.1091-1(a)'s 61-day period, as a half-width: 30 days either side of the sale. */
