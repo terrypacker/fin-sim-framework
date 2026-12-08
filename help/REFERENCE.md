@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 13 node types (219 fields) · 188 action types · 108 tools · 407 state field types · 88 topics · 151 design docs
+269 parameters · 44 farm record parameters · 37 panels · 14 node types (222 fields) · 188 action types · 108 tools · 407 state field types · 89 topics · 151 design docs
 
 ---
 
@@ -833,7 +833,7 @@ menu files it under.
 
 ---
 
-## Node types (13 kinds · 219 fields)
+## Node types (14 kinds · 222 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -939,6 +939,17 @@ Explained in [`help/nodes`](nodes/bonus.md). 0 field(s) described by a record pa
   The day the bonus is paid. It must fall inside a USD job that is not self-employment.
 - **`amount`** — Amount · `number` · topic
   The bonus in today's money, the same basis as a job's wage. It is scaled by US inflation from the run's start to the date, so a 20,000 bonus five years out pays what 20,000 buys now.
+
+### Residency Moves — `residency-move` (3 fields)
+
+Explained in [`help/nodes`](nodes/residency-move.md). 0 field(s) described by a record parameter.
+
+- **`date`** — Date · `date` · topic
+  The first day in the new country; residency in the old one ends the day before. Only 1 July is accepted for now, so pick the year. Each row's date is also a sweep axis in the Cross Border group.
+- **`country`** — Move To · `select` · topic
+  Where the household lives from the move's date. It must differ from where it lived the day before.
+- **`usState`** — US State · `select` · topic
+  For a move to the US, the state lived in on arrival, which decides state income tax from then on. Keep current leaves each person's state as it was, which for a plan that started in Australia is usually none.
 
 ### Accounts — `account` (54 fields)
 
@@ -2715,7 +2726,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (88)
+## Topics (89)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2794,6 +2805,7 @@ what the in-app panel keys on.
 | [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 396 | 12 panels · design 79, 89 |
 | [Recorded MPC Runs](concepts/recorded-mpc-runs.md) | concept | 400 | 1 panel · 3 params · design 81, 80 |
 | [Reducer](nodes/reducer.md) | node | 243 | 3 panels · design 2, 16 |
+| [Residency Moves](nodes/residency-move.md) | node | 183 | design 143 |
 | [Return Assumptions](concepts/return-assumptions.md) | concept | 361 | 2 panels · 14 params · design 99, 106, 127 |
 | [Roth Conversions](concepts/roth-conversions.md) | concept | 374 | 2 panels · 9 params · design 29 |
 | [Scenario](panels/scenario.md) | panel | 201 | 1 panel |

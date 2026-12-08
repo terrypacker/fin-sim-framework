@@ -478,6 +478,7 @@ import { listScenarioJobs, listPersonJobs, nextJobId, replacePersonJobs, deleteP
 import { ScenarioLoader } from './scenarios/scenario-loader.js';
 import { resolveRecordCenters, resolveAliasCenters, applyParamBagToConfig, snapshotParamStores, restoreParamStores } from './scenarios/scenario-param-apply.js';
 import { ScenarioRegistry } from './scenarios/scenario-registry.js';
+import { listScenarioResidencyMoves, nextResidencyMoveId, replaceScenarioResidencyMoves } from './scenarios/scenario-residency-moves.js';
 import { listScenarioSecurities, upsertScenarioSecurity, deleteScenarioSecurity, scenarioSecurityUsage } from './scenarios/scenario-securities.js';
 import { ScenarioSerializer } from './scenarios/scenario-serializer.js';
 import { ScenarioStorage } from './scenarios/scenario-storage.js';
@@ -643,6 +644,7 @@ import { JOB_FORM_FIELDS, JOB_ID_PREFIX, superFundOptions, JobsSection } from '.
 import { PayrollSection, electionFieldId, nullableNum } from './visualization/people/payroll-section.js';
 import { PeopleController } from './visualization/people/people-controller.js';
 import { PersonEditor } from './visualization/people/person-editor.js';
+import { RESIDENCY_MOVE_FORM_FIELDS, RESIDENCY_MOVE_ID_PREFIX, ResidencyMovesEditor } from './visualization/residency/residency-moves-editor.js';
 import { PARAM_EDITED_EVENT, ADVISORY_INPUTS, hasAdvisory, paramAdvisory } from './visualization/scenario/param-advisories.js';
 import { CSV_SCALAR_TYPES, paramsToCsv, csvToParamUpdates, coerceParamValue } from './visualization/scenario/param-csv.js';
 import { ParamFieldLinks } from './visualization/scenario/param-field-links.js';
@@ -2859,6 +2861,9 @@ export const Scenarios = {
   snapshotParamStores,
   restoreParamStores,
   ScenarioRegistry,
+  listScenarioResidencyMoves,
+  nextResidencyMoveId,
+  replaceScenarioResidencyMoves,
   listScenarioSecurities,
   upsertScenarioSecurity,
   deleteScenarioSecurity,
@@ -3108,6 +3113,9 @@ export const Visualization = {
   nullableNum,
   PeopleController,
   PersonEditor,
+  RESIDENCY_MOVE_FORM_FIELDS,
+  RESIDENCY_MOVE_ID_PREFIX,
+  ResidencyMovesEditor,
   PARAM_EDITED_EVENT,
   ADVISORY_INPUTS,
   hasAdvisory,

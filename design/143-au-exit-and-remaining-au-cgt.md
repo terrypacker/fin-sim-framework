@@ -4,7 +4,8 @@
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
-answered the same day (§9.2); the state-tax part went to #839. **Phase 1a is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered the same day (§9.2); the state-tax part went to #839. **Phase 1a is BUILT (§4); phase
+1b is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -130,7 +131,23 @@ phase is measured on a departure plan in the study directory, not here.
 **Phase 0 — BUILT (#776).** A plan starting in AU does not schedule the US→AU move; Move Date
 is inert with a reason; the reducer refuses to step up an all-AU household again.
 
-**Phase 1a — a residency-moves table (still 1 July; no tax yet).** Decided (owner, Q2): a
+**Phase 1a — BUILT 8 Dec 2026** (branch `design-143-phase-1a`: engine 25cea592, editor in the
+next commit). Three departures from the plan below, each for a reason:
+- *The legacy `moveDate` is not migrated into a row.* A cfg reaches the engine by several roads
+  (the loader, a Monte Carlo or Opt param bag applied before the loader, the sweep harvest), and a
+  migration any one of them skipped would leave the date silently inert. It stays as one move to
+  AU, compiled to exactly the graph it had; the loader rejects a plan that sets it beside rows.
+- *`i1Electors` and the departure handler move to phase 2,* where they first do something. A
+  field or a handler that books nothing would be an inert lever.
+- *The 12 goldens with a move changed,* by the 8 `residencyHistory` fields each and nothing
+  else: the history is written on every move, including the legacy one.
+
+Found and fixed while building: leaving Australia has to undo the design 122 expense freeze. A
+RESIDENCE figure is re-based out of AUD at k = frozen rate ÷ (base × PPP today); with PPP off,
+k = 1. Measured on a US→AU→US→AU run with unequal inflation: the real figure holds at its
+authored level through every move.
+
+**Phase 1a (as planned) — a residency-moves table (still 1 July; no tax yet).** Decided (owner, Q2): a
 household can move back and forth any number of times, so moves are a table, not scalar dates.
 
 *The record.* A new cfg record type `residencyMove` on `cfg.residencyMoves`, one row per move,

@@ -30,6 +30,7 @@ import { ServiceRegistry }        from '../../src/services/service-registry.js';
 import { IntlRetirementScenario } from '../../src/scenarios/intl-retirement-scenario.js';
 import { ScenarioParamGenerator, decodeGeneratedParamKey } from '../../src/scenarios/params/scenario-param-generator.js';
 import { mcRowFor } from '../../src/finance/monte-carlo/mc-config.js';
+import { replaceScenarioResidencyMoves, nextResidencyMoveId } from '../../src/scenarios/scenario-residency-moves.js';
 
 const quiet = (fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
 const ms = (y, m0, d) => Date.UTC(y, m0, d);
@@ -253,3 +254,31 @@ test('EVT-RM-14: the loader rejects a table it cannot run', () => quiet(() => {
     c.residencyMoves = [{ id: 'x', date: '2031-07-01', country: 'AU' }];
   }), /residency moves are invalid[\s\S]*Both the Move Date param/);
 }));
+
+// ── authoring ───────────────────────────────────────────────────────────────
+
+
+test('EVT-RM-15: saving the table writes sorted rows with ids, and drops a state on a move to AU', () => {
+  const scenario = { simStart: '2026-01-01', params: [{ name: 'startingResidency', value: 'AU' }] };
+  const problems = replaceScenarioResidencyMoves(scenario, [
+    { date: '2030-07-01', country: 'AU', usState: 'HI' },
+    { date: '2028-07-01', country: 'US', usState: 'HI' },
+  ]);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(scenario.residencyMoves, [
+    { id: 'move2', date: '2028-07-01', country: 'US', usState: 'HI' },
+    { id: 'move1', date: '2030-07-01', country: 'AU' },
+  ]);
+  assert.equal(nextResidencyMoveId(scenario.residencyMoves), 'move3');
+});
+
+test('EVT-RM-16: a table the loader would refuse is not written; an empty one removes the key', () => {
+  const scenario = { simStart: '2026-01-01', parameters: { startingResidency: 'US', moveDate: '2029-07-01' },
+    residencyMoves: [{ id: 'keep', date: '2031-07-01', country: 'AU' }] };
+  const problems = replaceScenarioResidencyMoves(scenario, [{ date: '2032-07-01', country: 'AU' }]);
+  assert.match(problems.join('\n'), /Both the Move Date param/);
+  assert.deepEqual(scenario.residencyMoves, [{ id: 'keep', date: '2031-07-01', country: 'AU' }], 'unchanged');
+  delete scenario.parameters.moveDate;
+  assert.deepEqual(replaceScenarioResidencyMoves(scenario, []), []);
+  assert.ok(!('residencyMoves' in scenario));
+});
