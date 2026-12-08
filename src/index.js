@@ -49,7 +49,7 @@ import { UsAccountModule2024 } from './finance/account-rules/us/us-account-modul
 import { UsAccountModule2025 } from './finance/account-rules/us/us-account-module-2025.js';
 import { UsAccountModule2026 } from './finance/account-rules/us/us-account-module-2026.js';
 import { FixedIncomeContributionApplyReducer, FixedIncomeWithdrawalApplyReducer, FixedIncomeEarningsApplyReducer, StockContributionApplyReducer, StockDividendApplyReducer, BondCouponApplyReducer, StockEarningsApplyReducer, StockWithdrawalApplyReducer, FixedIncomeContributionHandler, FixedIncomeWithdrawalHandler, FixedIncomeEarningsHandler, StockContributionHandler, StockDividendHandler, StockEarningsHandler, StockWithdrawalHandler } from './finance/account-rules/us/us-brokerage-classes.js';
-import { CollectibleSaleApplyReducer, CollectibleValueChangeApplyReducer, CollectibleSaleHandler, CollectibleValueChangeHandler } from './finance/account-rules/us/us-collectible-classes.js';
+import { AU_COLLECTABLE_EXEMPT_COST_AUD, auCgtExemptionFor, CollectibleSaleApplyReducer, CollectibleValueChangeApplyReducer, CollectibleSaleHandler, CollectibleValueChangeHandler } from './finance/account-rules/us/us-collectible-classes.js';
 import { getUsEarlyWithdrawalRules, supportsEarlyWithdrawal } from './finance/account-rules/us/us-early-withdrawal-rules.js';
 import { SsIncomeApplyReducer, WagesIncomeApplyReducer, WagesWithheldApplyReducer, SeIncomeUsApplyReducer, BusinessIncomeApplyReducer, BonusApplyReducer, CompanySaleApplyReducer, SsIncomeHandler, WagesIncomeHandler, WagesWithheldHandler, SeIncomeUsHandler, BusinessIncomeHandler, resolveBonusEarner, BonusHandler, CompanySaleHandler } from './finance/account-rules/us/us-income-classes.js';
 import { auMainResidenceExemptFraction, UsHouseSaleApplyReducer, UsHouseSaleHandler } from './finance/account-rules/us/us-real-property-classes.js';
@@ -975,6 +975,8 @@ export const Finance = {
   StockDividendHandler,
   StockEarningsHandler,
   StockWithdrawalHandler,
+  AU_COLLECTABLE_EXEMPT_COST_AUD,
+  auCgtExemptionFor,
   CollectibleSaleApplyReducer,
   CollectibleValueChangeApplyReducer,
   CollectibleSaleHandler,

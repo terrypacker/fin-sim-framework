@@ -17,6 +17,23 @@ import { toMs } from '../main-residence.js';
 import { scalarDeferredGainFields } from '../../tax/au/au-cgt-2027-constants.js';
 
 import { auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
+import { toAUD } from '../../tax/tax-fx.js';
+
+/** ITAA97 s118-10(1): a collectable whose first cost-base element is \$500 or less. */
+export const AU_COLLECTABLE_EXEMPT_COST_AUD = 500;
+
+/**
+ * #787 — the provision that disregards this collectible's AU capital gain or loss, or null.
+ * s118-5(a): a car (the record says so). s118-10(1): a collectable costing \$500 or less, read
+ * off the AU cost base in AUD. Bullion is not a collectable (design 57 Part 2), so the \$500
+ * test never reaches gold.
+ */
+export function auCgtExemptionFor(col, auBasis, currency, state) {
+  if (col?.auCgtExemption === 'CAR') return 's118-5';
+  if (col?.isGold === true) return null;
+  const aud = toAUD(auBasis, currency, state);
+  return Number.isFinite(aud) && aud <= AU_COLLECTABLE_EXEMPT_COST_AUD ? 's118-10' : null;
+}
 /** Default US cash pool key when no saleDestinationAccount is provided. */
 const defaultUsCashKey = (state) =>
   state.usSavingsAccount != null ? 'usSavingsAccount' : 'checkingAccount';
@@ -94,7 +111,8 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
     // personal-use bar. (Whether the loss is deductible is a separate question from the
     // 28% rate its GAIN attracts under §1(h)(4) — the rate applies to net collectible
     // gain, while a collectible loss is an ordinary capital loss in the §1211 netting.)
-    const { usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain } =
+    const exempt = auCgtExemptionFor(col, auBasis, currency, state);
+    const terms =
       singleAssetTermFields({
         proceeds: salePrice, usBasis: costBasis, auBasis,
         // Collectible carries no US acquisition date (only the per-country deemed one),
@@ -105,6 +123,10 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
         // Design 83 G7 — the disposal date, not the tax period start.
         saleMs: toMs(date) ?? state.currentPeriods?.US?.startMs ?? null,
       });
+    const { usShortTermGain, usLongTermGain } = terms;
+    // #787 — an exempt sale has no AU gain, loss or deferred gain. The US side is untouched.
+    const auShortTermGain = exempt ? 0 : terms.auShortTermGain;
+    const auLongTermGain  = exempt ? 0 : terms.auLongTermGain;
 
     return this.newState(
       state,
@@ -120,10 +142,12 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
       // which currency states it. Consumers convert on the way in, which is why the
       // currency has to travel with the action rather than being assumed.
       [...(fxLeg ? [fxLeg] : []),
-       { type: 'COLLECTIBLE_SALE_TAX', gain, auGain, auIndexedGain, isGold, residency, currency,
+       { type: 'COLLECTIBLE_SALE_TAX', gain, auGain: exempt ? 0 : auGain, auIndexedGain: exempt ? 0 : auIndexedGain,
+        isGold, residency, currency,
         usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain,
         // Design 132 — the s112-160 deferred gain of a collectible held across 1 July 2027.
-        ...scalarDeferredGainFields(col, toMs(date), auBaseMul(col, auFxContext(state, col))),
+        ...(exempt ? { auCgtExempt: exempt }
+          : scalarDeferredGainFields(col, toMs(date), auBaseMul(col, auFxContext(state, col)))),
         proceeds: salePrice, costBasis,
         ownershipType: col?.ownershipType, ownerId: col?.ownerId, owners: col?.owners }]
     );

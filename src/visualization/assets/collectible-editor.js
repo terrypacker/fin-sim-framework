@@ -78,6 +78,7 @@ export class CollectibleEditor extends BaseComponent {
 
     // Design 88: the recognition switch — see the company-equity editor.
     el.querySelector('[data-id="speculative"]').checked = this._node?.speculative === true;
+    el.querySelector('[data-id="auCgtExemption"]').value = this._node?.auCgtExemption ?? '';
 
     this._populateOwnerSelect(el, this._people, this._node?.ownerId ?? null);
     this._populateAccountSelect(el, this._accounts, this._node?.saleDestinationAccount ?? null);
@@ -132,6 +133,7 @@ export class CollectibleEditor extends BaseComponent {
       ownershipType:        el.querySelector('[data-id="ownershipType"]').value,
       ownerId:              el.querySelector('[data-id="ownerId"]').value || null,
       speculative:          el.querySelector('[data-id="speculative"]').checked,
+      auCgtExemption:       el.querySelector('[data-id="auCgtExemption"]').value || null,
     };
     // Param-backed fields are owned by their scenario param (design/32).
     for (const f of this._linkedFields) delete data[f];

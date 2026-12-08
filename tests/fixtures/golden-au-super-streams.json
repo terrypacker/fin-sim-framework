@@ -685,6 +685,7 @@
   "acquisitionPriceLevel": 1.07628196845,
   "appreciationRate": 0.04,
   "appreciationSchedule": null,
+  "auCgtExemption": "CAR",
   "costBaseByCountry": {
    "AU": 78000,
    "AU_PRE2027": 45000

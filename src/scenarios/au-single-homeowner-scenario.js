@@ -438,6 +438,8 @@ export class AuSingleHomeownerScenario extends BaseScenario {
           // and the AU return assesses them without an FX leg.
           country: 'AU', currency: AUD,
           isGold: false,
+          // #787 — a car: s118-5(a) disregards its AU gain.
+          auCgtExemption: 'CAR',
           plannedSaleDate: p.carSaleDate,
         },
       ],

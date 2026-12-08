@@ -1134,6 +1134,8 @@ export class ScenarioSerializer {
       // Design 88 — emitted only when set, so pre-flag collectibles round-trip
       // byte-for-byte (D2).
       ...(c.speculative === true ? { speculative: true } : {}),
+      // #787 — emitted only when set, so an unflagged collectible round-trips unchanged.
+      ...(c.auCgtExemption ? { auCgtExemption: c.auCgtExemption } : {}),
     };
     // Inheritance metadata (design 63 §14) — emitted only on promoted inherited
     // collectibles so owned collectibles round-trip byte-for-byte.
@@ -1164,6 +1166,7 @@ export class ScenarioSerializer {
         ? d.appreciationSchedule.map(e => ({ date: new Date(e.date), rate: e.rate }))
         : null,
       speculative:         d.speculative         === true,
+      auCgtExemption:      d.auCgtExemption      ?? null,
     });
     if (d.stateKey) col.stateKey = d.stateKey;
     // Inheritance metadata (design 63 §14) — restored from the serialized record.

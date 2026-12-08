@@ -75,6 +75,9 @@ export class Collectible extends Asset {
     this.costBaseByCountry        = opts.costBaseByCountry        ?? null;
     this.acquisitionPriceLevel    = opts.acquisitionPriceLevel    ?? null;
     this.acquisitionDateByCountry = opts.acquisitionDateByCountry ?? null;
+    // #787 — 'CAR' disregards the AU capital gain or loss (ITAA97 s118-5(a)). Null for
+    // everything else; the s118-10 \$500 collectable test needs no flag (the cost base says).
+    this.auCgtExemption           = opts.auCgtExemption           ?? null;
     // Inheritance metadata (design 63 §14) — set only on promoted inherited
     // collectibles; defaults keep every owned collectible byte-for-byte unchanged.
     applyInheritanceMeta(this, opts);

@@ -405,6 +405,8 @@ function _disposalCurrency(typeRegistry, actionType, data = null) {
 }
 
 function _isAuAssessableDisposal(type, data) {
+  // #787 — a disposal whose gain the Act disregards (s118-5, s118-10) is not on the return.
+  if (data?.auCgtExempt) return false;
   // AU-specific action types are AU-source and always assessable here.
   if (type === 'AU_STOCK_WITHDRAWAL_TAX' || type === 'AU_HOUSE_SALE_TAX') return true;
   // Everything else is AU-assessable only while the taxpayer is an AU resident —

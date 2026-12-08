@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 13 node types (218 fields) · 188 action types · 108 tools · 405 state field types · 88 topics · 151 design docs
+269 parameters · 44 farm record parameters · 37 panels · 13 node types (219 fields) · 188 action types · 108 tools · 405 state field types · 88 topics · 151 design docs
 
 ---
 
@@ -833,7 +833,7 @@ menu files it under.
 
 ---
 
-## Node types (13 kinds · 218 fields)
+## Node types (13 kinds · 219 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -1166,7 +1166,7 @@ Explained in [`help/nodes`](nodes/real-property.md). 6 field(s) described by a r
 - **`speculative`** — Speculative · `checkbox` · topic
   Simulate this property but do not count it as yours. It still appreciates, still sells on its sale date and still pays the tax — but until it converts it is worth zero in net worth and in everything downstream of it. Disclosed separately as "incl. speculative", so nothing is hidden. Incompatible with a drawdown priority.
 
-### Collectibles — `collectible` (11 fields)
+### Collectibles — `collectible` (12 fields)
 
 Explained in [`help/nodes`](nodes/collectible.md). 1 field(s) described by a record parameter.
 
@@ -1192,6 +1192,8 @@ Explained in [`help/nodes`](nodes/collectible.md). 1 field(s) described by a rec
   The person who owns it when ownership is sole. Their residency and marginal rate are what the sale is taxed at, so this is a tax input rather than a label.
 - **`speculative`** — Speculative · `checkbox` · topic
   Simulate this asset but do not count it as yours. It still appreciates, still sells on its sale date and still pays the tax — but until it converts it is worth zero in net worth and in everything downstream of net worth. For a stake that may never find a buyer. Disclosed separately as "incl. speculative", so nothing is hidden. Incompatible with a drawdown priority.
+- **`auCgtExemption`** — AU CGT Exemption · `select` · topic
+  Car or motor cycle: Australia disregards the gain or loss on its sale (s118-5), so an Australian resident pays no Australian tax on it and it is left off the Australian CGT worksheet. The US still taxes the sale. No setting is needed for a collectable that cost \\$500 or less, which is exempt automatically (s118-10).
 
 ### Company Equity — `company` (11 fields)
 
@@ -2156,7 +2158,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `CHANGE_RESIDENCY_APPLY` | — | US_AU_CROSS_BORDER |
 | `CHANGE_STATE_RESIDENCY_APPLY` | destination: text | US_STATE_TAX |
 | `COLLECTIBLE_SALE_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text, stateKey: text | US_COLLECTIBLES |
-| `COLLECTIBLE_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), isGold: boolean, currency: text, usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, stateKey: text, ownershipType: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text | US_COLLECTIBLES |
+| `COLLECTIBLE_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), isGold: boolean, currency: text, usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, stateKey: text, ownershipType: text, auCgtExempt: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text | US_COLLECTIBLES |
 | `COLLECTIBLE_VALUE_CHANGE_APPLY` | change: currency(USD), stateKey: text | US_COLLECTIBLES |
 | `COMPANY_SALE_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text, stateKey: text, destinationKey: text | US_INCOME |
 | `COMPANY_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, ownershipType: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text | US_INCOME |

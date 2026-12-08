@@ -1,7 +1,7 @@
 {
  "activeRegimes": [],
  "auCapitalGainsYTD": 0,
- "auCgtEffectiveRate": 0.0904267636865,
+ "auCgtEffectiveRate": 0.0672243331101,
  "auDeductibleSuperYTD": 0,
  "auDiscountAllowanceYTD": 0,
  "auDiscountApportionedBaseYTD": 0,
@@ -158,7 +158,7 @@
   }
  },
  "auPersonSuperTaxYTD": {
-  "primary": -16004.71
+  "primary": -16473.01
  },
  "auPersonTaxLossPool": {
   "primary": 0
@@ -191,7 +191,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 9999.99623052,
+    "costBasis": 9999.99732928,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -202,7 +202,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 9999.99623052,
+    "marketValue": 9999.99732928,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_AU",
@@ -244,7 +244,7 @@
    "nonConcessionalYTD": 0,
    "qualifyingEarningsYTD": 0,
    "sgYTD": 0,
-   "tsbAtFyStart": 4869072.98,
+   "tsbAtFyStart": 4989974.01,
    "unusedByFy": {
     "2060": 85000,
     "2061": 87500,
@@ -550,6 +550,7 @@
   "acquisitionPriceLevel": 1.07628196845,
   "appreciationRate": 0.04,
   "appreciationSchedule": null,
+  "auCgtExemption": "CAR",
   "costBaseByCountry": {
    "AU": 78000,
    "AU_PRE2027": 45000
@@ -583,7 +584,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 9120.23512036,
+    "costBasis": 9120.24075812,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -594,7 +595,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 9120.23512036,
+    "marketValue": 9120.24075812,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_AU",
@@ -622,7 +623,7 @@
  "cumulativeConsumptionUtility": 948.52580535,
  "cumulativeConsumptionUtilityCount": 480,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 374190.848633,
+ "cumulativeTaxesPaid": 335609.053948,
  "currentPeriods": {
   "AU": {
    "endMs": 3045168000000,
@@ -687,9 +688,9 @@
   "discretionary": 6518.07421911,
   "essential": 15208.8398446
  },
- "foreignGeneralIncomeYTD": 5927842.95693,
- "foreignPassiveCapGainsYTD": 79757.14,
- "foreignPassiveIncomeYTD": 642149.11,
+ "foreignGeneralIncomeYTD": 5903384.27984,
+ "foreignPassiveCapGainsYTD": 58583.8,
+ "foreignPassiveIncomeYTD": 621788.54,
  "ftcCurrentForeignTax": 0,
  "ftcCurrentGeneral": 0,
  "ftcCurrentPassive": 0,
@@ -860,8 +861,8 @@
  "marketIndexAsOfMs": 3029443200000,
  "metrics": {
   "msbsUnfundedBenefit": 0,
-  "netLiquidity": 5760602.62,
-  "netWorth": 8551081.83,
+  "netLiquidity": 5886211.73,
+  "netWorth": 8676690.94,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1317,9 +1318,9 @@
  },
  "superAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 2321392.38491,
+  "balance": 2447001.49491,
   "balanceAtResidencyChange": null,
-  "contributionBasis": 132732.456738,
+  "contributionBasis": 139914.51635,
   "costBaseStepUpByCountry": null,
   "country": "AU",
   "currency": {
@@ -1328,7 +1329,7 @@
   },
   "derivedIncomeBasis": 0,
   "drawdownPriority": 2,
-  "earningsBasis": 2188659.92769,
+  "earningsBasis": 2307086.94478,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -1336,7 +1337,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 266159.181387,
+    "costBasis": 280560.877488,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1347,9 +1348,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "REST OS Index",
-    "marketValue": 1097578.39416,
+    "marketValue": 1156967.58485,
     "maturityDate": null,
-    "pricePerUnit": 1077.28042362,
+    "pricePerUnit": 1077.28041752,
     "purchaseDate": null,
     "rateKey": "EQUITY_INTL_EX_AU",
     "rollAtMaturity": false,
@@ -1357,7 +1358,7 @@
     "securityId": "sec-rest-os-index",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 1018.84186359,
+    "units": 1073.97068303,
     "zeroCoupon": false
    },
    {
@@ -1366,7 +1367,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 761074.038081,
+    "costBasis": 802255.352773,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1377,9 +1378,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "REST AU Index",
-    "marketValue": 1223813.99075,
+    "marketValue": 1290033.91006,
     "maturityDate": null,
-    "pricePerUnit": 348.52635329,
+    "pricePerUnit": 348.52636676,
     "purchaseDate": null,
     "rateKey": "EQUITY_AU",
     "rollAtMaturity": false,
@@ -1387,7 +1388,7 @@
     "securityId": "sec-rest-au-index",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 3511.39586383,
+    "units": 3701.39546677,
     "zeroCoupon": false
    }
   ],
@@ -1412,26 +1413,26 @@
  "taxInstalmentsPaid": {
   "AU": 0
  },
- "usCapitalGainsYTD": 136442.58,
+ "usCapitalGainsYTD": 137391.61,
  "usCollectibleGainsYTD": 84875.75,
  "usFilingSingle": true,
  "usFilingSingleBase": true,
  "usNegativeIncomeYTD": 0,
- "usNetInvestmentIncomeYTD": 562391.97,
- "usOrdinaryIncomeYTD": 6490234.92693,
+ "usNetInvestmentIncomeYTD": 563204.74,
+ "usOrdinaryIncomeYTD": 6466589.01984,
  "usPenaltyYTD": 0,
  "usPersonHousehold": false,
  "usSeEarningsYTD": 0,
- "usShortTermCapitalGainsYTD": 0.25,
+ "usShortTermCapitalGainsYTD": 3.91,
  "usSourceCapGainsAudYTD": 0,
- "usSourceCapGainsUsdYTD": 141561.44,
+ "usSourceCapGainsUsdYTD": 163687.47,
  "usSourceDividendsUsdYTD": 0,
  "usSourceGeneralUsdYTD": 0,
  "usSourceInterestUsdYTD": 0,
  "usSourceOrdinaryAudYTD": 0,
  "usSourceOrdinaryUsdYTD": 0,
- "usSourcePassiveCapGainsUsdYTD": 141561.44,
- "usSourcePassiveUsdYTD": 141561.44,
+ "usSourcePassiveCapGainsUsdYTD": 163687.47,
+ "usSourcePassiveUsdYTD": 163687.47,
  "usSourceRealCapGainsAudYTD": 0,
  "usSsWagesYTD": 0,
  "usTaxPaidOnUsSourceAud": 0,
