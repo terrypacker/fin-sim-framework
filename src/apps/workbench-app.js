@@ -774,6 +774,7 @@ export class WorkbenchApp extends BaseComponent {
         const editor = new ResidencyMovesEditor({
           container,
           moves: listScenarioResidencyMoves(scenario),
+          people: scenario?.persons ?? [],
           onSave: (rows) => {
             const problems = replaceScenarioResidencyMoves(scenario, rows);
             if (problems.length > 0) return problems;

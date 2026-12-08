@@ -27,6 +27,8 @@ import { FxProcessReducer }           from '../../finance/fx/fx-process-reducer.
 import { FxPppReducer }               from '../../finance/fx/fx-ppp-reducer.js';
 import { DATE_ANCHORS, assertOnAnchor, saleDateToUtc } from '../year-date-migration.js';
 import { resolveResidencyMoves }      from '../../finance/residency-moves.js';
+import { AU_CGT_EVENT_I1, AU_CGT_EVENT_I1_ORDER, AU_CGT_I1, AU_CGT_I1_APPLY,
+  AuCgtEventI1Handler, AuCgtI1ApplyReducer } from '../../finance/tax/au/au-cgt-event-i1.js';
 import { DEFAULT_USD_AUD_RATE }       from '../../finance/fx/fx-long-run.js';
 
 /**
@@ -105,6 +107,32 @@ function _residencyMoveEvents(context) {
   return events;
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * Design 143 phase 2 — one CGT event I1 per move out of Australia, on the departure's last
+ * resident day (the day before the move), after that day's income and before any settle.
+ */
+function _i1Events(context) {
+  if (context._i1Events) return context._i1Events;
+  const p = context.parameters ?? {};
+  const events = [];
+  for (const m of resolveResidencyMoves(context.residencyMoves, p)) {
+    if (m.legacy || m.country !== 'US') continue;
+    events.push(new OneOffEvent({
+      name:  `CGT Event I1 (leaving AU ${m.date})`,
+      type:  AU_CGT_EVENT_I1,
+      date:  new Date(saleDateToUtc(m.date).getTime() - DAY_MS),
+      order: AU_CGT_EVENT_I1_ORDER,
+      data:  { moveId: m.id, electors: m.electors },
+      enabled: true,
+      color: '#BF360C',
+    }));
+  }
+  context._i1Events = events;
+  return events;
+}
+
 const _warned = new Set();
 function _warnOnce(msg) {
   if (_warned.has(msg)) return;
@@ -118,8 +146,8 @@ export const US_AU_CROSS_BORDER = {
   dependencies: ['US_TAX', 'AU_TAX'],
 
   types: {
-    handlers: [ChangeResidencyHandler, FxTransferToHandler, FxTickHandler],
-    reducers: [ChangeResidencyApplyReducer, IntlTransferApplyReducer, IntlTransferRecordReducer, FxTransferApplyReducer, FxRefreshReducer, FxProcessReducer, FxStepApplyReducer, FxPppReducer],
+    handlers: [ChangeResidencyHandler, FxTransferToHandler, FxTickHandler, AuCgtEventI1Handler],
+    reducers: [ChangeResidencyApplyReducer, AuCgtI1ApplyReducer, IntlTransferApplyReducer, IntlTransferRecordReducer, FxTransferApplyReducer, FxRefreshReducer, FxProcessReducer, FxStepApplyReducer, FxPppReducer],
     actions: [
       // Design 143 phase 1a — the destination (absent on a legacy US→AU move, read as AU)
       // and, for a move to the US, the state lived in on arrival.
@@ -157,6 +185,17 @@ export const US_AU_CROSS_BORDER = {
         fields: { stateKey: ValueType.text(), currency: ValueType.text(), residency: ValueType.text(),
                   auTraditionalGain: ValueType.number(), auDeferredGain: ValueType.number(),
                   auDeferredDiscountableGain: ValueType.number() } },
+      // Design 143 phase 2 — one person's CGT event I1 on one account (in its currency),
+      // booked by the AU tax module; and the lot restamp that follows it.
+      { type: AU_CGT_I1, cc: 'AU',
+        fields: { personKey: ValueType.text(), stateKey: ValueType.text(), currency: ValueType.text(),
+                  residency: ValueType.text(), description: ValueType.text(), moveId: ValueType.text(),
+                  proceeds: ValueType.number(), costBasis: ValueType.number(),
+                  auGain: ValueType.number(), auIndexedGain: ValueType.number(),
+                  auShortTermGain: ValueType.number(), auLongTermGain: ValueType.number(),
+                  auDeferredGain: ValueType.number(), auDeferredDiscountableGain: ValueType.number() } },
+      { type: AU_CGT_I1_APPLY, cc: null,
+        fields: { ms: ValueType.number(), accounts: ValueType.any() } },
       // INTL_TRANSFER_RECORD: journal-only marker for inline cross-border cash
       // sweeps in replenishSavings (design 44 Gap A / A2).
       {
@@ -350,6 +389,7 @@ export const US_AU_CROSS_BORDER = {
     // One CHANGE_RESIDENCY per residency move (design 143 phase 1a): the authored
     // `cfg.residencyMoves` rows, or the one move the legacy `moveDate` describes.
     events.push(..._residencyMoveEvents(context));
+    events.push(..._i1Events(context));
 
     return events;
   },
@@ -387,6 +427,14 @@ export const US_AU_CROSS_BORDER = {
       handlers.push(changeResHandler);
     }
 
+    // Design 143 phase 2 — CGT event I1 on each departure.
+    const i1Events = _i1Events(context);
+    if (i1Events.length > 0) {
+      const i1Handler = new AuCgtEventI1Handler();
+      i1Handler.handledEvents.push(...i1Events);
+      handlers.push(i1Handler);
+    }
+
     return handlers;
   },
 
@@ -401,6 +449,7 @@ export const US_AU_CROSS_BORDER = {
     return [
       new ChangeResidencyApplyReducer({ accountService: accountSvc, stateRegistry: sr, collectibleService: context.collectibleService, realPropertyService: context.realPropertyService, companyEquityService: context.companyEquityService,
         expensesCurrency: context.parameters?.monthlyExpensesCurrency ?? 'RESIDENCE' }),
+      new AuCgtI1ApplyReducer(),
       new IntlTransferApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
       new IntlTransferRecordReducer(),
       ...fxReducers,

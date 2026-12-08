@@ -29,6 +29,7 @@ export const RESIDENCY_MOVE_FORM_FIELDS = Object.freeze([
   { field: 'date',    label: 'Date',     kind: 'date' },
   { field: 'country', label: 'Move To',  kind: 'select' },
   { field: 'usState', label: 'US State', kind: 'select' },
+  { field: 'i1Electors', label: 'Defer I1', kind: 'checkset' },
 ]);
 
 /** The DOM id prefix of a move cell. */
@@ -41,13 +42,15 @@ export class ResidencyMovesEditor extends BaseComponent {
    * @param {object} o
    * @param {HTMLElement} o.container
    * @param {Array<object>} o.moves  the scenario's `cfg.residencyMoves` rows (copied, never mutated)
+   * @param {Array<{id: string, name?: string}>} [o.people]  the plan's people, for the electors
    * @param {function(Array<object>): string[]} o.onSave  writes the rows; returns the problems
    *        that stopped it (empty on success)
    */
-  constructor({ parent, container, moves = [], onSave }) {
+  constructor({ parent, container, moves = [], people = [], onSave }) {
     super({ parent });
     this._container = container;
-    this._rows      = (moves ?? []).map(m => ({ ...m }));
+    this._rows      = (moves ?? []).map(m => ({ ...m, i1Electors: [...(m.i1Electors ?? [])] }));
+    this._people    = (people ?? []).filter(p => p?.id != null);
     this.onSave     = onSave ?? null;
   }
 
@@ -59,6 +62,9 @@ export class ResidencyMovesEditor extends BaseComponent {
       usState: (row) => (row.country === 'US'
         ? usStateOptionPairs({ blankLabel: 'Keep current', labelStyle: 'codeAndName' })
         : [['', '—']]),
+      // Design 143 phase 2 — who makes the s104-165 election, on a move out of Australia only.
+      i1Electors: (row) => (row.country === 'US'
+        ? this._people.map(p => [p.id, p.name || p.id]) : []),
     };
     const columns = RESIDENCY_MOVE_FORM_FIELDS.map(f => ({
       field:  f.field,
@@ -68,17 +74,18 @@ export class ResidencyMovesEditor extends BaseComponent {
       ...(options[f.field] ? { options: options[f.field] } : {}),
       // Changing the country re-draws the row, so the state cell follows it.
       ...(f.field === 'country' ? { rerender: true } : {}),
-      width: f.field === 'usState' ? '1.4fr' : '1fr',
+      ...(f.field === 'i1Electors' ? { emptyText: '—' } : {}),
+      width: f.field === 'usState' || f.field === 'i1Electors' ? '1.4fr' : '1fr',
     }));
     const table = buildRowListEditor({
       rows:      this._rows,
       columns,
       newRow:    () => {
         const last = this._rows.at(-1);
-        return { date: null, country: last?.country === 'AU' ? 'US' : 'AU' };
+        return { date: null, country: last?.country === 'AU' ? 'US' : 'AU', i1Electors: [] };
       },
       addLabel:  '+ Add Move',
-      emptyText: 'No moves. Add one per move between the US and Australia; each falls on 1 July.',
+      emptyText: 'No moves. Add one per move between the US and Australia, on any day.',
       sortBy:    (a, b) => (a.date ?? '').localeCompare(b.date ?? ''),
     });
     table.classList.add('residency-moves-table');
@@ -86,7 +93,7 @@ export class ResidencyMovesEditor extends BaseComponent {
 
     const errorEl = el.querySelector('[data-id="error"]');
     this.listen(el.querySelector('[data-id="saveBtn"]'), 'click', () => {
-      for (const r of this._rows) if (r.country !== 'US') delete r.usState;
+      for (const r of this._rows) if (r.country !== 'US') { delete r.usState; r.i1Electors = []; }
       const problems = this.onSave ? this.onSave(this.readMoves()) : [];
       errorEl.textContent   = problems.join('\n');
       errorEl.style.display = problems.length > 0 ? '' : 'none';
@@ -103,6 +110,7 @@ export class ResidencyMovesEditor extends BaseComponent {
       date:    r.date ? String(r.date).slice(0, 10) : null,
       country: r.country,
       ...(r.country === 'US' && r.usState ? { usState: r.usState } : {}),
+      ...(r.country === 'US' && r.i1Electors?.length > 0 ? { i1Electors: [...r.i1Electors] } : {}),
     }));
   }
 }

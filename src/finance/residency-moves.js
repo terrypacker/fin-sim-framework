@@ -15,7 +15,10 @@
  *
  * One flat row per move, household-wide (design 143 Q13):
  *
- *   { id, date: 'YYYY-MM-DD', country: 'US' | 'AU', usState?: string }
+ *   { id, date: 'YYYY-MM-DD', country: 'US' | 'AU', usState?: string, i1Electors?: string[] }
+
+ * `i1Electors` (phase 2): on a move out of Australia, the people who make the s104-165
+ * election on this departure, so CGT event I1 books nothing for them (design 143 Q10).
  *
  * `date` is the first day in the new country, so residency ends at the end of the day
  * before (design 143 §6). Any day (phase 1b): a move inside an AU income year makes it a
@@ -61,20 +64,22 @@ export function authoredResidencyMoves(cfg) {
  *
  * @param {Array<object>} rows        `cfg.residencyMoves`
  * @param {object}        parameters  the flat param bag (`moveDate`, `startingResidency`)
- * @returns {Array<{id: string, date: string, country: string, usState: ?string, legacy: boolean}>}
+ * @returns {Array<{id: string, date: string, country: string, usState: ?string, electors: string[], legacy: boolean}>}
  */
 export function resolveResidencyMoves(rows, parameters = {}) {
   const authored = Array.isArray(rows) ? rows : [];
   if (authored.length > 0) {
     return authored
       .map(r => ({ id: r.id, date: moveDay(r.date), country: r.country,
-        usState: r.country === 'US' && r.usState ? r.usState : null, legacy: false }))
+        usState: r.country === 'US' && r.usState ? r.usState : null,
+        electors: r.country === 'US' && Array.isArray(r.i1Electors) ? [...r.i1Electors] : [],
+        legacy: false }))
       .filter(r => r.date != null)
       .sort((a, b) => a.date.localeCompare(b.date));
   }
   const legacy = moveDay(parameters.moveDate);
   if (legacy == null || (parameters.startingResidency ?? 'US') === 'AU') return [];
-  return [{ id: 'moveDate', date: legacy, country: 'AU', usState: null, legacy: true }];
+  return [{ id: 'moveDate', date: legacy, country: 'AU', usState: null, electors: [], legacy: true }];
 }
 
 /**
@@ -86,9 +91,10 @@ export function resolveResidencyMoves(rows, parameters = {}) {
  * @param {string} [o.startingResidency='US']
  * @param {*}      [o.legacyMoveDate]  the `moveDate` param, which may not be set beside rows
  * @param {?Date|string} [o.simStart]
+ * @param {?string[]} [o.personIds]  the plan's people, when known: an elector must be one
  * @returns {string[]}
  */
-export function validateResidencyMoves(rows, { startingResidency = 'US', legacyMoveDate = null, simStart = null } = {}) {
+export function validateResidencyMoves(rows, { startingResidency = 'US', legacyMoveDate = null, simStart = null, personIds = null } = {}) {
   if (rows == null) return [];
   if (!Array.isArray(rows)) return ['residencyMoves must be a list of rows.'];
   if (rows.length === 0) return [];
@@ -118,6 +124,18 @@ export function validateResidencyMoves(rows, { startingResidency = 'US', legacyM
     }
     if (r?.usState != null && r.usState !== '' && r.country !== 'US') {
       errors.push(`${at}: a US state applies only to a move to the US.`);
+    }
+    if (r?.i1Electors != null) {
+      if (!Array.isArray(r.i1Electors) || r.i1Electors.some(k => typeof k !== 'string')) {
+        errors.push(`${at}: i1Electors must be a list of person ids.`);
+      } else if (r.i1Electors.length > 0 && r.country !== 'US') {
+        errors.push(`${at}: the s104-165 election is made on leaving Australia, so it applies `
+          + 'only to a move to the US.');
+      } else if (Array.isArray(personIds)) {
+        for (const k of r.i1Electors) {
+          if (!personIds.includes(k)) errors.push(`${at}: "${k}" is not a person in this plan.`);
+        }
+      }
     }
   });
   // Each move must change the country: a move to where the household already lives

@@ -67,7 +67,7 @@ test('EVT-RM-3: rows resolve sorted; the legacy moveDate is one move to AU, and 
   const rows = [{ id: 'b', date: '2031-07-01', country: 'US' }, { id: 'a', date: '2029-07-01', country: 'AU' }];
   assert.deepEqual(resolveResidencyMoves(rows).map(r => r.id), ['a', 'b']);
   assert.deepEqual(resolveResidencyMoves([], { moveDate: '2029-07-01' }),
-    [{ id: 'moveDate', date: '2029-07-01', country: 'AU', usState: null, legacy: true }]);
+    [{ id: 'moveDate', date: '2029-07-01', country: 'AU', usState: null, electors: [], legacy: true }]);
   assert.deepEqual(resolveResidencyMoves([], { moveDate: '2029-07-01', startingResidency: 'AU' }), []);
 });
 

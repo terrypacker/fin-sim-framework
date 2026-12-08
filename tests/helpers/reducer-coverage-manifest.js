@@ -113,6 +113,8 @@ export const COVERED = [
   'AccumulateTaxesPaidReducer', 'AccumulateConsumptionReducer',
   // CRRA consumption utility (design 39 §4) — crra-objective.test.mjs
   'AccumulateConsumptionUtilityReducer',
+  // CGT event I1 on leaving Australia (design 143 phase 2) — evt-au-cgt-i1.test.mjs
+  'AuCgtI1ApplyReducer',
 
   // D — top-level finance (reducer-postconditions-finance.test.mjs)
   'ExpenseDebitReducer', 'ReplenishSavingsReducer', 'InflationAdjustReducer',

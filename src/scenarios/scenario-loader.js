@@ -227,6 +227,7 @@ export class ScenarioLoader {
       startingResidency: cfg.parameters?.startingResidency ?? 'US',
       legacyMoveDate:    cfg.parameters?.moveDate ?? null,
       simStart:          cfg.simStart ?? null,
+      personIds:         Array.isArray(cfg.persons) ? cfg.persons.map(p => p.id) : null,
     });
     if (moveErrors.length > 0) {
       throw new Error(`Scenario residency moves are invalid:\n  ${moveErrors.join('\n  ')}`);
@@ -1022,6 +1023,18 @@ export class ScenarioLoader {
       return;
     }
     if (node.type === 'residencyMove') {
+      // Design 143 phase 2 — `move.<id>.elect.<personId>` decodes to id `<id>.elect`: the
+      // person joins or leaves the row's i1Electors (a move id holds no dot).
+      if (node.id.endsWith('.elect')) {
+        const row = (cfg.residencyMoves ?? []).find(r => r.id === node.id.slice(0, -'.elect'.length));
+        if (row) {
+          const on = val === true || val === 'true' || val === 1;
+          const set = new Set(row.i1Electors ?? []);
+          if (on) set.add(node.field); else set.delete(node.field);
+          row.i1Electors = [...set];
+        }
+        return;
+      }
       // Design 143 phase 1a — a move's date lands on its `cfg.residencyMoves` row.
       const rec = (cfg.residencyMoves ?? []).find(r => r.id === node.id);
       if (rec && node.field === 'date') {

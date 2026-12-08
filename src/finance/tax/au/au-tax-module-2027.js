@@ -15,6 +15,7 @@ import { signedAuCapitalGain, auRealCapitalGain } from '../capital-gain-characte
 import { isPersonalPropertyGainForeignSource } from '../us/us-tax-module-2026.js';
 import { cgtDiscountFraction, toMs } from '../../account-rules/main-residence.js';
 import { AU_DEEMED_SALE_MS } from './au-cgt-2027-constants.js';
+import { AU_CGT_I1 } from './au-cgt-event-i1.js';
 import { ownershipFractions } from '../../ownership-utils.js';
 
 /**
@@ -67,6 +68,17 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
       // Design 76 Gap C: resolve the same account the parent's gross-bucket path
       // resolved, so the real bucket slices identically (see _recordRealGain).
       return this._recordRealGain(next, state, realGain, resolveAttributionAsset(state, action, 'auStockAccount'));
+    });
+
+    // Design 143 phase 2 — CGT event I1: the real (indexed) bucket beside the nominal one,
+    // attributed to the person. Not US-source: the US recognises nothing on I1, so it has no
+    // place in the FITO removal set.
+    const baseI1 = fns.get(AU_CGT_I1);
+    fns.set(AU_CGT_I1, (state, action) => {
+      const next = baseI1(state, action);
+      if (action.residency !== 'AU') return next;
+      const realGainAud = toAUD(this._realGain(action, action.auGain ?? 0), action.currency ?? 'USD', state);
+      return this._recordUsSourceReal(next, action, null, realGainAud, { usSource: false });
     });
 
     const baseHouse = fns.get('AU_HOUSE_SALE_TAX');

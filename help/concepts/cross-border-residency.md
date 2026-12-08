@@ -31,9 +31,9 @@ A row may fall on any day. An Australian year with a move inside it is a residen
 with a smaller tax-free threshold and a Medicare levy cut by the days abroad. Sweeps
 keep moves a year apart. Assets held across a move may be deemed disposed or carry
 over, a tax-free wrapper may stop being one, and a credit relieving double taxation
-on one side may have no counterpart on the other. Each
-return to Australia resets the Australian cost base of what you own to its value on
-arrival. The tax Australia charges on *leaving* is not booked yet (design 143).
+on one side may have no counterpart on the other. Leaving
+Australia taxes brokerage holdings as if sold that day, unless deferred; a return resets
+the Australian cost base of what was taxed.
 
 The foreign earned income exclusion is a US election on foreign-source earned income.
 It is off by default and worth treating carefully — it is not free to turn on and off,

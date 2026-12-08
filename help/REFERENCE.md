@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 14 node types (222 fields) · 188 action types · 108 tools · 407 state field types · 89 topics · 151 design docs
+269 parameters · 44 farm record parameters · 37 panels · 14 node types (223 fields) · 190 action types · 108 tools · 407 state field types · 89 topics · 151 design docs
 
 ---
 
@@ -833,7 +833,7 @@ menu files it under.
 
 ---
 
-## Node types (14 kinds · 222 fields)
+## Node types (14 kinds · 223 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -940,7 +940,7 @@ Explained in [`help/nodes`](nodes/bonus.md). 0 field(s) described by a record pa
 - **`amount`** — Amount · `number` · topic
   The bonus in today's money, the same basis as a job's wage. It is scaled by US inflation from the run's start to the date, so a 20,000 bonus five years out pays what 20,000 buys now.
 
-### Residency Moves — `residency-move` (3 fields)
+### Residency Moves — `residency-move` (4 fields)
 
 Explained in [`help/nodes`](nodes/residency-move.md). 0 field(s) described by a record parameter.
 
@@ -950,6 +950,8 @@ Explained in [`help/nodes`](nodes/residency-move.md). 0 field(s) described by a 
   Where the household lives from the move's date. It must differ from where it lived the day before.
 - **`usState`** — US State · `select` · topic
   For a move to the US, the state lived in on arrival, which decides state income tax from then on. Keep current leaves each person's state as it was, which for a plan that started in Australia is usually none.
+- **`i1Electors`** — Defer I1 · `checkset` · topic
+  For a move out of Australia, the people who defer the deemed sale (the s104-165 election). Each person's choice is also a sweep axis in Cross Border, so a study can compare deferring with not.
 
 ### Accounts — `account` (54 fields)
 
@@ -2107,7 +2109,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (188)
+## Journal action types (190)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2120,6 +2122,8 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `ACCUMULATE_DEFICIT` | amount: number | AU_RETIREMENT, US_RETIREMENT |
 | `ADD_REGIME_APPLY` | regime: any | ECONOMIC_REGIMES |
 | `ASSET_APPRECIATE_APPLY` | stateKey: text, delta: number | US_REAL_PROPERTY |
+| `AU_CGT_I1` | personKey: text, stateKey: text, currency: text, residency: text, description: text, moveId: text, proceeds: number, costBasis: number, auGain: number, auIndexedGain: number, auShortTermGain: number, auLongTermGain: number, auDeferredGain: number, auDeferredDiscountableGain: number | US_AU_CROSS_BORDER |
+| `AU_CGT_I1_APPLY` | ms: number, accounts: any | US_AU_CROSS_BORDER |
 | `AU_DIVIDEND_FRANKED_NONRESIDENT_APPLY` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_DIVIDEND_FRANKED_NONRESIDENT_CASH_APPLY` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_DIVIDEND_FRANKED_NONRESIDENT_TAX` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
@@ -2755,7 +2759,7 @@ what the in-app panel keys on.
 | [Contributions and Payroll](concepts/contributions-and-payroll.md) | concept | 242 | 1 panel · 15 params · design 95 |
 | [Cost Basis and Company Equity](concepts/cost-basis-and-equity.md) | concept | 333 | 2 panels · 3 params · design 94, 72 |
 | [Field × Action](panels/cross-action-query.md) | panel | 196 | 1 panel |
-| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 398 | 2 panels · 5 params · design 36, 52, 143 |
+| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 391 | 2 panels · 5 params · design 36, 52, 143 |
 | [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
 | [Decision Graph](panels/dg-config.md) | panel | 168 | 1 panel · design 30 |
@@ -2805,7 +2809,7 @@ what the in-app panel keys on.
 | [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 396 | 12 panels · design 79, 89 |
 | [Recorded MPC Runs](concepts/recorded-mpc-runs.md) | concept | 400 | 1 panel · 3 params · design 81, 80 |
 | [Reducer](nodes/reducer.md) | node | 243 | 3 panels · design 2, 16 |
-| [Residency Moves](nodes/residency-move.md) | node | 183 | design 143 |
+| [Residency Moves](nodes/residency-move.md) | node | 215 | design 143 |
 | [Return Assumptions](concepts/return-assumptions.md) | concept | 361 | 2 panels · 14 params · design 99, 106, 127 |
 | [Roth Conversions](concepts/roth-conversions.md) | concept | 374 | 2 panels · 9 params · design 29 |
 | [Scenario](panels/scenario.md) | panel | 201 | 1 panel |
