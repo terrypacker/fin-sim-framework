@@ -74,10 +74,15 @@ export const DEFAULT_BRACKET_INDEX_SPREADS = Object.freeze({
  * this exact when the realised rate differs year to year, which it does under both an
  * economic-regimes run and any non-zero spread.
  *
- * When there is no recorded level — the table predates the sim's first year, or the
- * state is an old snapshot with no bracket series — it degrades to the sim-start
- * anchor on whichever series is available, i.e. indexing from `max(moduleYear,
- * simStartYear)`, which is the most the run can know.
+ * **A table older than the run** (issue #488): a run that starts in 2035 on the newest
+ * table, 2027, has no recorded level for 2027. Indexing from the sim start would leave the
+ * brackets eight years stale for the whole run. So the gap from the table's year to the
+ * first recorded year is compounded at the scenario's authored inflation for the series'
+ * country plus the series' spread: the same rate the reducer would have applied, assumed
+ * constant because the years before the run were never simulated.
+ *
+ * With no recorded level and no older table (an old snapshot with no bracket series), it
+ * degrades to the sim-start anchor on whichever series is available.
  *
  * @param {object} state      Simulation state snapshot
  * @param {string} series     One of BRACKET_INDEX_SERIES ('US' | 'AU' | 'US_STATE')
@@ -89,8 +94,25 @@ export function bracketIndexationFactor(state, series, moduleYear) {
   const cc     = series === BRACKET_INDEX_SERIES.AU ? 'AU' : 'US';
   const level  = state?.bracketIndexAccumulator?.[series]
               ?? state?.inflationAccumulator?.[cc] ?? 1.0;
-  const anchor = state?.bracketIndexAccumulatorByYear?.[series]?.[moduleYear];
-  return anchor > 0 ? level / anchor : level;
+  const levels = state?.bracketIndexAccumulatorByYear?.[series];
+  const anchor = levels?.[moduleYear];
+  if (anchor > 0) return level / anchor;
+
+  // The first recorded year and its level; before the first advance, the current period's
+  // year at the current level (1.0 at the start).
+  // An old snapshot with no bracket series at all keeps the legacy sim-start fallback: its
+  // inflation accumulator has advanced from a year the state does not record.
+  if (state?.bracketIndexAccumulator?.[series] == null) return level;
+  const years = levels ? Object.keys(levels).map(Number).filter(Number.isFinite) : [];
+  const firstYear  = years.length > 0
+    ? Math.min(...years)
+    : new Date(state?.currentPeriods?.[cc]?.startMs ?? NaN).getUTCFullYear();
+  const firstLevel = years.length > 0 ? levels[firstYear] : level;
+  if (Number.isFinite(firstYear) && Number.isFinite(moduleYear) && moduleYear < firstYear && firstLevel > 0) {
+    const rate = (state?.inflationRates?.[cc] ?? 0) + (state?.bracketIndexSpreads?.[series] ?? 0);
+    return (level / firstLevel) * Math.pow(1 + rate, firstYear - moduleYear);
+  }
+  return level;
 }
 
 /**

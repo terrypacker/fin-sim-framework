@@ -793,3 +793,27 @@ test('INFL-8: published SSA years are still transcribed exactly', async () => {
     assert.equal(ficaWageBase(Number(year)), base, `SSA published ${year}; do not project it`);
   }
 });
+
+// ── Issue #488: a run that starts years after the newest rates table ──────────────────────────
+test('#488: a table older than the run is indexed from its own year, not the sim start', async () => {
+  const { bracketIndexationFactor, BRACKET_INDEX_SERIES } = await import('../../src/finance/tax/inflation-adjusted-tax-rates.js');
+  const US = BRACKET_INDEX_SERIES.US;
+  // Before the first advance of a 2035 run: no history, level 1.0, the 2027 table is 8 years old.
+  const atStart = {
+    inflationRates: { US: 0.03, AU: 0.025 }, bracketIndexSpreads: { US: -0.0025 },
+    bracketIndexAccumulator: { US: 1.0 }, currentPeriods: { US: { startMs: Date.UTC(2035, 0, 1) } },
+  };
+  const g = 1.0275;
+  assert.ok(Math.abs(bracketIndexationFactor(atStart, US, 2027) - g ** 8) < 1e-12);
+  // After one advance: history {2035: 1.0, 2036: 1.0275}; the gap compounds on top of the run's own.
+  const later = { ...atStart, bracketIndexAccumulator: { US: g },
+    bracketIndexAccumulatorByYear: { US: { 2035: 1.0, 2036: g } } };
+  assert.ok(Math.abs(bracketIndexationFactor(later, US, 2027) - g ** 9) < 1e-12);
+  // A table inside the run keeps its recorded anchor; a table newer than the run start is untouched.
+  assert.equal(bracketIndexationFactor(later, US, 2036), 1);
+  assert.equal(bracketIndexationFactor(atStart, US, 2036), 1);
+  // AU uses AU inflation plus the AU spread.
+  const au = { inflationRates: { AU: 0.025 }, bracketIndexSpreads: { AU: 0 }, bracketIndexAccumulator: { AU: 1.0 },
+    currentPeriods: { AU: { startMs: Date.UTC(2030, 6, 1) } } };
+  assert.ok(Math.abs(bracketIndexationFactor(au, BRACKET_INDEX_SERIES.AU, 2027) - 1.025 ** 3) < 1e-12);
+});

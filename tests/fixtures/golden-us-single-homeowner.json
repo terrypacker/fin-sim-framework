@@ -391,7 +391,7 @@
  },
  "checkingAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 10684.3788731,
+  "balance": 11184.1750796,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -405,7 +405,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 10684.3788731,
+    "costBasis": 11184.1750796,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -416,7 +416,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 10684.3788731,
+    "marketValue": 11184.1750796,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -445,7 +445,7 @@
  "cumulativeConsumptionUtility": 948.52580535,
  "cumulativeConsumptionUtilityCount": 480,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 1659329.33077,
+ "cumulativeTaxesPaid": 1657582.0435,
  "currentPeriods": {
   "AU": {
    "endMs": 3045168000000,
@@ -571,7 +571,7 @@
  },
  "iraAccount": {
   "allowsEarlyWithdrawal": true,
-  "balance": 756288.58,
+  "balance": 763400.74,
   "balanceAtResidencyChange": null,
   "contributionBasis": 0,
   "costBaseStepUpByCountry": null,
@@ -580,9 +580,9 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 186616.16,
+  "derivedIncomeBasis": 188370.76,
   "drawdownPriority": 2,
-  "earningsBasis": 756288.448354,
+  "earningsBasis": 763400.607553,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -590,7 +590,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 38.94,
+    "costBasis": 39.28,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -601,9 +601,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 144.37,
+    "marketValue": 145.63,
     "maturityDate": null,
-    "pricePerUnit": 1402.99027676,
+    "pricePerUnit": 1403.30473971,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -611,12 +611,12 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 0.10290087,
+    "units": 0.10377682,
     "zeroCoupon": false
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.47920631018,
+    "acquisitionPriceLevel": 1.47337408922,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -632,7 +632,7 @@
     "label": "Reinvested income",
     "marketValue": 0,
     "maturityDate": null,
-    "pricePerUnit": 297.42057276,
+    "pricePerUnit": 297.4240466,
     "purchaseDate": "2026-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -661,7 +661,7 @@
     "label": "Reinvested income",
     "marketValue": 0,
     "maturityDate": null,
-    "pricePerUnit": 297.41712825,
+    "pricePerUnit": 297.42042123,
     "purchaseDate": "2041-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -678,7 +678,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 209633.53,
+    "costBasis": 211604.95,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -688,9 +688,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "Reinvested income",
-    "marketValue": 756144.21,
+    "marketValue": 763255.11,
     "maturityDate": null,
-    "pricePerUnit": 1402.90469555,
+    "pricePerUnit": 1402.895299,
     "purchaseDate": "2046-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -698,7 +698,7 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 538.98473231,
+    "units": 544.05707308,
     "zeroCoupon": false
    }
   ],
@@ -722,7 +722,7 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 165844.66,
+  "derivedIncomeBasis": 166105.16,
   "drawdownPriority": 3,
   "earningsBasis": 0,
   "holdings": [
@@ -745,7 +745,7 @@
     "label": "",
     "marketValue": 0,
     "maturityDate": null,
-    "pricePerUnit": 399.8969316,
+    "pricePerUnit": 399.89692553,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -758,7 +758,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.37412394401,
+    "acquisitionPriceLevel": 1.3740647633,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -774,7 +774,7 @@
     "label": "Reinvested income",
     "marketValue": 0,
     "maturityDate": null,
-    "pricePerUnit": 399.89730798,
+    "pricePerUnit": 399.89729165,
     "purchaseDate": "2026-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -803,7 +803,7 @@
     "label": "Reinvested income",
     "marketValue": 0,
     "maturityDate": null,
-    "pricePerUnit": 399.89716439,
+    "pricePerUnit": 399.89715737,
     "purchaseDate": "2046-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -864,8 +864,8 @@
  },
  "marketIndexAsOfMs": 3029443200000,
  "metrics": {
-  "netLiquidity": 1392294.01,
-  "netWorth": 4672078.85,
+  "netLiquidity": 1400074.96,
+  "netWorth": 4679859.8,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -976,7 +976,7 @@
  "propertyReturnMarketDev": 0,
  "rothAccount": {
   "allowsEarlyWithdrawal": true,
-  "balance": 615291.88,
+  "balance": 615460.87,
   "balanceAtResidencyChange": null,
   "contributionBasis": 22666.44,
   "costBaseStepUpByCountry": null,
@@ -985,9 +985,9 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 110338.67,
+  "derivedIncomeBasis": 110366.59,
   "drawdownPriority": 4,
-  "earningsBasis": 592625.48,
+  "earningsBasis": 592794.49,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -995,7 +995,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 17015.9210626,
+    "costBasis": 17026.2487775,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1006,9 +1006,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 245438.63,
+    "marketValue": 245587.66,
     "maturityDate": null,
-    "pricePerUnit": 1442.4057863,
+    "pricePerUnit": 1442.40615305,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -1016,16 +1016,16 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 170.159210626,
+    "units": 170.262487775,
     "zeroCoupon": false
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.42886810451,
+    "acquisitionPriceLevel": 1.42884593043,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 54994.98,
+    "costBasis": 54995.74,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1035,9 +1035,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "Reinvested income",
-    "marketValue": 362539.68,
+    "marketValue": 362559.64,
     "maturityDate": null,
-    "pricePerUnit": 1442.41168361,
+    "pricePerUnit": 1442.41062885,
     "purchaseDate": "2026-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -1045,7 +1045,7 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 251.34272283,
+    "units": 251.35674457,
     "zeroCoupon": false
    },
    {
@@ -1066,7 +1066,7 @@
     "label": "Reinvested income",
     "marketValue": 7313.57,
     "maturityDate": null,
-    "pricePerUnit": 1442.3710696,
+    "pricePerUnit": 1442.37125735,
     "purchaseDate": "2046-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -1074,7 +1074,7 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 5.07051906,
+    "units": 5.0705184,
     "zeroCoupon": false
    }
   ],
@@ -1205,8 +1205,8 @@
    }
   },
   "US": {
-   "agi": 241410.12,
-   "tax": 32034.27,
+   "agi": 241412,
+   "tax": 32034.68,
    "year": 2065
   }
  },
