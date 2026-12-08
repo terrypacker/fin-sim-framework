@@ -22,7 +22,7 @@ stamps:
   panel:mc-results: cc2f55
   panel:opt-results: 154951
   src/visualization/app-display-settings.js: ec6c02
-  src/finance/services/state-schema-registry.js: d2c6b3
+  src/finance/services/state-schema-registry.js: 1bf979
 ---
 
 Every balance the simulation books is **nominal**: money in the year it happens.
@@ -40,8 +40,8 @@ totals adding up and puts no jump at a move. If the two countries' inflation dif
 ignores it (purchasing-power parity off), switching currency changes a real curve's *shape*, not just its scale. That
 is correct: the two currencies' purchasing power really does drift apart.
 
-**The expense figure is the exception.** Monthly Expenses and the amortized spending
-figures grow with prices where you *live*, so they are divided by that residence
+**The expense figure is the exception.** Monthly Expenses and the amortized and
+percent-of-wealth spending figures grow with prices where you *live*, so they are divided by that residence
 index whatever the currency, and converted at a rate fixed on each move, not the
 day's. A spending level the plan never changed reads flat.
 

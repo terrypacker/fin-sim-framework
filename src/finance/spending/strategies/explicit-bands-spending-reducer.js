@@ -22,7 +22,7 @@ export const DEFAULT_EXPENSE_BANDS = [
 ];
 
 /** Whole years of age as of asOfDate (matches the RMD handlers' _getAge). */
-function getAge(birthDate, asOfDate) {
+export function getAge(birthDate, asOfDate) {
   const years = asOfDate.getUTCFullYear() - birthDate.getUTCFullYear();
   const hadBirthday =
     asOfDate.getUTCMonth() > birthDate.getUTCMonth() ||

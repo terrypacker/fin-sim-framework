@@ -195,6 +195,8 @@ export const COVERED = [
   'ExplicitBandsSpendingReducer',
   // AMORTIZED strategy (spend down to zero at the plan end) — spending-amortized.test.mjs
   'AmortizedSpendingReducer',
+  // PERCENT_OF_WEALTH strategy (design 96) — spending-percent-of-wealth.test.mjs
+  'PercentOfWealthSpendingReducer',
 
   // I — tax / period (reducer-postconditions-tax.test.mjs)
   'DynamicTaxReducer', 'UsPeriodAdvanceReducer', 'AuPeriodAdvanceReducer',

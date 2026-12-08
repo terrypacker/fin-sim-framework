@@ -16,6 +16,8 @@ import { ExpenseEventApplyReducer }        from './strategies/expense-event-appl
 import { AgeBandedSpendingReducer, DEFAULT_AGE_BANDS } from './strategies/age-banded-spending-reducer.js';
 import { ExplicitBandsSpendingReducer, DEFAULT_EXPENSE_BANDS } from './strategies/explicit-bands-spending-reducer.js';
 import { AmortizedSpendingReducer } from './strategies/amortized-spending-reducer.js';
+import { PercentOfWealthSpendingReducer, WEALTH_RATE_MODE } from './strategies/percent-of-wealth-spending-reducer.js';
+import { WEALTH_BASIS, WEALTH_CLASS_CHOICES } from './wealth-basis.js';
 import { lastWorkDate } from '../payroll/employment.js';
 
 /**
@@ -55,6 +57,35 @@ function _ageBands(context) {
     ];
   }
   return p.spendingAgeBands ?? DEFAULT_AGE_BANDS;
+}
+
+/**
+ * PERCENT_OF_WEALTH's start (design 96 D7): the authored date, else the primary person's
+ * last day of work, else no gate (a plan with no job is already retired).
+ */
+function _wealthSpendStart(context) {
+  const authored = context.parameters.wealthSpendStart;
+  if (authored) return authored;
+  const primary = context.people?.[0];
+  return primary ? lastWorkDate(primary, context.spellsByPerson) ?? null : null;
+}
+
+/**
+ * Strategies that each SET the spending level and so cannot share a plan (design 96 §8). Last
+ * writer wins is not a policy, so the loader rejects the pair.
+ */
+const LEVEL_SETTERS = ['PERCENT_OF_WEALTH', 'GUARDRAIL', 'EXPLICIT_BANDS', 'AMORTIZED'];
+
+/**
+ * The conflicts in a `spendingStrategy` list, one message each; empty when it is valid.
+ * @param {string[]|string|null} spendingStrategy
+ * @returns {string[]}
+ */
+export function spendingStrategyConflicts(spendingStrategy) {
+  const list = Array.isArray(spendingStrategy) ? spendingStrategy : [spendingStrategy];
+  if (!list.includes('PERCENT_OF_WEALTH')) return [];
+  return LEVEL_SETTERS.filter(k => k !== 'PERCENT_OF_WEALTH' && list.includes(k)).map(k =>
+    `Spending strategies PERCENT_OF_WEALTH and ${k} both set the spending level; choose one (design 96 §8).`);
 }
 
 /**
@@ -176,6 +207,120 @@ export const SPENDING_STRATEGY_REGISTRY = {
         visibleWhen: { param: 'spendingStrategy', includes: 'AMORTIZED' },
       },
     ],
+  },
+
+  // Design 96: each year set spending to a percentage of a wealth measure. The rate is fixed,
+  // or VPW (an annuity to an end age, so it rises with age). Every limiter defaults off (D6).
+  PERCENT_OF_WEALTH: {
+    reducers: (context) => {
+      const p = context.parameters;
+      return [new PercentOfWealthSpendingReducer({
+        rateMode:           p.wealthSpendRateMode ?? WEALTH_RATE_MODE.FIXED_RATE,
+        rate:               p.wealthSpendRate ?? 0.04,
+        vpwRealReturn:      p.wealthSpendVpwRealReturn ?? 0.04,
+        vpwEndAge:          p.wealthSpendVpwEndAge ?? 100,
+        basis:              p.wealthSpendBasis ?? WEALTH_BASIS.NET_LIQUIDITY,
+        classes:            p.wealthSpendClasses ?? null,
+        slice:              p.wealthSpendSlice ?? 'discretionary',
+        discretionaryShare: p.discretionarySharePct ?? 0.30,
+        startDate:          _wealthSpendStart(context),
+        smoothing:          p.wealthSpendSmoothing ?? 0,
+        ceilingPct:         p.wealthSpendCeilingPct ?? null,
+        floorPct:           p.wealthSpendFloorPct ?? null,
+        realFloor:          p.wealthSpendRealFloor ?? null,
+        expensesCurrency:   p.monthlyExpensesCurrency ?? 'RESIDENCE',
+        baseCurrency:       p.guardrailBaseCurrency ?? 'USD',
+      })];
+    },
+    paramSchema: () => {
+      const when = { param: 'spendingStrategy', includes: 'PERCENT_OF_WEALTH' };
+      return [
+        {
+          key: 'wealthSpendRateMode', label: 'Wealth Spend Rate Mode',
+          type: 'Enum', group: 'Spending', mc: false, opt: true,
+          options: Object.values(WEALTH_RATE_MODE), defaultValue: WEALTH_RATE_MODE.FIXED_RATE,
+          description: 'How the PERCENT_OF_WEALTH rate is chosen each year: FIXED_RATE uses Wealth Spend Rate; VPW (variable percentage withdrawal) uses the payment that would run the wealth to zero at the VPW end age at the VPW real return, so the rate rises with the primary person\'s age',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendRate', label: 'Wealth Spend Rate',
+          type: 'Number', group: 'Spending', mc: true, opt: true,
+          defaultValue: 0.04,
+          description: 'Fraction of the wealth basis spent each year under FIXED_RATE (0.04 = 4%), re-derived yearly from current wealth, so spending follows the portfolio and the plan does not run out unless an essential floor holds spending up',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendVpwRealReturn', label: 'VPW Real Return',
+          type: 'Number', group: 'Spending', mc: false, opt: true,
+          defaultValue: 0.04,
+          description: 'Real return the VPW rate assumes (0.04 = 4%). Higher gives a higher rate at every age',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendVpwEndAge', label: 'VPW End Age',
+          type: 'Number', group: 'Spending', mc: false, opt: true,
+          defaultValue: 100,
+          description: 'Age of the primary person at which the VPW rate would have spent the wealth to zero. The rate is never above 100%',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendBasis', label: 'Wealth Spend Basis',
+          type: 'Enum', group: 'Spending', mc: false, opt: true,
+          options: Object.values(WEALTH_BASIS), defaultValue: WEALTH_BASIS.NET_LIQUIDITY,
+          description: 'What the rate is a percentage of. NET_LIQUIDITY = drawdown accounts the owner can reach now; DRAWDOWN_POOL = every drawdown account, age-locked ones included; NET_WORTH = everything, loans subtracted and speculative assets at zero, so a house sale that is spent can cut spending. Valued at spot, so under this strategy an exchange-rate move changes spending',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendClasses', label: 'Wealth Spend Classes',
+          type: 'EnumMulti', group: 'Spending', mc: false, opt: false,
+          options: WEALTH_CLASS_CHOICES, defaultValue: null,
+          description: 'Asset classes the basis counts; empty counts all. With a filter set, a basis holding value the model cannot classify stops the run with an error rather than guess. Under NET_WORTH, loans are always subtracted',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendSlice', label: 'Wealth Spend Slice',
+          type: 'Enum', group: 'Spending', mc: false, opt: true,
+          options: ['discretionary', 'both'], defaultValue: 'discretionary',
+          description: "Which expense slice the level sets: 'discretionary' keeps the essential slice where inflation left it, so spending never falls below it; 'both' splits the level by Discretionary Share",
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendStart', label: 'Wealth Spend Start',
+          type: 'Date', group: 'Spending', mc: false, opt: false,
+          defaultValue: null,
+          description: 'First date the rule sets spending; empty = the primary person\'s last day of work',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendSmoothing', label: 'Wealth Spend Smoothing',
+          type: 'Number', group: 'Spending', mc: false, opt: true,
+          defaultValue: 0,
+          description: 'Weight kept on last year\'s level, re-priced for inflation, 0 to 0.99 (0 = follow wealth fully; about 0.7 is the endowment convention)',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendCeilingPct', label: 'Wealth Spend Ceiling %',
+          type: 'Number', group: 'Spending', mc: false, opt: true,
+          defaultValue: null,
+          description: 'Largest real rise in a year (0.05 = 5%); empty = no cap',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendFloorPct', label: 'Wealth Spend Floor %',
+          type: 'Number', group: 'Spending', mc: false, opt: true,
+          defaultValue: null,
+          description: 'Largest real cut in a year (0.025 = 2.5%); empty = no limit',
+          visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendRealFloor', label: 'Wealth Spend Real Floor',
+          type: 'Number', group: 'Spending', mc: false, opt: true,
+          defaultValue: null,
+          description: 'Monthly spending never set below this, in today\'s money in the expense currency; empty = none',
+          visibleWhen: when,
+        },
+      ];
+    },
   },
 
   // Generalized from HEALTHCARE by design 86 G8. Healthcare is now a `category`

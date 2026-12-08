@@ -1,6 +1,7 @@
 # 96 — Percent-of-wealth spending, and a configurable wealth basis
 
-**Status** (2026-08-28): **PROPOSED**. Two decisions taken up front: the default basis is
+**Status**: **BUILT** 8 Dec 2026 (#697); see §15 for what was built and where it departs from
+the text below. Proposed 2026-08-28. Two decisions taken up front: the default basis is
 `NET_LIQUIDITY` (§3 D3), and the floor/ceiling bands ship in phase 1 but **default to off**
 (§3 D6).
 
@@ -479,3 +480,50 @@ reconciliation can.
 excludes the household's own cash, and the right default basis for a spending rule is
 `NET_LIQUIDITY` *plus the transaction account* — a new preset, not a re-definition of an
 existing metric that a dozen other callers depend on.
+
+---
+
+## 15. Built (8 Dec 2026, #697)
+
+**Decisions taken with the owner (8 Dec 2026).** Q1: an unclassifiable value in a class-filtered
+basis **throws**; with no filter it is counted. Q2: **annual** only. Q3: **no warning** for
+`NET_WORTH`; the param description says what it means. VPW (merged in from #602) is a **rate
+mode**: `wealthSpendRateMode` = `FIXED_RATE` | `VPW`.
+
+**Phase 0.** §14.2's candidates no longer hold on the reference plan. Savings accounts carry
+`drawdownPriority: 0`, so they are in net liquidity (candidate 1). `_accountToStatePlain` is gone and
+every age-gated account in state carries `minimumAge`: IRA 60, 401(k)/Roth 59.5, super 60
+(candidate 3). So D3 stands: the default basis is `NET_LIQUIDITY`. The row-level reconciliation
+script was not built.
+
+**What was built**
+- `src/finance/spending/wealth-basis.js`: `computeWealthBasis` with presets `NET_LIQUIDITY`,
+  `DRAWDOWN_POOL` and `NET_WORTH`.
+- `src/finance/spending/strategies/percent-of-wealth-spending-reducer.js`: the strategy, plus
+  `vpwRate(age)` = 1 / annuityDue(r, endAge − age), at least one year left.
+- Registry entry `PERCENT_OF_WEALTH` with twelve `wealthSpend*` params (§10, plus the VPW three).
+- Load-time conflict check `spendingStrategyConflicts` (§8).
+- Tests POW-1 to POW-11 in `tests/unit/spending-percent-of-wealth.test.mjs`.
+
+**Where it departs from the text**
+- **D1:** the presets call the existing functions instead of re-expressing them. All three
+  already share one FX convention (`toBaseCurrency` / `currencyOf`), which removes the drift D1
+  guarded against. Net worth and net liquidity also run on design 137's single walk, and the
+  owner's rule is that no change may be slower. The §4.2 invariants hold by construction, and
+  POW-1 pins them.
+- **No `CUSTOM` preset and no `includeLiabilities` flag.** The class filter applies to any
+  preset, and `NET_WORTH` always subtracts loans.
+- **Class filter and drift:** an account's holdings-vs-balance residual is spread over its
+  classified rows by value. A full include-list therefore equals the unfiltered basis, and only
+  genuinely unclassifiable value throws.
+- **D5:** no `SPENDING_LEVEL_SET` action. The reducer writes the level on the period advance,
+  the way `AmortizedSpendingReducer` does. That is still a level, so a skipped year keeps last
+  year's level rather than drifting.
+- **§5.1 priority:** PRE_PROCESS + 5, AMORTIZED's slot. They are mutually exclusive, so they
+  never share it. It runs once a year, on the residence country's advance (as EXPLICIT_BANDS).
+- **§7 units:** `state.monthlyExpenses` is residence-indexed and anchor-rebased, not plain base
+  currency. Wealth is valued in spot USD and converted with `usdToExpenseUnits`, the
+  guardrail's and AMORTIZED's conversion. The bands and the real floor re-price by the expense
+  figure's own index (`livingExpenseDeflator`).
+- **§8:** `AMORTIZED` is also rejected beside it; it postdates the design and also sets the level.
+- **Not built:** phase 6's study, and the reconciliation script.

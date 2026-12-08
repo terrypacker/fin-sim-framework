@@ -52,7 +52,7 @@ export const CE_GAMMA_CHOICES = [1, 2, 3, 5];
 export const DEFAULT_CRRA_GAMMA = 1.5;
 
 /** The spending strategies that move spending with the portfolio, where OOF stops measuring plan quality (§1). */
-export const ADAPTIVE_SPENDING_STRATEGIES = ['GUARDRAIL', 'AMORTIZED', 'REGIME_AWARE'];
+export const ADAPTIVE_SPENDING_STRATEGIES = ['GUARDRAIL', 'AMORTIZED', 'REGIME_AWARE', 'PERCENT_OF_WEALTH'];
 
 /**
  * Real spending per calendar year from a path's yearly samples. Each sample carries

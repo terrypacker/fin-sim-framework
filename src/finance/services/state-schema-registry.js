@@ -103,6 +103,7 @@ const NON_CHARTABLE_KINDS = new Set(['date', 'year']);
 export const EXPENSE_FIGURE_PATHS = Object.freeze([
   'monthlyExpenses', 'expenses.essential', 'expenses.discretionary',
   'amortizedSpending.resources', 'amortizedSpending.targetMonthly', 'amortizedSpending.monthly',
+  'percentOfWealth.rawMonthly', 'percentOfWealth.targetMonthly', 'percentOfWealth.monthly',
 ]);
 
 /**
@@ -426,6 +427,13 @@ export class StateSchemaRegistry {
     this.register('amortizedSpending.horizonYears',    ParameterValueType.decimal(2));
     this.register('amortizedSpending.portfolio',       ParameterValueType.currency('USD'));
     this.register('amortizedSpending.socialSecurityPv', ParameterValueType.currency('USD'));
+    // PercentOfWealthSpendingReducer's last yearly level (design 96). `wealth` is spot USD;
+    // the monthly figures are in the expense figure's units (EXPENSE_FIGURE_PATHS above).
+    this.register('percentOfWealth.date',       ParameterValueType.date());
+    this.register('percentOfWealth.rate',       ParameterValueType.decimal(4));
+    this.register('percentOfWealth.age',        ParameterValueType.integer());
+    this.register('percentOfWealth.wealth',     ParameterValueType.currency('USD'));
+    this.register('percentOfWealth.priceLevel', ParameterValueType.decimal(4));
 
     // ── design 81 §5 / §6 — the fields a recorded MPC run stamps ─────────────────
     //

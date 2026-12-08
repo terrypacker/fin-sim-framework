@@ -351,20 +351,22 @@ import { blendExpensePriceLevel, residencePriceLevel, livingExpenseDeflator } fr
 import { computeGuardrailPortfolioValue, usdToExpenseUnits, guardrailPortfolioInExpenseUnits } from './finance/spending/guardrail-portfolio-value.js';
 import { SPEND_CATEGORY, SPEND_CATEGORIES, blendCapitalFraction } from './finance/spending/spend-category.js';
 import { SpendingStrategyApplyReducer } from './finance/spending/spending-strategy-apply-reducer.js';
-import { SPENDING_STRATEGY_REGISTRY } from './finance/spending/spending-strategy-registry.js';
+import { spendingStrategyConflicts, SPENDING_STRATEGY_REGISTRY } from './finance/spending/spending-strategy-registry.js';
 import { DEFAULT_AGE_BANDS, AgeBandedSpendingReducer } from './finance/spending/strategies/age-banded-spending-reducer.js';
 import { annuityDueFactor, socialSecurityPv, AmortizedSpendingReducer } from './finance/spending/strategies/amortized-spending-reducer.js';
 import { ExpenseEventApplyReducer } from './finance/spending/strategies/expense-event-apply-reducer.js';
 import { buildExpenseEventSchedule, ExpenseEventHandler } from './finance/spending/strategies/expense-event-handler.js';
-import { DEFAULT_EXPENSE_BANDS, pinExpensesForBand, repinExpensesIfChanged, ExplicitBandsSpendingReducer } from './finance/spending/strategies/explicit-bands-spending-reducer.js';
+import { DEFAULT_EXPENSE_BANDS, getAge, pinExpensesForBand, repinExpensesIfChanged, ExplicitBandsSpendingReducer } from './finance/spending/strategies/explicit-bands-spending-reducer.js';
 import { GuardrailAdjustApplyReducer } from './finance/spending/strategies/guardrail-adjust-apply-reducer.js';
 import { GUARDRAIL_MIN_CHECK_GAP_MS, GuardrailAnnualCheckReducer } from './finance/spending/strategies/guardrail-annual-check-reducer.js';
 import { GuardrailBaselineApplyReducer } from './finance/spending/strategies/guardrail-baseline-apply-reducer.js';
 import { LateLifeCareApplyReducer } from './finance/spending/strategies/late-life-care-apply-reducer.js';
 import { LateLifeCareHandler } from './finance/spending/strategies/late-life-care-handler.js';
+import { WEALTH_RATE_MODE, vpwRate, PercentOfWealthSpendingReducer } from './finance/spending/strategies/percent-of-wealth-spending-reducer.js';
 import { RegimeAwareSpendingReducer } from './finance/spending/strategies/regime-aware-spending-reducer.js';
 import { RetirementDateHandler } from './finance/spending/strategies/retirement-date-handler.js';
 import { lastFullYear, finalYearStartMs, usesAmortized, failureExcusedFrom, isExcusedShortfall } from './finance/spending/terminal-shortfall.js';
+import { WEALTH_BASIS, WEALTH_CLASS_CHOICES, computeWealthBasis } from './finance/spending/wealth-basis.js';
 import { createBalanceSampler, withBalances, buildAccountFlows, checkJournalContinuity, checkFlowTiesToStock, checkFlowInvariant } from './finance/spending-reporting/account-flow-tie.js';
 import { SPEND_TIER, REPORT_CATEGORY, CATEGORY_TIER, classifyDebit, classifiedActionTypes } from './finance/spending-reporting/spending-classification.js';
 import { loanBalanceKeys, buildSpendingCube, SpendingCubeBuilder, checkClassificationTotal, spendingSummary, categoriesByValue } from './finance/spending-reporting/spending-cube.js';
@@ -472,6 +474,7 @@ import { WHOLE_NUMBER_RECORD_FIELDS, DATE_RECORD_FIELDS, roundRecordField } from
 import { BALANCE_TARGET, ACCOUNT_PARAM_TEMPLATES, PERSON_PARAM_TEMPLATE, JOB_PARAM_TEMPLATE, RESIDENCY_MOVE_PARAM_TEMPLATE, JOB_DATE_PARAM_FIELDS, REAL_PROPERTY_PARAM_TEMPLATE, COLLECTIBLE_PARAM_TEMPLATE, COMPANY_EQUITY_PARAM_TEMPLATE, BEQUEST_PARAM_TEMPLATE, INHERITED_RA_PARAM_TEMPLATE, FARM_PARAM_TEMPLATES, FARM_PARAM_TABLES } from './scenarios/params/record-param-templates.js';
 import { decodeGeneratedParamKey, ScenarioParamGenerator } from './scenarios/params/scenario-param-generator.js';
 import { fillScenarioSchemaBag } from './scenarios/params/scenario-schema-bag.js';
+import { pficExposureWarnings } from './scenarios/pfic-advisory.js';
 import { STATE_KEYED_RECORD_FIELDS, recordStateKeys, paramRecordStateKey, pruneRecordReferences, orphanRecordReferences } from './scenarios/prune-record-references.js';
 import { RECORD_FIELDS, RECORD_PARAM_PREFIXES, isRecordParamKey, mergeRecordEdits } from './scenarios/record-edits.js';
 import { RETIRED_RATE_PARAMS, INTEREST_DEFAULTS, retireRateParams } from './scenarios/retired-rate-params.js';
@@ -2321,6 +2324,7 @@ export const Finance = {
   SPEND_CATEGORIES,
   blendCapitalFraction,
   SpendingStrategyApplyReducer,
+  spendingStrategyConflicts,
   SPENDING_STRATEGY_REGISTRY,
   DEFAULT_AGE_BANDS,
   AgeBandedSpendingReducer,
@@ -2331,6 +2335,7 @@ export const Finance = {
   buildExpenseEventSchedule,
   ExpenseEventHandler,
   DEFAULT_EXPENSE_BANDS,
+  getAge,
   pinExpensesForBand,
   repinExpensesIfChanged,
   ExplicitBandsSpendingReducer,
@@ -2340,6 +2345,9 @@ export const Finance = {
   GuardrailBaselineApplyReducer,
   LateLifeCareApplyReducer,
   LateLifeCareHandler,
+  WEALTH_RATE_MODE,
+  vpwRate,
+  PercentOfWealthSpendingReducer,
   RegimeAwareSpendingReducer,
   RetirementDateHandler,
   lastFullYear,
@@ -2347,6 +2355,9 @@ export const Finance = {
   usesAmortized,
   failureExcusedFrom,
   isExcusedShortfall,
+  WEALTH_BASIS,
+  WEALTH_CLASS_CHOICES,
+  computeWealthBasis,
   createBalanceSampler,
   withBalances,
   buildAccountFlows,
@@ -2874,6 +2885,7 @@ export const Scenarios = {
   decodeGeneratedParamKey,
   ScenarioParamGenerator,
   fillScenarioSchemaBag,
+  pficExposureWarnings,
   STATE_KEYED_RECORD_FIELDS,
   recordStateKeys,
   paramRecordStateKey,

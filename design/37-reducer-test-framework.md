@@ -356,6 +356,7 @@ I3/I4/I5 applies here.
 | `AgeBandedSpendingReducer` | ✅ |
 | `ExplicitBandsSpendingReducer` | ✅ |
 | `AmortizedSpendingReducer` | ✅ `spending-amortized.test.mjs` (target = resources / annuity due; essential floor; SS present value; anchor re-base; smoothing; end-to-end run-down) |
+| `PercentOfWealthSpendingReducer` | ✅ `spending-percent-of-wealth.test.mjs` (level not delta; slices; start and residence gates; VPW; each limiter alone; composition; end-to-end never runs out) |
 | `GuardrailBaselineApply` / `GuardrailAnnualCheck` / `GuardrailAdjustApply` | ✅ |
 | `HealthcareExpenseApplyReducer` | ✅ (I9 monotonic accumulator) |
 | `LateLifeCareApplyReducer` | ✅ (apply/revert round-trip) |

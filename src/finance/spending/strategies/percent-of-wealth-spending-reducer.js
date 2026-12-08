@@ -1,0 +1,152 @@
+/*
+ * Copyright (c) 2026 Terry Packer.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+import { Reducer, PRIORITY }    from '../../../simulation-framework/reducers.js';
+import { usdToExpenseUnits }    from '../guardrail-portfolio-value.js';
+import { annuityDueFactor }     from './amortized-spending-reducer.js';
+import { computeWealthBasis, WEALTH_BASIS } from '../wealth-basis.js';
+import { residencePriceLevel, livingExpenseDeflator } from '../expense-price-level.js';
+import { getAge }               from './explicit-bands-spending-reducer.js';
+
+/** How the yearly rate is chosen (design 96 §5, VPW added 8 Dec 2026). */
+export const WEALTH_RATE_MODE = Object.freeze({
+  FIXED_RATE: 'FIXED_RATE',   // one authored rate, every year
+  VPW:        'VPW',          // variable percentage withdrawal: an annuity to an end age
+});
+
+/**
+ * The VPW rate at `age`: the payment, made at the start of each year, that runs a balance of 1
+ * to zero at `endAge` if it earns `realReturn`. It rises with age, and at the final year it is
+ * 100%. At least one year is always left, so the rate never exceeds 1.
+ */
+export function vpwRate(age, { realReturn = 0.04, endAge = 100 } = {}) {
+  const years = Math.max(1, endAge - age);
+  return 1 / annuityDueFactor(realReturn, years);
+}
+
+/**
+ * PercentOfWealthSpendingReducer — the PERCENT_OF_WEALTH spending strategy (design 96).
+ *
+ * Once a year, on the residence country's period advance and from the start date on, it SETS
+ * the household's monthly spending (design 96 D5: a level, not a nudge):
+ *
+ *   rate    = wealthSpendRate, or the VPW rate for the primary person's age
+ *   target  = rate × wealth basis / 12, in the expense figure's units
+ *   target  = smoothing × last target (re-priced) + (1 − smoothing) × target      (§6.1)
+ *   target  = within [last × (1 − floorPct), last × (1 + ceilingPct)], real          (§6.2)
+ *   target  = max(target, realFloor × price level)                                   (§6.3)
+ *
+ * Every limiter is off by default (D6). `last` is last year's target re-priced to today by the
+ * expense figure's own price level, so the bands bound REAL change.
+ *
+ * Slice (§5.2): `discretionary` holds essential where inflation left it and puts the whole
+ * adjustment into discretionary, floored at zero; `both` splits the level by the
+ * discretionary share. Units follow AMORTIZED: wealth is valued in spot USD and converted
+ * into the expense figure's units (`usdToExpenseUnits`), so under PERCENT_OF_WEALTH an FX move
+ * changes spending (§7), which FIXED's anchor deliberately prevents.
+ *
+ * Runs at PRE_PROCESS + 5, after inflation (+2), regime-aware (+3) and explicit bands (+4).
+ * GUARDRAIL, EXPLICIT_BANDS and AMORTIZED also set the level and are rejected beside it at
+ * load (§8; `spendingStrategyConflicts`).
+ */
+export class PercentOfWealthSpendingReducer extends Reducer {
+  static description = 'PERCENT_OF_WEALTH spending: each year sets spending to a percentage (fixed, or VPW by age) of a chosen wealth measure, with optional smoothing, bands and a real floor.';
+  static type        = 'PercentOfWealthSpendingReducer';
+  static actionType  = null;
+
+  constructor({
+    rateMode = WEALTH_RATE_MODE.FIXED_RATE, rate = 0.04, vpwRealReturn = 0.04, vpwEndAge = 100,
+    basis = WEALTH_BASIS.NET_LIQUIDITY, classes = null, slice = 'discretionary', discretionaryShare = 0.30,
+    startDate = null, smoothing = 0, ceilingPct = null, floorPct = null, realFloor = null,
+    expensesCurrency = 'RESIDENCE', baseCurrency = 'USD',
+  } = {}) {
+    super('Percent-of-Wealth Spending', PRIORITY.PRE_PROCESS + 5);
+    this.reducedActionTypes = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE'];
+    this.rateMode           = rateMode;
+    this.rate               = rate;
+    this.vpwRealReturn      = vpwRealReturn;
+    this.vpwEndAge          = vpwEndAge;
+    this.basis              = basis;
+    this.classes            = Array.isArray(classes) && classes.length > 0 ? classes : null;
+    this.slice              = slice;
+    this.discretionaryShare = discretionaryShare;
+    this.startMs            = startDate == null ? null : new Date(startDate).getTime();
+    this.smoothing          = Math.min(0.99, Math.max(0, smoothing ?? 0));
+    this.ceilingPct         = ceilingPct;
+    this.floorPct           = floorPct;
+    this.realFloor          = realFloor;
+    this.expensesCurrency   = expensesCurrency;
+    this.baseCurrency       = baseCurrency;
+  }
+
+  /** The index the expense figure is grown by (same pairing as the essential floor). */
+  _priceLevel(state) {
+    return this.expensesCurrency === 'RESIDENCE'
+      ? livingExpenseDeflator(state).priceLevel
+      : residencePriceLevel(state);
+  }
+
+  reduce(state, action, date) {
+    if (!state.expenses) return this.newState(state);
+
+    // Residence gate: once a year, on the residence country's advance (as EXPLICIT_BANDS).
+    const cc          = action.type === 'US_PERIOD_ADVANCE' ? 'US' : 'AU';
+    const primaryKey  = Object.keys(state.people ?? {})[0];
+    const primary     = state.people?.[primaryKey];
+    if (cc !== (primary?.residency ?? 'US')) return this.newState(state);
+
+    const when = date ?? action?.date ?? null;
+    if (when == null) return this.newState(state);
+    const dateMs = new Date(when).getTime();
+    if (this.startMs != null && dateMs < this.startMs) return this.newState(state);   // D7
+
+    let rate = this.rate;
+    let age  = null;
+    if (this.rateMode === WEALTH_RATE_MODE.VPW) {
+      if (!primary?.birthDate) return this.newState(state);
+      age  = getAge(new Date(primary.birthDate), new Date(dateMs));
+      rate = vpwRate(age, { realReturn: this.vpwRealReturn, endAge: this.vpwEndAge });
+    }
+
+    const wealth = computeWealthBasis(state, {
+      basis: this.basis, classes: this.classes, date: new Date(dateMs), baseCurrency: this.baseCurrency,
+    });
+    const raw    = usdToExpenseUnits(rate * Math.max(0, wealth), state, this.expensesCurrency) / 12;
+    const level  = this._priceLevel(state);
+
+    let target = raw;
+    const last = state.percentOfWealth;
+    if (last && Number.isFinite(last.targetMonthly) && last.priceLevel > 0) {
+      const repriced = last.targetMonthly * level / last.priceLevel;
+      if (this.smoothing > 0) target = this.smoothing * repriced + (1 - this.smoothing) * target;
+      if (this.ceilingPct != null) target = Math.min(target, repriced * (1 + this.ceilingPct));
+      if (this.floorPct   != null) target = Math.max(target, repriced * (1 - this.floorPct));
+    }
+    if (this.realFloor != null) target = Math.max(target, this.realFloor * level);
+
+    let essential = state.expenses.essential ?? 0;
+    let discretionary;
+    if (this.slice === 'both') {
+      essential     = target * (1 - this.discretionaryShare);
+      discretionary = target * this.discretionaryShare;
+    } else {
+      discretionary = Math.max(0, target - essential);
+    }
+
+    return this.newState(state, {
+      expenses:        { ...state.expenses, essential, discretionary },
+      monthlyExpenses: essential + discretionary,
+      percentOfWealth: {
+        date: dateMs, rate, ...(age != null ? { age } : {}), wealth,
+        rawMonthly: raw, targetMonthly: target, monthly: essential + discretionary, priceLevel: level,
+      },
+    });
+  }
+}

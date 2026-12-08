@@ -9,27 +9,28 @@ sources: [src/finance/spending-reporting/spending-over-time.js]
 stamps:
   param:crraGamma: af8fb9
   panel:mc-results: cc2f55
-  src/finance/spending-reporting/spending-over-time.js: 414cd0
+  src/finance/spending-reporting/spending-over-time.js: 4dc033
 ---
 
 The success rate counts paths whose liquid book never hit zero: the right question under
 a fixed spending rule, the wrong one under a rule that moves spending with the portfolio:
 
 - **GUARDRAIL** rarely runs out, because it cuts.
+- **PERCENT_OF_WEALTH** spends a share of what's left.
 - **AMORTIZED** aims the portfolio at zero, so a shortfall that starts in the plan's last
   full year is the rule landing on its target, not a failure (to MC, the optimizer and MPC).
 
-Ask instead what it lets the household **spend**: MC Results' *Spending over Time*.
+Ask what it lets the household **spend**: MC Results' *Spending over Time*.
 
 **Living spend** is the expense debits the household actually paid each full calendar
 year, in real base-year dollars of its own basket. A mid-year start and the empty year
-after the horizon are left out, because a part year would read as a cut. It is always real,
+after the horizon are left out, as a part year would read as a cut. It is always real,
 whatever the Real / Nominal switch says; in AUD it is the same basket at the anchor rate.
 
 **CE spend** is the headline: the steady monthly spend for life that is as good as the
 whole spread of spending paths. Bad worlds and lurching years lower it, more as γ rises. A year below \$1,000 a
 month scores as \$1,000. Money left at
-the end scores nothing; the scatter shows that trade.
+the end scores nothing.
 
 **Floor spend** is the P10 of each path's worst year. **Deepest cut** is how hard the
 rule brakes: the largest fall from an earlier high. Without *Record spending* a one-off cost reads as a cut. A death's year is set aside; **Survivor step**

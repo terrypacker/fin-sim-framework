@@ -18,6 +18,7 @@ import { retireBehavioralStrategies } from './retired-strategies.js';
 import { retireRothConversionDate } from './retired-roth-conversion-date.js';
 import { stockBondCorrelationWarnings } from '../finance/economic-regimes/stock-bond-correlation.js';
 import { pficExposureWarnings }  from './pfic-advisory.js';
+import { spendingStrategyConflicts } from '../finance/spending/spending-strategy-registry.js';
 import { StateRegistry }          from '../finance/services/state-registry.js';
 import { IntlRetirementScenario }  from './intl-retirement-scenario.js';
 import { BlankScenario }           from './blank-scenario.js';
@@ -233,6 +234,9 @@ export class ScenarioLoader {
     if (moveErrors.length > 0) {
       throw new Error(`Scenario residency moves are invalid:\n  ${moveErrors.join('\n  ')}`);
     }
+    // Design 96 §8 — two strategies that each set the spending level cannot share a plan.
+    const spendConflicts = spendingStrategyConflicts(cfg.parameters?.spendingStrategy ?? []);
+    if (spendConflicts.length > 0) throw new Error(spendConflicts.join('\n'));
     this._warnUnpaidBonuses(cfg);
     this._warnAuJobsWithoutFund(cfg);
     this._warnOrphanRecordReferences(cfg);
