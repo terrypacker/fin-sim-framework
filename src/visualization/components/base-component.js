@@ -9,6 +9,7 @@
  */
 
 import { RenderScheduler } from './render-scheduler.js';
+import { enhanceMoneyInputs } from '../common/money-input.js';
 
 export class BaseComponent {
   constructor({ parent } = {}) {
@@ -58,7 +59,8 @@ export class BaseComponent {
 
   _getTemplate(templateId) {
     const tmpl = document.getElementById(templateId);
-    return tmpl.content.firstElementChild.cloneNode(true);
+    // Money fields (`data-money`) show thousands separators but read back as plain numbers (#332).
+    return enhanceMoneyInputs(tmpl.content.firstElementChild.cloneNode(true));
   }
 
   /**

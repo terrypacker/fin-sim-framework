@@ -585,7 +585,7 @@
         </div>
         <div class="node-field">
           <label>SS /mo</label>
-          <input type="number" data-id="socialSecurityMonthly" value="2800"/>
+          <input type="number" data-money data-id="socialSecurityMonthly" value="2800"/>
         </div>
         <div class="node-field">
           <!-- Design 118: blank = full retirement age, shown for this birth date. -->
@@ -601,7 +601,7 @@
         </div>
         <div class="node-field">
           <label>Wage /mo</label>
-          <input type="number" data-id="monthlyWage" value="0" min="0"/>
+          <input type="number" data-money data-id="monthlyWage" value="0" min="0"/>
         </div>
         <div class="node-field">
           <label>Self-employed</label>
@@ -686,7 +686,7 @@
         </div>
         <div class="node-field">
           <label>Balance</label>
-          <input type="number" data-id="balance" value="0"/>
+          <input type="number" data-money data-id="balance" value="0"/>
         </div>
         <div class="node-field" data-id="countryRow">
           <label>Country</label>
@@ -717,7 +717,7 @@
         </div>
         <div class="node-field" data-id="minimumBalanceRow">
           <label>Min Bal.</label>
-          <input type="number" data-id="minimumBalance" value="0"/>
+          <input type="number" data-money data-id="minimumBalance" value="0"/>
         </div>
         <div class="node-field" data-id="cashRateRow" style="display:none">
           <label>Interest Rate</label>
@@ -775,7 +775,7 @@
             </div>
             <div class="node-field">
               <label>· Real Amount / Year</label>
-              <input type="number" min="0" step="1000" data-id="forwardLadderAnnualReal" placeholder="today's money"/>
+              <input type="number" min="0" step="1000" data-money data-id="forwardLadderAnnualReal" placeholder="today's money"/>
             </div>
             <div class="node-field">
               <label>· Payment Dates</label>
@@ -795,7 +795,7 @@
             </div>
             <div class="node-field">
               <label>· Min Top-Up</label>
-              <input type="number" min="0" max="0.99" step="0.01" data-id="forwardLadderMinTopUp" placeholder="0.05"/>
+              <input type="number" min="0" max="0.99" step="0.01" data-money data-id="forwardLadderMinTopUp" placeholder="0.05"/>
             </div>
             <div class="node-field">
               <label>· No Rung Before</label>
@@ -831,11 +831,11 @@
         <div data-id="investmentFields" style="display:none">
           <div class="node-field">
             <label>Contribution Basis</label>
-            <input type="number" data-id="contributionBasis" placeholder="blank = balance (all principal)"/>
+            <input type="number" data-money data-id="contributionBasis" placeholder="blank = balance (all principal)"/>
           </div>
           <div class="node-field">
             <label>Earnings Basis</label>
-            <input type="number" data-id="earningsBasis" value="0" disabled/>
+            <input type="number" data-money data-id="earningsBasis" value="0" disabled/>
           </div>
           <div class="node-field" data-id="drawStartDateRow" style="display:none">
             <label>Draw Start Date</label>
@@ -855,11 +855,11 @@
           <div class="node-section-head">MSBS Statement</div>
           <div class="node-field">
             <label>Unfunded Employer Benefit</label>
-            <input type="number" data-id="unfundedEmployerBenefit" min="0"/>
+            <input type="number" data-money data-id="unfundedEmployerBenefit" min="0"/>
           </div>
           <div class="node-field">
             <label>Funded Employer Benefit</label>
-            <input type="number" data-id="fundedEmployerBenefit" min="0"/>
+            <input type="number" data-money data-id="fundedEmployerBenefit" min="0"/>
           </div>
           <div class="node-field">
             <label>Left the ADF</label>
@@ -929,7 +929,7 @@
           </div>
           <div class="node-field">
             <label>Monthly Payment</label>
-            <input type="number" data-id="monthlyPayment" value="0"/>
+            <input type="number" data-money data-id="monthlyPayment" value="0"/>
           </div>
           <div class="node-field">
             <label>Interest Only</label>
@@ -958,7 +958,7 @@
           </div>
           <div class="node-field" data-rate-group="fixed">
             <label>Extra Repay Cap /yr</label>
-            <input type="number" data-id="fixedExtraRepaymentCap" placeholder="blank = no cap"/>
+            <input type="number" data-money data-id="fixedExtraRepaymentCap" placeholder="blank = no cap"/>
             <div class="field-hint" data-id="fixedTermsHint" style="font-size:0.8em;opacity:0.7"></div>
           </div>
           <div class="node-field">
@@ -1071,11 +1071,11 @@
         </div>
         <div class="node-field">
           <label>Value</label>
-          <input type="number" data-id="value" value="0"/>
+          <input type="number" data-money data-id="value" value="0"/>
         </div>
         <div class="node-field">
           <label>Cost Basis</label>
-          <input type="number" data-id="costBasis" value="0"/>
+          <input type="number" data-money data-id="costBasis" value="0"/>
         </div>
         <div class="node-field">
           <label>Apprec. Rate</label>
@@ -1119,7 +1119,7 @@
         </div>
         <div class="node-field">
           <label>Purchase Price</label>
-          <input type="number" data-id="purchasePrice" placeholder="blank = no purchase"/>
+          <input type="number" data-money data-id="purchasePrice" placeholder="blank = no purchase"/>
         </div>
         <div class="node-field">
           <label>Price Is Nominal</label>
@@ -1172,11 +1172,11 @@
         <div class="node-section-head">Mortgage (design 54 / 86)</div>
         <div class="node-field">
           <label>Mortgage Bal.</label>
-          <input type="number" data-id="mortgageBalance" value="0"/>
+          <input type="number" data-money data-id="mortgageBalance" value="0"/>
         </div>
         <div class="node-field">
           <label>Monthly Mtg.</label>
-          <input type="number" data-id="monthlyMortgage" value="0"/>
+          <input type="number" data-money data-id="monthlyMortgage" value="0"/>
         </div>
         <div class="node-field">
           <label>Rate Type</label>
@@ -1227,7 +1227,7 @@
         </div>
         <div class="node-field" data-rate-group="mortgageFixed">
           <label>Extra Repay Cap /yr</label>
-          <input type="number" data-id="mortgageFixedExtraRepaymentCap" placeholder="blank = no cap"/>
+          <input type="number" data-money data-id="mortgageFixedExtraRepaymentCap" placeholder="blank = no cap"/>
           <div class="field-hint" data-id="mortgageFixedTermsHint" style="font-size:0.8em;opacity:0.7"></div>
         </div>
         <div class="node-field">
@@ -1250,7 +1250,7 @@
         </div>
         <div class="node-field">
           <label>Monthly Rent</label>
-          <input type="number" data-id="monthlyRent" value="0"/>
+          <input type="number" data-money data-id="monthlyRent" value="0"/>
         </div>
         <div class="node-field">
           <label>Occupancy</label>
@@ -1266,18 +1266,18 @@
         </div>
         <div class="node-field">
           <label>Deprec. Override</label>
-          <input type="number" data-id="annualDepreciationOverride" placeholder="blank = derive"/>
+          <input type="number" data-money data-id="annualDepreciationOverride" placeholder="blank = derive"/>
         </div>
         <div class="node-field">
           <label>Deprec. To Date</label>
-          <input type="number" data-id="accumulatedDepreciation" value="0" min="0"/>
+          <input type="number" data-money data-id="accumulatedDepreciation" value="0" min="0"/>
         </div>
 
         <!-- ── Owner-occupied HOLDING COST — separate from rental opex above (design 75) ── -->
         <div class="node-section-head">Running Costs &amp; Repairs (design 75)</div>
         <div class="node-field">
           <label>Annual Running Cost</label>
-          <input type="number" data-id="annualRunningCost" value="0"/>
+          <input type="number" data-money data-id="annualRunningCost" value="0"/>
         </div>
         <div class="node-field">
           <label>Running Cost % Val.</label>
@@ -1306,7 +1306,7 @@
         </div>
         <div class="node-field">
           <label>Repair Median</label>
-          <input type="number" data-id="repairMedian" value="0"/>
+          <input type="number" data-money data-id="repairMedian" value="0"/>
         </div>
         <div class="node-field">
           <label>Repair % Val.</label>
@@ -1326,7 +1326,7 @@
         </div>
         <div class="node-field">
           <label>AU Value 30 Jun 2027</label>
-          <input type="number" data-id="auValueJune2027" step="1000" placeholder="interpolated"/>
+          <input type="number" data-money data-id="auValueJune2027" step="1000" placeholder="interpolated"/>
         </div>
         <div class="node-field">
           <label>AU New Dwelling (s115-102)</label>
@@ -1367,11 +1367,11 @@
         </div>
         <div class="node-field">
           <label>Value</label>
-          <input type="number" data-id="value" value="0"/>
+          <input type="number" data-money data-id="value" value="0"/>
         </div>
         <div class="node-field">
           <label>Cost Basis</label>
-          <input type="number" data-id="costBasis" value="0"/>
+          <input type="number" data-money data-id="costBasis" value="0"/>
         </div>
         <div class="node-field">
           <label>Apprec. Rate</label>
@@ -1406,7 +1406,7 @@
         </div>
         <div class="node-field">
           <label>AU Value 30 Jun 2027</label>
-          <input type="number" data-id="auValueJune2027" step="1000" placeholder="interpolated"/>
+          <input type="number" data-money data-id="auValueJune2027" step="1000" placeholder="interpolated"/>
         </div>
         <div class="node-field">
           <label>AU CGT Exemption</label>
@@ -1449,11 +1449,11 @@
         </div>
         <div class="node-field">
           <label>Value</label>
-          <input type="number" data-id="value" value="0"/>
+          <input type="number" data-money data-id="value" value="0"/>
         </div>
         <div class="node-field">
           <label>Cost Basis</label>
-          <input type="number" data-id="costBasis" value="0"/>
+          <input type="number" data-money data-id="costBasis" value="0"/>
         </div>
         <div class="node-field">
           <label>Apprec. Rate</label>
@@ -1488,7 +1488,7 @@
         </div>
         <div class="node-field">
           <label>AU Value 30 Jun 2027</label>
-          <input type="number" data-id="auValueJune2027" step="1000" placeholder="interpolated"/>
+          <input type="number" data-money data-id="auValueJune2027" step="1000" placeholder="interpolated"/>
         </div>
       </div>
       <div class="node-buttons">

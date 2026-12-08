@@ -13,6 +13,7 @@ import { paramAdvisory, hasAdvisory, ADVISORY_INPUTS, PARAM_EDITED_EVENT } from 
 import { scenarioSecurityRegistry } from '../../finance/holdings/security.js';
 import { normalizeFilter, matchesFilter, FilteredFoldState } from '../components/text-filter.js';
 import { collectRunPlayability } from '../../finance/mpc/run-compile-fold.js';
+import { enhanceMoneyInput } from '../common/money-input.js';
 import {
   buildMixListEditor, buildAllocationGlidepathEditor, buildAllocationRegimeTargetsEditor,
   buildDrawdownSequenceEditor, buildLiquidityGraphEditor,
@@ -949,8 +950,9 @@ export class ScenarioTabView {
         valueInput.className = 'param-money';
 
         const num = document.createElement('input');
-        num.type = 'number';
         num.placeholder = 'value';
+        // Thousands separators shown, a plain number read back (#332).
+        enhanceMoneyInput(num, { currency: param.unitCurrency ?? param.currency ?? param.defaultCurrency ?? 'USD' });
         num.value = param.value ?? '';
         num.addEventListener('input', () => {
           const raw = num.value;

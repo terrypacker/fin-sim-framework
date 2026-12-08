@@ -579,6 +579,7 @@ import { ChartController } from './visualization/chart/chart-controller.js';
 import { ChartPresenter } from './visualization/chart/chart-presenter.js';
 import { ChartView } from './visualization/chart/chart-view.js';
 import { LoanRateTermsForm } from './visualization/common/loan-rate-terms-form.js';
+import { parseMoneyText, formatMoneyText, enhanceMoneyInput, enhanceMoneyInputs } from './visualization/common/money-input.js';
 import { SweepVariableTable } from './visualization/common/sweep-variable-table.js';
 import { ActionDefinitionList } from './visualization/components/action-definition-list.js';
 import { ActionEditor } from './visualization/components/action-editor.js';
@@ -3045,6 +3046,10 @@ export const Visualization = {
   ChartPresenter,
   ChartView,
   LoanRateTermsForm,
+  parseMoneyText,
+  formatMoneyText,
+  enhanceMoneyInput,
+  enhanceMoneyInputs,
   SweepVariableTable,
   ActionDefinitionList,
   ActionEditor,
