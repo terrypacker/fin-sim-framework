@@ -221,6 +221,12 @@ export const COVERED = [
  * this file exists to prevent.
  */
 export const KNOWN_GAPS = [
+  // ── #788 — the 1 July 2027 deemed sale for a run that STARTS after that date. Every
+  // golden starts before it, so the period advance stamps instead. A golden starting in
+  // 2028 or later with pre-2027 assets would clear it. Unit- and run-tested in
+  // au-cgt-deemed-sale-late.test.mjs.
+  'AU_CGT_DEEMED_SALE_LATE',
+
   // ── Design 134 step 4f — a state REFUND. Fires only when a refundable credit (Nebraska's
   // community-college credit) exceeds the year's state tax, which no golden household does:
   // us-farm-operator's W-2 wage keeps its Nebraska tax far above the credit. A farm

@@ -178,6 +178,8 @@ function _collectibleToStatePlain(col) {
     // how design 76 Gap A lost `ownershipType`. Projected only when TRUE so an
     // unflagged plan's state (and the golden fixture) is byte-identical (D2).
     ...(col.speculative === true ? { speculative: true } : {}),
+    // #788 — read by the late-start deemed sale; projected only when set.
+    ...(col.auValueJune2027 != null ? { auValueJune2027: col.auValueJune2027 } : {}),
     // #787 — read by the sale reducer; projected only when set (goldens unchanged).
     ...(col.auCgtExemption ? { auCgtExemption: col.auCgtExemption } : {}),
   };

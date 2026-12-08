@@ -417,6 +417,8 @@ function _propertyToStatePlain(prop, startYear) {
     accumulatedDepreciation:    prop.accumulatedDepreciation    ?? 0,
     // Design 88 — see the US sibling. Projected only when TRUE (D2 byte-identity).
     ...(prop.speculative === true ? { speculative: true } : {}),
+    // #788 — read by the late-start deemed sale; projected only when set.
+    ...(prop.auValueJune2027 != null ? { auValueJune2027: prop.auValueJune2027 } : {}),
     // #789 — read by the sale reducer and the 1 July 2027 stamp; projected only when set.
     ...(prop.auNewResidentialDwelling === true ? { auNewResidentialDwelling: true } : {}),
   };

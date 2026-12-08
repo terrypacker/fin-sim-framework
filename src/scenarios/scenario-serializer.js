@@ -1008,6 +1008,8 @@ export class ScenarioSerializer {
       // Design 88 — emitted only when set, so pre-flag properties round-trip
       // byte-for-byte (D2). Note the allowlist warning above: BOTH directions.
       ...(p.speculative === true ? { speculative: true } : {}),
+      // #788 — the 30 June 2027 value for a run starting after it; emitted only when set.
+      ...(p.auValueJune2027 != null ? { auValueJune2027: p.auValueJune2027 } : {}),
       // #789 — emitted only when set, so an unflagged property round-trips unchanged.
       ...(p.auNewResidentialDwelling === true ? { auNewResidentialDwelling: true } : {}),
     };
@@ -1086,6 +1088,7 @@ export class ScenarioSerializer {
       acquisitionPriceLevel:      d.acquisitionPriceLevel      ?? null,
       acquisitionDateByCountry:   d.acquisitionDateByCountry   ?? null,
       speculative:                d.speculative                === true,
+      auValueJune2027: d.auValueJune2027 ?? null,
       auNewResidentialDwelling:   d.auNewResidentialDwelling   === true,
     });
     if (d.stateKey) prop.stateKey = d.stateKey;
@@ -1141,6 +1144,8 @@ export class ScenarioSerializer {
       // Design 88 — emitted only when set, so pre-flag collectibles round-trip
       // byte-for-byte (D2).
       ...(c.speculative === true ? { speculative: true } : {}),
+      // #788 — the 30 June 2027 value for a run starting after it; emitted only when set.
+      ...(c.auValueJune2027 != null ? { auValueJune2027: c.auValueJune2027 } : {}),
       // #787 — emitted only when set, so an unflagged collectible round-trips unchanged.
       ...(c.auCgtExemption ? { auCgtExemption: c.auCgtExemption } : {}),
     };
@@ -1173,6 +1178,7 @@ export class ScenarioSerializer {
         ? d.appreciationSchedule.map(e => ({ date: new Date(e.date), rate: e.rate }))
         : null,
       speculative:         d.speculative         === true,
+      auValueJune2027: d.auValueJune2027 ?? null,
       auCgtExemption:      d.auCgtExemption      ?? null,
     });
     if (d.stateKey) col.stateKey = d.stateKey;
@@ -1214,6 +1220,8 @@ export class ScenarioSerializer {
       // above, so a scenario authored before the flag existed round-trips
       // byte-for-byte (D2). Absent on reload ⇒ false ⇒ recognised, as before.
       ...(c.speculative === true ? { speculative: true } : {}),
+      // #788 — the 30 June 2027 value for a run starting after it; emitted only when set.
+      ...(c.auValueJune2027 != null ? { auValueJune2027: c.auValueJune2027 } : {}),
     };
   }
 
@@ -1238,6 +1246,7 @@ export class ScenarioSerializer {
         ? d.appreciationSchedule.map(e => ({ date: new Date(e.date), rate: e.rate }))
         : null,
       speculative:         d.speculative         === true,
+      auValueJune2027: d.auValueJune2027 ?? null,
     });
     if (d.stateKey) eq.stateKey = d.stateKey;
     return eq;

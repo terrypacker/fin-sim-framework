@@ -9,7 +9,7 @@ sources: [src/finance/assets/collectible.js]
 stamps:
   panel:config-list: c29391
   panel:config-graph: 82a0c7
-  node:collectible: 46f1ef
+  node:collectible: 641baf
   src/finance/assets/collectible.js: fdd0e5
 ---
 
@@ -45,3 +45,4 @@ account. There is no partial sale, and no market for it before that day.
 - `ownerId` — The person who owns it when ownership is sole. Their residency and marginal rate are what the sale is taxed at, so this is a tax input rather than a label.
 - `speculative` — Simulate this asset but do not count it as yours. It still appreciates, still sells on its sale date and still pays the tax — but until it converts it is worth zero in net worth and in everything downstream of net worth. For a stake that may never find a buyer. Disclosed separately as "incl. speculative", so nothing is hidden. Incompatible with a drawdown priority.
 - `auCgtExemption` — Car or motor cycle: Australia disregards the gain or loss on its sale (s118-5), so an Australian resident pays no Australian tax on it and it is left off the Australian CGT worksheet. The US still taxes the sale. No setting is needed for a collectable that cost \$500 or less, which is exempt automatically (s118-10).
+- `auValueJune2027` — What the item was worth on 30 June 2027, used only when the plan begins after that date and an owner is an Australian resident: Australia's 2027 reform deems it sold and reacquired at that figure. Blank means unknown, and the model estimates it from steady growth between the purchase and the plan's first day.
