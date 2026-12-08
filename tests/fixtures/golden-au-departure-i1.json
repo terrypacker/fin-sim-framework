@@ -1,7 +1,7 @@
 {
  "activeRegimes": [],
  "auCapitalGainsYTD": 0,
- "auCgtEffectiveRate": 0.13331089633,
+ "auCgtEffectiveRate": 0.266951720015,
  "auDeductibleSuperYTD": 0,
  "auDiscountAllowanceYTD": 0,
  "auDiscountApportionedBaseYTD": 0,
@@ -201,8 +201,8 @@
    "symbol": "A$"
   },
   "drawdownPriority": 0,
-  "fxBasisRate": 1.48027549256,
-  "fxBasisUsd": 2075.89736873,
+  "fxBasisRate": 1.48022828754,
+  "fxBasisUsd": 2075.96356985,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -528,17 +528,9 @@
   "US_STATE": 0
  },
  "collectibleAccount": {
-  "acquisitionDateByCountry": {
-   "AU": 1814400000000
-  },
-  "acquisitionPriceLevel": 1.07628196845,
   "appreciationRate": 0.03,
   "appreciationSchedule": null,
-  "auFxBasisRate": 1.50075038182,
   "balanceAtResidencyChange": 103000,
-  "costBaseByCountry": {
-   "AU": 103000
-  },
   "costBasis": 60000,
   "country": "US",
   "isGold": true,
@@ -551,17 +543,9 @@
   "value": 115927.41
  },
  "companyEquityAccount": {
-  "acquisitionDateByCountry": {
-   "AU": 1814400000000
-  },
-  "acquisitionPriceLevel": 1.07628196845,
   "appreciationRate": 0.08,
   "appreciationSchedule": null,
-  "auFxBasisRate": 1.50075038182,
   "balanceAtResidencyChange": 540000,
-  "costBaseByCountry": {
-   "AU": 540000
-  },
   "costBasis": 50000,
   "country": "US",
   "kind": "company",
@@ -583,7 +567,7 @@
  "cumulativeConsumptionUtility": 118.450806662,
  "cumulativeConsumptionUtilityCount": 60,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 206447.754254,
+ "cumulativeTaxesPaid": 246263.492741,
  "currentPeriods": {
   "AU": {
    "endMs": 1940630400000,
@@ -728,12 +712,12 @@
  "ftcPoolGeneral": {
   "2028": 26372.4702951,
   "2029": 21677.4912169,
-  "2030": 3144.59541346
+  "2030": 38045.3265342
  },
  "ftcPoolPassive": {
   "2028": 2715.17644511,
   "2029": 2315.19344688,
-  "2030": 455.710389476
+  "2030": 5513.47575539
  },
  "ftcPoolResourced": {},
  "fxAnchorRates": {
@@ -1006,8 +990,8 @@
  },
  "marketIndexAsOfMs": 1924905600000,
  "metrics": {
-  "netLiquidity": 1837737.24,
-  "netWorth": 5095980.7,
+  "netLiquidity": 1797272.6,
+  "netWorth": 5055516.06,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1660,8 +1644,8 @@
    }
   },
   "US": {
-   "agi": 182239.09,
-   "tax": 29295.21,
+   "agi": 181590.19,
+   "tax": 29164.61,
    "year": 2030
   }
  },
@@ -1686,6 +1670,9 @@
   "annualRunningCost": 0,
   "appreciationRate": 0.04,
   "appreciationSchedule": null,
+  "auElected": {
+   "spouse": 1899676800000
+  },
   "auFxBasisRate": 1.50075038182,
   "balanceAtResidencyChange": 1040000,
   "capitalizeRepairs": 0,
@@ -1742,7 +1729,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 285159.791415,
+  "balance": 244695.152928,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -1756,7 +1743,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 285159.791415,
+    "costBasis": 244695.152928,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1767,7 +1754,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 285159.791415,
+    "marketValue": 244695.152928,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",

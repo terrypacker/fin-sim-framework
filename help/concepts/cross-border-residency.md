@@ -32,7 +32,8 @@ with a smaller tax-free threshold and a Medicare levy cut by the days abroad. Sw
 keep moves a year apart. Assets held across a move may be deemed disposed or carry
 over, a tax-free wrapper may stop being one, and a credit relieving double taxation
 on one side may have no counterpart on the other. Leaving
-Australia taxes brokerage holdings as if sold that day, unless deferred; a return resets
+Australia taxes holdings, company stakes, collectibles and US property as if sold that
+day, unless deferred; a return resets
 the Australian cost base of what was taxed.
 
 The foreign earned income exclusion is a US election on foreign-source earned income.

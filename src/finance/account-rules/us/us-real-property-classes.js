@@ -69,6 +69,67 @@ const resolveDestinationKey = (state, saleDestinationAccount) =>
  * exclusion ($250k Single / $500k MFJ, primary residence only; mortgage payoff does not
  * reduce the taxable gain), and chain US_HOUSE_SALE_TAX.
  */
+/**
+ * The Australian side of disposing of a US (foreign, non-TAP) property for `amountRealized`
+ * on `saleMs`: the s855-45 base, the main-residence exemption, the 1 July 2027 deemed sale
+ * (design 132 §7) and the reform's indexation. Shared by the sale and by CGT event I1 on
+ * leaving Australia (design 143 phase 2b), so both measure the same gain the same way.
+ * All figures in the property's currency. Zero gains (and no base) when the property was
+ * never stepped up or `residency` is not AU.
+ *
+ * @returns {{ auBasis: number|undefined, auGain: number, auDiscountableGain: number,
+ *   auIndexedGain: number, deferredFields: object, deemedReason: ?string }}
+ */
+export function usPropertyAuMeasure(state, propState, amountRealized, saleMs, residency) {
+  const auFx      = auFxContext(state, propState);
+  const auMul     = auBaseMul(propState, auFx);
+  let auBasis     = propState?.costBaseByCountry?.AU == null ? undefined
+    : propState.costBaseByCountry.AU * auMul;
+  let auGain = 0, auDiscountableGain = 0, auIndexedGain = 0;
+  let deferredFields = {}, deemedReason = null, deemed = null;
+  if (auBasis != null && residency === 'AU') {
+    const deemedAcqMs = propState.acquisitionDateByCountry?.AU ?? null;
+    deemed = deemedSaleHolds(state, propState);
+    let exemptFrac  = auMainResidenceExemptFraction(propState, deemedAcqMs, saleMs);
+    if (propState.auDeemedSale2027 != null) {
+      deemedReason = deemed ? 'applied' : (propState.auDeemedSale2027.reason ?? 'residency-broken-at-sale');
+    }
+    if (deemed) {
+      const split = usDwellingAuTaxableFractions(propState, { acquisitionMs: deemedAcqMs, saleMs });
+      const held12 = deemedAcqMs == null || saleMs == null || saleMs - deemedAcqMs >= YEAR_MS;
+      // Design 142 (#790) — the deemed value at 30 June 2027's rate, re-expressed at today's.
+      const deemedValue = deemed.value * (deemed.fxRate > 0 && auFx.auSpot > 0 ? deemed.fxRate / auFx.auSpot : 1);
+      const deferred = +((deemedValue - auBasis) * split.pre).toFixed(2);
+      deferredFields = { auDeferredGain: deferred, auDeferredDiscountableGain: deferred > 0 && held12 ? deferred : 0 };
+      auBasis    = deemedValue;
+      exemptFrac = 1 - split.post;
+    }
+    const auRawGain   = Math.max(0, amountRealized - auBasis);
+    auGain = +(auRawGain * (1 - exemptFrac)).toFixed(2);
+    // CGT 50%-discount eligibility (design 62 §4): held ≥12 months from the deemed
+    // acquisition. The non-exempt slice is discountable only when held long enough.
+    const held12mo = deemedAcqMs != null && saleMs != null && (saleMs - deemedAcqMs) >= YEAR_MS;
+    auDiscountableGain = held12mo ? auGain : 0;
+    // Design 57 §6.3 — the FY2027 reform's cost-base indexation. The AU basis here is
+    // the s855-45 step-up, so the level it indexes from is normally the one stamped at
+    // the move; a dwelling bought after arriving indexes from its purchase level, and
+    // one with neither back-casts off its acquisition date. Same shape as the AU
+    // dwelling's `auIndexedGain`: indexed first, exemption applied second.
+    // Design 132 §7.4: an examined dwelling the deemed sale does not reach keeps its
+    // pre-2027 base unindexed (s960-275(1B)).
+    const indexedAuBasis = pre2027BaseUnindexed(state, propState, saleMs) ? auBasis : auIndexedCostBase({
+      auBasis,
+      acquisitionPriceLevel: deemed ? deemed.priceLevel : (propState?.acquisitionPriceLevel ?? null),
+      currentPriceLevel:     auCpiLevel(state),
+      auAcquisitionMs:       deemedAcqMs,
+      saleMs,
+      cpiRate:               auCpiRate(state),
+    });
+    auIndexedGain = +(Math.max(0, amountRealized - indexedAuBasis) * (1 - exemptFrac)).toFixed(2);
+  }
+  return { auBasis, auGain, auDiscountableGain, auIndexedGain, deferredFields, deemedReason };
+}
+
 export class UsHouseSaleApplyReducer extends AccountServiceReducer {
   static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'UsHouseSaleApplyReducer';
@@ -141,53 +202,9 @@ export class UsHouseSaleApplyReducer extends AccountServiceReducer {
     // fraction, and the AU gain below is measured from that market value on the
     // post-2027 days. The base ignores depreciation either way (design 132 §6).
     // Design 142 Q3 — the AU base at its acquisition rate, re-expressed at today's.
-    const auFx      = auFxContext(state, propState);
-    const auMul     = auBaseMul(propState, auFx);
-    let auBasis     = propState?.costBaseByCountry?.AU == null ? undefined
-      : propState.costBaseByCountry.AU * auMul;
-    let auGain = 0, auDiscountableGain = 0, auIndexedGain = 0;
-    let deferredFields = {}, deemedReason = null, deemed = null;
-    if (auBasis != null && residency === 'AU') {
-      const saleMs      = eventMs ?? state.currentPeriods?.AU?.startMs ?? state.currentPeriods?.US?.startMs ?? null;
-      const deemedAcqMs = propState.acquisitionDateByCountry?.AU ?? null;
-      deemed = deemedSaleHolds(state, propState);
-      let exemptFrac  = auMainResidenceExemptFraction(propState, deemedAcqMs, saleMs);
-      if (propState.auDeemedSale2027 != null) {
-        deemedReason = deemed ? 'applied' : (propState.auDeemedSale2027.reason ?? 'residency-broken-at-sale');
-      }
-      if (deemed) {
-        const split = usDwellingAuTaxableFractions(propState, { acquisitionMs: deemedAcqMs, saleMs });
-        const held12 = deemedAcqMs == null || saleMs == null || saleMs - deemedAcqMs >= YEAR_MS;
-        // Design 142 (#790) — the deemed value at 30 June 2027's rate, re-expressed at today's.
-        const deemedValue = deemed.value * (deemed.fxRate > 0 && auFx.auSpot > 0 ? deemed.fxRate / auFx.auSpot : 1);
-        const deferred = +((deemedValue - auBasis) * split.pre).toFixed(2);
-        deferredFields = { auDeferredGain: deferred, auDeferredDiscountableGain: deferred > 0 && held12 ? deferred : 0 };
-        auBasis    = deemedValue;
-        exemptFrac = 1 - split.post;
-      }
-      const auRawGain   = Math.max(0, amountRealized - auBasis);
-      auGain = +(auRawGain * (1 - exemptFrac)).toFixed(2);
-      // CGT 50%-discount eligibility (design 62 §4): held ≥12 months from the deemed
-      // acquisition. The non-exempt slice is discountable only when held long enough.
-      const held12mo = deemedAcqMs != null && saleMs != null && (saleMs - deemedAcqMs) >= YEAR_MS;
-      auDiscountableGain = held12mo ? auGain : 0;
-      // Design 57 §6.3 — the FY2027 reform's cost-base indexation. The AU basis here is
-      // the s855-45 step-up, so the level it indexes from is normally the one stamped at
-      // the move; a dwelling bought after arriving indexes from its purchase level, and
-      // one with neither back-casts off its acquisition date. Same shape as the AU
-      // dwelling's `auIndexedGain`: indexed first, exemption applied second.
-      // Design 132 §7.4: an examined dwelling the deemed sale does not reach keeps its
-      // pre-2027 base unindexed (s960-275(1B)).
-      const indexedAuBasis = pre2027BaseUnindexed(state, propState, saleMs) ? auBasis : auIndexedCostBase({
-        auBasis,
-        acquisitionPriceLevel: deemed ? deemed.priceLevel : (propState?.acquisitionPriceLevel ?? null),
-        currentPriceLevel:     auCpiLevel(state),
-        auAcquisitionMs:       deemedAcqMs,
-        saleMs,
-        cpiRate:               auCpiRate(state),
-      });
-      auIndexedGain = +(Math.max(0, amountRealized - indexedAuBasis) * (1 - exemptFrac)).toFixed(2);
-    }
+    let { auBasis, auGain, auDiscountableGain, auIndexedGain, deferredFields, deemedReason } =
+      usPropertyAuMeasure(state, propState, amountRealized,
+        eventMs ?? state.currentPeriods?.AU?.startMs ?? state.currentPeriods?.US?.startMs ?? null, residency);
 
     // Design 90 §9 step 2 — the signed, §1222-charactered split, and the ONE disposal
     // in the model where the existing `Math.max(0, …)` floor is not a defect.

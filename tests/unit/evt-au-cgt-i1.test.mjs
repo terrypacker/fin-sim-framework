@@ -9,8 +9,9 @@
  */
 
 /**
- * evt-au-cgt-i1.test.mjs — design 143 phase 2a: CGT event I1 on leaving Australia
- * (s104-160) and the s104-165 election, for brokerage lots.
+ * evt-au-cgt-i1.test.mjs — design 143 phase 2: CGT event I1 on leaving Australia
+ * (s104-160) and the s104-165 election — brokerage lots (2a); standalone collectibles,
+ * company equity and US real property (2b).
  */
 
 import { test } from 'node:test';
@@ -18,7 +19,7 @@ import assert   from 'node:assert/strict';
 
 import {
   AU_CGT_I1, AuCgtEventI1Handler, AuCgtI1ApplyReducer, bookAuCgtI1, clearAuAcquisition, pinElected,
-  measureI1Account,
+  measureI1Account, measureI1Scalar, isI1Property,
 } from '../../src/finance/tax/au/au-cgt-event-i1.js';
 import { validateResidencyMoves } from '../../src/finance/residency-moves.js';
 import { ScenarioParamGenerator, decodeGeneratedParamKey } from '../../src/scenarios/params/scenario-param-generator.js';
@@ -140,6 +141,7 @@ test('EVT-I1-7: not elected, I1 books on the last resident day; elected, nothing
   // The day after: a lot bought while away is never stamped, so look before any are.
   el.sim.stepTo(new Date('2028-03-16T00:00:00Z'));
   for (const key of new Set(booked.map(a => a.stateKey))) {
+    if (!Array.isArray(el.sim.state[key].holdings)) continue;
     const lots = el.sim.state[key].holdings.filter(h => h.allocation === 'EQUITY' && h.marketValue > 0);
     assert.ok(lots.length > 0 && lots.every(h => Object.keys(h.auElected ?? {}).length > 0), `${key} stamped`);
   }
@@ -178,4 +180,68 @@ test('EVT-I1-9: leaving and coming back steps the realised lots up again at the 
     assert.equal(h.costBaseByCountry.AU_PRE2027, undefined, 'the deferred gain was realised by I1');
   }
   void cfg;
+}));
+
+// ── phase 2b: collectibles, company equity, US real property ────────────────
+
+const scalar = (over) => ({ kind: 'company', country: 'US', currency: 'AUD', value: 300, costBasis: 100,
+  ownershipType: 'sole', ownerId: 'p1', ...over });
+
+test('EVT-I1-10: a company stake measures from its AU base, indexed; a true collectible is not indexed', () => {
+  const state = { people, cpiAccumulator: { AU: 1.2 } };
+  const co = measureI1Scalar(state, scalar({ costBaseByCountry: { AU: 200 }, acquisitionPriceLevel: 1.0 }), ms('2030-03-14'));
+  assert.equal(co.proceeds, 300);
+  assert.equal(co.costBasis, 200, 'the s855-45 base, not the US cost');
+  assert.equal(co.auGain, 100);
+  assert.equal(co.auIndexedGain, 60, '300 − 200 × 1.2');
+  const art = measureI1Scalar(state, scalar({ kind: 'collectible', value: 5000, costBasis: 1000, acquisitionPriceLevel: 1.0 }), ms('2030-03-14'));
+  assert.equal(art.auIndexedGain, art.auGain, 'a collectable is not indexed under the reform');
+  const gold = measureI1Scalar(state, scalar({ kind: 'collectible', isGold: true, value: 5000, costBasis: 1000, acquisitionPriceLevel: 1.0 }), ms('2030-03-14'));
+  assert.equal(gold.auIndexedGain, 3800, 'bullion is an ordinary CGT asset and indexes');
+});
+
+test('EVT-I1-11: an exempt collectable has no I1 result; a scalar\'s 2027 deferred gain rides along', () => {
+  const state = { people };
+  assert.equal(measureI1Scalar(state, scalar({ kind: 'collectible', value: 900, costBasis: 400 }), 0), null, 's118-10: cost ≤ A$500');
+  assert.equal(measureI1Scalar(state, scalar({ kind: 'collectible', auCgtExemption: 'CAR', value: 90_000, costBasis: 1 }), 0), null, 's118-5');
+  const m = measureI1Scalar(state, scalar({ costBaseByCountry: { AU: 250, AU_PRE2027: 100 } }), ms('2030-03-14'));
+  assert.equal(m.auDeferredGain, 150, 's112-160: the 2027 deemed sale\'s gain, realised by I1');
+  assert.equal(m.auGain, 50, 'and the gain since 1 July 2027');
+});
+
+test('EVT-I1-12: the handler books scalars; the reducer clears or pins the record itself', () => {
+  const state = { people, co: scalar({ costBaseByCountry: { AU: 200 } }),
+    house: { kind: 'real-property', country: 'AU', value: 900, ownershipType: 'sole', ownerId: 'p1' } };
+  assert.equal(isI1Property(state.house), false, 's104-160(3): Australian real property is taxable Australian property');
+  const out = new AuCgtEventI1Handler().call({ data: { moveId: 'out', electors: [] }, state, date: new Date(ms('2030-03-14')) });
+  assert.deepEqual(out.filter(a => a.type === AU_CGT_I1).map(a => [a.stateKey, a.auLongTermGain]), [['co', 100]]);
+  const apply = out.find(a => a.type === 'AU_CGT_I1_APPLY');
+  assert.deepEqual(apply.accounts, [{ stateKey: 'co', electors: [] }]);
+  const cleared = new AuCgtI1ApplyReducer().reduce({ ...state }, apply);
+  assert.equal(cleared.co.costBaseByCountry?.AU, undefined);
+  const pinned = new AuCgtI1ApplyReducer().reduce({ ...state }, { ...apply, accounts: [{ stateKey: 'co', electors: ['p1'] }] });
+  assert.equal(pinned.co.costBaseByCountry.AU, 200);
+  assert.deepEqual(pinned.co.auElected, { p1: apply.ms });
+});
+
+test('EVT-I1-13: arrive, leave, return — the stake, the collectible and the US house step up at the return', () => quiet(() => {
+  const { sim } = run([
+    { id: 'in', date: '2027-07-01', country: 'AU' },
+    { id: 'out', date: '2029-07-01', country: 'US' },
+    { id: 'back', date: '2030-07-01', country: 'AU' },
+  ], { startingResidency: 'US' });
+  sim.stepTo(new Date('2030-06-01T00:00:00Z'));
+  const keys = ['companyEquityAccount', 'collectibleAccount', 'usHouseProperty'];
+  const booked = actionsOf(sim, AU_CGT_I1).map(a => a.stateKey);
+  for (const k of keys) {
+    assert.ok(booked.includes(k), `${k}: I1 booked`);
+    assert.equal(sim.state[k].costBaseByCountry?.AU, undefined, `${k}: realised, so no AU base while away`);
+  }
+  sim.stepTo(new Date('2030-07-02T00:00:00Z'));
+  for (const k of keys) {
+    const a = sim.state[k];
+    assert.ok(Math.abs(a.costBaseByCountry.AU - a.value) / a.value < 0.01, `${k}: stepped up to the return's value`);
+    assert.equal(new Date(a.acquisitionDateByCountry.AU).toISOString().slice(0, 10), '2030-07-01',
+      `${k}: the return is the AU acquisition`);
+  }
 }));

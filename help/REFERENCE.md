@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-269 parameters · 44 farm record parameters · 37 panels · 14 node types (223 fields) · 190 action types · 108 tools · 407 state field types · 89 topics · 151 design docs
+269 parameters · 44 farm record parameters · 37 panels · 14 node types (223 fields) · 190 action types · 108 tools · 409 state field types · 89 topics · 151 design docs
 
 ---
 
@@ -2311,7 +2311,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (407)
+## State field types (409)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2324,6 +2324,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `*.acquisitionDateByCountry.*` | date |
 | `*.acquisitionPriceLevel` | decimal |
 | `*.appreciationRate` | rate |
+| `*.auElected.*` | date |
 | `*.auFxBasisRate` | fxRate |
 | `*.balance` | currency |
 | `*.bondLadderIntent.anchorMs` | date |
@@ -2361,6 +2362,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `*.holdings.*.acquisitionPriceLevel` | decimal |
 | `*.holdings.*.allocation` | text |
 | `*.holdings.*.appreciationSchedule` | unknown |
+| `*.holdings.*.auElected.*` | date |
 | `*.holdings.*.auFxBasisRate` | fxRate |
 | `*.holdings.*.costBaseByCountry.*` | currency |
 | `*.holdings.*.costBasis` | currency |
@@ -2759,7 +2761,7 @@ what the in-app panel keys on.
 | [Contributions and Payroll](concepts/contributions-and-payroll.md) | concept | 242 | 1 panel · 15 params · design 95 |
 | [Cost Basis and Company Equity](concepts/cost-basis-and-equity.md) | concept | 333 | 2 panels · 3 params · design 94, 72 |
 | [Field × Action](panels/cross-action-query.md) | panel | 196 | 1 panel |
-| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 391 | 2 panels · 5 params · design 36, 52, 143 |
+| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 396 | 2 panels · 5 params · design 36, 52, 143 |
 | [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
 | [Decision Graph](panels/dg-config.md) | panel | 168 | 1 panel · design 30 |
@@ -2809,7 +2811,7 @@ what the in-app panel keys on.
 | [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 396 | 12 panels · design 79, 89 |
 | [Recorded MPC Runs](concepts/recorded-mpc-runs.md) | concept | 400 | 1 panel · 3 params · design 81, 80 |
 | [Reducer](nodes/reducer.md) | node | 243 | 3 panels · design 2, 16 |
-| [Residency Moves](nodes/residency-move.md) | node | 215 | design 143 |
+| [Residency Moves](nodes/residency-move.md) | node | 229 | design 143 |
 | [Return Assumptions](concepts/return-assumptions.md) | concept | 361 | 2 panels · 14 params · design 99, 106, 127 |
 | [Roth Conversions](concepts/roth-conversions.md) | concept | 374 | 2 panels · 9 params · design 29 |
 | [Scenario](panels/scenario.md) | panel | 201 | 1 panel |

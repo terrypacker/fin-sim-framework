@@ -4,8 +4,8 @@
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
-answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b and 2a are
-BUILT (§4); phase 2b is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
+answered the same day (§9.2); the state-tax part went to #839. **Phases 1a, 1b, 2a and 2b
+are BUILT (§4); phase 2c is next.** Phase 0 is BUILT (#776, commit 925d3264). #781's research is
 answered in §3 from the sources on disk.
 
 Issues covered: #777, #778, #779, #836 (the exit), #781 (research), #440 (part-year
@@ -281,6 +281,29 @@ the US passive basket; 2d the worksheet rows. What 2a does and where it departs 
   are stamped.
   (4) IRA, 401(k) and Roth accounts are excluded pending #840 (Q6).
 - New golden `au-departure-i1`; every other fixture is unchanged.
+
+**Phase 2b — BUILT 8 Dec 2026:** standalone collectibles, company equity and US real property.
+- Each is measured by its own sale path's arithmetic at market value. Collectibles and company
+  stakes use the sale reducers' AU base, indexation and term split, with the s118-5 and s118-10
+  collectable exemptions, so an exempt asset has no I1 result. US property goes through
+  `usPropertyAuMeasure`, which was lifted out of `UsHouseSaleApplyReducer` unchanged, so I1 and
+  a sale share one measurement: the main-residence exemption, the 2027 dwelling deferral and
+  indexation. The s112-160 deferred gain of a scalar rides on the action, as on a sale.
+- Australian real property is taxable Australian property, which s104-160(3) excludes (item 1
+  of s855-15). It is not measured and keeps its base.
+- The restamp clears or pins the asset record itself. Clearing also drops a property's
+  `auDeemedSale2027` record, since I1 realised that deferral. This closes the phase 1a return
+  defect for every asset I1 reaches. Bonds still have the defect (phase 3).
+- **Flagged:**
+  (1) A US property with no AU base books nothing, on a sale or at I1. That covers one bought
+  while resident and one owned by a plan that starts in Australia. This is a pre-existing gap
+  in the sale path: #841.
+  (2) The I1 action carries the raw signed term split. For a property whose main-residence
+  exemption covers the gain, that split shows a gain while `auGain` is 0. The booking takes
+  `auGain` (`characterizeAuCapitalGain`), exactly as for a sale, so nothing is mis-taxed.
+  Phase 2d's worksheet rows must read `auGain`, not the raw split.
+  (3) The collectables loss quarantine (s108-10(1)) is applied on the worksheet only, for an
+  I1 loss as for a sale's loss.
 
 **Phase 2 (as planned) — CGT event I1 and the election (#777).**
 - Per-person election, as s104-165(2) is (owner, Q3). Each departure is its own I1 event with
