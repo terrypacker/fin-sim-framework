@@ -331,7 +331,7 @@ import { SuperDeathBenefitApplyReducer } from './finance/reducers/super-death-be
 import { UsSavingsInterestCreditReducer } from './finance/reducers/us-savings-interest-credit-reducer.js';
 import { PALETTE_CYCLE, PALETTE_CYCLE_DARK, cycleColor } from './finance/reporting-common/palette-cycle.js';
 import { NO_VALUE, KEY_SEP, groupKey, lastKeySegment } from './finance/reporting-common/series-keys.js';
-import { MOVE_COUNTRIES, MOVE_DATE_ANCHOR, MOVE_DATE_REACH_MONTHS, MOVE_MIN_GAP_MONTHS, moveDay, authoredResidencyMoves, resolveResidencyMoves, validateResidencyMoves, moveDateReach } from './finance/residency-moves.js';
+import { MOVE_COUNTRIES, MOVE_DATE_REACH_MONTHS, MOVE_MIN_GAP_MONTHS, moveDay, authoredResidencyMoves, resolveResidencyMoves, validateResidencyMoves, moveDateReach } from './finance/residency-moves.js';
 import { getResidency, isResident, residentsOf, primaryPersonKey, primaryResidencyState, getBirthDate } from './finance/residency-utils.js';
 import { ScenarioCompareRunner } from './finance/scenario-compare/scenario-compare-runner.js';
 import { flattenNumericState, computeStateDiff, journalPairKey, mergeEntryFieldRows, pairEntriesWithinDay, firstDivergenceDate, runningNetWorthSeries, buildJournalOverlay } from './finance/scenario-compare/scenario-compare-utils.js';
@@ -381,6 +381,7 @@ import { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, deferredGainFields, auAcquisitionMs,
 import { S115_105_EPOCH_MS, propertyAuAcquisitionMs, ownerPassesS112_155d, isDeemedSaleProperty, deemedSaleExclusion, stampDeemedSaleProperty, deemedSaleHolds, pre2027BaseUnindexed, auDwellingTaxableFractions, usDwellingAuTaxableFractions } from './finance/tax/au/au-cgt-2027-property.js';
 import { isDeemedSaleLot, stampDeemedSale, isDeemedSaleScalar, stampDeemedSaleScalar, AuCgtDeemedSale2027Reducer } from './finance/tax/au/au-cgt-deemed-sale-2027.js';
 import { AU_DEFERRED_PERSON_FIELD, bookAuDeferredGain } from './finance/tax/au/au-deferred-gain-booking.js';
+import { ITRA_S20_PRORATED_SLICE, auPartYear, proRatedThreshold } from './finance/tax/au/au-part-year.js';
 import { AU_CONCESSIONAL_CAP_BY_FY, AU_TRANSFER_BALANCE_CAP_BY_FY, SG_CHARGE_PERCENTAGE, CARRY_FORWARD_TSB_THRESHOLD, CARRY_FORWARD_YEARS, CARRY_FORWARD_FIRST_ACCRUAL_FY, BRING_FORWARD_MAX_AGE, FIRST_PUBLISHED_FY, LAST_PUBLISHED_FY, concessionalCap, generalNonConcessionalCap, transferBalanceCap, maxContributionsBase, countableQualifyingEarnings, superGuaranteeAmount, concessionalCapWithCarryForward, rollUnusedConcessionalCap, nonConcessionalCap } from './finance/tax/au/au-super-limits.js';
 import { AuTaxDocument2024 } from './finance/tax/au/au-tax-document-2024.js';
 import { AuTaxDocument2025 } from './finance/tax/au/au-tax-document-2025.js';
@@ -2263,7 +2264,6 @@ export const Finance = {
   groupKey,
   lastKeySegment,
   MOVE_COUNTRIES,
-  MOVE_DATE_ANCHOR,
   MOVE_DATE_REACH_MONTHS,
   MOVE_MIN_GAP_MONTHS,
   moveDay,
@@ -2436,6 +2436,9 @@ export const Finance = {
   AuCgtDeemedSale2027Reducer,
   AU_DEFERRED_PERSON_FIELD,
   bookAuDeferredGain,
+  ITRA_S20_PRORATED_SLICE,
+  auPartYear,
+  proRatedThreshold,
   AU_CONCESSIONAL_CAP_BY_FY,
   AU_TRANSFER_BALANCE_CAP_BY_FY,
   SG_CHARGE_PERCENTAGE,

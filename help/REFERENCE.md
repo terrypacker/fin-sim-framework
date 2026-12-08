@@ -945,7 +945,7 @@ Explained in [`help/nodes`](nodes/bonus.md). 0 field(s) described by a record pa
 Explained in [`help/nodes`](nodes/residency-move.md). 0 field(s) described by a record parameter.
 
 - **`date`** — Date · `date` · topic
-  The first day in the new country; residency in the old one ends the day before. Only 1 July is accepted for now, so pick the year. Each row's date is also a sweep axis in the Cross Border group.
+  The first day in the new country; residency in the old one ends the day before. Any day: one inside an Australian financial year makes that year part-resident for Australian tax. Each row's date is also a sweep axis in the Cross Border group.
 - **`country`** — Move To · `select` · topic
   Where the household lives from the move's date. It must differ from where it lived the day before.
 - **`usState`** — US State · `select` · topic
@@ -2755,7 +2755,7 @@ what the in-app panel keys on.
 | [Contributions and Payroll](concepts/contributions-and-payroll.md) | concept | 242 | 1 panel · 15 params · design 95 |
 | [Cost Basis and Company Equity](concepts/cost-basis-and-equity.md) | concept | 333 | 2 panels · 3 params · design 94, 72 |
 | [Field × Action](panels/cross-action-query.md) | panel | 196 | 1 panel |
-| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 400 | 2 panels · 5 params · design 36, 52, 143 |
+| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 398 | 2 panels · 5 params · design 36, 52, 143 |
 | [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
 | [Decision Graph](panels/dg-config.md) | panel | 168 | 1 panel · design 30 |

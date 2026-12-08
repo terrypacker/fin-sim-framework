@@ -18,24 +18,20 @@
  *   { id, date: 'YYYY-MM-DD', country: 'US' | 'AU', usState?: string }
  *
  * `date` is the first day in the new country, so residency ends at the end of the day
- * before (design 143 §6). Until phase 1b models part-year residency the date is pinned to
- * 1 July (`DATE_ANCHORS.moveDate`), the first day of the AU income year.
+ * before (design 143 §6). Any day (phase 1b): a move inside an AU income year makes it a
+ * part-year residency year for the AU settle (`tax/au/au-part-year.js`).
  *
  * **The legacy `moveDate` param.** A plan with no rows and a `moveDate` has one move to
- * AU on that date, exactly as before. It is not migrated into a row: a cfg reaches the
+ * AU on that date, exactly as before, still pinned to 1 July. It is not migrated into a row: a cfg reaches the
  * engine by several roads (the loader, a Monte Carlo or optimizer param bag applied before
  * the loader, the sweep harvest), and a migration any one of them skipped would leave the
  * date silently inert (design 98 W0). A plan that sets both is rejected.
  */
 
-import { DATE_ANCHORS } from '../scenarios/year-date-migration.js';
 import { toMs } from './account-rules/main-residence.js';
 
 /** The countries a move may go to. */
 export const MOVE_COUNTRIES = Object.freeze(['US', 'AU']);
-
-/** The day a move date is pinned to until part-year residency is modelled (phase 1b). */
-export const MOVE_DATE_ANCHOR = DATE_ANCHORS.moveDate;
 
 /** How far a move date lever reaches either side of its value, in months (±2 years). */
 export const MOVE_DATE_REACH_MONTHS = 24;
@@ -113,10 +109,6 @@ export function validateResidencyMoves(rows, { startingResidency = 'US', legacyM
     const day = moveDay(r?.date);
     if (day == null) errors.push(`${at}: "${r?.date ?? ''}" is not a date (YYYY-MM-DD).`);
     else {
-      if (MOVE_DATE_ANCHOR && day.slice(5) !== MOVE_DATE_ANCHOR) {
-        errors.push(`${at}: must fall on ${MOVE_DATE_ANCHOR} (MM-DD), the first day of an AU `
-          + `income year, until part-year residency is modelled (design 143 phase 1b); got ${day}.`);
-      }
       if (startMs != null && toMs(day) <= startMs) errors.push(`${at}: ${day} is not after the plan starts.`);
       if (dates.has(day)) errors.push(`${at}: another move is also on ${day}.`);
       dates.set(day, r);
@@ -160,11 +152,8 @@ function monthsBetween(a, b) {
 export function moveDateReach(rows) {
   const sorted = resolveResidencyMoves(rows);
   const out = new Map();
-  // An anchored date moves in whole years, so the room is split in years: splitting two
-  // years' room as 6 + 6 months would leave neither row able to take its 1-year step.
-  const unit = MOVE_DATE_ANCHOR ? 12 : 1;
-  const cap  = Math.floor(MOVE_DATE_REACH_MONTHS / unit);
-  const room = (a, b) => Math.max(0, Math.floor((monthsBetween(a.date, b.date) - MOVE_MIN_GAP_MONTHS) / unit));
+  const cap  = MOVE_DATE_REACH_MONTHS;
+  const room = (a, b) => Math.max(0, monthsBetween(a.date, b.date) - MOVE_MIN_GAP_MONTHS);
   sorted.forEach((r, i) => {
     const before = i > 0 ? room(sorted[i - 1], r) : Infinity;
     const after  = i < sorted.length - 1 ? room(r, sorted[i + 1]) : Infinity;
@@ -172,7 +161,7 @@ export function moveDateReach(rows) {
     // more than the room between them.
     const down = Math.min(cap, Number.isFinite(before) ? Math.floor(before / 2) : Infinity);
     const up   = Math.min(cap, Number.isFinite(after) ? after - Math.floor(after / 2) : Infinity);
-    out.set(r.id, { down: down * unit, up: up * unit });
+    out.set(r.id, { down, up });
   });
   return out;
 }

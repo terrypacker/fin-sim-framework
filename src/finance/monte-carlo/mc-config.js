@@ -71,6 +71,16 @@ export function mcRowFor(kind, center, entry) {
         return { type: DISTRIBUTION_TYPES.UNIFORM_DATE,
           min: iso(-Math.min(2, Math.floor(reach.down / 12))), max: iso(Math.min(2, Math.floor(reach.up / 12))), ...anchor };
       }
+      if (reach) {
+        // Unanchored, the reach is whole months either side; the day clamps to the target
+        // month so the 31st does not roll into the next one (design 143 phase 1b).
+        const shift = n => {
+          const y = d.getUTCFullYear(), m = d.getUTCMonth() + n;
+          const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+          return new Date(Date.UTC(y, m, Math.min(d.getUTCDate(), last))).toISOString().slice(0, 10);
+        };
+        return { type: DISTRIBUTION_TYPES.UNIFORM_DATE, min: shift(-reach.down), max: shift(reach.up) };
+      }
       return { type: DISTRIBUTION_TYPES.UNIFORM_DATE, min: iso(-2), max: iso(2), ...anchor };
     }
     default:

@@ -50,7 +50,8 @@ test('EVT-RM-2: every loader check fires', () => {
   assert.match(errs([{ id: 'a', date: '2028-07-01', country: 'AU' }], { legacyMoveDate: '2027-07-01' }),
     /Both the Move Date param and Residency Moves rows/);
   assert.match(errs([{ id: 'a', date: '2028-07-01', country: 'US' }]), /already lives in US/);
-  assert.match(errs([{ id: 'a', date: '2028-03-15', country: 'AU' }]), /must fall on 07-01/);
+  // Any day since phase 1b: a mid-year move is a part-year residency year, not an error.
+  assert.equal(errs([{ id: 'a', date: '2028-03-15', country: 'AU' }]), '');
   assert.match(errs([{ id: 'a', date: '2028-07-01', country: 'AU' }, { id: 'b', date: '2028-07-01', country: 'US' }]),
     /another move is also on 2028-07-01/);
   assert.match(errs([{ id: 'a', date: '2028-07-01', country: 'AU' }, { id: 'a', date: '2029-07-01', country: 'US' }]),
@@ -70,33 +71,37 @@ test('EVT-RM-3: rows resolve sorted; the legacy moveDate is one move to AU, and 
   assert.deepEqual(resolveResidencyMoves([], { moveDate: '2029-07-01', startingResidency: 'AU' }), []);
 });
 
-test('EVT-RM-4: a move date reaches whole years, and never as far as a neighbour less a year', () => {
+test('EVT-RM-4: a move date reaches whole months, and never as far as a neighbour less a year', () => {
   const reach = moveDateReach([
     { id: 'a', date: '2028-07-01', country: 'AU' },
     { id: 'b', date: '2030-07-01', country: 'US' },   // 2 years after a: 1 year of room
     { id: 'c', date: '2040-07-01', country: 'AU' },
   ]);
-  assert.deepEqual(reach.get('a'), { down: 24, up: 12 }, 'the earlier row takes the odd year');
-  assert.deepEqual(reach.get('b'), { down: 0, up: 24 });
+  assert.deepEqual(reach.get('a'), { down: 24, up: 6 }, 'the 12 months of room split evenly');
+  assert.deepEqual(reach.get('b'), { down: 6, up: 24 });
   assert.deepEqual(reach.get('c'), { down: 24, up: 24 });
 });
 
 // ── the generated lever ─────────────────────────────────────────────────────
 
-test('EVT-RM-5: each row generates move.<id>.date, anchored, with its reach, and decodes to its row', () => {
+test('EVT-RM-5: each row generates move.<id>.date, any day, with its reach, and decodes to its row', () => {
   const cfg = { residencyMoves: [
     { id: 'out', date: '2028-07-01', country: 'US' }, { id: 'back', date: '2030-07-01', country: 'AU' }] };
   const entries = ScenarioParamGenerator.generate(cfg).filter(e => e.key.startsWith('move.'));
   assert.deepEqual(entries.map(e => e.key), ['move.out.date', 'move.back.date']);
   const out = entries[0];
-  assert.equal(out.dateAnchor, '07-01');
+  assert.equal(out.dateAnchor, undefined, 'phase 1b: no longer pinned to 1 July');
   assert.equal(out.group, 'Cross Border');
-  assert.deepEqual(out.dateReach, { down: 24, up: 12 });
+  assert.deepEqual(out.dateReach, { down: 24, up: 6 });
   assert.deepEqual(decodeGeneratedParamKey('move.out.date'), { type: 'residencyMove', id: 'out', field: 'date' });
   // Monte Carlo draws inside the reach, so a draw never reorders the two moves.
   const row = mcRowFor('date', '2028-07-01', out);
   assert.equal(row.min, '2026-07-01');
-  assert.equal(row.max, '2029-07-01');
+  assert.equal(row.max, '2029-01-01');
+  assert.equal(row.anchor, undefined);
+  // The day clamps into a short month rather than rolling into the next one.
+  const end = mcRowFor('date', '2028-08-31', { ...out, dateReach: { down: 6, up: 6 } });
+  assert.deepEqual([end.min, end.max], ['2028-02-29', '2029-02-28']);
 });
 
 // ── the handler and the reducer ─────────────────────────────────────────────

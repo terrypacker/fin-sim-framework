@@ -179,6 +179,8 @@ export class InflationAdjustedAuTaxRates extends AuTaxRatesBase {
       lowerThreshold: baseRates._medicareLevy.lowerThreshold * cumulativeFactor,
     };
     this._cgtDiscountRate = baseRates._cgtDiscountRate;
+    // ITRA s20(1)'s pro-rated slice rides the threshold it is a slice of (design 143 Q12).
+    this._partYearSlice = baseRates._partYearSlice * cumulativeFactor;
     this._baseYear = baseRates.year;
   }
 
