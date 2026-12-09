@@ -1,0 +1,285 @@
+# 144 — Dependents: the child tax credit, head of household, and the surviving-spouse years
+
+**Status:** PROPOSED 9 Dec 2026, awaiting the owner's review. A plan for issue #797 (cluster
+#833, the US tax gaps from design 134). Nothing is built. **Every open decision is in §9**, each
+with a proposed answer; nothing elsewhere in this document is waiting on the owner.
+
+## 1. The problem
+
+FinSim has no dependents. A household with children is taxed as if it had none:
+
+- **No child tax credit** (§24): no nonrefundable credit, no refundable *additional* child tax
+  credit (ACTC), and no credit for other dependents (ODC). Federal tax is overstated by up to
+  the credit per child, and a household whose foreign tax credit already cancels its US tax
+  misses the only part that pays it anything, the refundable one (§2.2).
+- **No head-of-household status** (§2(b)). A single parent, or a widowed one after the
+  surviving-spouse years, files on the Single tables.
+- **No qualifying surviving spouse years** (§2(a)). After a death the model moves the survivor
+  to Single from the next tax year (`UsPeriodAdvanceReducer`). With a dependent child the law
+  keeps the joint-return rates for two more years.
+- **No dependent care credit** (§21).
+- **No Nebraska dependent credits.**
+
+## 2. The law, from disk
+
+All in `docs/us-tax/` unless marked. The 2024 edition of the Code predates P.L. 119-21, so
+§24 and §21 are read with the Act's amending sections, which are on disk too.
+
+### 2.1 Who is a dependent (§152)
+
+- **Qualifying child** (§152(c)): a child, stepchild, foster child, sibling or a descendant of
+  one (§152(c)(2)), living with the taxpayer for more than half the year, not self-supporting,
+  and **under 19 at the end of the calendar year, or a student under 24**, or permanently and
+  totally disabled at any age (§152(c)(3)).
+- **Qualifying relative** (§152(d)): anyone else with the listed relationship (a parent among
+  them) whom the taxpayer supports, with gross income under the exemption amount.
+- **Citizenship or residence** (§152(b)(3)): a dependent must be a US citizen or national, or
+  a resident of the US, Canada or Mexico. **A US-citizen child living in Australia qualifies;
+  a non-citizen child living there does not.** This decides most cross-border cases.
+
+### 2.2 The child tax credit (§24, P.L. 119-21 §70104, Schedule 8812 instructions)
+
+- **Amount.** \$2,200 per qualifying child from 2025 (§24(h)(2) as amended by §70104(a), made
+  permanent), indexed from 2026 with a 2024 base and rounded *down* to \$100 (§24(i)(2)–(3)).
+  Rev. Proc. 2025-32 §.05: \$2,200 for 2026. Rev. Proc. 2026-35 §.05: \$2,300 for 2027.
+- **Qualifying child for the credit** (§24(c)(1)): a §152(c) qualifying child **under 17**.
+- **Credit for other dependents** (§24(h)(4)): \$500 for every other dependent, which takes in a
+  qualifying child aged 17–18 (or a student under 24) and a qualifying relative.
+- **SSN rule** (§24(h)(7) as rewritten by §70104(b)): no credit for a child unless the return
+  shows the child's SSN **and** at least one spouse's SSN, each issued before the due date. A
+  child without a valid SSN falls back to the \$500 credit (§24(h)(4)(C)).
+- **Phase-out** (§24(b)(1), (h)(3)): \$50 for each \$1,000 *or fraction* of modified AGI over
+  \$400,000 (joint) or \$200,000 (any other case). Modified AGI **adds back the §911 exclusion**.
+  Not indexed.
+- **Ordering against the foreign tax credit.** Credit Limit Worksheet A in the Schedule 8812
+  instructions takes the tax and subtracts Schedule 3 line 1, the foreign tax credit, **before**
+  the nonrefundable child credit. For a US citizen in Australia whose FTC cancels the US tax,
+  the nonrefundable credit is worth nothing.
+- **The refundable part (ACTC)** (§24(d)(1), (h)(5), (h)(6)): the lesser of the credit left
+  unused and 15% of earned income over \$2,500, capped per child at the indexed refundable
+  amount: \$1,700 for 2026 (Rev. Proc. 2025-32 §.05(2)), \$1,800 for 2027 (Rev. Proc. 2026-35).
+  With three or more qualifying children, the alternative in (d)(1)(B)(ii) (social security
+  taxes less the earned income credit) applies if it is larger.
+- **No ACTC for a §911 filer** (§24(d)(3); Schedule 8812 instructions: "If you file Form 2555,
+  you cannot claim the additional child tax credit"). **The FEIE and the ACTC are exclusive.**
+  For a household in Australia that is a real choice the optimizer can now see: excluding
+  wages may cost more in lost ACTC than it saves.
+
+### 2.3 Filing status (§2)
+
+- **Head of household** (§2(b)(1)): not married at year end, not a surviving spouse, and
+  maintaining a home that is, for more than half the year, the main home of a qualifying child
+  or a dependent (or, (b)(1)(B), of a dependent parent anywhere).
+- **A nonresident-alien spouse** (§2(b)(2)(B)): the taxpayer counts as *not married* for this
+  test. A US citizen married to a non-US-citizen who lives in Australia can file as head of
+  household with a qualifying child, unless they elect to be treated as residents and file
+  jointly. **The model files this couple jointly today, and never asks.** §9 Q2.
+- **Qualifying surviving spouse** (§2(a)): for the **two** tax years after the year of a death,
+  a survivor maintaining a home for a dependent son, daughter, stepson or stepdaughter keeps
+  the joint-return rates (§1(a)), unless remarried.
+
+### 2.4 The dependent care credit (§21, P.L. 119-21 §70405)
+
+A credit for employment-related care expenses of a qualifying individual: a dependent **under
+13**, or a spouse or dependent unable to care for themselves (§21(b)(1)). Expenses are capped
+at \$3,000 for one and \$6,000 for two or more (§21(c)), and limited to the lower earner's
+earned income (§21(d)). From 2026 the rate is 50%, reduced by 1 point per \$2,000 of AGI over
+\$15,000 to 35%, then by 1 point per \$2,000 (\$4,000 joint) over \$75,000 (\$150,000 joint) to
+20% (§70405(a)). Nonrefundable.
+
+## 3. What the model has today (do not rebuild)
+
+- **Filing status** is one boolean, `usFilingSingle`, set each 1 Jan by
+  `UsPeriodAdvanceReducer` from `usFilingSingleBase` and `state.deceased`. Every threshold in
+  the rate modules is a `*Single` / `*Mfj` pair.
+- **Credits:** the foreign tax credit is the only one `computeTax` applies
+  (`us-tax-rates-base.js`, `credits = ftc.credit`).
+- **Refunds:** a negative US liability already pays out through `US_TAX_REFUND_CREDIT`
+  (design 134 step 4g-3). The ACTC needs no new cash path.
+- **The FEIE** (`_computeFeie`) is per person and per year, so "was §911 elected this year"
+  is already known at the settle.
+- **People** are edited in the People panel; jobs and bonuses are flat tables joined to a
+  person by id (design 116), each with a design-111 node topic. Dependents follow that
+  pattern, joined to the household rather than to one person.
+
+## 4. Phases
+
+### Phase 0 — the law on disk (DONE 9 Dec 2026)
+
+§24, §21, §2, §152 (govinfo) and the Schedule 8812 instructions, recorded in
+`docs/us-tax/SOURCES.md`. P.L. 119-21 and the Rev. Procs for 2024–2027 were already there.
+
+### Phase 1 — the dependents table
+
+`cfg.dependents`, a flat table, emitted only when non-empty so every existing plan and golden
+round-trips unchanged:
+
+| field | meaning |
+|---|---|
+| `id`, `name` | as for any record |
+| `birthDate` | age at each 31 Dec decides every test above |
+| `relationship` | `CHILD` (incl. adopted), `STEPCHILD`, `FOSTER_CHILD`, `SIBLING`, `PARENT`, `OTHER_RELATIVE` |
+| `usCitizen` | §152(b)(3) and §24(c)(2) |
+| `hasSsn` | §24(h)(7). Default true for a US citizen |
+| `studentUntil` | optional date: a full-time student up to then (§152(c)(3)(A)(ii)) |
+| `disabled` | §152(c)(3)(B): no age limit |
+| `fromDate`, `untilDate` | optional: born or joined the household later; leaves (moves out, is no longer supported) earlier |
+
+Assumed, and said so in the help topic: every dependent lives with the household and is
+supported by it, and a qualifying relative passes the gross-income test. A dependent has no
+income of their own in the model (§9 Q3).
+
+Editor: a **Dependents** table in the People panel (row-list-editor, design 111 `dependent`
+node topic). Loader validation: dates, a known relationship, `untilDate` after `fromDate`.
+
+One pure helper, `dependentsInYear(cfg.dependents, taxYear)`, returns the year's qualifying
+children for §24 (under 17), other dependents, §21 qualifying individuals (under 13), and
+whether a qualifying person for §2(a)/(b) exists. Every later phase reads it and nothing
+else.
+
+### Phase 2 — §24 on the US return
+
+In `computeTax`, after the foreign tax credit:
+
+1. The credit: \$X per qualifying child with an SSN, \$500 per other dependent (§2.2).
+2. The phase-out on modified AGI (AGI + the FEIE exclusion), \$50 per \$1,000 or fraction.
+3. The nonrefundable part, limited to the tax left after the FTC (Credit Limit Worksheet A).
+4. The ACTC: the lesser of the unused credit, the per-child cap, and 15% of earned income
+   over \$2,500, or the three-child alternative if larger. **Zero in a year anyone elects the
+   FEIE.** Earned income is wages plus net SE earnings.
+5. A negative result refunds through the existing path.
+
+Year figures in each `us-tax-rates-<year>.js` from its Rev. Proc. (\$2,000 / \$1,700 for 2024
+from Rev. Proc. 2023-34; \$2,200 for 2025 onward with the refundable cap from each year's
+Rev. Proc.). Projected years index the credit and the cap from their own base years with the
+round-down-to-\$100 rule (§24(i)); the \$500, the \$2,500 and the phase-out thresholds are
+not indexed. The breakdown goes on `taxDetail.childTaxCredit` and the tax document as
+Schedule 8812 lines.
+
+**FITO interplay (research before building).** An Australian resident's FITO is sized from
+US tax paid. A refundable ACTC returns cash without lowering the tax on any item of income.
+Whether Australia sees the US tax before or after it is a question for ITAA 1997 Div 770,
+which must be on disk before this is decided. Until then: the FITO handoff uses US tax
+before refundable credits, and this is stated as an assumption.
+
+### Phase 3 — filing status
+
+`usFilingSingle` becomes `usFilingStatus`: `MFJ`, `SINGLE`, `HOH`, `QSS`. Set each 1 Jan by
+`UsPeriodAdvanceReducer`:
+
+- `MFJ` while both spouses live, and in the year of a death (a joint return is still made).
+- `QSS` for the two tax years after the year of a death, when phase 1 says a dependent son or
+  daughter (or step-) lives with the survivor (§2(a)).
+- `HOH` for an unmarried filer (configured single, or a survivor after the QSS years) with a
+  qualifying person (§2(b)).
+- `SINGLE` otherwise.
+
+`usFilingSingle` stays as a derived read for code that has not moved. **Each threshold is
+moved one at a time, from its own statute,** because "joint" does not mean the same set in
+each: QSS takes the joint brackets (§1(a)) and the joint standard deduction (Rev. Proc. 2025-32,
+standard deduction: "married individuals filing a joint return and surviving spouses"), but §199A, §461(l)
+and §24 say "joint return" and give a surviving spouse the other figure. A threshold
+whose statute is not on disk stays on its current pair until it is. HOH gets its own
+brackets, standard deduction and capital-gain breakpoints, from the same Rev. Procs (§1(j)(2)(B)
+tables).
+
+The state settle reads the same status. Whether Nebraska treats a head of household or a
+surviving spouse differently is unknown until its law is on disk (#795's block), so the state
+module stays on its Single/MFJ pair for now (§9 Q8).
+
+### Phase 4 — the dependent care credit (§21), if the owner wants it now
+
+Needs a care-cost figure the model does not have. Proposed: a dependent-row field,
+`careExpenseAnnual` in today's money, paid while the dependent is under 13. It is also a real
+household expense, so it must reach spending, not only the credit (§9 Q1). The credit is
+limited by the lower earner's earned income, so it is zero for a household with one earner.
+
+### Phase 5 — Nebraska dependent credits
+
+Blocked on the statute: `nebraskalegislature.gov` is unreachable from where the work is done
+(#795). Picked up with #795.
+
+## 5. Out of scope, and why
+
+- **The earned income credit** (§32). Not on disk, and aimed at low earners. A follow-up if
+  wanted (§9 Q6).
+- **A dependent's own income:** the kiddie tax (§1(g)), a child's filing requirement, the
+  qualifying-relative gross-income test (§9 Q3).
+- **Divorced or separated parents** (§152(e)) and a child claimed by someone outside the plan.
+- **Australian rules that depend on dependants.** Candidates to research, none on disk and
+  none claimed here: the Medicare levy and its surcharge, the private health insurance
+  rebate, family payments. A separate AU design if wanted.
+
+## 6. Decisions made in this plan
+
+1. Dependents are household records, not persons. A child who later works and is modelled
+   as an earner is a person; the two records are not linked.
+2. Every phase reads one helper (`dependentsInYear`), so the age and status tests live in
+   one place.
+3. Plans without dependents are bit-identical: no new state key, no golden move. Each phase
+   says how.
+4. Filing status moves threshold by threshold from its statute, not by one mapping.
+5. The ACTC is modelled for an Australian resident, including its exclusion with the FEIE.
+
+## 7. Order and size
+
+Phase 1 (table, editor, helper, topic) is the largest UI piece. Phase 2 is one computation
+with year tables and a document section. Phase 3 touches every threshold pair and should be
+its own session. Phases 4 and 5 wait on §9 and #795.
+
+## 8. Tests that must exist
+
+- Age edges: a child turning 17 on 31 Dec (no §24 credit that year), and turning 17 on 1 Jan
+  of the next.
+- The phase-out's "or fraction thereof".
+- FTC first: a return whose FTC cancels the tax gets no nonrefundable credit and the ACTC
+  only.
+- FEIE elected: no ACTC, and modified AGI includes the exclusion.
+- A survivor with a child: MFJ in the death year, QSS for two years, then HOH.
+- A non-citizen child in Australia: no credit of either kind.
+- A plan with no dependents: golden-identical.
+
+## 9. Questions for the owner
+
+Each has a proposed answer; the plan above assumes it. Answer "as proposed" or change it.
+
+### Scope
+
+1. **The dependent care credit (§21): now or later?** It needs a care-cost input the model does
+   not have, and that cost is real spending too (phase 4). *Proposed: later, as its own phase
+   after 1–3.*
+2. **A nonresident-alien spouse.** Today a US citizen married to a non-US-citizen living in
+   Australia files jointly, so the spouse's income is on the US return. §2(b)(2)(B) treats that
+   taxpayer as not married for head of household. Joint filing with such a spouse rests on an
+   election whose statute (§6013(g)) is not on disk. Should the model offer the other choices:
+   married filing separately, or head of household with a qualifying child? *Proposed: a
+   separate issue (it changes returns for couples without children too); this design only
+   makes HOH available when the household is already single.*
+3. **A dependent's own income** (the kiddie tax, §1(g); a child's own return; the
+   qualifying-relative gross-income test). *Proposed: out of scope; every dependent is assumed
+   to have none.*
+4. **Spending.** Should a dependent add to household spending automatically, or do plans keep
+   entering children's costs as expenses? *Proposed: keep entering them; the table carries tax
+   facts only.*
+5. **Australian rules that depend on dependants** (§5). *Proposed: a separate AU design, with
+   the Act fetched first; not part of #797.*
+6. **The earned income credit (§32).** *Proposed: not now; a wishlist issue.*
+
+### Modelling choices
+
+7. **The FITO and the refundable ACTC.** Does Australia credit the US tax before or after a
+   refundable credit is paid back? *Proposed: fetch ITAA 1997 Div 770 before phase 2 ships;
+   until then use US tax before refundable credits and say so in the help topic.*
+8. **Nebraska.** Keep the state return on its Single/MFJ pair, with no dependent credits, until
+   #795's statutes are on disk? *Proposed: yes; phase 5 goes with #795.*
+9. **"Maintains a household" and support.** §2(a), §2(b) and §152 each test who pays for the
+   home and supports the dependent. *Proposed: assume the household always does, and say so;
+   no cost-of-household test.*
+10. **The SSN default.** *Proposed: `hasSsn` defaults to true for a US-citizen dependent and
+    false otherwise, editable.*
+11. **Where the table lives.** *Proposed: a household-level **Dependents** table in the People
+    panel, not a section inside one person's editor, because the US return claims a dependent
+    for the household and the survivor keeps them after a death.*
+12. **Dependents in Monte Carlo and the optimizer.** *Proposed: fixed facts, never sampled or
+    optimized; the FEIE-versus-ACTC trade-off (§2.2) is visible to the optimizer only through
+    levers that already exist.*
