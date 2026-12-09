@@ -21,10 +21,10 @@ const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ $
 describe('AccumulateTaxesPaidReducer', () => {
   const r = new AccumulateTaxesPaidReducer();
 
-  test('reduces all three tax-settle action types', () => {
+  test('reduces all three tax-settle action types and the April US filing', () => {
     assert.deepStrictEqual(
       r.reducedActionTypes,
-      ['US_TAX_SETTLE_APPLY', 'AU_TAX_SETTLE_APPLY', 'STATE_TAX_SETTLE_APPLY']);
+      ['US_TAX_SETTLE_APPLY', 'AU_TAX_SETTLE_APPLY', 'STATE_TAX_SETTLE_APPLY', 'US_TAX_FILE_APPLY']);
   });
 
   test('US tax accumulates as USD unchanged', () => {
@@ -61,6 +61,19 @@ describe('AccumulateTaxesPaidReducer', () => {
     const state = { cumulativeTaxesPaid: 10000, effectiveExchangeRates: { USD_AUD: 2 } };
     const out = r.reduce(state, { type: 'AU_TAX_SETTLE_APPLY', tax: -1000, fundTax: 400 });
     close(out.cumulativeTaxesPaid, 9700); // (−1000 + 400) / 2
+  });
+
+  test('#846 — the April filing\'s wash-sale balance due is tax paid', () => {
+    const out = r.reduce({ cumulativeTaxesPaid: 1000 },
+      { type: 'US_TAX_FILE_APPLY', delta: 1409.22, disallowed: 9394.78 });
+    close(out.cumulativeTaxesPaid, 2409.22);
+  });
+
+  test('#846 — a filing with no balance due adds nothing: no refund is paid for it', () => {
+    for (const delta of [0, -500, undefined]) {
+      const out = r.reduce({ cumulativeTaxesPaid: 1000 }, { type: 'US_TAX_FILE_APPLY', delta });
+      close(out.cumulativeTaxesPaid, 1000);
+    }
   });
 });
 

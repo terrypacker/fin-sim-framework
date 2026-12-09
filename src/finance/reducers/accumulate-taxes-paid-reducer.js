@@ -14,7 +14,7 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
  * Accumulates lifetime taxes paid into state.cumulativeTaxesPaid (design/38 §5.3).
  *
  * Mirrors AccumulateDeficitReducer: it sums the `tax` carried on each tax-settle
- * action into a single running state field, so objectives like MIN_LIFETIME_TAXES
+ * action, and the balance due of each April US filing (#846), into a single running state field, so objectives like MIN_LIFETIME_TAXES
  * can read it as a pure function of the final state (and, for windowed/MPC
  * horizons, subtract the snapshot's value). Also useful beyond optimization as a
  * chartable KPI.
@@ -36,16 +36,27 @@ import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
  * figure.
  */
 export class AccumulateTaxesPaidReducer extends Reducer {
-  static description = 'Accumulates cumulativeTaxesPaid (USD-normalized) from US/AU/state tax-settle actions, net of refunds: a negative settle (refundable franking credits, incl. a pension-phase super fund) lowers it.';
+  static description = 'Accumulates cumulativeTaxesPaid (USD-normalized) from US/AU/state tax-settle actions, net of refunds: a negative settle (refundable franking credits, incl. a pension-phase super fund) lowers it. Also adds the balance due the April US filing assesses for a §1091 wash sale.';
   static type        = 'AccumulateTaxesPaidReducer';
   static actionType  = null;
 
   constructor() {
     super('Accumulate Taxes Paid', PRIORITY.METRICS);
-    this.reducedActionTypes = ['US_TAX_SETTLE_APPLY', 'AU_TAX_SETTLE_APPLY', 'STATE_TAX_SETTLE_APPLY'];
+    this.reducedActionTypes = ['US_TAX_SETTLE_APPLY', 'AU_TAX_SETTLE_APPLY', 'STATE_TAX_SETTLE_APPLY',
+      'US_TAX_FILE_APPLY'];
   }
 
   reduce(state, action) {
+    // #846 — the April filing (design 94 §8.1m) re-files the prior US return with the §1091
+    // disallowance and pays the difference. Only a positive `delta` is paid (`UsTaxFileApplyReducer`
+    // has no refund branch), so only that is counted: the figure follows the cash. USD, and its
+    // own fields are never a settle's `tax`, so it is handled before the settle reading below.
+    if (action.type === 'US_TAX_FILE_APPLY') {
+      const due = action.delta > 0 ? action.delta : 0;
+      return this.newState(due
+        ? { ...state, cumulativeTaxesPaid: (state.cumulativeTaxesPaid ?? 0) + due }
+        : state);
+    }
     // `fundTax` (design 77 §5.4) is the AU Div 295 superannuation FUND tax for the
     // year. It is not the member's liability and is never debited from their cash —
     // the fund withholds it at accrual — but it is tax the household genuinely bore,

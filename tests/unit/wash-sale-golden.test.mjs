@@ -46,13 +46,19 @@ const journal = run.sim.journal.journal;
 /** A journal action's payload — the fields live under `data` once it is journalled. */
 const payload = (e) => e.action?.data ?? e.action ?? {};
 const ofType  = (type) => journal.filter(e => e.action?.type === type).map(payload);
-const filings = ofType('US_TAX_FILE_APPLY');
+/**
+ * The filings as the filing reducer applied them. The journal writes one entry per reducer an
+ * action reaches, and `AccumulateTaxesPaidReducer` also reduces the filing (#846), so filtering
+ * on the action type alone would count every filing twice.
+ */
+const isFiling = (e) => e.action?.type === 'US_TAX_FILE_APPLY' && e.reducer?.name === 'US Tax File Apply';
+const filings = journal.filter(isFiling).map(payload);
 
 // The §1091(d) twin: same plan, one more taxable book, so the replacement is taxable and the
 // loss is DEFERRED into its basis rather than destroyed (§8.1p).
 const twin        = getGoldenRun(specByName('wash-sale-two-books'));
 const twinFilings = twin.sim.journal.journal
-  .filter(e => e.action?.type === 'US_TAX_FILE_APPLY').map(payload);
+  .filter(isFiling).map(payload);
 /** The twin's TAXABLE washes. Its first wash (#838) is matched in the Roth and defers nothing. */
 const twinDeferredFilings = twinFilings
   .filter(f => f.disallowed > 0 && f.ledger.some(r => (r.deferred ?? 0) > 0));
