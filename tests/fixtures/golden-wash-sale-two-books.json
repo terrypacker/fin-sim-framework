@@ -650,7 +650,7 @@
  "cumulativeConsumptionUtility": 165.831129326,
  "cumulativeConsumptionUtilityCount": 84,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 267769.690698,
+ "cumulativeTaxesPaid": 267739.163498,
  "currentPeriods": {
   "AU": {
    "endMs": 2003788800000,
@@ -1248,8 +1248,8 @@
  },
  "marketIndexAsOfMs": 1988064000000,
  "metrics": {
-  "netLiquidity": 3142478.45,
-  "netWorth": 6701309.03,
+  "netLiquidity": 3140960.99,
+  "netWorth": 6699791.58,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -2603,7 +2603,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 458710.29208,
+  "balance": 457192.83928,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -2617,7 +2617,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 458710.29208,
+    "costBasis": 457192.83928,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -2628,7 +2628,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 458710.29208,
+    "marketValue": 457192.83928,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -2772,6 +2772,15 @@
   }
  ],
  "washSaleLedger": [
+  {
+   "disallowedLong": 9394.78,
+   "disallowedShort": 0,
+   "filedYear": 2026,
+   "group": "sec-core",
+   "matchedFraction": 1,
+   "ms": 1782864000000,
+   "stateKey": "usStockAccount"
+  },
   {
    "deferred": 45234.23,
    "disallowedLong": 0,

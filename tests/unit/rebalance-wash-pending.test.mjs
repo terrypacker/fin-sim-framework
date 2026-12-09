@@ -220,3 +220,29 @@ test('a replacement OUTSIDE the ±30-day window does not wash the loss', () => {
   const res = resolveWashSales(after, Date.UTC(2033, 0, 1), Date.UTC(2033, 11, 31));
   assert.equal(res.disallowedShort + res.disallowedLong, 0);
 });
+
+test('#838 — a gain lot sold beside a loss lot of the same group and term does not hide the loss', () => {
+  // §1091 disallows the loss on each share sold at a loss. The leg nets to a +50k long-term
+  // gain, and the old builder read the loss from that netted split, so it wrote nothing and the
+  // IRA rebuy left the whole 50k on the return (Rev. Rul. 2008-5 destroys it).
+  const state = baseState([
+    acct('brokerage', ACCOUNT_ROLES.US_STOCK, [
+      lot('gain', ALLOCATION.EQUITY, 200000, 100000, 1000, US_SEC, '2028-01-01'),
+      lot('loss', ALLOCATION.EQUITY, 100000, 150000, 1000, US_SEC, '2029-01-01'),
+    ]),
+    acct('ira', ACCOUNT_ROLES.IRA, [
+      lot('ira-eq', ALLOCATION.EQUITY, 200000, 200000, 2000, US_SEC, '2033-01-01')]),
+  ]);
+  const out = sell(state, 'brokerage', ALLOCATION.EQUITY, 300000);
+
+  const entries = pending(out);
+  assert.equal(entries.length, 1);
+  // Only the loss lot's shares are wash-sale shares; the gain lot's are not.
+  assert.equal(entries[0].units, 1000);
+  assert.equal(entries[0].longLoss, 50000);
+  assert.equal(entries[0].shortLoss, 0);
+
+  const res = resolveWashSales(out, Date.UTC(2033, 0, 1), Date.UTC(2033, 11, 31));
+  assert.equal(res.disallowedLong, 50000);
+  assert.equal(res.disallowedShort, 0);
+});

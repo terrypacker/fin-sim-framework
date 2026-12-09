@@ -208,13 +208,14 @@ function _matchUnits(replacements, entry) {
  * mix by buying the same class inside an IRA (design 61's location swap), kept the whole loss
  * (Rev. Rul. 2008-5 destroys it), and a taxable rebuy took it at once (§1091(d) defers it).
  *
- * Same entry shape as the rebalancer's `_washPendingEntries`, one per identity group, and the
- * same exclusions: EQUITY lots only (`_replacementLots` matches nothing else), un-securitised
- * lots make no identity claim, and a lot with no consumed units is skipped rather than allowed
- * to match at fraction 1. One difference: a draw consumes several allocations at once, so the
- * leg-level signed split cannot say which part of it is the equity loss. Character is read
- * per lot instead, with the §1222 test and the acquisition date `consumeHoldings` uses. Per lot
- * is also what §1091 asks: it disallows the loss on each share sold, not a netted figure.
+ * The rebalancer's sell legs call this too (#838), so every writer but the one-lot harvester
+ * builds its entries here. One entry per identity group, with these exclusions: EQUITY lots
+ * only (`_replacementLots` matches nothing else), un-securitised lots make no identity claim,
+ * and a lot with no consumed units is skipped rather than allowed to match at fraction 1.
+ * Character is read per lot, with the §1222 test and the acquisition date `consumeHoldings`
+ * uses, never from a sale's netted signed split: §1091 disallows the loss on each share sold,
+ * so a gain lot sold beside a loss lot must not hide it, and a draw that consumes several
+ * allocations at once could not say which part of a netted figure is the equity loss anyway.
  *
  * The caller decides scope: a US-domiciled taxable brokerage only, as the rebalancer does.
  *

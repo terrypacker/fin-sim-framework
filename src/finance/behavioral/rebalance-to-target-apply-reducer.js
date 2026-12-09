@@ -23,7 +23,8 @@ import { RATE_KEY_META }        from '../economic-regimes/rate-keys.js';
 import { resolveYield }         from '../economic-regimes/yield-curve.js';
 import { realiseDerivedGain } from '../assets/investment-account.js';
 import { section988ForBondPrincipal } from '../account-rules/bond-currency-basis.js';
-import { identityGroupOf, syntheticSecurityId } from '../holdings/security.js';
+import { syntheticSecurityId } from '../holdings/security.js';
+import { washPendingEntriesForDisposal } from '../tax/us/wash-sale.js';
 import { toMs } from '../account-rules/main-residence.js';
 import { addValue, resize } from '../holdings/holding-utils.js';
 import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
@@ -424,85 +425,33 @@ export class RebalanceToTargetApplyReducer extends Reducer {
  * entry would attribute the whole loss to whichever group sorted first and then match it against
  * that group's replacements, which is a wrong number that still balances.
  *
- * Units and per-lot value are recovered by diffing the pre-sale lots against
- * `fifo.newHoldings` — exact, and the reason this is called before `holdings` is rebuilt.
+ * The entries themselves come from `washPendingEntriesForDisposal`, the builder the drawdown
+ * path uses (#800), so both writers of the ledger agree. It diffs the pre-sale lots against
+ * `fifo.newHoldings` (exact, and the reason this is called before `holdings` is rebuilt) and
+ * reads the loss and its §1222 character PER LOT. Issue #838: this used to take the loss from the
+ * leg's NETTED term split, so a gain lot sold in the same leg as a loss lot of the same term hid
+ * the loss, and §1091 disallows the loss on each share sold, not a netted figure.
  *
  * ─── what it deliberately does not do ────────────────────────────────────────
  *
- * - **EQUITY only.** `_shelteredReplacements` matches EQUITY lots and nothing else, so an entry
+ * - **EQUITY only.** `_replacementLots` matches EQUITY lots and nothing else, so an entry
  *   for a BOND or GOLD leg could never be matched and would sit in the ledger forever. That also
  *   keeps this inside the sourced scope: §8.1b's rule is quoted about stock and securities.
  * - **The US branch only** (`country !== 'AU'`). §1091 is a US rule resolved against the US
  *   return; an AU-domiciled disposal chains `AU_STOCK_WITHDRAWAL_TAX` into the AU module, where
  *   there is nothing for a §1091 entry to reduce. Deliberate under-write, in the same direction
  *   as §8.1i's 401(k) exclusion.
- * - **No §1091(d) basis write-back.** This closes the SHELTERED half only, where the loss is
- *   destroyed and no basis moves anywhere (§8.1i). A taxable replacement bought in another
- *   account is a timing effect and remains §8.1j's standing gap.
- * - **A group whose consumed units are not positive is skipped.** `resolveWashSales` divides by
- *   `max(entry.units, 1e-9)`, so an entry with zero units would match at fraction 1 and disallow
- *   the whole loss against any replacement at all. Note this also skips a lot that carries no
- *   `pricePerUnit`, because `consumeHoldings` rescales `units` on a PARTIAL sale only for a
- *   unitised lot (design 93 §5b) — an un-unitised one keeps its full count and reports no units
- *   consumed. That under-writes rather than over-disallows, which is the safe direction, and it
- *   cannot arise for a lot that names a security: the migration unitises those (§9.2).
+ * - **A group whose consumed units are not positive is skipped** (see the builder):
+ *   `resolveWashSales` divides by `max(entry.units, 1e-9)`, so an entry with zero units would
+ *   match at fraction 1 and disallow the whole loss against any replacement at all.
  *
  * @returns {object[]} zero or more
  *          `{ ms, heldFromMs, group, units, shortLoss, longLoss, stateKey }`
  */
 function _washPendingEntries({ allocation, country, matching, fifo, state, stateKey, ms }) {
   if (allocation !== ALLOCATION.EQUITY || country === 'AU' || ms == null) return [];
-
-  // The leg's signed, §1222-charactered split — the same fields `_sellTax` stamps, and the
-  // only honest reading of the loss: `gain` is clamped at zero and reports every loss as 0.
-  const { usShortTermGain, usLongTermGain } = disposalTermFields(fifo.realizedGainByCountryAndTerm);
-  const lossShort = Math.max(0, -(usShortTermGain ?? 0));
-  const lossLong  = Math.max(0, -(usLongTermGain  ?? 0));
-  if (lossShort <= 0 && lossLong <= 0) return [];
-
-  const after = new Map((fifo.newHoldings ?? []).map(h => [h.id, h]));
-  const byGroup = new Map();          // group → { units, loss }
-  let totalLoss = 0;
-  for (const h of matching) {
-    const group = identityGroupOf(h, state?.securities ?? null);
-    // An un-securitised lot makes no identity claim (§8.1c), so it can never be matched.
-    if (group == null) continue;
-    const a       = after.get(h.id);
-    const units   = (h.units ?? 0) - (a?.units ?? 0);
-    const proceeds = (h.marketValue ?? 0) - (a?.marketValue ?? 0);
-    const basis    = (h.costBasis   ?? 0) - (a?.costBasis   ?? 0);
-    if (!(units > 0) || proceeds <= 0) continue;
-    const lotLoss = basis - proceeds;                 // positive ⇒ this lot sold at a loss
-    if (lotLoss <= 0) continue;
-    const rec = byGroup.get(group) ?? { units: 0, loss: 0, heldFromMs: null };
-    rec.units += units;
-    rec.loss  += lotLoss;
-    // §1223(3) (design 94 §8.1p) — how long the sold shares were held, which a TAXABLE
-    // replacement tacks onto its own period. A leg consumes several lots, so the EARLIEST
-    // is taken: it is the FIFO order the sale actually followed, and it is the reading that
-    // cannot shorten a holding period the taxpayer really had.
-    const heldMs = toMs(h.purchaseDate);
-    if (heldMs != null) rec.heldFromMs = rec.heldFromMs == null ? heldMs : Math.min(rec.heldFromMs, heldMs);
-    byGroup.set(group, rec);
-    totalLoss += lotLoss;
-  }
-  if (totalLoss <= 0) return [];
-
-  // Character comes from the leg's authoritative split, apportioned across groups by their
-  // share of the loss. In the ordinary case there is exactly one group per allocation per
-  // account (every equity lot names its market's synthetic security), so the apportionment is
-  // the identity; it only approximates when one account genuinely holds two named securities
-  // of the same class, and then only in how the short/long split is divided, never in the total.
-  const out = [];
-  for (const [group, rec] of byGroup) {
-    const share = rec.loss / totalLoss;
-    const shortLoss = +(lossShort * share).toFixed(2);
-    const longLoss  = +(lossLong  * share).toFixed(2);
-    if (shortLoss <= 0 && longLoss <= 0) continue;
-    out.push({ ms, heldFromMs: rec.heldFromMs, group, units: +rec.units.toFixed(6),
-               shortLoss, longLoss, stateKey });
-  }
-  return out;
+  return washPendingEntriesForDisposal({ before: matching, after: fifo.newHoldings,
+    securities: state?.securities ?? null, stateKey, ms });
 }
 
 /**

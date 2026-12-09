@@ -53,6 +53,9 @@ const filings = ofType('US_TAX_FILE_APPLY');
 const twin        = getGoldenRun(specByName('wash-sale-two-books'));
 const twinFilings = twin.sim.journal.journal
   .filter(e => e.action?.type === 'US_TAX_FILE_APPLY').map(payload);
+/** The twin's TAXABLE washes. Its first wash (#838) is matched in the Roth and defers nothing. */
+const twinDeferredFilings = twinFilings
+  .filter(f => f.disallowed > 0 && f.ledger.some(r => (r.deferred ?? 0) > 0));
 
 describe('the wash-sale-harvest golden reaches §1091 end to end (§8.1o)', () => {
   test('the plan actually harvests — otherwise every assertion below is vacuous', () => {
@@ -153,22 +156,33 @@ describe('the wash-sale-harvest golden reaches §1091 end to end (§8.1o)', () =
 
 describe('the §1091(d) twin defers the loss into basis (§8.1p)', () => {
   test('the disallowance is DEFERRED, not destroyed — and the ledger says so', () => {
-    // Asserted as a RULE over every wash filing, not as a count. It was `length === 1` until
-    // design 127 recalibrated the crash under monthly crediting: the two books then harvest
-    // past each other in two years rather than one, which is the fact pattern this golden
-    // exists for, repeated. What must hold is that every taxable wash is deferred whole.
-    const washed = twinFilings.filter(f => f.disallowed > 0);
+    // Asserted as a RULE over every taxable wash filing, not as a count. It was `length === 1`
+    // until design 127 recalibrated the crash under monthly crediting: the two books then
+    // harvest past each other in two years rather than one, which is the fact pattern this
+    // golden exists for, repeated. What must hold is that every taxable wash is deferred whole.
+    const washed = twinDeferredFilings;
     assert.ok(washed.length >= 1);
     for (const f of washed) {
-      // Every row is a taxable match here, so the deferred total IS the disallowance: nothing
-      // in this plan was matched against an IRA or Roth. That is the contrast with
-      // `wash-sale-harvest`, whose single row carries no `deferred` at all.
+      // Every row of these filings is a taxable match, so the deferred total IS the
+      // disallowance. That is the contrast with `wash-sale-harvest`, whose single row carries
+      // no `deferred` at all.
       const deferred = f.ledger.reduce((s2, r) => s2 + (r.deferred ?? 0), 0);
       assert.equal(+deferred.toFixed(2), +f.disallowed.toFixed(2));
     }
     assert.ok(washed.some(f => f.ledger.length >= 2), 'two books harvesting past each other produce several rows');
     assert.equal(filings.filter(x => x.disallowed > 0)[0].ledger[0].deferred, undefined,
       'the sheltered golden defers nothing — the two goldens must not be measuring one thing');
+  });
+
+  test('#838 — the glidepath leg\'s loss lot, rebought in the Roth the same day, is destroyed', () => {
+    // The first rebalance sells a mix of gain and loss lots in the taxable book while the Roth
+    // buys the same security. Netted, the leg showed no loss and wrote no entry; per lot, the
+    // loss lot's loss is a wash against the Roth, and Rev. Rul. 2008-5 destroys it: no
+    // `deferred`, because there is no taxable replacement for it to land in.
+    const sheltered = twinFilings.filter(f => f.disallowed > 0
+      && f.ledger.every(r => r.deferred == null));
+    assert.equal(sheltered.length, 1);
+    assert.equal(sheltered[0].ledger[0].matchedFraction, 1);
   });
 
   test('§1091(a) still bites: the disallowed loss leaves the return', () => {
@@ -183,7 +197,7 @@ describe('the §1091(d) twin defers the loss into basis (§8.1p)', () => {
     // an over-matched \$107k disallowance to \$63k, and the year went from the first form
     // to the second. The April payment step is covered by `wash-sale-harvest`, whose
     // filing assesses a balance due.
-    const [f] = twinFilings.filter(x => x.disallowed > 0);
+    const [f] = twinDeferredFilings;
     const carried = (cl) => (cl?.closingShort ?? 0) + (cl?.closingLong ?? 0);
     const carryShrank = carried(f.capitalLossAsFiled) - carried(f.capitalLoss);
     assert.ok(f.delta > 0 || carryShrank > 0,
@@ -227,7 +241,7 @@ describe('the §1091(d) twin defers the loss into basis (§8.1p)', () => {
     // because most of the re-based lots are never disposed of inside the horizon. That is
     // what "timing, not money" means when the horizon is finite, and it is why this golden
     // exists to pin the MECHANISM rather than to defend a number.
-    const [f] = twinFilings.filter(x => x.disallowed > 0);
+    const [f] = twinDeferredFilings;
     assert.ok(f.disallowed > 10_000,
       'a plan whose disallowance is trivial cannot detect a defect in how it is applied');
   });
