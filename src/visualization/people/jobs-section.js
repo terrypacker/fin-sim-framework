@@ -40,6 +40,8 @@ export const JOB_FORM_FIELDS = Object.freeze([
   { field: 'wageCurrency', label: 'Currency',      kind: 'select' },
   { field: 'workCountry',  label: 'Work Country',  kind: 'select' },
   { field: 'selfEmployed', label: 'Self-employed', kind: 'checkbox' },
+  // #796 — §199A: whether a self-employed job's income is qualified business income.
+  { field: 'qbiEligible',  label: '§199A QBI',     kind: 'select' },
   // Phase 3 — employer terms. Blank inherits the person's value, then the household's.
   { field: 'k401EmployerMatchPct', label: '401(k) Match',   kind: 'number' },
   { field: 'k401NonElectivePct',   label: 'Non-Elective',   kind: 'number' },
@@ -66,6 +68,10 @@ const COLUMN_EXTRAS = {
                   options: [['', 'Residency'], ['US', 'US'], ['AU', 'AU']],
                   badge: r => (r.workCountry ? `works in ${r.workCountry}` : null) },
   selfEmployed: { width: '0.6fr', optional: true, badge: r => (r.selfEmployed ? 'self-employed' : null) },
+  qbiEligible:  { type: 'select', width: '0.9fr', optional: true,
+                  options: [['', 'No QBI'], ['QBI', 'Qualified'], ['SSTB', 'Specified service']],
+                  badge: r => (r.selfEmployed && r.qbiEligible === 'QBI' ? '§199A QBI'
+                    : r.selfEmployed && r.qbiEligible === 'SSTB' ? '§199A SSTB' : null) },
   superAccountKey: { type: 'select', width: '1.1fr', optional: true,
                      badge: r => (r.superAccountKey ? `super → ${r.superAccountKey}` : null) },
   ...Object.fromEntries(TERM_FIELDS.map(f => [f, {
@@ -189,6 +195,9 @@ export class JobsSection {
       wageCurrency: r.wageCurrency ?? 'USD',
       workCountry:  r.workCountry || null,
       selfEmployed: !!r.selfEmployed,
+      // Kept only on a self-employed job: an employee's wages are never QBI.
+      ...(r.selfEmployed && (r.qbiEligible === 'QBI' || r.qbiEligible === 'SSTB')
+        && { qbiEligible: r.qbiEligible }),
       ...(r.superAccountKey && { superAccountKey: r.superAccountKey }),
       // Blank stays null — "inherit" — and never becomes 0, which would opt the job out
       // of the household's rate (design 95 §13.2's rule, applied per job).

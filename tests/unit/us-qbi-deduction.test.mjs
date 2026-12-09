@@ -105,3 +105,77 @@ describe('§199A deduction (design 134 step 4e)', () => {
     assert.strictEqual(p._qbiPhaseInMfj, 150_000);
   });
 });
+
+/**
+ * #796 — a self-employed job's QBI. Form 8995-A (2025, docs/us-tax/): an SSTB counts only at
+ * the applicable percentage (Schedule A, §199A(d)(3)), cannot be aggregated with other trades
+ * (Schedule B), and a qualified business loss is apportioned among the businesses with QBI in
+ * proportion to their QBI (Schedule C).
+ */
+describe('§199A for a self-employed job (#796)', () => {
+  /** A household with a business row, a qualified job and an SSTB job, all their SE earnings. */
+  const run3 = ({ rows = 0, job = 0, sstb = 0, agi = 200_000, std = 32_200, seDeduction = 0,
+                  w2 = 0, ubia = 0, carry } = {}) =>
+    _computeQbiDeduction(
+      { usQbiYTD: rows, usQbiJobYTD: job, usQbiSstbYTD: sstb, usQbiW2WagesYTD: w2, usQbiUbiaYTD: ubia,
+        ...(carry != null ? { usQbiLossCarryforward: carry } : {}) },
+      { agi, stdDeduction: std, seDeduction, usSeEarningsYTD: rows + job + sstb, netCapitalGain: 0 }, R26, false);
+
+  test('a qualified job below the threshold: 20% of its income after its SE-tax share', () => {
+    const q = run3({ job: 60_000, seDeduction: 4_000 });
+    close(q.jobSeAdjustment, 4_000);
+    assert.strictEqual(q.seAdjustment, 0, 'the rows\' share stays the rows\' own (farm averaging reads it)');
+    close(q.deduction, 0.2 * 56_000);
+  });
+
+  test('an SSTB below the threshold counts in full', () => {
+    const q = run3({ sstb: 60_000 });
+    assert.strictEqual(q.applicablePercentage, 1);
+    close(q.deduction, 12_000);
+  });
+
+  test('an SSTB inside the range: the applicable percentage first, then the phase-in', () => {
+    // TI = 510,200 − 32,200 = 478,000, halfway into 403,500 + 150,000 → applicable 50%.
+    const q = run3({ sstb: 80_000, agi: 510_200 });
+    close(q.applicablePercentage, 1 - (478_000 - 403_500) / 150_000);
+    close(q.sstbQbi, 80_000 * q.applicablePercentage);
+    // No W-2 wages, so the phase-in then takes the same fraction again.
+    const twenty = 0.2 * q.sstbQbi;
+    close(q.component, twenty - twenty * (478_000 - 403_500) / 150_000);
+  });
+
+  test('above the range an SSTB is not a qualified trade, and a job with no wages gets nothing', () => {
+    assert.strictEqual(run3({ sstb: 80_000, agi: 700_000 }).sstbQbi, 0);
+    assert.strictEqual(run3({ sstb: 80_000, agi: 700_000 }).component, 0);
+    assert.strictEqual(run3({ job: 80_000, agi: 700_000 }).component, 0);
+  });
+
+  test('the rows\' W-2 wages do not lift a job\'s limit', () => {
+    // Above the range: the rows' limit is 50% × 40,000 = 20,000 ≥ their 20% (10,000); the job
+    // has no wages of its own, so its part is 0 rather than borrowing the rows' headroom.
+    const q = run3({ rows: 50_000, job: 50_000, agi: 700_000, w2: 40_000 });
+    close(q.component, 10_000);
+  });
+
+  test('a loss row is apportioned among the businesses with QBI, in proportion to their QBI', () => {
+    // Rows −30,000; job 60,000, SSTB 40,000 (below the threshold, so in full). The job takes
+    // 60% of the loss and the SSTB 40%; the total is 70,000 either way.
+    const q = run3({ rows: -30_000, job: 60_000, sstb: 40_000 });
+    close(q.qbi, 70_000);
+    close(q.deduction, 14_000);
+  });
+
+  test('a carryforward larger than the jobs\' QBI carries on, as a row\'s would', () => {
+    const q = run3({ job: 20_000, carry: 50_000 });
+    assert.strictEqual(q.deduction, 0);
+    close(q.closing, 30_000);
+  });
+
+  test('a business-income row alone is unchanged by the job pools', () => {
+    const before = run(50_000, { seDeduction: 3_532.39, carry: 10_000 });
+    const after  = run3({ rows: 50_000, seDeduction: 3_532.39, carry: 10_000 });
+    for (const k of ['seAdjustment', 'qbi', 'component', 'deduction', 'closing']) {
+      assert.strictEqual(after[k], before[k], k);
+    }
+  });
+});

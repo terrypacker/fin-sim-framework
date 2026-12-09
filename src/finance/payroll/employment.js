@@ -105,6 +105,7 @@ export function spellAt(person, date, spellsByPerson = null) {
       wageCurrency: person.wageCurrency ?? null,
       workCountry:  person.workCountry  ?? null,
       selfEmployed: !!person.selfEmployed,
+      ...(person.qbiEligible && person.qbiEligible !== 'NONE' && { qbiEligible: person.qbiEligible }),
     };
   }
   for (const s of spells) {
@@ -155,6 +156,9 @@ export function earnerView(person, date, state, spellsByPerson = null) {
     wageCurrency: s.wageCurrency,
     workCountry:  s.workCountry,
     selfEmployed: !!s.selfEmployed,
+    // #796 — the job's §199A standing. Always laid over (null when unset), so a person's
+    // earlier job cannot lend its standing to the next.
+    qbiEligible:  s.qbiEligible ?? null,
     spellId:      s.id,
     // Design 119 §6.3 — the super fund this job pays into. Absent means the person's
     // first fund, so it is laid over only when named.
@@ -226,6 +230,8 @@ export function buildSpells(jobs, person, simStart) {
       wageCurrency:    j.wageCurrency ?? person.wageCurrency ?? null,
       workCountry:     j.workCountry  ?? null,
       selfEmployed:    !!j.selfEmployed,
+      // #796 — only when set, like the fund below.
+      ...(j.qbiEligible && j.qbiEligible !== 'NONE' && { qbiEligible: j.qbiEligible }),
       // Only when named, so a plan without one keeps its state (and goldens) unchanged.
       ...(j.superAccountKey && { superAccountKey: j.superAccountKey }),
       ...Object.fromEntries(JOB_EMPLOYER_TERMS.map(f => [f, j[f] ?? null])),
@@ -452,6 +458,13 @@ export function validateJobs(jobs, persons, accounts = null) {
     const e = toMs(j.endDate);
     if (s != null && e != null && e <= s) {
       errors.push(`${label}: endDate must be after startDate.`);
+    }
+    // #796 — §199A standing. An employee's wages are never QBI (§199A(d)(1)(B)), so the
+    // field means something only on a self-employed job.
+    if (j.qbiEligible != null && !['NONE', 'QBI', 'SSTB'].includes(j.qbiEligible)) {
+      errors.push(`${label}: qbiEligible "${j.qbiEligible}" must be NONE, QBI or SSTB.`);
+    } else if ((j.qbiEligible === 'QBI' || j.qbiEligible === 'SSTB') && !j.selfEmployed) {
+      errors.push(`${label}: qbiEligible applies only to a self-employed job; an employee's wages are not QBI.`);
     }
     if (!byPerson.has(j.personId)) byPerson.set(j.personId, []);
     byPerson.get(j.personId).push({ id: j.id, s: s ?? -Infinity, e: e ?? Infinity });

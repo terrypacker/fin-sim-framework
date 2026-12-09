@@ -812,6 +812,8 @@ export class StateSchemaRegistry {
     // Design 134 step 4e — §199A inputs and the qualified business loss carried forward.
     this.register('usQbiYTD',                      ParameterValueType.currency('USD'));
     this.register('usQbiW2WagesYTD',               ParameterValueType.currency('USD'));
+    this.register('usQbiJobYTD',                   ParameterValueType.currency('USD'));
+    this.register('usQbiSstbYTD',                  ParameterValueType.currency('USD'));
     this.register('usQbiUbiaYTD',                  ParameterValueType.currency('USD'));
     this.register('usQbiLossCarryforward',         ParameterValueType.currency('USD'));
     this.register('usNolCarryforward',             ParameterValueType.currency('USD'));   // design 134 step 4g

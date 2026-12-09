@@ -131,7 +131,7 @@ export class WagesWithheldApplyReducer extends AccountServiceReducer {
 export class SeIncomeUsApplyReducer extends AccountServiceReducer {
   static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
   static type        = 'SeIncomeUsApplyReducer';
-  static description = 'Credits the US cash pool with US self-employment income; chains SE_INCOME_US_TAX.';
+  static description = 'Credits the US cash pool with US self-employment income; chains SE_INCOME_US_TAX, and QBI_US_TAX when the job is marked as a §199A qualified or specified service trade.';
   static actionType  = 'SE_INCOME_US_APPLY';
 
   constructor({ accountService, stateRegistry }) {
@@ -139,17 +139,22 @@ export class SeIncomeUsApplyReducer extends AccountServiceReducer {
     this.accountService = accountService;
     this.stateRegistry  = stateRegistry;
     this.reducedActionTypes   = ['SE_INCOME_US_APPLY'];
-    this.generatedActionTypes = ['SE_INCOME_US_TAX'];
+    this.generatedActionTypes = ['SE_INCOME_US_TAX', 'QBI_US_TAX'];
   }
 
   reduce(state, action) {
-    const { amount, residency, personKey } = action;
+    const { amount, residency, personKey, qbiEligible } = action;
     // Credit the transaction account the handler resolved (design 69, parity with
     // wages); fall back to the single US cash pool for legacy actions.
     // Design 95 §6 phase 2 — honours `splits` when the handler stamped them,
     // otherwise credits the single targetKey exactly as before.
     creditPay(this.accountService, state, action, resolveCashKey(this.stateRegistry, 'US', state));
-    return this.newState(state, {}, [{ type: 'SE_INCOME_US_TAX', amount, residency, personKey }]);
+    // #796: a job marked as a qualified trade (or a specified service trade) is QBI too. The
+    // whole amount, as for a business-income row; the SE-tax adjustment is made on the return.
+    const qbi = qbiEligible === 'QBI' || qbiEligible === 'SSTB'
+      ? [{ type: 'QBI_US_TAX', qbi: amount, source: qbiEligible === 'SSTB' ? 'SSTB' : 'JOB', personKey }]
+      : [];
+    return this.newState(state, {}, [{ type: 'SE_INCOME_US_TAX', amount, residency, personKey }, ...qbi]);
   }
 }
 

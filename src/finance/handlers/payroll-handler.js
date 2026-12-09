@@ -680,6 +680,12 @@ export class PayrollHandler extends HandlerEntry {
                       personKey: e.personKey, targetKey: e.targetKey,
                       workCountry: e.workCountry };
       if (e.splits) apply.splits = e.splits;
+      // #796 — a US self-employed job's §199A standing. Stamped only when set, so every
+      // other action keeps its shape.
+      if (e.applyType === 'SE_INCOME_US_APPLY'
+          && (e.person.qbiEligible === 'QBI' || e.person.qbiEligible === 'SSTB')) {
+        apply.qbiEligible = e.person.qbiEligible;
+      }
       // Design 95 §9.1 phase 6b — how much of the package was diverted to super
       // before this wage existed. `amount` is ALREADY net of it (unlike the US
       // withholding below, which nets the cash but not the assessable figure),

@@ -1026,12 +1026,21 @@ export class UsTaxModule2026 extends BaseTaxModule {
       // Design 134 step 4e: a year of business income's §199A inputs. The income itself is
       //         already booked by SE_INCOME_US_TAX; this only tells computeTax how much of it
       //         is qualified business income, and the row's W-2 wages and UBIA.
-      ['QBI_US_TAX', (state, action) => ({
-        ...state,
-        usQbiYTD:        (state.usQbiYTD ?? 0) + (action.qbi ?? 0),
-        usQbiW2WagesYTD: (state.usQbiW2WagesYTD ?? 0) + (action.w2Wages ?? 0),
-        usQbiUbiaYTD:    (state.usQbiUbiaYTD ?? 0) + (action.ubia ?? 0),
-      })],
+      // #796: a self-employed job's QBI (`source: 'JOB' | 'SSTB'`) has its own accumulators,
+      //         because `usQbiYTD` also means "the business-income rows" to §461(l), the NOL
+      //         and farm income averaging, and a job has no W-2 wages or UBIA of its own.
+      ['QBI_US_TAX', (state, action) => {
+        if (action.source === 'JOB' || action.source === 'SSTB') {
+          const key = action.source === 'SSTB' ? 'usQbiSstbYTD' : 'usQbiJobYTD';
+          return { ...state, [key]: (state[key] ?? 0) + (action.qbi ?? 0) };
+        }
+        return {
+          ...state,
+          usQbiYTD:        (state.usQbiYTD ?? 0) + (action.qbi ?? 0),
+          usQbiW2WagesYTD: (state.usQbiW2WagesYTD ?? 0) + (action.w2Wages ?? 0),
+          usQbiUbiaYTD:    (state.usQbiUbiaYTD ?? 0) + (action.ubia ?? 0),
+        };
+      }],
 
       // EVT-50: bonus — US-source ordinary income; AU ordinary income if resident,
       //         relieved by FITO.

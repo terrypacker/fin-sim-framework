@@ -57,6 +57,8 @@ const YTD_FIELDS = {
        // design 134 step 4e — the year's §199A inputs. The qualified business LOSS carried
        // forward (usQbiLossCarryforward) is deliberately not here: §199A(c)(2) carries it.
        'usQbiYTD', 'usQbiW2WagesYTD', 'usQbiUbiaYTD',
+       // #796 — a self-employed job's QBI, qualified and specified-service.
+       'usQbiJobYTD', 'usQbiSstbYTD',
        // Design 95 phase 5 — payroll withholding, credited against the liability
        // below and then reset with the rest. It was written by the wages reducer and
        // read by NOTHING before this phase, and was not even in this list, so it

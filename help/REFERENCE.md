@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-281 parameters · 44 farm record parameters · 37 panels · 14 node types (229 fields) · 192 action types · 108 tools · 419 state field types · 90 topics · 151 design docs
+281 parameters · 44 farm record parameters · 37 panels · 14 node types (230 fields) · 192 action types · 108 tools · 421 state field types · 90 topics · 151 design docs
 
 ---
 
@@ -857,7 +857,7 @@ menu files it under.
 
 ---
 
-## Node types (14 kinds · 229 fields)
+## Node types (14 kinds · 230 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -928,7 +928,7 @@ Explained in [`help/nodes`](nodes/person.md). 12 field(s) described by a record 
 - **`superNonConcessionalContribution`** — Non-Concessional · `MONEY` · topic
   An annual after-tax contribution with no deduction and no 15% fund tax. It buys a tax-sheltered location rather than a deduction, and is bound by the non-concessional cap and its bring-forward rule.
 
-### Jobs — `job` (11 fields)
+### Jobs — `job` (12 fields)
 
 Explained in [`help/nodes`](nodes/job.md). 4 field(s) described by a record parameter.
 
@@ -946,6 +946,8 @@ Explained in [`help/nodes`](nodes/job.md). 4 field(s) described by a record para
   Where this job's work is physically done, which decides which country taxes it as local income. "Residency" follows wherever the person lives at the time.
 - **`selfEmployed`** — Self-employed · `checkbox` · topic
   This job's pay is self-employment income rather than wages: US self-employment tax applies, and in Australia there is no employer to pay the Super Guarantee or take a salary sacrifice.
+- **`qbiEligible`** — §199A QBI · `select` · topic
+  Whether a self-employed job's income counts toward the §199A qualified business income deduction. "Qualified" counts it in full. "Specified service" (law, health, consulting and the other trades §199A names) counts in full below the income threshold, partly inside the phase-in range and not at all above it. The job has no W-2 wages of its own, so above the threshold it earns little. Self-employed USD jobs only.
 - **`k401EmployerMatchPct`** — 401(k) Match · `number` · topic
   This employer's 401(k) match, read as a full match on the first share of pay; 0.04 matches up to 4%. Blank uses the person's own setting, then the household's. A typed 0 means this employer matches nothing.
 - **`k401NonElectivePct`** — Non-Elective · `number` · topic
@@ -2271,7 +2273,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `POOL_FLOW_APPLY` | flowId: text, from: text, to: text, amountBase: number, year: number | ECONOMIC_REGIMES |
 | `PROPERTY_PURCHASE_APPLY` | stateKey: text, price: number, cashDue: number, purchaseMs: number, section988: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |
 | `PROPERTY_RETURN_STEP_APPLY` | marketDev: number, deviation: any, driftComp: any | ECONOMIC_REGIMES |
-| `QBI_US_TAX` | qbi: currency(USD), w2Wages: currency(USD), ubia: currency(USD), personKey: text | US_INCOME |
+| `QBI_US_TAX` | qbi: currency(USD), w2Wages: currency(USD), ubia: currency(USD), personKey: text, source: text | US_INCOME |
 | `REBALANCE_TO_TARGET_APPLY` | stateKey: text, role: text, taxable: any, country: text, legs: any | ECONOMIC_REGIMES |
 | `RECOMPUTE_REGIMES` | — | ECONOMIC_REGIMES |
 | `RECORD_BALANCE` | fieldPath: text, metricKey: text | AU_TAX, US_TAX |
@@ -2293,7 +2295,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `SCENARIO_COMPLETE_CHECK` | — | AU_RETIREMENT, US_RETIREMENT |
 | `SCHEDULED_EARLY_WITHDRAWAL_APPLY` | taxDeferredAmount: currency(USD), rothAmount: currency(USD), residency: text | US_EARLY_WITHDRAWAL |
 | `SE_INCOME_AU_APPLY` | amount: currency(AUD), residency: text, personKey: text, targetKey: text, workCountry: text, netAmount: currency(AUD), splits: any | AU_INCOME |
-| `SE_INCOME_US_APPLY` | amount: currency(USD), residency: text, personKey: text, targetKey: text, workCountry: text, netAmount: currency(USD), splits: any | US_INCOME |
+| `SE_INCOME_US_APPLY` | amount: currency(USD), residency: text, personKey: text, targetKey: text, workCountry: text, netAmount: currency(USD), splits: any, qbiEligible: text | US_INCOME |
 | `SE_INCOME_US_TAX` | amount: currency(USD), residency: text, personKey: text | US_INCOME |
 | `SECTION_988_GAIN` | loanKey: text, accountKey: text, holdingId: text, currency: text, amount: number, gross: number, disallowedLoss: number, deMinimis: number, capitalGain: number, longTerm: any, residency: text | AU_REAL_PROPERTY, US_AU_CROSS_BORDER, US_REAL_PROPERTY |
 | `SET_OUT_OF_FUNDS_DATE` | date: any | AU_RETIREMENT, US_RETIREMENT |
@@ -2349,7 +2351,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (419)
+## State field types (421)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2732,7 +2734,9 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usPassiveLossCarryforward` | currency(USD) |
 | `usPenaltyYTD` | currency(USD) |
 | `usPersonHousehold` | boolean |
+| `usQbiJobYTD` | currency(USD) |
 | `usQbiLossCarryforward` | currency(USD) |
+| `usQbiSstbYTD` | currency(USD) |
 | `usQbiUbiaYTD` | currency(USD) |
 | `usQbiW2WagesYTD` | currency(USD) |
 | `usQbiYTD` | currency(USD) |

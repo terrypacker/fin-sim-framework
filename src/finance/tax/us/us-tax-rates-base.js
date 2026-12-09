@@ -1517,40 +1517,81 @@ export function _computeFarmIncomeAveraging(state, { taxYear, ordinary, gain, se
  */
 export function _computeQbiDeduction(state, { agi, stdDeduction, seDeduction, usSeEarningsYTD, netCapitalGain }, rates, filingSingle) {
   const qbiIncome = state?.usQbiYTD ?? 0;
+  const jobIncome  = Math.max(0, state?.usQbiJobYTD  ?? 0);
+  const sstbIncome = Math.max(0, state?.usQbiSstbYTD ?? 0);
   const opening   = Math.max(0, state?.usQbiLossCarryforward ?? 0);
   const w2Wages   = Math.max(0, state?.usQbiW2WagesYTD ?? 0);
   const ubia      = Math.max(0, state?.usQbiUbiaYTD ?? 0);
-  const zero = {
-    qbiIncome, seAdjustment: 0, opening, qbi: 0, w2Wages, ubia, taxableIncome: 0,
-    threshold: 0, phaseIn: 0, twentyPercent: 0, wageLimit: 0, component: 0, incomeCap: 0,
-    minimum: false, deduction: 0, closing: 0,
-  };
-  if (qbiIncome === 0 && opening === 0) return zero;
-
-  const share = qbiIncome > 0 && usSeEarningsYTD > 0 ? Math.min(1, qbiIncome / usSeEarningsYTD) : 0;
-  const seAdjustment = seDeduction * share;
-  const qbi = qbiIncome - seAdjustment - opening;
-  if (qbi <= 0) return { ...zero, seAdjustment, qbi, closing: -qbi };
-
   const threshold = filingSingle ? rates._qbiThresholdSingle : rates._qbiThresholdMfj;
   const phaseIn   = filingSingle ? rates._qbiPhaseInSingle   : rates._qbiPhaseInMfj;
   const gains     = Math.max(0, netCapitalGain);
   const taxableIncome = Math.max(0, agi + gains - stdDeduction);
+  // §199A(d)(3)(B): 100% reduced by (taxable income − threshold) / the phase-in range.
+  const applicablePercentage = Math.min(1, Math.max(0, 1 - (taxableIncome - threshold) / phaseIn));
+  const zero = {
+    qbiIncome, jobIncome, sstbIncome, seAdjustment: 0, jobSeAdjustment: 0, sstbSeAdjustment: 0,
+    opening, qbi: 0, w2Wages, ubia, taxableIncome: 0, threshold: 0, phaseIn: 0,
+    applicablePercentage: 1, sstbQbi: 0, twentyPercent: 0, wageLimit: 0, component: 0,
+    incomeCap: 0, minimum: false, deduction: 0, closing: 0,
+  };
+  if (qbiIncome === 0 && jobIncome === 0 && sstbIncome === 0 && opening === 0) return zero;
 
-  const twentyPercent = 0.20 * qbi;
+  // The deductible part of SE tax, by each business's share of the year's SE earnings.
+  // Normalised only when the shares exceed the whole (a loss row lowers the denominator).
+  let shareRows = qbiIncome > 0 && usSeEarningsYTD > 0 ? qbiIncome / usSeEarningsYTD : 0;
+  let shareJob  = jobIncome  > 0 && usSeEarningsYTD > 0 ? jobIncome  / usSeEarningsYTD : 0;
+  let shareSstb = sstbIncome > 0 && usSeEarningsYTD > 0 ? sstbIncome / usSeEarningsYTD : 0;
+  const shareSum = shareRows + shareJob + shareSstb;
+  if (shareSum > 1) { shareRows /= shareSum; shareJob /= shareSum; shareSstb /= shareSum; }
+  const seAdjustment     = seDeduction * shareRows;
+  const jobSeAdjustment  = seDeduction * shareJob;
+  const sstbSeAdjustment = seDeduction * shareSstb;
+
+  // Schedule A first: only the applicable percentage of an SSTB's items counts.
+  const rows = qbiIncome - seAdjustment;
+  const job  = jobIncome - jobSeAdjustment;
+  const sstbQbi = applicablePercentage * (sstbIncome - sstbSeAdjustment);
+
+  // Schedule C: a qualified business loss (this year's loss row plus the carryforward) is
+  // apportioned among the businesses with positive QBI in proportion to their QBI.
+  const losses   = Math.max(0, -rows) + opening;
+  const positive = [rows, job, sstbQbi].map(q => Math.max(0, q));
+  const posSum   = positive[0] + positive[1] + positive[2];
+  const qbi = posSum - losses;
+  const common = {
+    qbiIncome, jobIncome, sstbIncome, seAdjustment, jobSeAdjustment, sstbSeAdjustment, opening,
+    w2Wages, ubia, taxableIncome, threshold, phaseIn, applicablePercentage, sstbQbi,
+  };
+  if (qbi <= 0) {
+    return { ...zero, ...common, qbi, taxableIncome: zero.taxableIncome, threshold: 0, phaseIn: 0,
+      closing: -qbi };
+  }
+  const netted = positive.filter(q => q > 0).length === 1
+    ? positive.map(q => (q > 0 ? q - losses : 0))     // one business: exact, no apportioning
+    : positive.map(q => q - losses * q / posSum);
+  const [rowsNet, jobNet, sstbNet] = netted;
+
+  // Each business's 20%, limited by its own W-2 wages and UBIA above the threshold. The rows
+  // are one aggregated trade with their wages; a job has none, and an SSTB cannot be
+  // aggregated with anything (Form 8995-A Schedule B, requirement 2).
+  const limited = (q, wageLimit) => {
+    const twenty = 0.20 * q;
+    if (taxableIncome <= threshold || wageLimit >= twenty) return twenty;
+    if (taxableIncome >= threshold + phaseIn) return wageLimit;
+    return twenty - (twenty - wageLimit) * (taxableIncome - threshold) / phaseIn;
+  };
   const wageLimit = Math.max(0.50 * w2Wages, 0.25 * w2Wages + 0.025 * ubia);
-  let component;
-  if (taxableIncome <= threshold || wageLimit >= twentyPercent) component = twentyPercent;
-  else if (taxableIncome >= threshold + phaseIn) component = wageLimit;
-  else component = twentyPercent - (twentyPercent - wageLimit) * (taxableIncome - threshold) / phaseIn;
+  const twentyPercent = 0.20 * qbi;
+  const component = limited(rowsNet, wageLimit)
+    + (jobNet  > 0 ? limited(jobNet, 0)  : 0)
+    + (sstbNet > 0 ? limited(sstbNet, 0) : 0);
 
   const incomeCap = 0.20 * Math.max(0, taxableIncome - gains);
   let deduction = Math.min(component, incomeCap);
   const minimum = rates._qbiMinDeduction > 0 && qbi >= rates._qbiMinActiveQbi && deduction < rates._qbiMinDeduction;
   if (minimum) deduction = rates._qbiMinDeduction;
   return {
-    qbiIncome, seAdjustment, opening, qbi, w2Wages, ubia, taxableIncome, threshold, phaseIn,
-    twentyPercent, wageLimit, component, incomeCap, minimum, deduction, closing: 0,
+    ...common, qbi, twentyPercent, wageLimit, component, incomeCap, minimum, deduction, closing: 0,
   };
 }
 

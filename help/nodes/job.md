@@ -9,9 +9,9 @@ sources: [src/finance/payroll/employment.js, src/visualization/people/jobs-secti
 stamps:
   panel:config-list: c29391
   panel:paycheque: d4e25c
-  node:job: ded547
-  src/finance/payroll/employment.js: 239e1e
-  src/visualization/people/jobs-section.js: b4f3e3
+  node:job: f786f3
+  src/finance/payroll/employment.js: e0c830
+  src/visualization/people/jobs-section.js: b9abae
 ---
 
 One stretch of employment for one person: a raise, a pay cut, part-time work before
@@ -37,6 +37,7 @@ job; blank inherits. The Nodes panel lists every job; selecting one opens its pe
 - `wageCurrency` — The currency this job pays in. It picks the payroll stream: USD pay reaches the 401(k), IRA and Roth elections; AUD pay reaches super. A split that names an account in the other currency falls back to the transaction account.
 - `workCountry` — Where this job's work is physically done, which decides which country taxes it as local income. "Residency" follows wherever the person lives at the time.
 - `selfEmployed` — This job's pay is self-employment income rather than wages: US self-employment tax applies, and in Australia there is no employer to pay the Super Guarantee or take a salary sacrifice.
+- `qbiEligible` — Whether a self-employed job's income counts toward the §199A qualified business income deduction. "Qualified" counts it in full. "Specified service" (law, health, consulting and the other trades §199A names) counts in full below the income threshold, partly inside the phase-in range and not at all above it. The job has no W-2 wages of its own, so above the threshold it earns little. Self-employed USD jobs only.
 - `k401EmployerMatchPct` — This employer's 401(k) match, read as a full match on the first share of pay; 0.04 matches up to 4%. Blank uses the person's own setting, then the household's. A typed 0 means this employer matches nothing.
 - `k401NonElectivePct` — A contribution this employer makes whether or not the person defers anything, as a share of pay. Blank inherits; 0 means none.
 - `superGuaranteePct` — The Super Guarantee rate this employer pays on AUD wages. Blank inherits the person's rate, then the household's. Each employer has its own maximum contributions base, so a new job in the same year starts its base again.

@@ -67,7 +67,9 @@ export const US_INCOME = {
       { type: 'WAGES_WITHHELD_APPLY', family: 'TAX_WITHHELD', cc: 'US',
         fields: { amount: ValueType.currency('USD'),
         personKey: ValueType.text(), alreadyNetted: ValueType.boolean() } },
-      { type: 'SE_INCOME_US_APPLY',  fields: { amount: ValueType.currency('USD'), residency: ValueType.text(), personKey: ValueType.text(), targetKey: ValueType.text(), workCountry: ValueType.text() , netAmount: ValueType.currency('USD'), splits: ValueType.any()} },
+      { type: 'SE_INCOME_US_APPLY',  fields: { amount: ValueType.currency('USD'), residency: ValueType.text(), personKey: ValueType.text(), targetKey: ValueType.text(), workCountry: ValueType.text() , netAmount: ValueType.currency('USD'), splits: ValueType.any(),
+        // #796: the job's §199A standing, 'QBI' or 'SSTB'; absent when it takes no deduction.
+        qbiEligible: ValueType.text() } },
       { type: 'SE_INCOME_US_TAX',    fields: { amount: ValueType.currency('USD'), residency: ValueType.text(), personKey: ValueType.text() } },
       // Design 134 step 4b: a year of a `cfg.businessIncome` row. `indexBase` is the US CPI
       // accumulator the row's figures are in the money of (its first payment's).
@@ -81,7 +83,9 @@ export const US_INCOME = {
         fields: { amount: ValueType.currency('USD'), residency: ValueType.text(), personKey: ValueType.text() } },
       // Design 134 step 4e: a year of business income's §199A inputs.
       { type: 'QBI_US_TAX', fields: { qbi: ValueType.currency('USD'), w2Wages: ValueType.currency('USD'),
-        ubia: ValueType.currency('USD'), personKey: ValueType.text() } },
+        ubia: ValueType.currency('USD'), personKey: ValueType.text(),
+        // #796: 'JOB' or 'SSTB' for a self-employed job's QBI; absent for a business-income row.
+        source: ValueType.text() } },
       { type: 'BONUS_APPLY',         fields: { amount: ValueType.currency('USD'), residency: ValueType.text(), personKey: ValueType.text() } },
       { type: 'BONUS_TAX',           fields: { amount: ValueType.currency('USD'), residency: ValueType.text() , personKey: ValueType.text()} },
       { type: 'COMPANY_SALE_APPLY',  fields: { salePrice: ValueType.currency('USD'), costBasis: ValueType.currency('USD'), residency: ValueType.text(), stateKey: ValueType.text(), destinationKey: ValueType.text() } },
