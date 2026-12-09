@@ -233,7 +233,7 @@ export class PropertyPurchaseApplyReducer extends AccountServiceReducer {
     this.accountService = accountService;
     this.stateRegistry  = stateRegistry;
     this.reducedActionTypes   = ['PROPERTY_PURCHASE_APPLY'];
-    this.generatedActionTypes = [];
+    this.generatedActionTypes = ['SECTION_988_GAIN'];   // #845: §988 observer
   }
 
   reduce(state, action, date) {

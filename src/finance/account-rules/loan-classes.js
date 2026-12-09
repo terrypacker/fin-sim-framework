@@ -1187,7 +1187,7 @@ export class LoanPaymentApplyReducer extends Reducer {
     super('Loan Payment Apply', PRIORITY.CASH_FLOW);
     this.accountService = accountService;
     this.reducedActionTypes   = ['LOAN_PAYMENT_APPLY'];
-    this.generatedActionTypes = [];
+    this.generatedActionTypes = ['SECTION_988_GAIN'];   // #845: §988 observer
   }
 
   static fromJSON(d, services) {

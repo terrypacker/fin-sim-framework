@@ -54,6 +54,9 @@ export class ExpenseDebitReducer extends Reducer {
     this.usAccountKey   = usAccountKey;
     this.auAccountKey   = auAccountKey;
     this.reducedActionTypes = ['EXPENSE_DEBIT'];
+    // #845: the §988 currency-lot observer realises a SECTION_988_GAIN under this reducer when its
+    // action declares a foreign-cash disposal, so the config graph draws that edge.
+    this.generatedActionTypes = ['SECTION_988_GAIN'];
   }
 
   static fromJSON(d, { accountService }) {

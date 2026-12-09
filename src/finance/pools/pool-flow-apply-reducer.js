@@ -14,6 +14,7 @@ import { InsufficientFundsError } from '../assets/account.js';
 import { currencyOf }             from '../fx/to-base-currency.js';
 import { depositKeyFor, purchaseTargetFor } from './liquidity-graph.js';
 import { forwardLadderCapacity }  from '../behavioral/forward-ladder.js';
+import { DRAWDOWN_TAX_ACTION_TYPES } from '../tax/tax-settle-classes.js';
 
 /**
  * DESIGN 97 §12.4 — EXECUTOR 2, the cross-account pool flow.
@@ -66,7 +67,9 @@ export class PoolFlowApplyReducer extends Reducer {
     this.inflationExpectation = inflationExpectation;
     this._byKey         = new Map((accounts ?? []).map(a => [a.stateKey, a]));
     this.reducedActionTypes   = ['POOL_FLOW_APPLY'];
-    this.generatedActionTypes = ['RECORD_BALANCE', 'INTL_TRANSFER_RECORD'];
+    this.generatedActionTypes = ['RECORD_BALANCE', 'INTL_TRANSFER_RECORD',
+      // #845: the draw's own tax actions, which this reducer forwards.
+      ...DRAWDOWN_TAX_ACTION_TYPES];
   }
 
   reduce(state, action, date) {

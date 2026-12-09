@@ -149,6 +149,17 @@ export class ScenarioCompiler {
     // Note: display-format currency codes for accounts/assets are stamped by
     // ScenarioLoader._registerDisplayCurrencies() (covers both the compile and
     // deserialize load paths), not here.
+    // #845 — a handler routed by its class's static `eventType` alone (FX Tick, Market Index
+    // Step) has no `handledEvents`, so the config graph drew no edge from the event that fires
+    // it. Link it to the registered schedules of that type. Routing is unchanged: the adapter
+    // registers a linked handler under its events' types, which is that same `eventType`.
+    for (const h of handlers) {
+      const type = h.constructor?.eventType;
+      if (!type || (h.handledEvents?.length ?? 0) > 0) continue;
+      const fired = schedules.filter(s => s.type === type);
+      if (fired.length) h.handledEvents = fired;
+    }
+
     for (const s of schedules) services.eventService.register(s);
     for (const h of handlers)  services.handlerService.register(h);
     for (const r of reducers)  services.reducerService.register(r);

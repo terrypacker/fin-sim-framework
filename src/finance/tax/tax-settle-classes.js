@@ -521,7 +521,10 @@ class TaxSettleApplyReducerBase extends Reducer {
     const cc = new.target.cc;
     super(`${cc} Tax Settle Apply`, PRIORITY.TAX_APPLY);
     this.reducedActionTypes   = [new.target.applyActionType];
-    this.generatedActionTypes = [new.target.debitActionType];
+    // The refund is chained by this base (`reduce`), so it is declared here for every
+    // country; AU's was missing from the config graph (#845).
+    this.generatedActionTypes = [new.target.debitActionType,
+      ...(new.target.refundActionType ? [new.target.refundActionType] : [])];
   }
 
   reduce(state, action) {
@@ -696,11 +699,6 @@ export class UsTaxSettleApplyReducer extends TaxSettleApplyReducerBase {
   static debitActionType  = 'US_TAX_PAYMENT_DEBIT';
   static refundActionType = 'US_TAX_REFUND_CREDIT';
   static description     = 'Resets US YTD tax fields after settlement; persists the drawn-down §904 FTC pools + FITO handoff; chains US_TAX_PAYMENT_DEBIT when tax > 0.';
-
-  constructor() {
-    super();
-    this.generatedActionTypes = [...this.generatedActionTypes, 'US_TAX_REFUND_CREDIT'];
-  }
 
   /** A farming-loss carryback's refund of the two prior years' tax (design 134 step 4g-3). */
   _extraActions(_state, action) {
@@ -1196,6 +1194,9 @@ export const DRAWDOWN_TAX_ACTION_TYPES = Object.freeze([
   // on the EVT-43/44 twins — the recapture penalty and the s99B-assessable share
   // that s99B(2)(a) denies the corpus exemption to.
   'ROTH_ROLLOVER_WITHDRAWAL_CONTRIB_TAX', 'ROTH_ROLLOVER_WITHDRAWAL_EARNINGS_TAX',
+  // A draw that sells foreign-currency cash or a foreign-currency bond realises a §988
+  // exchange gain or loss (design 87), so the config graph needs this edge too (#845).
+  'SECTION_988_GAIN',
 ]);
 
 class TaxPaymentDebitReducerBase extends Reducer {

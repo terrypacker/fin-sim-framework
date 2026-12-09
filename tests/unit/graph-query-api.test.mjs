@@ -207,6 +207,22 @@ describe('GraphQueryApi lineage through an emitted action (#225)', () => {
   });
 });
 
+describe('GraphQueryApi lineage from a run-scheduled event (#845)', () => {
+  // The run scheduled ev9 itself (a bond maturity, the April filing), so its instance names
+  // a definition that was never registered and the config graph has no node for it.
+  test('configLineage leaves out an id with no config node and starts at the handler', () => {
+    const g = buildGraph();
+    g.addNode(execNode('ev9#1', 'event', 'ev9'));
+    g.addNode(execNode('h1#2', 'handler', 'h1'));
+    g.addNode(execNode('a1#2', 'action', 'a1'));
+    g.addNode(execNode('r1#2', 'reducer', 'r1'));
+    g.addEdge(new Edge({ from: 'ev9#1', to: 'h1#2', type: EXECUTION_EDGE_TYPES.EXECUTES }));
+    g.addEdge(new Edge({ from: 'h1#2',  to: 'a1#2', type: EXECUTION_EDGE_TYPES.EXECUTES }));
+    g.addEdge(new Edge({ from: 'a1#2',  to: 'r1#2', type: EXECUTION_EDGE_TYPES.EXECUTES }));
+    assert.deepStrictEqual(new GraphQueryApi(g).configLineage('r1#2'), ['h1', 'a1', 'r1']);
+  });
+});
+
 // ─── getConfigPath ────────────────────────────────────────────────────────────
 
 describe('GraphQueryApi.getConfigPath', () => {

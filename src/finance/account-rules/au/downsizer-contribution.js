@@ -159,7 +159,7 @@ export class SuperDownsizerContributionApplyReducer extends AccountServiceReduce
     this.accountService = accountService;
     this.stateRegistry  = stateRegistry;
     this.reducedActionTypes   = ['SUPER_DOWNSIZER_CONTRIBUTION_APPLY'];
-    this.generatedActionTypes = ['RECORD_BALANCE'];
+    this.generatedActionTypes = ['RECORD_BALANCE', 'SECTION_988_GAIN'];   // #845: §988 observer
   }
 
   reduce(state, action) {

@@ -331,7 +331,10 @@ export class GraphQueryApi extends QueryApi {
   /**
    * The config-node ids along an instance's causal chain, root first: what the config graph
    * highlights for it. An action built by handler code (not from an ActionDefinition) carries no
-   * definition id, so it resolves to the config action node of its type (#225).
+   * definition id, so it resolves to the config action node of its type (#225). An event the
+   * run scheduled for itself (a bond's maturity, the April US filing) carries the id of an event
+   * that was never registered, so it has no config node and is left out (#845): the lineage
+   * then starts at the handler, the first step the config graph draws.
    * @param {string} instanceId — UUID of an execution-layer node.
    * @returns {string[]}
    */
@@ -342,7 +345,7 @@ export class GraphQueryApi extends QueryApi {
       if (!id && n.kind === 'action') {
         id = this.getByKind('action').find(c => c.layer !== 'execution' && c.type === n.name)?.id ?? null;
       }
-      if (id) ids.push(id);
+      if (id && this._graph.getNode(id)) ids.push(id);
     }
     return ids;
   }

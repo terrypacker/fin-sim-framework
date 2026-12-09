@@ -63,7 +63,8 @@ export class SuperContributionApplyReducer extends AccountServiceReducer {
     // §9.1). Declared so the graph carries the deduction leg — the payload-schema
     // scan only checks that CLAIMED types are registered, so an omission here is
     // invisible to it and shows up as a missing link in the visualization.
-    this.generatedActionTypes = ['SUPER_CONTRIBUTION_TAX', 'SUPER_PERSONAL_DEDUCTION', 'REPLENISH_SAVINGS'];
+    this.generatedActionTypes = ['SUPER_CONTRIBUTION_TAX', 'SUPER_PERSONAL_DEDUCTION', 'REPLENISH_SAVINGS',
+      'SECTION_988_GAIN'];   // #845: §988 observer
   }
 
   reduce(state, action) {
@@ -222,7 +223,7 @@ export class SuperNonConcessionalApplyReducer extends AccountServiceReducer {
     this.accountService = accountService;
     this.stateRegistry  = stateRegistry;
     this.reducedActionTypes   = ['SUPER_NON_CONCESSIONAL_APPLY'];
-    this.generatedActionTypes = ['REPLENISH_SAVINGS'];
+    this.generatedActionTypes = ['REPLENISH_SAVINGS', 'SECTION_988_GAIN'];   // #845: §988 observer
   }
 
   reduce(state, action) {

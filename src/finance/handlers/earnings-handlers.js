@@ -47,10 +47,17 @@ import { HandlerEntry } from '../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../simulation-framework/actions.js';
 import { RATE_KEYS } from '../economic-regimes/rate-keys.js';
 import { computeHoldingsGrowth, computeHoldingsDividends, computeFundIncome } from '../holdings/holdings-earnings.js';
-import { HoldingTransactAction, VALUE_KIND, batchHoldingActions } from '../holdings/holding-actions.js';
+import { HoldingTransactAction, VALUE_KIND, batchHoldingActions, HOLDING_ACTION_TYPES } from '../holdings/holding-actions.js';
 import { superEarningsTaxRate } from '../tax/au/super-tax-rate.js';
 import { superDrawStartIn } from '../account-rules/au/super-release.js';
 import { isQuarterEnd } from '../holdings/earnings-cadence.js';
+
+/**
+ * What a handler that passes `holdingActions` through `batchHoldingActions` can emit: one
+ * HOLDING_TRANSACT under the annual cadence, or a HOLDING_TRANSACT_BATCH per account under
+ * the monthly one (design 127 §4.8). Declared so the config graph draws the edge (#845).
+ */
+const HOLDING_GROWTH_ACTION_TYPES = [HOLDING_ACTION_TYPES.HOLDING_TRANSACT, HOLDING_ACTION_TYPES.HOLDING_TRANSACT_BATCH];
 
 /**
  * Design 127 — how many times a year this event credits, from the event's own data (the
@@ -85,7 +92,7 @@ export class IntlRothEarningsHandler extends HandlerEntry {
     // return is treated as appreciation, i.e. exactly the pre-G2 behaviour.
     this.dividendYield   = dividendYield;
     this.rateKey         = rateKey ?? new.target.rateKey;
-    this.generatedActionTypes = ['ROTH_EARNINGS_APPLY', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['ROTH_EARNINGS_APPLY', 'RECORD_BALANCE', ...HOLDING_GROWTH_ACTION_TYPES];
   }
 
   static fromJSON(d, { stateRegistry }) {
@@ -140,7 +147,7 @@ export class IntlIraEarningsHandler extends HandlerEntry {
     // return is treated as appreciation, i.e. exactly the pre-G2 behaviour.
     this.dividendYield   = dividendYield;
     this.rateKey         = rateKey ?? new.target.rateKey;
-    this.generatedActionTypes = ['IRA_EARNINGS_APPLY', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['IRA_EARNINGS_APPLY', 'RECORD_BALANCE', ...HOLDING_GROWTH_ACTION_TYPES];
   }
 
   static fromJSON(d, { stateRegistry }) {
@@ -195,7 +202,7 @@ export class IntlK401EarningsHandler extends HandlerEntry {
     // return is treated as appreciation, i.e. exactly the pre-G2 behaviour.
     this.dividendYield   = dividendYield;
     this.rateKey         = rateKey ?? new.target.rateKey;
-    this.generatedActionTypes = ['K401_EARNINGS_APPLY', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['K401_EARNINGS_APPLY', 'RECORD_BALANCE', ...HOLDING_GROWTH_ACTION_TYPES];
   }
 
   static fromJSON(d, { stateRegistry }) {
@@ -251,7 +258,7 @@ export class IntlUsStockEarningsHandler extends HandlerEntry {
     // (a config without ECONOMIC_REGIMES). Must match the dividend handler's own fallback.
     this.dividendYield   = dividendYield;
     this.rateKey         = rateKey ?? new.target.rateKey;
-    this.generatedActionTypes = ['STOCK_EARNINGS_APPLY', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['STOCK_EARNINGS_APPLY', 'RECORD_BALANCE', ...HOLDING_GROWTH_ACTION_TYPES];
   }
 
   static fromJSON(d, { stateRegistry }) {
@@ -330,7 +337,7 @@ export class IntlAuStockEarningsHandler extends HandlerEntry {
     // Design 99 §2 — see IntlUsStockEarningsHandler.
     this.dividendYield = dividendYield;
     this.rateKey       = rateKey ?? new.target.rateKey;
-    this.generatedActionTypes = ['AU_STOCK_EARNINGS_APPLY', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['AU_STOCK_EARNINGS_APPLY', 'RECORD_BALANCE', ...HOLDING_GROWTH_ACTION_TYPES];
   }
 
   static fromJSON(d, { stateRegistry }) {
@@ -575,7 +582,7 @@ export class AuSavingsInterestHandler extends HandlerEntry {
     this.stateKey      = stateKey;
     this.interestRate  = interestRate;
     this.rateKey       = rateKey ?? new.target.rateKey;
-    this.generatedActionTypes = ['AU_SAVINGS_EARNINGS_APPLY', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['AU_SAVINGS_EARNINGS_APPLY', 'RECORD_BALANCE', HOLDING_ACTION_TYPES.HOLDING_TRANSACT];
   }
 
   static fromJSON(d, { stateRegistry }) {
@@ -636,7 +643,7 @@ export class AuFixedIncomeInterestMonthlyHandler extends HandlerEntry {
     this.ownerId       = ownerId;
     this.interestRate  = interestRate;
     this.rateKey       = rateKey ?? new.target.rateKey;
-    this.generatedActionTypes = ['AU_FIXED_INCOME_EARNINGS_APPLY', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['AU_FIXED_INCOME_EARNINGS_APPLY', 'RECORD_BALANCE', HOLDING_ACTION_TYPES.HOLDING_TRANSACT];
   }
 
   static fromJSON(d, { stateRegistry }) {
@@ -699,7 +706,7 @@ export class FixedIncomeInterestHandler extends HandlerEntry {
     this.ownerId       = ownerId;
     this.interestRate  = interestRate;
     this.rateKey       = rateKey ?? new.target.rateKey;
-    this.generatedActionTypes = ['FIXED_INCOME_EARNINGS_APPLY', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['FIXED_INCOME_EARNINGS_APPLY', 'RECORD_BALANCE', HOLDING_ACTION_TYPES.HOLDING_TRANSACT];
   }
 
   static fromJSON(d, { stateRegistry }) {
@@ -770,7 +777,7 @@ export class SuperEarningsHandler extends HandlerEntry {
     // The AU yield's last resort, beside `defaultRate`: a config without ECONOMIC_REGIMES
     // seeds no `marketDividendYields`, and without this the credit would silently be 0.
     this.defaultYield  = defaultYield;
-    this.generatedActionTypes = ['SUPER_EARNINGS_APPLY', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['SUPER_EARNINGS_APPLY', 'RECORD_BALANCE', ...HOLDING_GROWTH_ACTION_TYPES];
   }
 
   static fromJSON(d, { stateRegistry }) {

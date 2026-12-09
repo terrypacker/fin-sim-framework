@@ -116,7 +116,7 @@ export class AuMortgagePaymentApplyReducer extends Reducer {
     super('AU Mortgage Payment Apply', PRIORITY.CASH_FLOW);
     this.accountService = accountService;
     this.reducedActionTypes   = ['AU_MORTGAGE_PAYMENT_APPLY'];
-    this.generatedActionTypes = [];
+    this.generatedActionTypes = ['SECTION_988_GAIN'];   // #845: §988 observer
   }
 
   static fromJSON(d, services) {

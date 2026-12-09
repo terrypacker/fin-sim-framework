@@ -13,6 +13,7 @@ import { InsufficientFundsError } from '../assets/account.js';
 import { RecordBalanceAction } from '../../simulation-framework/actions.js';
 import { getUsEarlyWithdrawalRules } from '../account-rules/us/us-early-withdrawal-rules.js';
 import { escalateShortfall } from '../account-rules/shortfall-escalation.js';
+import { DRAWDOWN_TAX_ACTION_TYPES } from '../tax/tax-settle-classes.js';
 
 /**
  * Handles the REPLENISH_SAVINGS action.
@@ -49,7 +50,9 @@ export class ReplenishSavingsReducer extends Reducer {
     this.stateRegistry           = stateRegistry;
     this.earlyWithdrawalRulesFn  = earlyWithdrawalRulesFn;
     this.reducedActionTypes      = ['REPLENISH_SAVINGS'];
-    this.generatedActionTypes    = ['INTL_TRANSFER_APPLY', 'OUT_OF_FUNDS', 'INTL_TRANSFER_RECORD', 'RECORD_BALANCE'];
+    this.generatedActionTypes    = ['INTL_TRANSFER_APPLY', 'OUT_OF_FUNDS', 'INTL_TRANSFER_RECORD', 'RECORD_BALANCE',
+      // #845: the draw's own tax actions, which this reducer forwards.
+      ...DRAWDOWN_TAX_ACTION_TYPES];
   }
 
   static fromJSON(d, { accountService, stateRegistry } = {}) {

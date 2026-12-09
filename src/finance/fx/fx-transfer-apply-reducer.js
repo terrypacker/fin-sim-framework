@@ -32,7 +32,7 @@ export class FxTransferApplyReducer extends Reducer {
     super('FX Transfer Apply', PRIORITY.CASH_FLOW);
     this.accountService       = accountService;
     this.reducedActionTypes   = ['FX_TRANSFER_APPLY'];
-    this.generatedActionTypes = ['OUT_OF_FUNDS'];
+    this.generatedActionTypes = ['OUT_OF_FUNDS', 'SECTION_988_GAIN'];   // #845: §988 observer
   }
 
   static fromJSON(d, { accountService }) {
