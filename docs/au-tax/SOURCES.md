@@ -166,3 +166,13 @@ Two lessons worth carrying, both found here:
 | `ato-rulings/ATO-TR-2023-1-Residency-Tests-Individuals.{pdf,txt}` | **TR 2023/1** *Income tax: residency tests for individuals*, the Commissioner's public ruling (legally binding), 27 pages incl. Examples 1–11. Permanent place of abode ¶63–82 (2-year rule of thumb ¶77; moving country to country keeps you resident ¶68); 183-day test ¶83–95; part-year residency ¶105–107; dual residency ¶108. | Downloaded by hand from the ATO Legal database (cover sheet generated 10 Nov 2026), converted with `pdftotext -layout`. Text layer, verbatim. |
 | `ITRA-1986/C2026C00300.txt` | *Income Tax Rates Act 1986*, titleId `C2004A03348`, compilation No. 66, start 1 Jul 2026. Cited by design 143 phase 1b (#440): s3 "resident taxpayer" / "prescribed non-resident" (a part-year resident is a resident taxpayer), s18 part-year residency periods, s20 pro-rated tax-free threshold. | Federal Register scripted route: `https://www.legislation.gov.au/C2004A03348/2026-07-01/2026-07-01/text/original/pdf` (single volume). Asserted `application/pdf`; `pdftotext -layout`. Fetched 8 Dec 2026. |
 | `MLA-1986/C2026C00295.txt` | *Medicare Levy Act 1986*, titleId `C2004A03351`, compilation No. 53, start 1 Jul 2026. Cited by design 143 phase 1b: s9(1) reduces the levy by the days a person is a prescribed person (ITAA 1936 s251U(1)(d): a non-resident for the whole period). | Same route: `https://www.legislation.gov.au/C2004A03351/2026-07-01/2026-07-01/text/original/pdf`. Fetched 8 Dec 2026. |
+
+## `AATA-2015-469-Baker-IRA-Not-A-Superannuation-Fund.txt` — added 10 Dec 2026 (design 143 §10, #840)
+
+*Baker and Commissioner of Taxation* [2015] AATA 469, from
+http://www.austlii.edu.au/au/cases/cth/AATA/2015/469.html. AustLII returns 403 to scripts, so the
+owner saved the page from a browser and the HTML was stripped to text: AustLII navigation and the
+trailing links removed, the reasons, Annexure A (facts) and footnotes kept. A single-member AAT
+decision holding that a US IRA is not a superannuation fund (s305-80(1)) nor a scheme under
+s305-55(2). Cite it by the line numbers in this file.
+

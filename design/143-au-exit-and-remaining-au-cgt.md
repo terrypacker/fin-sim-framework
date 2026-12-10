@@ -61,7 +61,7 @@ Federal Register route in `docs/au-tax/SOURCES.md`: the Income Tax Rates Act 198
 | s115-105 / s115-115 discount | VOL03:22425 / 22620 | any foreign-resident day in the discount testing period after 8 May 2012: discount % = resident days ÷ (2 × days held). |
 | s118-110(3) main residence | VOL03:26564 | a foreign resident at the CGT event loses the exemption (excluded foreign resident, or no life event). Already modelled: `main-residence.js`. |
 | s855-10 foreign resident | VOL09:36074 | a foreign resident (just before the event) disregards a gain or loss on an asset that is not TAP. |
-| s118-305 super | VOL03:28581 | gains on rights to a superannuation fund are disregarded. A US IRA/401(k)/Roth is not one on the *Baker* reading, so it does not apply to them (§10). |
+| s118-305 super | VOL03:28581 | gains on rights to a superannuation fund are disregarded. A US IRA is not one (*Baker* [2015] AATA 469, `docs/au-tax/AATA-2015-469-…txt`); 401(k)/Roth by the same reasoning (§10). |
 | s118-5 / s118-10 | VOL03:25382 / 25389 | a car's gain/loss is disregarded; so is a collectable's whose first cost-base element is \$500 or less. |
 | ITRA s3 "resident taxpayer" | ITRA:420 | anyone who is not a *prescribed non-resident*, i.e. not a non-resident "at all times during the year" (ITRA:378). **A part-year resident is a resident taxpayer for the whole year:** resident rates on the year's whole taxable income. |
 | ITRA s18 part-year residency period | ITRA:1404 | (1)(a) resident from 1 July, ceasing during a month: the period runs to the **end of that month**; (b) starting during a month: from the **start of that month** to 30 June; (c) both in one year. (2)(b) a whole year is not a part-year period. |
@@ -677,13 +677,16 @@ Q6 left IRAs, 401(k)s and Roth IRAs out of I1 pending this research. The finding
 
 ### 10.2 Is a US account a "superannuation fund"?
 
-**Not on disk (AustLII and ato.gov.au return 403).** All of this comes through a secondary source, J. Sanderson, *Global Mo-BEE-lity of super*, SMSF Association National Conference 2023 paper, §3.2–3.5:
+*Baker and Commissioner of Taxation* [2015] AATA 469 is on disk (`docs/au-tax/AATA-2015-469-Baker-IRA-Not-A-Superannuation-Fund.txt`, saved by hand from AustLII 10 Dec 2026, because AustLII returns 403 to scripts). It is a single-member AAT decision about one Merrill Lynch IRA. It binds no court and sets no precedent. It held:
 
-- *Baker and Commissioner of Taxation* [2015] AATA 469: a US IRA "is not a superannuation fund as defined and therefore is not a foreign superannuation fund" (s305-80). Money "can be withdrawn at any time prior to any retirement event at the complete discretion of the IRA holder", which fails the sole-purpose reading from *Scott* (1966) and *Mahony* (1967).
-- The paper states, without its own authority, that IRAs and 401(k)s "will not satisfy the requirements". The paper quotes ATO private advice EVA 1051638272757 calling such schemes "foreign trusts estates for which section 99B would apply". The private ruling already on disk (`ATO-PBR-1051558091470`) has the same fact pattern, but as a stated fact, not a ruling.
-- Nothing found treats a Roth differently. A Roth has the same early access, so the same reading applies to it.
+- The IRA "is not a superannuation fund as defined and therefore is not a foreign superannuation fund within the meaning of s 305-80(1)" (line 658). Money "can be withdrawn at any time prior to any retirement event at the complete discretion of the IRA holder" (line 605). Applying *Mahony* (1967) and *Cameron Brae*, "a trust is only a superannuation fund if its sole purpose is for the payment of superannuation benefits" (line 353 onward).
+- The IRA is also not "a scheme for the payment of benefits in the nature of superannuation upon retirement or death within the meaning of s 305-55(2)" (line 667). That is close to the wording of the ITAA 1936 definition's limb (a), "a scheme for the payment of superannuation benefits upon retirement or death". The earlier draft of this section said *Baker* did not discuss that limb; it did, under s305-55(2), and reached the same answer.
+- The Commissioner argued the IRA is "a custodian agreement" (line 483). The Tribunal said the label did not help him and looked at substance instead (line 491). That bears on §10.3 point 3 (absolute entitlement), but the Tribunal decided nothing on it.
 
-*Baker* was decided under s305-80, not s118-305. Both use the same \*superannuation fund definition (s995-1 → ITAA 1936 s10). The 1936 definition's limb (a), "a scheme for the payment of superannuation benefits upon retirement or death", is not discussed in the extract. The model already assumes the foreign-trust reading for income (design 84), and it would be inconsistent to treat the account as a super fund for CGT only.
+Not settled by *Baker*:
+
+- A 401(k) and a Roth IRA were not before the Tribunal. J. Sanderson, *Global Mo-BEE-lity of super* (SMSF Association National Conference 2023, §3.4), says IRAs and 401(k)s "will not satisfy the requirements", citing *Baker*. It quotes ATO private advice EVA 1051638272757 (not on disk) calling such schemes "foreign trusts estates for which section 99B would apply". A Roth allows the same early access, so the same reasoning applies on the text, but no decision says so.
+- *Baker* decided s305-80 and s305-55(2), not s118-305. All three turn on the same \*superannuation fund definition (s995-1 → ITAA 1936 s10). The model already reads these accounts as foreign trusts for income (design 84), and it would be inconsistent to treat them as super funds for CGT only.
 
 ### 10.3 What follows from the text
 

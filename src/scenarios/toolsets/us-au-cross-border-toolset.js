@@ -343,10 +343,10 @@ export const US_AU_CROSS_BORDER = {
         defaultValue: true,
         description: 'Whether CGT event I1, on leaving Australia, deems a US IRA, 401(k) or Roth '
           + 'IRA sold as an interest in a foreign trust, on its growth since the owner became '
-          + 'resident. On (default) is the Act\'s reading: these accounts are not '
-          + 'superannuation funds (Baker [2015] AATA 469), so the s118-305 exemption does not '
-          + 'reach them. The ATO has published no ruling on the point; off leaves them out of I1 '
-          + 'as the model did before (design 143 §10).',
+          + 'resident. On (default) is the Act\'s reading: an IRA is not a superannuation '
+          + 'fund (Baker [2015] AATA 469), nor on the same reasoning a 401(k) or Roth, so the '
+          + 's118-305 exemption does not reach them. No ruling decides I1 on these accounts; off '
+          + 'leaves them out of I1 as the model did before (design 143 §10).',
       },
     ];
   },
