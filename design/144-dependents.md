@@ -1,8 +1,8 @@
 # 144 — Dependents: the child tax credit, head of household, and the surviving-spouse years
 
-**Status:** PROPOSED 9 Dec 2026, awaiting the owner's review. A plan for issue #797 (cluster
-#833, the US tax gaps from design 134). Nothing is built. **Every open decision is in §9**, each
-with a proposed answer; nothing elsewhere in this document is waiting on the owner.
+**Status:** ACCEPTED 10 Dec 2026. A plan for issue #797 (cluster #833, the US tax gaps from
+design 134). The owner accepted all twelve answers in §9 as proposed; the plan below stands
+as written. Phases 1–3 are the work of #797; phase 4 (§21) is later, phase 5 waits on #795.
 
 ## 1. The problem
 
@@ -98,7 +98,7 @@ earned income (§21(d)). From 2026 the rate is 50%, reduced by 1 point per \$2,0
   (design 134 step 4g-3). The ACTC needs no new cash path.
 - **The FEIE** (`_computeFeie`) is per person and per year, so "was §911 elected this year"
   is already known at the settle.
-- **People** are edited in the People panel; jobs and bonuses are flat tables joined to a
+- **People** are edited from the Nodes panel; jobs and bonuses are flat tables joined to a
   person by id (design 116), each with a design-111 node topic. Dependents follow that
   pattern, joined to the household rather than to one person.
 
@@ -129,7 +129,8 @@ Assumed, and said so in the help topic: every dependent lives with the household
 supported by it, and a qualifying relative passes the gross-income test. A dependent has no
 income of their own in the model (§9 Q3).
 
-Editor: a **Dependents** table in the People panel (row-list-editor, design 111 `dependent`
+Editor: a **Dependents** table, listed beside People in the Nodes panel and opened as one
+household table as the Residency Moves table is (design 143 phase 1a) (row-list-editor, design 111 `dependent`
 node topic). Loader validation: dates, a known relationship, `untilDate` after `fromDate`.
 
 One pure helper, `dependentsInYear(cfg.dependents, taxYear)`, returns the year's qualifying
@@ -241,7 +242,8 @@ its own session. Phases 4 and 5 wait on §9 and #795.
 
 ## 9. Questions for the owner
 
-Each has a proposed answer; the plan above assumes it. Answer "as proposed" or change it.
+**Decided 10 Dec 2026: every answer below as proposed.** Follow-ups the answers create are
+filed as issues (§10).
 
 ### Scope
 
@@ -279,7 +281,18 @@ Each has a proposed answer; the plan above assumes it. Answer "as proposed" or c
     false otherwise, editable.*
 11. **Where the table lives.** *Proposed: a household-level **Dependents** table in the People
     panel, not a section inside one person's editor, because the US return claims a dependent
-    for the household and the survivor keeps them after a death.*
+    for the household and the survivor keeps them after a death.* (Built as a `dependent`
+    node kind beside People in the Nodes panel, opened as one table like Residency Moves:
+    the app has no separate People panel.)
 12. **Dependents in Monte Carlo and the optimizer.** *Proposed: fixed facts, never sampled or
     optimized; the FEIE-versus-ACTC trade-off (§2.2) is visible to the optimizer only through
     levers that already exist.*
+
+## 10. Follow-up issues the answers create
+
+- **#847** — a nonresident-alien spouse: married filing separately or head of household
+  instead of the assumed joint return (Q2).
+- **#848** — Australian rules that depend on dependants (Q5).
+- **#849** — the dependent care credit, §21: phase 4 (Q1).
+- **#850** — the earned income credit, §32: wishlist (Q6).
+- **#795** — Nebraska, which phase 5 waits on (Q8).
