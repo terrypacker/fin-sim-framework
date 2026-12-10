@@ -39,6 +39,7 @@ import { isDeemedSaleProperty, stampDeemedSaleProperty, propertyAuAcquisitionMs 
 import { assetCurrency, auBaseMul, auFxContext, isDiv230Bond } from '../../holdings/au-fx-basis.js';
 import { instrumentOf, securityOf } from '../../holdings/holding-utils.js';
 import { auCpiLevel, auCpiRate, YEAR_MS } from '../../holdings/holding-period.js';
+import { AU_INTEREST, isUsRetirementAccount, currentAuInterest, interestAsAsset } from './au-retirement-interest.js';
 
 export { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, scalarDeferredGainFields };
 
@@ -227,9 +228,52 @@ export class AuCgtDeemedSaleLateHandler extends HandlerEntry {
   }
 }
 
+/**
+ * #840 — the AU CGT record of each US retirement interest an AU resident holds without one:
+ * a plan that starts AU-resident has no arrival to stamp it, so it is seeded at the 1 July
+ * year turn, at the amounts paid in (`currentAuInterest`). From then on every flow moves it,
+ * including the generic draws that pass through `AccountService.transaction`, which cannot
+ * see residency to seed one itself. Empty when there is nothing to seed.
+ */
+export function seedAuInterests(state) {
+  let patch;
+  for (const key in state) {
+    const a = state[key];
+    if (!isUsRetirementAccount(a) || a[AU_INTEREST] !== undefined) continue;
+    const rec = currentAuInterest(state, key, a);
+    if (rec != null) (patch ??= {})[key] = { ...a, [AU_INTEREST]: rec };
+  }
+  return patch ?? {};
+}
+
+/**
+ * The account with its interest record stamped by the deemed sale, or null when s112-155
+ * does not reach it: no AU-resident owner, no record to seed, already stamped, or acquired
+ * on or after 1 July 2027.
+ */
+function _stampInterest(state, key, account, auLevel, lateStartMs) {
+  if (!_ownedByAuResident(state, key)) return null;
+  const rec = currentAuInterest(state, key, account);
+  if (rec == null || rec.costBaseByCountry?.[AU_PRE2027_KEY] != null) return null;
+  const acq = _auAcquisitionMs(rec);
+  if (acq != null && acq >= AU_DEEMED_SALE_MS) return null;
+  const asset = interestAsAsset(rec, account);
+  if (!(asset.value > 0)) return null;
+  const ccy = assetCurrency(asset);
+  const fx  = ccy != null && ccy !== 'AUD' ? auFxContext(state, asset) : null;
+  let out;
+  if (lateStartMs == null) out = stampDeemedSaleScalar(asset, auLevel, fx);
+  else {
+    const v = _assetJune2027(asset, acq, lateStartMs);
+    out = { ...stampDeemedSaleScalar(asset, auLevel, fx, v.value), auDeemedSale2027Source: v.source };
+  }
+  const { value: _v, name: _n, ...stamped } = out;
+  return { ...account, [AU_INTEREST]: stamped };
+}
+
 export class AuCgtDeemedSale2027Reducer extends Reducer {
   static type        = 'AuCgtDeemedSale2027Reducer';
-  static description = 'On the AU period advance that opens FY2027 (1 July 2027), stamps every brokerage lot, standalone collectible and company stake an AU resident acquired before that date with the s112-155 deemed sale and reacquisition: the pre-2027 AU cost base is kept for the deferred gain, the market value becomes the AU cost base, and indexation starts at the July 2027 CPI level. Real property gets a record of the deemed sale (market value, CPI level, depreciation and improvements at the date) and whether s112-155(1)(d) let it apply (design 132). A run that starts after the date applies the same stamp on its first day, at the 30 June 2027 value the author gave or one interpolated from cost to the starting value (#788).';
+  static description = 'On the AU period advance that opens FY2027 (1 July 2027), stamps every brokerage lot, US IRA / 401(k) / Roth interest, standalone collectible and company stake an AU resident acquired before that date with the s112-155 deemed sale and reacquisition: the pre-2027 AU cost base is kept for the deferred gain, the market value becomes the AU cost base, and indexation starts at the July 2027 CPI level. Real property gets a record of the deemed sale (market value, CPI level, depreciation and improvements at the date) and whether s112-155(1)(d) let it apply (design 132). At every other 1 July it seeds the AU CGT record of a US IRA / 401(k) / Roth interest an AU resident holds without one (#840). A run that starts after the date applies the same stamp on its first day, at the 30 June 2027 value the author gave or one interpolated from cost to the starting value (#788).';
   static actionType  = null;
 
   constructor() {
@@ -240,7 +284,13 @@ export class AuCgtDeemedSale2027Reducer extends Reducer {
 
   reduce(state, action) {
     if (action?.type === AU_DEEMED_SALE_LATE) return this._lateStamp(state, action.startMs);
-    if (action?.period?.startMs !== AU_DEEMED_SALE_MS) return this.newState(state);
+    if (action?.period?.startMs !== AU_DEEMED_SALE_MS) {
+      // #840 — once a year, at the 1 July turn: the scan is per state key, and an AU period
+      // advance comes more often than that.
+      const start = action?.period?.startMs;
+      const fyTurn = start != null && new Date(start).getUTCMonth() === 6 && new Date(start).getUTCDate() === 1;
+      return this.newState(state, fyTurn ? seedAuInterests(state) : undefined);
+    }
     return this.newState(state, this._stamp(state, auCpiLevel(state), null));
   }
 
@@ -274,6 +324,13 @@ export class AuCgtDeemedSale2027Reducer extends Reducer {
           const v = _assetJune2027(a, _auAcquisitionMs(a) ?? _toMs(a.acquisitionDate), lateStartMs);
           patch[key] = { ...stampDeemedSaleScalar(a, auLevel, fx, v.value), auDeemedSale2027Source: v.source };
         }
+        continue;
+      }
+      // #840 (design 143 §10) — a US IRA, 401(k) or Roth interest is a CGT asset s112-155
+      // reaches like any other: stamped as a scalar on its `auInterest` record.
+      if (isUsRetirementAccount(a)) {
+        const stamped = _stampInterest(state, key, a, auLevel, lateStartMs);
+        if (stamped != null) patch[key] = stamped;
         continue;
       }
       if (a?.type !== ACCOUNT_TYPE.BROKERAGE || !Array.isArray(a.holdings)) continue;

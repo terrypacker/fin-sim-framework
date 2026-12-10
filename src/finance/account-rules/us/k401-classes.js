@@ -17,6 +17,7 @@ import { scaleHoldings, lotVintage } from '../../holdings/holding-utils.js';
 import { resolveCashKey } from '../cash-routing.js';
 import { debitLedgerForLoss, drawDerivedProRata } from '../../assets/investment-account.js';
 import { proRataIraSplit } from './ira-rollover-classes.js';
+import { auInterestFlow, auInterestCarry } from '../../tax/au/au-retirement-interest.js';
 
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
@@ -94,6 +95,8 @@ export class K401ContributionApplyReducer extends AccountServiceReducer {
           balance:           newBalance,
           contributionBasis: ka.contributionBasis + action.amount,
           holdings:          scaleHoldings(ka.holdings, ka.balance, newBalance, lotVintage(state, ka)),
+          // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+          ...auInterestFlow(state, key, ka, newBalance),
         },
       },
       employerFunded ? [] : [{ type: 'K401_CONTRIBUTION_TAX', amount: action.amount }]
@@ -178,6 +181,8 @@ export class K401WithdrawalApplyReducer extends AccountServiceReducer {
           ...drawDerivedProRata(ka, fromEarnings),
           contributionBasis: ka.contributionBasis - fromContrib,
           holdings:          scaleHoldings(ka.holdings, ka.balance, newBalance, lotVintage(state, ka)),
+          // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+          ...auInterestFlow(state, 'k401Account', ka, newBalance),
         },
       },
       [{ type: 'K401_WITHDRAWAL_TAX', amount, penaltyAmount }]
@@ -293,6 +298,8 @@ export class K401RmdApplyReducer extends AccountServiceReducer {
           ...drawDerivedProRata(ka, fromEarnings),
           contributionBasis: ka.contributionBasis - fromContrib,
           holdings:          scaleHoldings(ka.holdings, ka.balance, newBalance, lotVintage(state, ka)),
+          // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+          ...auInterestFlow(state, stateKey, ka, newBalance),
         },
       },
       // Design 76 Gap B: stamp the account so the AU return attributes to its owner.
@@ -433,7 +440,9 @@ export class K401ToIraConversionApplyReducer extends AccountServiceReducer {
     };
     newIra.holdings = scaleHoldings(ira.holdings, ira.balance, ira.balance + amount, lotVintage(state, ira));
 
-    return this.newState(state, { [k401Key]: newK401, [iraKey]: newIra });
+    // Design 143 §10 (#840) — the moved share of the 401(k) interest's AU base goes with it.
+    const carry = auInterestCarry(state, k401Key, k401, iraKey, ira, amount);
+    return this.newState(state, { [k401Key]: { ...newK401, ...carry.src }, [iraKey]: { ...newIra, ...carry.dst } });
   }
 }
 

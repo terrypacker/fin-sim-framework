@@ -393,7 +393,11 @@ function _extractAuDisposals(currentEntry, journal, settleRate, typeRegistry = n
       category:    _auAssetCategory(t, d),
       // Design 143 phase 2d — a deemed disposal, not a sale: the label survives the modal's
       // swap of the description for the asset's display name.
-      ...(t === AU_CGT_I1 ? { eventLabel: 'CGT event I1' } : {}),
+      // #840 — a US retirement account is reached as a trust interest, a reading no ATO ruling
+      // settles (design 143 §10.4): the row says so, so the figure is not read as settled law.
+      ...(t === AU_CGT_I1 ? { eventLabel: d.assetKind === 'retirement-interest'
+        ? 'CGT event I1 (US retirement account as a foreign-trust interest; not settled by any ruling)'
+        : 'CGT event I1' } : {}),
       dateSold:    new Date(e.date),
       proceeds:    d.proceeds,
       rate:        impliedRate,

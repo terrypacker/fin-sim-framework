@@ -15,6 +15,7 @@ import { getBirthDate } from '../../residency-utils.js';
 import { scaleHoldings, lotVintage } from '../../holdings/holding-utils.js';
 import { resolveCashKey } from '../cash-routing.js';
 import { debitLedgerForLoss, drawDerivedProRata } from '../../assets/investment-account.js';
+import { auInterestFlow } from '../../tax/au/au-retirement-interest.js';
 
 /**
  * The DERIVED slice of an earnings withdrawal (design 84 G2), pro-rata on the
@@ -75,6 +76,8 @@ export class RothContributionApplyReducer extends AccountServiceReducer {
         balance:           newBalance,
         contributionBasis: ra.contributionBasis + action.amount,
         holdings:          scaleHoldings(ra.holdings, ra.balance, newBalance, lotVintage(state, ra)),
+        // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+        ...auInterestFlow(state, key, ra, newBalance),
       },
     });
   }
@@ -107,6 +110,8 @@ export class RothWithdrawalContribApplyReducer extends AccountServiceReducer {
         balance:           newBalance,
         contributionBasis: ra.contributionBasis - action.amount,
         holdings:          scaleHoldings(ra.holdings, ra.balance, newBalance, lotVintage(state, ra)),
+        // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+        ...auInterestFlow(state, 'rothAccount', ra, newBalance),
       },
     });
   }
@@ -150,6 +155,8 @@ export class RothWithdrawalEarningsApplyReducer extends AccountServiceReducer {
           // Design 84 G2 — the derived pool leaves with the earnings, pro-rata.
           ...drawDerivedProRata(ra, amount),
           holdings:      scaleHoldings(ra.holdings, ra.balance, newBalance, lotVintage(state, ra)),
+          // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+          ...auInterestFlow(state, key, ra, newBalance),
         },
       },
       // Design 76 Gap B: stamp the account so the AU return attributes to its owner.

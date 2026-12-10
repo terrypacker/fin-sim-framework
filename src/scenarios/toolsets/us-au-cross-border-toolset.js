@@ -337,6 +337,17 @@ export const US_AU_CROSS_BORDER = {
           + 'Australia crediting it (FITO). NO_RELIEF: a stress bound, taxed on both returns '
           + 'with no foreign-income room created on either; the treaty should not produce it.',
       },
+      {
+        key: 'auI1RetirementAccounts', label: 'Departure Tax on US Retirement Accounts',
+        type: 'Boolean', group: 'Cross Border', mc: false, opt: false,
+        defaultValue: true,
+        description: 'Whether CGT event I1, on leaving Australia, deems a US IRA, 401(k) or Roth '
+          + 'IRA sold as an interest in a foreign trust, on its growth since the owner became '
+          + 'resident. On (default) is the Act\'s reading: these accounts are not '
+          + 'superannuation funds (Baker [2015] AATA 469), so the s118-305 exemption does not '
+          + 'reach them. The ATO has published no ruling on the point; off leaves them out of I1 '
+          + 'as the model did before (design 143 §10).',
+      },
     ];
   },
 
@@ -377,6 +388,9 @@ export const US_AU_CROSS_BORDER = {
       // state, and every whole-state golden, stays exactly as it was.
       ...(p.auRmdTreatment && p.auRmdTreatment !== 'ART18_FULL'
         ? { auRmdTreatment: p.auRmdTreatment } : {}),
+      // #840 — read per call by the I1 handler; projected only when off, so a default run's
+      // state is unchanged.
+      ...(p.auI1RetirementAccounts === false ? { auI1RetirementAccounts: false } : {}),
       ...fxPatches,
       // Design 142 Q1 — a plan that STARTS AU-resident opened with lots whose AU
       // acquisition rate is unknown; the plan's opening rate stands in for it. Absent for

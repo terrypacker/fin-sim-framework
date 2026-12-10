@@ -15,6 +15,7 @@ import { getBirthDate } from '../../residency-utils.js';
 import { scaleHoldings, lotVintage } from '../../holdings/holding-utils.js';
 import { resolveCashKey } from '../cash-routing.js';
 import { computeConversionRecapture, PENALTY_RATE, AGE_THRESHOLD } from './roth-conversion-lots.js';
+import { auInterestFlow } from '../../tax/au/au-retirement-interest.js';
 
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
@@ -78,6 +79,8 @@ export class RothRolloverContributionApplyReducer extends AccountServiceReducer 
         balance:              newBalance,
         rolloverContribBasis: (ra.rolloverContribBasis ?? 0) + action.amount,
         holdings:             scaleHoldings(ra.holdings, ra.balance, newBalance, lotVintage(state, ra)),
+        // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+        ...auInterestFlow(state, 'rothAccount', ra, newBalance),
       },
     });
   }
@@ -118,6 +121,8 @@ export class RothRolloverWithdrawalContribApplyReducer extends AccountServiceRed
       balance:              newBalance,
       rolloverContribBasis: (ra.rolloverContribBasis ?? 0) - amount,
       holdings:             scaleHoldings(ra.holdings, ra.balance, newBalance, lotVintage(state, ra)),
+      // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+      ...auInterestFlow(state, key, ra, newBalance),
     };
     if (rolloverConversions !== undefined) rothAccount.rolloverConversions = rolloverConversions;
     const auAssessable = residency === 'AU' ? auAssessableAmount : 0;
@@ -165,6 +170,8 @@ export class RothRolloverWithdrawalEarningsApplyReducer extends AccountServiceRe
           balance:               newBalance,
           rolloverEarningsBasis: (ra.rolloverEarningsBasis ?? 0) - amount,
           holdings:              scaleHoldings(ra.holdings, ra.balance, newBalance, lotVintage(state, ra)),
+          // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+          ...auInterestFlow(state, key, ra, newBalance),
         },
       },
       // Design 76 Gap B: stamp the account so the AU return attributes to its owner.

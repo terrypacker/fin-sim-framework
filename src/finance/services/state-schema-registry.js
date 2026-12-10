@@ -381,6 +381,11 @@ export class StateSchemaRegistry {
     // Design 143 — the day a person made the s104-165 election over the asset (CGT event I1).
     this.registerPattern('*.auElected.*',                           ParameterValueType.date());
     this.registerPattern('*.holdings.*.auElected.*',                ParameterValueType.date());
+    // #840 — a US retirement interest's AU CGT record (design 143 §10).
+    this.registerPattern('*.auInterest.acquisitionDateByCountry.*', ParameterValueType.date());
+    this.registerPattern('*.auInterest.auElected.*',                ParameterValueType.date());
+    this.registerPattern('*.auInterest.acquisitionPriceLevel',      ParameterValueType.decimal(4));
+    this.registerPattern('*.auInterest.auFxBasisRate',              ParameterValueType.fxRate());
     this.registerPattern('*.rolloverConversions.*.conversionMs',    ParameterValueType.date());
     this.registerPattern('washPendingLosses.*.ms',         ParameterValueType.date());
     this.registerPattern('washPendingLosses.*.heldFromMs', ParameterValueType.date());
@@ -946,6 +951,8 @@ export class StateSchemaRegistry {
     this.registerPatternFront(`${stateKey}.holdings.*.parPerUnit`,          vt);
     this.registerPatternFront(`${stateKey}.holdings.*.costBaseByCountry.*`, vt);
     this.registerPatternFront(`${stateKey}.costBaseStepUpByCountry.*`,      vt);
+    // #840 — the AU base of a US retirement interest, in the account's currency.
+    this.registerPatternFront(`${stateKey}.auInterest.costBaseByCountry.*`, vt);
     this.register(`${stateKey}.balanceAtResidencyChange`, vt);
     // IRA rollover basis (design 53) and each recorded conversion.
     this.register(`${stateKey}.rolloverContribBasis`,  vt);

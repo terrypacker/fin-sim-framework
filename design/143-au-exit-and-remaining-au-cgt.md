@@ -1,6 +1,6 @@
 # 143 — Leaving Australia: CGT event I1, the s104-165 election, the return, and the remaining AU CGT gaps
 
-**Status:** PROPOSED 8 Dec 2026; phase 6's #787 BUILT the same day. A plan for issue clusters #831 (AU exit) and #832 (AU CGT
+**Status:** PROPOSED 8 Dec 2026; phase 6's #787 BUILT the same day. #840 (§10, Q14) BUILT 10 Dec 2026. A plan for issue clusters #831 (AU exit) and #832 (AU CGT
 2027 gaps), written to be picked up in a later session. The owner answered Q1–Q9 (§9) on
 8 Dec 2026. Two answers changed the plan: part-year residency (#440) is now in scope (phase 1b),
 and moves are a table that can go back and forth (phase 1a). Those answers raised Q10–Q13,
@@ -702,4 +702,18 @@ Q6 left IRAs, 401(k)s and Roth IRAs out of I1 pending this research. The finding
 
 | Q | Question | Proposal |
 |---|---|---|
-| 14 | Do IRAs, 401(k)s and Roths enter I1? | **Yes, by default**, as the interest in the trust (§10.3). Lever `auI1RetirementAccounts` (default on) to exclude them, labelled with §10.2's caveat. The §10.4 points are flagged in the I1 worksheet row. |
+| 14 | Do IRAs, 401(k)s and Roths enter I1? | **Yes, by default**, as the interest in the trust (§10.3). Lever `auI1RetirementAccounts` (default on) to exclude them, labelled with §10.2's caveat. The §10.4 points are flagged in the I1 worksheet row. **Agreed 10 Dec 2026; built (§10.6).** |
+
+### 10.6 Built 10 Dec 2026 (#840)
+
+`src/finance/tax/au/au-retirement-interest.js`. Each US retirement account carries an `auInterest` record shaped like a scalar CGT asset: AU cost base, AU acquisition date, price level and AUD rate. That shape lets `measureI1Scalar`, `stampDeemedSaleScalar`, `pinElected` and `endAuElection` work on it unchanged.
+
+- **The base is per account, not per lot.** A rebalance inside the account sells pro rata and buys new lots at fresh cost, so a per-lot base would step the interest up on every internal trade.
+- **Stamped** on arrival in `AccountService.recordResidencyChange` (s855-45), at the balance.
+- **Seeded** for a plan that starts AU-resident, at the amounts paid in (the s99B corpus layers) with no date. This happens at each AU year turn (`seedAuInterests`, in `AuCgtDeemedSale2027Reducer`), or earlier on the first reducer flow or the I1 itself.
+- **Moved by money crossing the boundary.** A debit scales every base by the balance ratio. A credit adds at cost: it raises the pre-2027 base too, so the deferred gain is unchanged, and it blends the AUD rate and price level by cost. This is wired into every US retirement reducer that calls `scaleHoldings`, the IRA debit helper's callers, and `AccountService.transaction` (the generic draws).
+- **Rollovers and conversions.** A 401(k)→IRA rollover carries the moved share of the base, because the model sees no AU event there. A Roth conversion is a debit and a fresh acquisition, because it is assessed as a distribution.
+- **At I1** the record becomes `null` (settled), not absent, so the year-turn seed cannot recreate it before a 1 July departure flips residency. An elector's record is pinned and stamped. With the lever off, nothing is booked and the record is still settled, so a return steps it up anew.
+- **2027.** s112-155 stamps the record like any scalar, and indexation applies under the reform.
+
+Flagged, not modelled: a credit through the generic path (`transaction`) adds at cost without re-blending the AUD rate (no state there); contributions share the interest's acquisition date (one record); a generic draw before the first AU year turn of a start-AU plan reduces the paid-in seed by the ledger's ordering, not pro rata; and every §10.4 point. Tests: `tests/unit/evt-au-retirement-interest.test.mjs` (RI-1…12). Golden `au-departure-i1` now books the primary's three interests, and the spouse elects.

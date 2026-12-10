@@ -147,6 +147,11 @@ test('EVT-I1-7: not elected, I1 books on the last resident day; elected, nothing
   // The day after: a lot bought while away is never stamped, so look before any are.
   el.sim.stepTo(new Date('2028-03-16T00:00:00Z'));
   for (const key of new Set(booked.map(a => a.stateKey))) {
+    // #840 — a US retirement account is elected as one interest, not lot by lot.
+    if (el.sim.state[key].auInterest != null) {
+      assert.ok(Object.keys(el.sim.state[key].auInterest.auElected ?? {}).length > 0, `${key} interest stamped`);
+      continue;
+    }
     if (!Array.isArray(el.sim.state[key].holdings)) continue;
     const lots = el.sim.state[key].holdings.filter(h => isI1Lot(h, el.sim.state.securities ?? null));
     assert.ok(lots.length > 0 && lots.every(h => Object.keys(h.auElected ?? {}).length > 0), `${key} stamped`);
@@ -332,7 +337,14 @@ test('EVT-I1-17: the departure year\'s CGT worksheet has an I1 row per asset, ca
   // display name it swaps in for the description.
   const keyed = ws.table.rows.map(r => (r.cells ?? r)[0]).filter(c => c?.stateKey && c.prefix);
   assert.equal(keyed.length, rows.length);
-  assert.ok(keyed.every(c => c.prefix === 'CGT event I1 — '));
+  // #840 — a US retirement interest's row carries the caveat that no ruling settles it.
+  const interestKeys = new Set(['iraAccount', 'rothAccount', 'k401Account']);
+  assert.ok(keyed.every(c => c.prefix === (interestKeys.has(c.stateKey)
+    ? 'CGT event I1 (US retirement account as a foreign-trust interest; not settled by any ruling) — '
+    : 'CGT event I1 — ')), keyed.map(c => `${c.stateKey}: ${c.prefix}`).join('\n'));
+  const interests = rows.filter(r => interestKeys.has(r[0].replace('CGT event I1 — ', '')));
+  assert.ok(interests.length > 0, 'the departure reaches the primary\'s retirement accounts');
+  for (const r of interests) assert.equal(r[1], 'Other CGT assets');
   // It foots: the worksheet's net is the capital gains the return assessed.
   const t = ws.table.totals.map(text);
   const pd = settle.action.data.personTaxDetails.find(p => p.personKey === 'primary').taxDetail;

@@ -14,6 +14,7 @@ import { FieldValueAction, RecordBalanceAction }     from '../../../simulation-f
 import { debitIra, proRataIraSplit }                 from './ira-rollover-classes.js';
 import { scaleHoldings, lotVintage } from '../../holdings/holding-utils.js';
 import { TaxSettleService }                      from '../../tax-settle-service.js';
+import { auInterestFlow } from '../../tax/au/au-retirement-interest.js';
 
 /**
  * Roth Conversion — EVT-52
@@ -118,13 +119,17 @@ export class RothConversionApplyReducer extends AccountServiceReducer {
     // an unchanged `faceValue`, and BondPriceAdjustReducer then pulled the price toward
     // the pre-conversion par for the rest of the run.
     newRoth.holdings = scaleHoldings(roth.holdings, roth.balance, roth.balance + amount, lotVintage(state, roth));
+    // Design 143 §10 (#840) — a conversion is assessed as a distribution (design 84), so for
+    // the AU CGT base it is a part disposal of the IRA interest and a new acquisition in the Roth.
+    Object.assign(newRoth, auInterestFlow(state, rothKey, roth, roth.balance + amount));
 
     return this.newState(
       state,
       // Debit the IRA on the SAME basis the Roth was credited on, or the two
       // ledgers describe different transactions and the IRA's remaining
       // composition no longer matches what was taken out of it.
-      { [iraKey]: debitIra(state[iraKey], amount, { proRata: true }), [rothKey]: newRoth },
+      { [iraKey]: { ...debitIra(state[iraKey], amount, { proRata: true }),
+        ...auInterestFlow(state, iraKey, state[iraKey], state[iraKey].balance - amount) }, [rothKey]: newRoth },
       [{ type: 'ROTH_CONVERSION_TAX', amount, residency }]
     );
   }

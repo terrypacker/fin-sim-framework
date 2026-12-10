@@ -854,6 +854,18 @@
  },
  "iraAccount": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.22480661785,
+   "auFxBasisRate": 1.47602566508,
+   "costBaseByCountry": {
+    "AU": 293157.7
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
   "balance": 457217.07,
   "balanceAtResidencyChange": 293157.7,
   "contributionBasis": 150000,
@@ -909,6 +921,18 @@
  },
  "k401Account": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.22480661785,
+   "auFxBasisRate": 1.47602566508,
+   "costBaseByCountry": {
+    "AU": 417208.73
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
   "balance": 612761.5,
   "balanceAtResidencyChange": 417208.73,
   "contributionBasis": 200000,
@@ -1357,6 +1381,18 @@
  "propertyReturnMarketDev": 0,
  "rothAccount": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.22480661785,
+   "auFxBasisRate": 1.47602566508,
+   "costBaseByCountry": {
+    "AU": 117263.12
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
   "balance": 182886.85,
   "balanceAtResidencyChange": 117263.12,
   "contributionBasis": 60000,
@@ -1465,6 +1501,18 @@
  },
  "spouseIraAccount": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.22480661785,
+   "auFxBasisRate": 1.47602566508,
+   "costBaseByCountry": {
+    "AU": 146578.81
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
   "balance": 228608.49,
   "balanceAtResidencyChange": 146578.81,
   "contributionBasis": 75000,
@@ -1520,6 +1568,18 @@
  },
  "spouseK401Account": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.22480661785,
+   "auFxBasisRate": 1.47602566508,
+   "costBaseByCountry": {
+    "AU": 219868.28
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
   "balance": 342912.82,
   "balanceAtResidencyChange": 219868.28,
   "contributionBasis": 100000,
@@ -1575,6 +1635,18 @@
  },
  "spouseRothAccount": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.22480661785,
+   "auFxBasisRate": 1.47602566508,
+   "costBaseByCountry": {
+    "AU": 58631.56
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
   "balance": 91443.48,
   "balanceAtResidencyChange": 58631.56,
   "contributionBasis": 30000,

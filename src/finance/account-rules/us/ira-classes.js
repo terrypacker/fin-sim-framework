@@ -15,6 +15,7 @@ import { getBirthDate } from '../../residency-utils.js';
 import { scaleHoldings, lotVintage } from '../../holdings/holding-utils.js';
 import { resolveCashKey } from '../cash-routing.js';
 import { debitLedgerForLoss, drawDerivedProRata } from '../../assets/investment-account.js';
+import { auInterestFlow } from '../../tax/au/au-retirement-interest.js';
 
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
@@ -64,6 +65,8 @@ export class IraContributionApplyReducer extends AccountServiceReducer {
           balance:           newBalance,
           contributionBasis: ia.contributionBasis + action.amount,
           holdings:          scaleHoldings(ia.holdings, ia.balance, newBalance, lotVintage(state, ia)),
+          // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+          ...auInterestFlow(state, key, ia, newBalance),
         },
       },
       [{ type: 'IRA_CONTRIBUTION_TAX', amount: action.amount }]
@@ -102,6 +105,8 @@ export class IraWithdrawalContribApplyReducer extends AccountServiceReducer {
           balance:           newBalance,
           contributionBasis: ia.contributionBasis - amount,
           holdings:          scaleHoldings(ia.holdings, ia.balance, newBalance, lotVintage(state, ia)),
+          // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+          ...auInterestFlow(state, 'iraAccount', ia, newBalance),
         },
       },
       [{ type: 'IRA_WITHDRAWAL_CONTRIB_TAX', amount, penaltyAmount }]
@@ -146,6 +151,8 @@ export class IraWithdrawalEarningsApplyReducer extends AccountServiceReducer {
           // Design 84 G2 — the derived pool leaves with the earnings, pro-rata.
           ...drawDerivedProRata(ia, amount),
           holdings:      scaleHoldings(ia.holdings, ia.balance, newBalance, lotVintage(state, ia)),
+          // Design 143 §10 (#840) — the AU CGT base of the interest moves with the money.
+          ...auInterestFlow(state, key, ia, newBalance),
         },
       },
       // Design 76 Gap B: stamp the account so the AU return attributes to its owner.

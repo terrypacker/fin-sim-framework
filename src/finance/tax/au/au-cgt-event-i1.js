@@ -45,8 +45,12 @@
  * 2027 dwelling deferral, `usPropertyAuMeasure`). Australian real property is taxable
  * Australian property and I1 does not reach it (s104-160(3)).
  *
- * **Not reached:** cash (#835); bonds — Div 230 bonds are phase 3, and whether I1 reaches a
- * nominal (s26BB) bond is unread; IRA / 401(k) / Roth (Q6, #840).
+ * #840 (design 143 §10) — a US IRA, 401(k) or Roth is reached as the member's interest in a
+ * foreign trust (not a super fund, so s118-305 does not shelter it), measured as a scalar
+ * from the account's `auInterest` record. `auI1RetirementAccounts: false` leaves them out;
+ * the record is cleared on the departure either way, so a return steps the interest up anew.
+ *
+ * **Not reached:** cash (#835).
  */
 
 import { HandlerEntry }      from '../../../simulation-framework/handlers.js';
@@ -69,6 +73,8 @@ import { instrumentOf }      from '../../holdings/holding-utils.js';
 import { isDiv230Bond }      from '../../holdings/au-fx-basis.js';
 import { auRedemptionContext, auRedemptionResult } from './au-bond-redemption.js';
 import { auSpellsForDisposal, auScalarReform, scalarPost2027DiscountFields } from './au-residency-tests.js';
+import { AU_INTEREST, RETIREMENT_INTEREST_KIND, isUsRetirementAccount, i1ReachesRetirementAccounts,
+         currentAuInterest, interestAsAsset } from './au-retirement-interest.js';
 
 /**
  * Design 143 phase 3 (#836) — the s230-490 deemed disposal of an AU resident's Div 230 bonds
@@ -216,7 +222,7 @@ export function measureI1Scalar(state, a, asOfMs) {
   const auGain   = Math.max(0, proceeds - auBasis);
   // Bullion and company equity index under the reform; a true collectible does not.
   let auIndexedGain = auGain;
-  const indexes = (a.kind === 'company' || a.isGold === true) && reform == null;
+  const indexes = (a.kind === 'company' || a.kind === RETIREMENT_INTEREST_KIND || a.isGold === true) && reform == null;
   if (indexes && a.acquisitionPriceLevel != null) {
     const nowLevel = state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1;
     auIndexedGain = Math.max(0, proceeds - auBasis * (nowLevel / a.acquisitionPriceLevel));
@@ -310,7 +316,7 @@ const _toMs = (d) => (d instanceof Date ? d.getTime() : (typeof d === 'number' ?
  * Handles `AU_CGT_EVENT_I1` (data `{ moveId, electors }`) for a household leaving Australia.
  */
 export class AuCgtEventI1Handler extends HandlerEntry {
-  static description = 'On the last day as an Australian resident, books CGT event I1 (s104-160) on each brokerage lot, collectible, company stake and foreign property for every owner who did not make the s104-165 election, and stamps the electors\' assets instead.';
+  static description = 'On the last day as an Australian resident, books CGT event I1 (s104-160) on each brokerage lot, US IRA / 401(k) / Roth interest (unless auI1RetirementAccounts is off), collectible, company stake and foreign property for every owner who did not make the s104-165 election, and stamps the electors\' assets instead.';
   static type        = 'AuCgtEventI1Handler';
   static eventType   = AU_CGT_EVENT_I1;
 
@@ -326,12 +332,21 @@ export class AuCgtEventI1Handler extends HandlerEntry {
     const actions = [];
     const restamp = [];
     const div230Accounts = [];
+    const reachesInterests = i1ReachesRetirementAccounts(state);
     for (const [key, a] of Object.entries(state ?? {})) {
       const isAccount = a?.type === ACCOUNT_TYPE.BROKERAGE && Array.isArray(a.holdings);
-      if (!isAccount && !isI1Scalar(a) && !isI1Property(a)) continue;
+      const isInterest = isUsRetirementAccount(a);
+      if (!isAccount && !isInterest && !isI1Scalar(a) && !isI1Property(a)) continue;
       // Only an owner resident on the day has an I1 event.
       const owners = _owners(state, key).filter(o => state.people?.[o.personKey]?.residency === 'AU');
       if (owners.length === 0) continue;
+      let interest = null;
+      if (isInterest) {
+        interest = currentAuInterest(state, key, a);
+        if (interest == null) continue;
+        // The lever off: nothing is booked, but the record still goes, so a return steps it up.
+        if (!reachesInterests) { restamp.push({ stateKey: key, electors: [], interest: null }); continue; }
+      }
       // Phase 3 — s230-490 on the account's Div 230 bonds, for every resident owner: the
       // s104-165 election covers CGT assets only, so it does not reach them.
       const d230 = isAccount ? measureDiv230Departure(state, a, ms) : null;
@@ -346,6 +361,7 @@ export class AuCgtEventI1Handler extends HandlerEntry {
         div230Accounts.push(key);
       }
       const m = isAccount ? measureI1Account(state, a, ms)
+        : interest != null ? measureI1Scalar(state, interestAsAsset(interest, a), ms)
         : isI1Scalar(a) ? measureI1Scalar(state, a, ms) : measureI1Property(state, a, ms);
       if (m == null) continue;
       const currency = m.currency ?? a.currency?.code ?? a.currency ?? 'USD';
@@ -357,7 +373,8 @@ export class AuCgtEventI1Handler extends HandlerEntry {
           type: AU_CGT_I1, personKey, stateKey: key, currency, residency: 'AU',
           description: a.name || key, ...(moveId ? { moveId } : {}),
           // What the AU CGT worksheet needs to place the row in its NAT 4151 category.
-          assetKind: isAccount ? 'account' : a.kind, assetCountry: a.country ?? null,
+          assetKind: isAccount ? 'account' : interest != null ? RETIREMENT_INTEREST_KIND : a.kind,
+          assetCountry: a.country ?? null,
           ...(a.isGold === true ? { isGold: true } : {}),
           proceeds: share(m.proceeds), costBasis: share(m.costBasis),
           auGain: share(m.auGain), auIndexedGain: share(m.auIndexedGain),
@@ -373,7 +390,10 @@ export class AuCgtEventI1Handler extends HandlerEntry {
           } : {}),
         });
       }
-      restamp.push({ stateKey: key, electors: accountElectors });
+      // An interest seeded at the event (a plan that started AU-resident) travels with the
+      // restamp, so an elector's base is pinned on a record the account did not yet carry.
+      restamp.push({ stateKey: key, electors: accountElectors,
+        ...(interest != null ? { interest: a[AU_INTEREST] == null ? interest : true } : {}) });
     }
     if (restamp.length > 0 || div230Accounts.length > 0) {
       actions.push({ type: AU_CGT_I1_APPLY, ms, accounts: restamp,
@@ -389,7 +409,7 @@ export class AuCgtEventI1Handler extends HandlerEntry {
  * pinned for both: lots carry one AU base, not one per owner (design 143 phase 2 note).
  */
 export class AuCgtI1ApplyReducer extends Reducer {
-  static description = 'After CGT event I1: clears the AU acquisition of each lot I1 realised, so a return steps it up afresh; pins the AU base and stamps the electors on each lot whose owner made the s104-165 election.';
+  static description = 'After CGT event I1: clears the AU acquisition of each lot (and each US retirement interest record) I1 realised, so a return steps it up afresh; pins the AU base and stamps the electors on each one whose owner made the s104-165 election.';
   static type        = 'AuCgtI1ApplyReducer';
   static actionType  = AU_CGT_I1_APPLY;
 
@@ -403,9 +423,17 @@ export class AuCgtI1ApplyReducer extends Reducer {
   reduce(state, action) {
     const patch = {};
     const restamp = (x, electors) => electors.length > 0 ? pinElected(x, electors, action.ms) : clearAuAcquisition(x);
-    for (const { stateKey, electors = [] } of action?.accounts ?? []) {
+    for (const { stateKey, electors = [], interest } of action?.accounts ?? []) {
       const a = state[stateKey];
       if (!a) continue;
+      // #840 — a US retirement interest: the record is cleared (realised, or the lever is
+      // off) or pinned and stamped (elected). The account's own lots carry no AU base.
+      if (interest !== undefined) {
+        const rec = interest === true ? a[AU_INTEREST] : interest;
+        patch[stateKey] = { ...a, [AU_INTEREST]: rec != null && electors.length > 0
+          ? pinElected(rec, electors, action.ms) : null };
+        continue;
+      }
       // An account's lots, or a collectible, company stake or property as one asset.
       patch[stateKey] = Array.isArray(a.holdings)
         ? { ...a, holdings: a.holdings.map(h => isI1Lot(h, state.securities ?? null) ? restamp(h, electors) : h) }

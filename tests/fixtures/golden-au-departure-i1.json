@@ -1,7 +1,7 @@
 {
  "activeRegimes": [],
  "auCapitalGainsYTD": 0,
- "auCgtEffectiveRate": 0.256708790125,
+ "auCgtEffectiveRate": 0.264359941625,
  "auDeductibleSuperYTD": 0,
  "auDiscountAllowanceYTD": 0,
  "auDiscountApportionedBaseYTD": 0,
@@ -195,8 +195,8 @@
    "symbol": "A$"
   },
   "drawdownPriority": 0,
-  "fxBasisRate": 1.48022802163,
-  "fxBasisUsd": 2075.96394278,
+  "fxBasisRate": 1.48022406363,
+  "fxBasisUsd": 2075.96949375,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -561,7 +561,7 @@
  "cumulativeConsumptionUtility": 118.450806662,
  "cumulativeConsumptionUtilityCount": 60,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 248880.128282,
+ "cumulativeTaxesPaid": 279283.631924,
  "currentPeriods": {
   "AU": {
    "endMs": 1940630400000,
@@ -698,12 +698,12 @@
  "ftcPoolGeneral": {
   "2028": 26431.5121755,
   "2029": 21707.2849347,
-  "2030": 1098.83998254
+  "2030": 1106.91821905
  },
  "ftcPoolPassive": {
   "2028": 2880.33161846,
   "2029": 2445.69754642,
-  "2030": 43672.1367767
+  "2030": 74176.5743825
  },
  "ftcPoolResourced": {},
  "fxAnchorRates": {
@@ -737,6 +737,7 @@
  },
  "iraAccount": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": null,
   "balance": 283141.75,
   "balanceAtResidencyChange": 221984.24,
   "contributionBasis": 150000,
@@ -792,6 +793,7 @@
  },
  "k401Account": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": null,
   "balance": 404941.32,
   "balanceAtResidencyChange": 328188.95,
   "contributionBasis": 200000,
@@ -976,8 +978,8 @@
  },
  "marketIndexAsOfMs": 1924905600000,
  "metrics": {
-  "netLiquidity": 1799566.54,
-  "netWorth": 5057810,
+  "netLiquidity": 1768667.52,
+  "netWorth": 5026910.98,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1150,6 +1152,7 @@
  "propertyReturnMarketDev": 0,
  "rothAccount": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": null,
   "balance": 113256.73,
   "balanceAtResidencyChange": 88793.71,
   "contributionBasis": 60000,
@@ -1258,6 +1261,21 @@
  },
  "spouseIraAccount": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1814400000000
+   },
+   "acquisitionPriceLevel": 1.07628196845,
+   "auElected": {
+    "spouse": 1899676800000
+   },
+   "auFxBasisRate": 1.50075038182,
+   "costBaseByCountry": {
+    "AU": 110992.12
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
   "balance": 141570.83,
   "balanceAtResidencyChange": 110992.12,
   "contributionBasis": 75000,
@@ -1313,6 +1331,21 @@
  },
  "spouseK401Account": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1814400000000
+   },
+   "acquisitionPriceLevel": 1.07628196845,
+   "auElected": {
+    "spouse": 1899676800000
+   },
+   "auFxBasisRate": 1.50075038182,
+   "costBaseByCountry": {
+    "AU": 166488.19
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
   "balance": 212356.32,
   "balanceAtResidencyChange": 166488.19,
   "contributionBasis": 100000,
@@ -1368,6 +1401,21 @@
  },
  "spouseRothAccount": {
   "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1814400000000
+   },
+   "acquisitionPriceLevel": 1.07628196845,
+   "auElected": {
+    "spouse": 1899676800000
+   },
+   "auFxBasisRate": 1.50075038182,
+   "costBaseByCountry": {
+    "AU": 44396.87
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
   "balance": 56628.37,
   "balanceAtResidencyChange": 44396.87,
   "contributionBasis": 30000,
@@ -1630,8 +1678,8 @@
    }
   },
   "US": {
-   "agi": 182520,
-   "tax": 29337.37,
+   "agi": 182024.49,
+   "tax": 29237.64,
    "year": 2030
   }
  },
@@ -1715,7 +1763,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 242477.827387,
+  "balance": 211578.813745,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -1729,7 +1777,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 242477.827387,
+    "costBasis": 211578.813745,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1740,7 +1788,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 242477.827387,
+    "marketValue": 211578.813745,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",

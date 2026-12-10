@@ -383,11 +383,12 @@ import { StateTaxService } from './finance/state-tax-service.js';
 import { AU_TRADITIONAL_SECURITY_REDEMPTION, auRedemptionContext, isAuOrdinaryBondLot, auRedemptionResult, auRebaseRolledLot } from './finance/tax/au/au-bond-redemption.js';
 import { AU_DEEMED_SALE_MS, AU_PRE2027_KEY, deferredGainFields, post2027DiscountFields, auAcquisitionMs, scalarDeferredGainFields } from './finance/tax/au/au-cgt-2027-constants.js';
 import { propertyAuAcquisitionMs, ownerPassesS112_155d, isAuNewResidentialDwelling, isDeemedSaleProperty, deemedSaleExclusion, stampDeemedSaleProperty, deemedSaleHolds, pre2027BaseUnindexed, auDwellingTaxableFractions, usDwellingAuTaxableFractions } from './finance/tax/au/au-cgt-2027-property.js';
-import { isDeemedSaleLot, stampDeemedSale, isDeemedSaleScalar, stampDeemedSaleScalar, AU_DEEMED_SALE_LATE, lateJune2027Value, lateJune2027PriceLevel, AuCgtDeemedSaleLateHandler, AuCgtDeemedSale2027Reducer } from './finance/tax/au/au-cgt-deemed-sale-2027.js';
+import { isDeemedSaleLot, stampDeemedSale, isDeemedSaleScalar, stampDeemedSaleScalar, AU_DEEMED_SALE_LATE, lateJune2027Value, lateJune2027PriceLevel, AuCgtDeemedSaleLateHandler, seedAuInterests, AuCgtDeemedSale2027Reducer } from './finance/tax/au/au-cgt-deemed-sale-2027.js';
 import { AU_DIV230_DEPARTURE, AU_CGT_EVENT_I1, AU_CGT_I1, AU_CGT_I1_APPLY, AU_CGT_EVENT_I1_ORDER, isI1Lot, measureI1Account, isDiv230Lot, measureDiv230Departure, isI1Scalar, isI1Property, measureI1Scalar, measureI1Property, clearAuAcquisition, pinElected, endAuElection, AuCgtEventI1Handler, AuCgtI1ApplyReducer, bookAuCgtI1, I1_LEDGER_FIELDS, AU_PERSON_I1_YTD, withI1Ledger, withoutI1 } from './finance/tax/au/au-cgt-event-i1.js';
 import { AU_DEFERRED_PERSON_FIELD, bookAuDeferredGain } from './finance/tax/au/au-deferred-gain-booking.js';
 import { ITRA_S20_PRORATED_SLICE, auPartYear, proRatedThreshold } from './finance/tax/au/au-part-year.js';
 import { S115_105_EPOCH_MS, residencySpells, hasForeignSpell, foreignMsIn, s115_115Fraction, auResidencyTest, auSpellsForDisposal, withoutDeemedSale, auScalarReform, scalarPost2027DiscountFields } from './finance/tax/au/au-residency-tests.js';
+import { AU_INTEREST, RETIREMENT_INTEREST_KIND, AU_I1_RETIREMENT_ACCOUNTS, isUsRetirementAccount, i1ReachesRetirementAccounts, paidIn, newAuInterest, stepUpAuInterest, ownedByAuResident, currentAuInterest, auInterestFlow, applyFlow, auInterestCarry, interestAsAsset } from './finance/tax/au/au-retirement-interest.js';
 import { AU_CONCESSIONAL_CAP_BY_FY, AU_TRANSFER_BALANCE_CAP_BY_FY, SG_CHARGE_PERCENTAGE, CARRY_FORWARD_TSB_THRESHOLD, CARRY_FORWARD_YEARS, CARRY_FORWARD_FIRST_ACCRUAL_FY, BRING_FORWARD_MAX_AGE, FIRST_PUBLISHED_FY, LAST_PUBLISHED_FY, concessionalCap, generalNonConcessionalCap, transferBalanceCap, maxContributionsBase, countableQualifyingEarnings, superGuaranteeAmount, concessionalCapWithCarryForward, rollUnusedConcessionalCap, nonConcessionalCap } from './finance/tax/au/au-super-limits.js';
 import { AuTaxDocument2024 } from './finance/tax/au/au-tax-document-2024.js';
 import { AuTaxDocument2025 } from './finance/tax/au/au-tax-document-2025.js';
@@ -2477,6 +2478,7 @@ export const Finance = {
   lateJune2027Value,
   lateJune2027PriceLevel,
   AuCgtDeemedSaleLateHandler,
+  seedAuInterests,
   AuCgtDeemedSale2027Reducer,
   AU_DIV230_DEPARTURE,
   AU_CGT_EVENT_I1,
@@ -2515,6 +2517,20 @@ export const Finance = {
   withoutDeemedSale,
   auScalarReform,
   scalarPost2027DiscountFields,
+  AU_INTEREST,
+  RETIREMENT_INTEREST_KIND,
+  AU_I1_RETIREMENT_ACCOUNTS,
+  isUsRetirementAccount,
+  i1ReachesRetirementAccounts,
+  paidIn,
+  newAuInterest,
+  stepUpAuInterest,
+  ownedByAuResident,
+  currentAuInterest,
+  auInterestFlow,
+  applyFlow,
+  auInterestCarry,
+  interestAsAsset,
   AU_CONCESSIONAL_CAP_BY_FY,
   AU_TRANSFER_BALANCE_CAP_BY_FY,
   SG_CHARGE_PERCENTAGE,

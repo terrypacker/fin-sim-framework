@@ -9,11 +9,11 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-281 parameters · 44 farm record parameters · 37 panels · 15 node types (239 fields) · 192 action types · 108 tools · 422 state field types · 91 topics · 152 design docs
+282 parameters · 44 farm record parameters · 37 panels · 15 node types (239 fields) · 192 action types · 108 tools · 426 state field types · 91 topics · 152 design docs
 
 ---
 
-## Parameters (281)
+## Parameters (282)
 
 Every configurable parameter, from `IntlRetirementScenario.buildFullParamSchema()`, then
 the other scenario classes' own params (`via SCENARIO (<scenarioId>)`).
@@ -166,8 +166,10 @@ scenario's own schema), which is where to go to change it.
 - **`withholdingMethod`** — Payroll Withholding · `Enum` · default `FICA_ONLY` · one of `FICA_ONLY`, `NONE` · via US_RETIREMENT
   How much of a US paycheque is withheld before it reaches the household. FICA_ONLY withholds Social Security and Medicare exactly — they are a rate times a base, so no estimate is involved — and leaves income tax to settle annually with the withholding credited against it. NONE credits the wage gross and settles everything annually (pre-design-95 behaviour). Income-tax withholding is not modelled: real withholding follows the Form W-4 / Pub 15-T tables, which this model does not carry.
 
-### Cross Border (7)
+### Cross Border (8)
 
+- **`auI1RetirementAccounts`** — Departure Tax on US Retirement Accounts · `Boolean` · default `true` · via US_AU_CROSS_BORDER
+  Whether CGT event I1, on leaving Australia, deems a US IRA, 401(k) or Roth IRA sold as an interest in a foreign trust, on its growth since the owner became resident. On (default) is the Act's reading: these accounts are not superannuation funds (Baker [2015] AATA 469), so the s118-305 exemption does not reach them. The ATO has published no ruling on the point; off leaves them out of I1 as the model did before (design 143 §10).
 - **`auInflationRate`** — AU Inflation Rate (cross-border) · `Number` · default `0.027` · sweep: mc · via US_AU_CROSS_BORDER
   The long-run AU inflation rate in a combined US+AU plan: where AU inflation settles. Today's is a separate start value that decays toward it (design 141 §6). The default is the forecasters' 2.7%.
 - **`auRmdTreatment`** — AU Treatment of US RMDs · `Enum` · default `ART18_FULL` · one of `ART18_FULL`, `ART18_EARNINGS_ONLY`, `ART21`, `NO_RELIEF` · via US_AU_CROSS_BORDER
@@ -2374,7 +2376,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (422)
+## State field types (426)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2389,6 +2391,10 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `*.appreciationRate` | rate |
 | `*.auElected.*` | date |
 | `*.auFxBasisRate` | fxRate |
+| `*.auInterest.acquisitionDateByCountry.*` | date |
+| `*.auInterest.acquisitionPriceLevel` | decimal |
+| `*.auInterest.auElected.*` | date |
+| `*.auInterest.auFxBasisRate` | fxRate |
 | `*.balance` | currency |
 | `*.bondLadderIntent.anchorMs` | date |
 | `*.bondLadderIntent.couponRate` | rate |
@@ -2837,7 +2843,7 @@ what the in-app panel keys on.
 | [Contributions and Payroll](concepts/contributions-and-payroll.md) | concept | 242 | 1 panel · 15 params · design 95 |
 | [Cost Basis and Company Equity](concepts/cost-basis-and-equity.md) | concept | 333 | 2 panels · 3 params · design 94, 72 |
 | [Field × Action](panels/cross-action-query.md) | panel | 196 | 1 panel |
-| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 399 | 2 panels · 5 params · design 36, 52, 143 |
+| [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 396 | 2 panels · 6 params · design 36, 52, 143 |
 | [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
 | [Dependents](nodes/dependent.md) | node | 249 | design 144 |

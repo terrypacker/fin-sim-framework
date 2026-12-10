@@ -114,6 +114,8 @@ export class ChangeResidencyApplyReducer extends Reducer {
       if (Array.isArray(account.holdings) && account.holdings.some(h => h?.auElected != null)) {
         account.holdings = account.holdings.map(endAuElection);
       }
+      // #840 — so does a US retirement interest's; its pinned base passes the step-up by.
+      if (account.auInterest?.auElected != null) account.auInterest = endAuElection(account.auInterest);
       this.accountService.recordResidencyChange(account, { country, stepUp, priceLevel, asOfMs: moveMs, auFxRate });
     }
 

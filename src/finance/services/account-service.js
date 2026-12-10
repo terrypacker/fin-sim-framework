@@ -36,6 +36,7 @@ import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js
 import { washPendingEntriesForDisposal } from '../tax/us/wash-sale.js';
 import { AU_FX_BASIS_RATE, auFxStampRate, auFxContext } from '../holdings/au-fx-basis.js';
 import { drawSuperTaxFree } from '../account-rules/au/super-components.js';
+import { AU_INTEREST, applyFlow, isUsRetirementAccount, stepUpAuInterest } from '../tax/au/au-retirement-interest.js';
 
 // Cash/savings roles: drawn before investments (cash band) and liquid across the
 // currency border in replenishSavings, and only ever drawn down to minimumBalance.
@@ -613,6 +614,12 @@ export class AccountService extends AssetService {
   }
 
   transaction(account, amount, date) {
+    // Design 143 §10 (#840) — money crossing a US retirement wrapper's boundary moves the AU
+    // CGT base of the interest with it (a debit by the balance ratio, a credit at cost). In
+    // place, like the balance; a new record object, so a journalled one is never rewritten.
+    if (account[AU_INTEREST] != null && amount !== 0 && isUsRetirementAccount(account)) {
+      account[AU_INTEREST] = applyFlow(account[AU_INTEREST], account.balance, account.balance + amount);
+    }
     account.balance = account.balance + amount;
 
     const holdings = account.holdings;
@@ -839,6 +846,9 @@ export class AccountService extends AssetService {
     if ('balanceAtResidencyChange' in account && account.balanceAtResidencyChange === null) {
       account.balanceAtResidencyChange = account.balance;
     }
+    // Design 143 §10 (#840) — a US IRA, 401(k) or Roth interest is a CGT asset too (not a
+    // super fund, so s118-305 does not reach it): the step-up stamps the interest, not its lots.
+    if (stepUp && country === 'AU') stepUpAuInterest(account, { asOfMs, priceLevel, auFxRate });
     if (stepUp && country && account.type === ACCOUNT_TYPE.BROKERAGE && Array.isArray(account.holdings)) {
       // Copy-on-write: build new holding objects rather than mutating each lot in
       // place, so a holdings array already recorded in the journal is never

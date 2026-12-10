@@ -14,6 +14,7 @@ import { FieldValueAction, RecordBalanceAction } from '../../../simulation-frame
 import { getUniformDistributionPeriod } from './us-rmd-uniform-table.js';
 import { resolveCashKey } from '../cash-routing.js';
 import { scaleHoldings } from '../../holdings/holding-utils.js';
+import { auInterestFlow } from '../../tax/au/au-retirement-interest.js';
 
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
@@ -105,7 +106,8 @@ export class IraRolloverWithdrawalApplyReducer extends AccountServiceReducer {
     const key = action.stateKey ?? 'iraAccount';
     return this.newState(
       state,
-      { [key]: debitIra(state[key], amount) },
+      // Design 143 §10 (#840) — the AU CGT base of the interest falls with the balance.
+      { [key]: { ...debitIra(state[key], amount), ...auInterestFlow(state, key, state[key], state[key].balance - amount) } },
       // Design 76 Gap B: stamp the account so the AU return attributes to its owner.
       [{ type: 'IRA_ROLLOVER_WITHDRAWAL_TAX', amount, residency, stateKey: key }]
     );
@@ -145,7 +147,8 @@ export class IraRmdApplyReducer extends AccountServiceReducer {
     if (earningsOnly) taxAction.auAssessableAmount = proRataIraSplit(state[stateKey], amount).fromEarnings;
     return this.newState(
       state,
-      { [stateKey]: debitIra(state[stateKey], amount, { proRata: earningsOnly }) },
+      { [stateKey]: { ...debitIra(state[stateKey], amount, { proRata: earningsOnly }),
+        ...auInterestFlow(state, stateKey, state[stateKey], state[stateKey].balance - amount) } },
       // Design 76 Gap B: stamp the account so the AU return attributes to its owner.
       [taxAction]
     );
