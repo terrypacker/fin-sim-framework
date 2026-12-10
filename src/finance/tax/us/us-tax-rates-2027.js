@@ -66,6 +66,25 @@ export class UsTaxRates2027 extends UsTaxRatesBase {
 
     this._stdDeduction_single = 16_600;   // §3.15
 
+    // Head of household (design 144 phase 3): Rev. Proc. 2026-35, Table 2 (§1(j)(2)(B)) for the
+    // brackets, the maximum zero and 15 percent rate amounts (§1(j)(5)(B)) and the standard
+    // deduction (§63(c)(2)).
+    this._brackets_hoh = [
+      [        0, 0.10],
+      [   18_250, 0.12],
+      [   69_650, 0.22],
+      [  109_100, 0.24],
+      [  208_300, 0.32],
+      [  264_550, 0.35],
+      [  661_350, 0.37],
+    ];
+    this._ltcg_hoh = [
+      [        0, 0.00],
+      [   68_350, 0.15],
+      [  598_400, 0.20],
+    ];
+    this._stdDeduction_hoh = 24_925;
+
     // §199A (design 134 step 4e): Rev. Proc. 2026-35 §3.28 (docs/us-tax/IRS-Rev-Proc-2026-35-Inflation-Adjustments-2027.txt). Phase-in: §199A(i)(3) indexed minimum, §3.28(2).
     this._qbiThresholdMfj    = 416_600;
     this._qbiThresholdSingle = 208_300;

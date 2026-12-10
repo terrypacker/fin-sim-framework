@@ -65,6 +65,25 @@ export class UsTaxRates2026 extends UsTaxRatesBase {
 
     this._stdDeduction_single = 16_100;
 
+    // Head of household (design 144 phase 3): Rev. Proc. 2025-32, Table 2 (§1(j)(2)(B)) for the
+    // brackets, the maximum zero and 15 percent rate amounts (§1(j)(5)(B)) and the standard
+    // deduction (§63(c)(2)).
+    this._brackets_hoh = [
+      [        0, 0.10],
+      [   17_700, 0.12],
+      [   67_450, 0.22],
+      [  105_700, 0.24],
+      [  201_750, 0.32],
+      [  256_200, 0.35],
+      [  640_600, 0.37],
+    ];
+    this._ltcg_hoh = [
+      [        0, 0.00],
+      [   66_200, 0.15],
+      [  579_600, 0.20],
+    ];
+    this._stdDeduction_hoh = 24_150;
+
     // §199A (design 134 step 4e): Rev. Proc. 2025-32 §3.26 (docs/us-tax/IRS-Rev-Proc-2025-32-Inflation-Adjustments-2026.txt). Phase-in: P.L. 119-21 §70105(a) range; §199A(i) minimum $400 on $1,000 of active QBI, unindexed in 2026.
     this._qbiThresholdMfj    = 403_500;
     this._qbiThresholdSingle = 201_750;

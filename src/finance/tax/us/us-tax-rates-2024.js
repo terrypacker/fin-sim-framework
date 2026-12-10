@@ -62,6 +62,26 @@ export class UsTaxRates2024 extends UsTaxRatesBase {
 
     this._stdDeduction_single = 14_600;
 
+    // Head of household (design 144 phase 3): Rev. Proc. 2023-34, Table 2 (§1(j)(2)(B)) for the
+    // brackets, the maximum zero and 15 percent rate amounts (§1(j)(5)(B)) and the standard
+    // deduction (§63(c)(2)) (its table prints the 32% line's "excess over" as $191,150, a
+    // misprint: the band starts at $191,950 and $37,417 = $15,469 + 24% × $91,450).
+    this._brackets_hoh = [
+      [        0, 0.10],
+      [   16_550, 0.12],
+      [   63_100, 0.22],
+      [  100_500, 0.24],
+      [  191_950, 0.32],
+      [  243_700, 0.35],
+      [  609_350, 0.37],
+    ];
+    this._ltcg_hoh = [
+      [        0, 0.00],
+      [   63_000, 0.15],
+      [  551_350, 0.20],
+    ];
+    this._stdDeduction_hoh = 21_900;
+
     // §199A (design 134 step 4e): Rev. Proc. 2023-34 §3.27 (docs/us-tax/IRS-Rev-Proc-2023-34-Inflation-Adjustments-2024.txt). Phase-in: the pre-P.L. 119-21 $50,000 / $100,000 range; no minimum deduction before 2026.
     this._qbiThresholdMfj    = 383_900;
     this._qbiThresholdSingle = 191_950;

@@ -20,6 +20,7 @@ import { UsTaxSettleHandler, UsTaxSettleApplyReducer, UsTaxPaymentDebitReducer }
   from '../../finance/tax/tax-settle-classes.js';
 import { ValueType } from '../../simulation-framework/type-registry.js';
 import { DEFAULT_BRACKET_INDEX_SPREADS } from '../../finance/tax/inflation-adjusted-tax-rates.js';
+import { usFilingStatusPatch } from '../../finance/tax/us/us-filing-status.js';
 
 /**
  * US_TAX toolset — declarative shell around TaxService.
@@ -104,7 +105,7 @@ export const US_TAX = {
         key: 'usFilingSingle', label: 'Filing Single',
         type: 'Boolean', group: 'US Tax', mc: false, opt: false,
         defaultValue: undefined,
-        description: 'Override filing status auto-detection (true = single, false = MFJ)',
+        description: 'Override filing status auto-detection (true = no spouse in the plan, false = married filing jointly). A single filer with a dependent files as head of household.',
       },
       {
         // Past the newest published table this model has to ASSUME how the brackets
@@ -184,7 +185,15 @@ export const US_TAX = {
       usFilingSingle:      filingSingle,
       // Design 144 phase 2 — the household's dependents, plain authored rows the §24 credit
       // reads a year at a time. Only when there are any, so a plan without them gains no key.
-      ...(context.dependents?.length > 0 ? { dependents: context.dependents.map(d => ({ ...d })) } : {}),
+      // Phase 3 — with them, the first year's filing status too (HOH for a single parent);
+      // UsPeriodAdvanceReducer sets every later year's. Without them this adds nothing.
+      ...(context.dependents?.length > 0 ? {
+        dependents: context.dependents.map(d => ({ ...d })),
+        ...usFilingStatusPatch({
+          usFilingSingleBase: filingSingle, deceased: {}, dependents: context.dependents,
+          people: context.people,
+        }, context.startDate?.getUTCFullYear?.() ?? null),
+      } : {}),
       // Does anyone here file a US return at all? A US citizen (wherever resident)
       // or a US resident does. Stamped once, from the configured persons, so a death
       // mid-run cannot change the answer — see UsTaxSettleHandler for why that matters

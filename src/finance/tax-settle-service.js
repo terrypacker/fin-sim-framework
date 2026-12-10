@@ -20,6 +20,7 @@ import { AuTaxRates2025 } from './tax/au/au-tax-rates-2025.js';
 import { AuTaxRates2026 } from './tax/au/au-tax-rates-2026.js';
 import { AuTaxRates2027 } from './tax/au/au-tax-rates-2027.js';
 import { LAST_PUBLISHED_FICA_YEAR } from './tax/us/fica-rates.js';
+import { usFilingStatusOf } from './tax/us/us-filing-status.js';
 import {
   InflationAdjustedUsTaxRates,
   InflationAdjustedAuTaxRates,
@@ -554,7 +555,8 @@ export class TaxSettleService {
 
   /**
    * The US standard deduction the settle will apply for the tax year in `state`: the
-   * same module and inflation indexing as `_getModule`, MFJ unless `state.usFilingSingle`.
+   * same module and inflation indexing as `_getModule`, for the year's filing status
+   * (`usFilingStatusOf`: MFJ, Single, head of household or surviving spouse).
    * For handlers that must measure income in taxable-income space before the settle runs.
    *
    * @param {object} state Simulation state snapshot
@@ -562,7 +564,7 @@ export class TaxSettleService {
    */
   usStandardDeduction(state) {
     const m = this._getModule('US', state);
-    return (state?.usFilingSingle ? m._stdDeduction_single : m._stdDeduction_mfj) ?? 0;
+    return m.tablesFor(usFilingStatusOf(state)).stdDeduction ?? 0;
   }
 
   /**
@@ -623,7 +625,7 @@ export class TaxSettleService {
   /**
    * {@link usBracketGrossIncomeCeiling} as the settle will apply it to the tax year in
    * `state`: the same module, the same realised bracket index (`_inflationWrap`) and the
-   * filing status the settle uses (`state.usFilingSingle`). The flat-rate form projects the
+   * filing status the settle uses (`usFilingStatusOf`). The flat-rate form projects the
    * index at compile time and drifts from the settle once the CPI path departs from the flat
    * rate (issue #769); a handler firing inside the year reads this instead. The index only
    * advances at the period roll, so on 31 Dec it is the very factor the settle reads.
@@ -633,12 +635,10 @@ export class TaxSettleService {
    * @returns {number} Infinity for the top bracket or a rate not on the table
    */
   usBracketGrossCeilingForState(state, rate) {
-    const m        = this._getModule('US', state);
-    const single   = !!state?.usFilingSingle;
-    const brackets = single ? m._brackets_single : m._brackets_mfj;
+    const { brackets, stdDeduction } = this._getModule('US', state).tablesFor(usFilingStatusOf(state));
     const idx = brackets.findIndex(([, r]) => r === rate);
     if (idx < 0 || idx + 1 >= brackets.length) return Infinity;
-    return brackets[idx + 1][0] + (single ? m._stdDeduction_single : m._stdDeduction_mfj);
+    return brackets[idx + 1][0] + stdDeduction;
   }
 
   /**
@@ -648,11 +648,10 @@ export class TaxSettleService {
    * @returns {number}
    */
   usLtcgZeroBandGrossCeilingForState(state) {
-    const m      = this._getModule('US', state);
-    const single = !!state?.usFilingSingle;
-    const top    = (single ? m._ltcg_single : m._ltcg_mfj)?.[1]?.[0];
+    const { ltcgBrackets, stdDeduction } = this._getModule('US', state).tablesFor(usFilingStatusOf(state));
+    const top = ltcgBrackets?.[1]?.[0];
     if (!Number.isFinite(top)) return Infinity;
-    return top + (single ? m._stdDeduction_single : m._stdDeduction_mfj);
+    return top + stdDeduction;
   }
 }
 

@@ -147,6 +147,10 @@ export class InflationAdjustedUsTaxRates extends UsTaxRatesBase {
     this._brackets_single     = baseRates._brackets_single.map(([t, r]) => [t * bracket, r]);
     this._ltcg_single         = baseRates._ltcg_single.map(([t, r]) => [t * bracket, r]);
     this._stdDeduction_single = baseRates._stdDeduction_single * bracket;
+    // Head of household (design 144 phase 3): the §1(j)(2)(B) table rides the same index.
+    this._brackets_hoh        = baseRates._brackets_hoh?.map(([t, r]) => [t * bracket, r]) ?? null;
+    this._ltcg_hoh            = baseRates._ltcg_hoh?.map(([t, r]) => [t * bracket, r]) ?? null;
+    this._stdDeduction_hoh    = baseRates._stdDeduction_hoh != null ? baseRates._stdDeduction_hoh * bracket : null;
     this._ficaWageBase        = baseRates._ficaWageBase * fica;
     this._feieCap             = baseRates._feieCap      * feie;
     // §199A (design 134 step 4e). The threshold is indexed like the brackets (§199A(e)(2)(B)),

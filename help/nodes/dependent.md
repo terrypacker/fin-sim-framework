@@ -19,22 +19,22 @@ The children and other relatives the household claims on its US return. They bel
 the household, so a survivor keeps them. A dependent earns and spends nothing in the plan
 and is never sampled: enter what they cost as expenses.
 
-Each tax year the model decides, from the row alone, whether the dependent is a qualifying
-child (a child, grandchild, sibling or their descendant, at home over half the year, under
-19, a student under 24, or disabled) or another dependent. A child born, adopted or placed
-during the year counts as at home all year if they stay. A dependent must be a US citizen,
-or live in the US; a non-citizen adopted child living with the household all year also
-counts.
+Each tax year a row is a qualifying child (at home over half the year, and under 19, a
+student under 24, or disabled) or another dependent, who must be a US citizen or live in
+the US. Assumed, not checked: the household supports them and pays for its home; none has
+income, is married or is claimed elsewhere. An adult child stays a dependent while in the
+table, so give them a leaving date.
 
-Assumed, not checked: the household supports every dependent and pays for its home; no
-dependent has income, is married, or is claimed by anyone else. An adult child stays a
-dependent while in the table, so give them a leaving date.
+Each qualifying child under 17 with an SSN earns the child tax credit, every other
+dependent \$500. It comes after the foreign tax credit, so when that cancels the US tax
+only the refundable part, which needs earned income, pays; electing the foreign earned
+income exclusion gives that part up.
 
-Each qualifying child under 17 with an SSN earns the child tax credit; every other
-dependent earns \$500. The credit shrinks above the income threshold and is taken after the
-foreign tax credit; when that already cancels the US tax, only the refundable part,
-which needs earned income, pays. Electing the foreign earned income exclusion gives up the
-refundable part. The return's Credits section shows it.
+Dependents also set the filing status. An unmarried filer with one files as head of
+household. A survivor with a son or daughter at home all year keeps the joint brackets for
+the two years after the death, then files as head of household. Limits written for "a joint
+return", such as the credit's phase-out, stay single. The state return stays on Single
+or joint.
 
 Save checks the table the way a load does. The change reaches the run on the next Rebuild.
 

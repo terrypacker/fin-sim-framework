@@ -409,6 +409,7 @@ export class StateSchemaRegistry {
     this.register('superWithdrawalBlocked',      ParameterValueType.boolean());
     this.register('usFilingSingle',              ParameterValueType.boolean());
     this.register('usFilingSingleBase',          ParameterValueType.boolean());
+    this.register('usFilingStatus',              ParameterValueType.text());   // design 144 phase 3, only with dependents
     this.register('usPersonHousehold',           ParameterValueType.boolean());
     this.register('outOfFundsDate',              ParameterValueType.date());
     this.register('failureExcusedFrom',          ParameterValueType.date());   // #819, AMORTIZED only

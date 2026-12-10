@@ -2,8 +2,8 @@
 
 **Status:** ACCEPTED 10 Dec 2026. A plan for issue #797 (cluster #833, the US tax gaps from
 design 134). The owner accepted all twelve answers in §9 as proposed; the plan below stands
-as written. Phases 1–3 are the work of #797; phase 4 (§21) is later, phase 5 waits on #795. Phases 1
-and 2 BUILT 10 Dec 2026.
+as written. Phases 1–3 are the work of #797; phase 4 (§21) is later, phase 5 waits on #795. Phases 1,
+2 and 3 BUILT 10 Dec 2026.
 
 ## 1. The problem
 
@@ -210,7 +210,7 @@ depends on it.
 
 Tests: `tests/unit/evt-child-tax-credit.test.mjs` (EVT-CTC-1…12).
 
-### Phase 3 — filing status
+### Phase 3 — filing status (BUILT 10 Dec 2026)
 
 `usFilingSingle` becomes `usFilingStatus`: `MFJ`, `SINGLE`, `HOH`, `QSS`. Set each 1 Jan by
 `UsPeriodAdvanceReducer`:
@@ -234,6 +234,46 @@ tables).
 The state settle reads the same status. Whether Nebraska treats a head of household or a
 surviving spouse differently is unknown until its law is on disk (#795's block), so the state
 module stays on its Single/MFJ pair for now (§9 Q8).
+
+As built:
+
+- **One rule, `usFilingStatusForYear`** (`src/finance/tax/us/us-filing-status.js`), called by
+  `UsPeriodAdvanceReducer` each 1 Jan and by US_TAX's `state()` for the first year, so a
+  single parent is HOH from day one. QSS needs a death one or two years before the tax year in
+  `state.deceased`; a configured single filer is never QSS.
+- **No new key without dependents.** `usFilingStatus` is written only when `state.dependents`
+  is, and `usFilingStatusOf(state)` falls back to `usFilingSingle`. Every golden stayed
+  byte-identical. `usFilingSingle` is now "not MFJ". `computeTax` derives it from the status,
+  so the two cannot disagree.
+- **Which statute gives a surviving spouse what**, with the two sections fetched for it
+  (§1411 and §121, now in `docs/us-tax/`):
+
+  | threshold | QSS | HOH | source |
+  |---|---|---|---|
+  | brackets, standard deduction, §1(h) breakpoints | joint | own table | Rev. Procs: "joint returns and surviving spouses"; Table 2, §1(j)(2)(B) |
+  | NIIT | joint (\$250,000) | \$200,000 | §1411(b)(1): "a joint return … or a surviving spouse" |
+  | Additional Medicare | \$200,000 | \$200,000 | §3101(b)(2), §1401(b)(2): "a joint return" |
+  | §24 phase-out | \$200,000 | \$200,000 | §24(h)(3) |
+  | §199A, §461(l) | single | single | "200 percent … in the case of a joint return" |
+  | §121 | \$250,000 | \$250,000 | §121(b)(2); (b)(4) is #854 |
+  | Form 1116 adjustment exception | joint | HOH table's 32% floor | Form 1116 instructions (2025: \$197,300 for a head of household, which is that floor) |
+  | state return | Single | Single | §9 Q8 |
+
+  Only the first two rows needed code; the rest were already right, because each reads
+  `usFilingSingle` and that now means "not a joint return".
+- **HOH tables** for 2024–2027, each checked against its Rev. Proc.'s own tax at the 37% edge.
+  The 2024 table misprints one "excess over" figure (\$191,150 for \$191,950); the edge
+  arithmetic shows which is right. Projected years index the HOH table like the others.
+- **The in-year estimates** (`usStandardDeduction`, the bracket and 0%-band ceilings) read the
+  same status, through `UsTaxRatesBase.tablesFor(status)`.
+- Prior-year returns entered for Schedule J (`usPriorReturns`) stay on the configured Single
+  or MFJ table: no status is entered for them.
+
+Found while building: the 2025 module's standard deduction predates P.L. 119-21 §70102
+(#853), and the survivor's two-year §121 exclusion is missing (#854).
+
+Tests: `tests/unit/evt-filing-status.test.mjs` (EVT-FS-1…10), including §8's survivor
+sequence (MFJ, QSS, QSS, HOH) in a full run.
 
 ### Phase 4 — the dependent care credit (§21), if the owner wants it now
 
@@ -343,5 +383,7 @@ filed as issues (§10).
 - **#849** — the dependent care credit, §21: phase 4 (Q1).
 - **#850** — the earned income credit, §32: wishlist (Q6).
 - **#795** — Nebraska, which phase 5 waits on (Q8).
+- **#853**, **#854** — found while building phase 3 (the 2025 standard deduction before
+  P.L. 119-21; §121(b)(4) for a survivor's home sale).
 - **#851**, **#852** — found while building phase 2 (the FEIE's half-year earned income; NIIT's
   modified AGI counting the exclusion twice). Both fixed.

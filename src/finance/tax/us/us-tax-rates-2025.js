@@ -68,6 +68,27 @@ export class UsTaxRates2025 extends UsTaxRatesBase {
 
     this._stdDeduction_single = 15_000;
 
+    // Head of household (design 144 phase 3): Rev. Proc. 2024-40, Table 2 (§1(j)(2)(B)) for the
+    // brackets, the maximum zero and 15 percent rate amounts (§1(j)(5)(B)) and the standard
+    // deduction (§63(c)(2)). The standard deduction is the Rev. Proc.'s, as the module's other
+    // two are; P.L. 119-21 §70102 raised all three for 2025 (to $23,625 for a head of
+    // household), which the module does not yet carry.
+    this._brackets_hoh = [
+      [        0, 0.10],
+      [   17_000, 0.12],
+      [   64_850, 0.22],
+      [  103_350, 0.24],
+      [  197_300, 0.32],
+      [  250_500, 0.35],
+      [  626_350, 0.37],
+    ];
+    this._ltcg_hoh = [
+      [        0, 0.00],
+      [   64_750, 0.15],
+      [  566_700, 0.20],
+    ];
+    this._stdDeduction_hoh = 22_500;
+
     // §199A (design 134 step 4e): Form 8995 instructions 2025, Exceptions 1–2 (docs/us-tax/IRS-Form-8995-Instructions-2025.txt). Phase-in: P.L. 119-21 §70105 widens the range only from 2026.
     this._qbiThresholdMfj    = 394_600;
     this._qbiThresholdSingle = 197_300;

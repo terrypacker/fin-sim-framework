@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-281 parameters · 44 farm record parameters · 37 panels · 15 node types (239 fields) · 192 action types · 108 tools · 421 state field types · 91 topics · 152 design docs
+281 parameters · 44 farm record parameters · 37 panels · 15 node types (239 fields) · 192 action types · 108 tools · 422 state field types · 91 topics · 152 design docs
 
 ---
 
@@ -658,7 +658,7 @@ scenario's own schema), which is where to go to change it.
 - **`usFicaWageBaseIndexSpread`** — US FICA Wage Base Indexation Spread · `Number` · default `0.01` · sweep: mc · via US_TAX
   Annual rate at which the Social Security contribution and benefit base (§3121(a)(1)) is projected to rise past the last SSA announcement, as a spread ADDED TO inflation. The real base tracks the SSA average wage index, which has run about 1% a year above CPI since 1992, hence the default 0.010; 0 = track CPI.
 - **`usFilingSingle`** — Filing Single · `Boolean` · default — · via US_TAX
-  Override filing status auto-detection (true = single, false = MFJ)
+  Override filing status auto-detection (true = no spouse in the plan, false = married filing jointly). A single filer with a dependent files as head of household.
 - **`usStateBracketIndexSpread`** — US State Bracket Indexation Spread · `Number` · default `0` · sweep: mc · via US_STATE_TAX
   Annual rate at which US STATE tax brackets and standard deductions are projected to rise past each state's last published table, expressed as a spread ADDED TO inflation (0 = track CPI, -0.03 against 3% inflation = frozen brackets, which is what HI and NE law actually says). Published years are always used as legislated.
 
@@ -2374,7 +2374,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (421)
+## State field types (422)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2745,6 +2745,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usFeieElected` | boolean |
 | `usFilingSingle` | boolean |
 | `usFilingSingleBase` | boolean |
+| `usFilingStatus` | text |
 | `usForeignPassiveActivityIncomeYTD` | currency(USD) |
 | `usInvestmentInterestCarryforward` | currency(USD) |
 | `usInvestmentInterestYTD` | currency(USD) |
@@ -2906,7 +2907,7 @@ what the in-app panel keys on.
 | [Tax Harvesting and Asset Location](concepts/tax-harvesting.md) | concept | 235 | 2 panels · 3 params · design 29, 94 |
 | [Time Controls and Step Back](workflows/time-controls-and-step-back.md) | workflow | 427 | 2 panels · design 139 |
 | [Timeline](panels/timeline.md) | panel | 203 | 1 panel |
-| [US Tax](concepts/us-tax.md) | concept | 345 | 1 panel · 8 params · design 71 |
+| [US Tax](concepts/us-tax.md) | concept | 367 | 1 panel · 8 params · design 71 |
 | [Watchlist](panels/watchlist.md) | panel | 209 | 1 panel · design 101 |
 
 ---

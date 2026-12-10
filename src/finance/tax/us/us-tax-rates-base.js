@@ -12,6 +12,8 @@ import { BaseTaxRatesModule } from '../base-tax-rates-module.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE } from './fica-rates.js';
 import { toUSD } from '../tax-fx.js';
 import { dependentsInYear } from '../../dependents.js';
+import { US_FILING_STATUS, US_FILING_STATUS_LABEL, usFilingStatusOf, usJointRates, householdUsResident }
+  from './us-filing-status.js';
 import {
   applyBrackets as _applyBrackets,
   applyBracketsDetailed,
@@ -30,16 +32,17 @@ const NO_CHILD_TAX_CREDIT = Object.freeze({
 /**
  * UsTaxRatesBase — base class for US federal tax rate computation.
  *
- * Implements computeTax() supporting two filing statuses:
- *   - Married Filing Jointly (MFJ): default when state.usFilingSingle is falsy
- *   - Single:                       used when state.usFilingSingle === true
+ * Implements computeTax() for four filing statuses (design 144 phase 3), read by
+ * `usFilingStatusOf(state)`: Married Filing Jointly (the default), Single (when
+ * `state.usFilingSingle`), and, for a plan with dependents, Head of Household and
+ * Qualifying Surviving Spouse from `state.usFilingStatus`.
  *
- * Subclasses set year-specific bracket tables and deduction amounts for both
- * filing statuses.
+ * Subclasses set year-specific bracket tables and deduction amounts for MFJ, Single and
+ * head of household; a surviving spouse uses the MFJ ones.
  *
  * State fields consumed:
  *   usOrdinaryIncomeYTD, usNegativeIncomeYTD, usCapitalGainsYTD,
- *   usPenaltyYTD, usFilingSingle, plus the design-52 cross-border-relief fields
+ *   usPenaltyYTD, usFilingSingle, usFilingStatus, plus the design-52 cross-border-relief fields
  *   (foreign{General,Passive}IncomeYTD, ftcCurrent*, ftcPool*, usFeieElected)
  */
 /** Flat rate on collectible gains (IRC §1(h)(4)); statutory, not inflation-indexed. */
@@ -99,6 +102,32 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
   _ltcg_single         = [];
   /** Standard deduction for Single filing status */
   _stdDeduction_single = 0;
+
+  /**
+   * Head of household (§1(b), §1(j)(2)(B); design 144 phase 3): its own brackets, §1(h)
+   * breakpoints and standard deduction. Null in a module that sets none, which then files a
+   * head of household on the Single tables rather than on nothing.
+   */
+  _brackets_hoh     = null;
+  _ltcg_hoh         = null;
+  _stdDeduction_hoh = null;
+
+  /**
+   * The rate tables for a filing status: the joint ones for MFJ and a qualifying surviving
+   * spouse (§1(a), §1(j)(2)(A) "and surviving spouses"; the standard deduction and §1(h)
+   * breakpoints are tabled the same way), the head-of-household ones for HOH, Single otherwise.
+   * @param {'MFJ'|'SINGLE'|'HOH'|'QSS'} status
+   * @returns {{ brackets: Array, ltcgBrackets: Array, stdDeduction: number }}
+   */
+  tablesFor(status) {
+    if (usJointRates(status)) {
+      return { brackets: this._brackets_mfj, ltcgBrackets: this._ltcg_mfj, stdDeduction: this._stdDeduction_mfj };
+    }
+    if (status === US_FILING_STATUS.HOH && this._brackets_hoh) {
+      return { brackets: this._brackets_hoh, ltcgBrackets: this._ltcg_hoh, stdDeduction: this._stdDeduction_hoh };
+    }
+    return { brackets: this._brackets_single, ltcgBrackets: this._ltcg_single, stdDeduction: this._stdDeduction_single };
+  }
 
   /** Social Security wage base (informational; not used in income tax calc) */
   _ficaWageBase     = 0;
@@ -222,7 +251,8 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
       // Empty ⇒ fall back to the household total, which is the single-earner answer
       // and what every pre-phase-4 action replays as.
       usSsWagesByPersonYTD   = null,
-      usFilingSingle         = false,
+      // `usFilingSingle` / `usFilingStatus` are read through `usFilingStatusOf` below
+      // (design 144 phase 3), never destructured here.
       // §988 ordinary exchange LOSS on foreign-currency debt (design 86 G7 / P8),
       // stored positive. It is an above-the-line ordinary deduction, taken here
       // rather than netted into usOrdinaryIncomeYTD by the classifier — see the
@@ -260,10 +290,15 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // rather than netted into income — see the function's header for both reasons.
     const invInt = _computeInvestmentInterestLimitation(state);
 
-    const brackets     = usFilingSingle ? this._brackets_single     : this._brackets_mfj;
-    const ltcgBrackets = usFilingSingle ? this._ltcg_single         : this._ltcg_mfj;
-    const stdDeduction = usFilingSingle ? this._stdDeduction_single : this._stdDeduction_mfj;
-    const filingStatus = usFilingSingle ? 'Single' : 'Married Filing Jointly';
+    // Design 144 phase 3: the status picks the rate tables; `usFilingSingle` ("not MFJ") stays
+    // the switch for every threshold whose statute says "a joint return" (us-filing-status.js).
+    const status = usFilingStatusOf(state);
+    // "Not a joint return": a surviving spouse and a head of household make none. Derived from
+    // the status so the two cannot disagree; for a state without `usFilingStatus` it is the
+    // stored flag.
+    const usFilingSingle = status !== US_FILING_STATUS.MFJ;
+    const { brackets, ltcgBrackets, stdDeduction } = this.tablesFor(status);
+    const filingStatus = US_FILING_STATUS_LABEL[status];
 
     // Step 0: Self-employment tax (SECA, IRC §1401) — design 69. Computed first
     // because half the regular SE tax is an above-the-line deduction reducing AGI
@@ -305,6 +340,8 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
 
     // Additional Medicare surtax (IRC §1401(b)(2)) — 0.9% on combined earned
     // income (Medicare wages + net SE earnings) over the statutory threshold.
+    // §1401(b)(2)(A) and §3101(b)(2): \$250,000 "in the case of a joint return", \$200,000
+    // "in any other case", so a surviving spouse and a head of household take \$200,000.
     const addlMedThreshold  = usFilingSingle ? this._addlMedicareThresholdSingle : this._addlMedicareThresholdMfj;
     const earnedForAddlMed  = ssWages + seNet;
     const additionalMedicareTax = Math.max(0, earnedForAddlMed - addlMedThreshold) * this._addlMedicareRate;
@@ -331,7 +368,7 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
       agi: agiBeforeLosses, stdDeduction, capitalLossAllowance: capLoss.allowance,
       netCapitalGain: capLoss.longTermGain + capLoss.collectibleGain + capLoss.unrecaptured1250Gain,
       taxYear,
-    }, this, usFilingSingle);
+    }, this, usFilingSingle);   // §461(l)(3)(A)(ii)(II): "200 percent … in the case of a joint return"
     const agi             = agiBeforeLosses + nol.excessBusinessLoss - nol.deduction;
     // Step 1a: §199A (design 134 step 4e), a deduction from taxable income, not from AGI.
     // It enters exactly where the standard deduction does, so every reader below that
@@ -340,7 +377,7 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     const qbi = _computeQbiDeduction(state, {
       agi, stdDeduction, seDeduction, usSeEarningsYTD,
       netCapitalGain: capLoss.longTermGain + capLoss.collectibleGain + capLoss.unrecaptured1250Gain,
-    }, this, usFilingSingle);
+    }, this, usFilingSingle);   // §199A(e)(2)(A): "200 percent … in the case of a joint return"
     const belowTheLine    = stdDeduction + qbi.deduction;
     const taxableOrdinary = Math.max(0, agi - belowTheLine);
 
@@ -514,7 +551,9 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // tax OUTSIDE the foreign tax credit system, so it is excluded from the FTC
     // limitation base and added on top of net liability — the FTC can never
     // offset it (per the design decision for cross-border years).
-    const niitThreshold       = usFilingSingle ? this._niitThresholdSingle : this._niitThresholdMfj;
+    // §1411(b)(1): "a joint return under section 6013 or a surviving spouse (as defined in
+    // section 2(a))" — the one "joint" threshold that takes in a surviving spouse.
+    const niitThreshold       = usJointRates(status) ? this._niitThresholdMfj : this._niitThresholdSingle;
     // Design 90 §4.4 — `26 CFR 1.1411-4` gives TWO rules where this line had one.
     // (d)(2): "The calculation of net gain may not be less than zero" — satisfied by
     // construction, since every gain figure here is post-§1211 netting and floored.
@@ -957,7 +996,7 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     const hasFeie = excludedStacked > 0;
 
     return {
-      table: filingStatus === 'Single' ? 'Single' : 'MFJ',
+      table: { 'Single': 'Single', 'Head of Household': 'HOH' }[filingStatus] ?? 'MFJ',
       ordinary: hasFeie
         ? subtractBands(ordinarySchedule.bands, feieSchedule.bands)
         : ordinarySchedule.bands,
@@ -1065,9 +1104,7 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     if (!Array.isArray(rows) || rows.length === 0 || !(this._ctcPerChild > 0) || taxYear == null) {
       return NO_CHILD_TAX_CREDIT;
     }
-    // `state.people` holds the living only: a death removes the person (design 68).
-    const usResident = Object.values(state.people ?? {}).some(p => (p?.residency ?? 'US') === 'US');
-    const year = dependentsInYear(rows, taxYear, { usResident });
+    const year = dependentsInYear(rows, taxYear, { usResident: householdUsResident(state) });
     const children = year.ctcChildren.length;
     const others   = year.otherDependents.length;
     if (children + others === 0) return { ...NO_CHILD_TAX_CREDIT, dependents: year.detail };
@@ -1792,8 +1829,7 @@ export function _computeInvestmentInterestLimitation(state) {
  * near-nothing, which is the correct behaviour and the whole reason the relief matters
  * less each year. Inflating it would invent relief Congress has not granted.
  *
- * MFS is not modelled (`usFilingSingle` distinguishes Single from MFJ, both of which
- * take the \$3,000), so the \$1,500 branch has no reachable caller and is noted rather
+ * MFS is not modelled (#847; every status the model files takes the \$3,000), so the \$1,500 branch has no reachable caller and is noted rather
  * than coded.
  */
 export const ORDINARY_CAPITAL_LOSS_CAP = 3_000;

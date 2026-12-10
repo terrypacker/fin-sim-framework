@@ -446,6 +446,7 @@ import { taxYearLabel, auFyLabel } from './finance/tax/tax-year-label.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE, FICA_WAGE_BASE_BY_YEAR, LAST_PUBLISHED_FICA_YEAR, ficaWageBase, ficaOnWage } from './finance/tax/us/fica-rates.js';
 import { UsTaxFileHandler, UsTaxFileApplyReducer } from './finance/tax/us/tax-file-classes.js';
 import { US_CONTRIBUTION_LIMITS_BY_YEAR, FIRST_PUBLISHED_YEAR, LAST_PUBLISHED_YEAR, usContributionLimits, catchUpAllowance } from './finance/tax/us/us-contribution-limits.js';
+import { US_FILING_STATUS, US_FILING_STATUS_LABEL, usFilingStatusOf, usJointRates, householdUsResident, usFilingStatusForYear, usFilingStatusPatch } from './finance/tax/us/us-filing-status.js';
 import { UsTaxDocument2024 } from './finance/tax/us/us-tax-document-2024.js';
 import { UsTaxDocument2025 } from './finance/tax/us/us-tax-document-2025.js';
 import { UsTaxDocument2026 } from './finance/tax/us/us-tax-document-2026.js';
@@ -2668,6 +2669,13 @@ export const Finance = {
   LAST_PUBLISHED_YEAR,
   usContributionLimits,
   catchUpAllowance,
+  US_FILING_STATUS,
+  US_FILING_STATUS_LABEL,
+  usFilingStatusOf,
+  usJointRates,
+  householdUsResident,
+  usFilingStatusForYear,
+  usFilingStatusPatch,
   UsTaxDocument2024,
   UsTaxDocument2025,
   UsTaxDocument2026,

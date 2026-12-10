@@ -10,6 +10,7 @@
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { HandlerEntry }      from '../../simulation-framework/handlers.js';
+import { usFilingStatusPatch } from './us/us-filing-status.js';
 
 // ─── PeriodAdvanceReducer base + per-country subclasses ───────────────────────
 
@@ -45,20 +46,26 @@ class PeriodAdvanceReducerBase extends Reducer {
  * base is seeded by US_TAX's state(); `?? false` keeps a pre-existing saved state
  * (which carries no base) on exactly the old behaviour, and a survivor's state is
  * unaffected either way because `deceased` is non-empty for them.
+ *
+ * Design 144 phase 3: a plan with dependents also gets `usFilingStatus` (MFJ, SINGLE, HOH,
+ * QSS) from `usFilingStatusPatch`, and `usFilingSingle` becomes "not MFJ": a survivor with a
+ * dependent child keeps the joint rates as a qualifying surviving spouse for two years, and an
+ * unmarried filer with a qualifying person files as head of household. Without dependents the
+ * rule is the one above, unchanged.
  */
 export class UsPeriodAdvanceReducer extends PeriodAdvanceReducerBase {
   static type       = 'UsPeriodAdvanceReducer';
   static category   = 'reducer';
   static cc         = 'US';
   static actionType = 'US_PERIOD_ADVANCE';
-  static description = 'Updates state.currentPeriods.US to the new period when a US_PERIOD_ADVANCE action fires at a year boundary. Sets usFilingSingle=true when the scenario is configured single (usFilingSingleBase) or state.deceased is non-empty.';
+  static description = 'Updates state.currentPeriods.US to the new period when a US_PERIOD_ADVANCE action fires at a year boundary. Sets the year\'s filing status: usFilingSingle=true when the scenario is configured single (usFilingSingleBase) or state.deceased is non-empty, and for a plan with dependents usFilingStatus (MFJ, SINGLE, HOH or QSS, IRC §2).';
 
   reduce(state, action) {
-    const usFilingSingle = (state.usFilingSingleBase ?? false)
-      || Object.keys(state.deceased ?? {}).length > 0;
+    const startMs = action.period?.startMs;
+    const taxYear = startMs != null ? new Date(startMs).getUTCFullYear() : (action.period?.year ?? null);
     return this.newState(state, {
       currentPeriods: { ...state.currentPeriods, [this.constructor.cc]: action.period },
-      usFilingSingle,
+      ...usFilingStatusPatch(state, taxYear),
     });
   }
 }

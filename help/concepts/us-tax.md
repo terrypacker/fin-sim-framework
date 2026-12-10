@@ -7,7 +7,7 @@ params: [residencyState, usFilingSingle, usFederalBracketIndexSpread, usStateBra
 design: [71-tax-worksheet-csv-export.md]
 stamps:
   param:residencyState: 188c33
-  param:usFilingSingle: 06119d
+  param:usFilingSingle: cc9245
   param:usFederalBracketIndexSpread: 4c8208
   param:usStateBracketIndexSpread: 7f550c
   param:usFicaWageBaseIndexSpread: 75ca9f
@@ -46,7 +46,9 @@ climbs faster. Both figures were measured from published data; the trail is in
 `docs/us-tax/SOURCES.md`. Set a spread to 0 to go back to plain CPI tracking.
 
 Filing status changes the bracket widths and standard deduction, and survivorship
-changes it mid-plan — see [Mortality](mortality.md).
+changes it mid-plan — see [Mortality](mortality.md). With [dependents](../nodes/dependent.md)
+a single filer becomes head of household, and a survivor with a child keeps the joint
+rates for two years.
 
 Each person's Social Security claim age decides when that income starts, and so the
 bracket room left for [Roth conversions](roth-conversions.md) in the years between
