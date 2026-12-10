@@ -61,7 +61,7 @@ Federal Register route in `docs/au-tax/SOURCES.md`: the Income Tax Rates Act 198
 | s115-105 / s115-115 discount | VOL03:22425 / 22620 | any foreign-resident day in the discount testing period after 8 May 2012: discount % = resident days ÷ (2 × days held). |
 | s118-110(3) main residence | VOL03:26564 | a foreign resident at the CGT event loses the exemption (excluded foreign resident, or no life event). Already modelled: `main-residence.js`. |
 | s855-10 foreign resident | VOL09:36074 | a foreign resident (just before the event) disregards a gain or loss on an asset that is not TAP. |
-| s118-305 super | VOL03:28581 | gains on rights to a superannuation fund are disregarded (relevant to Q6). |
+| s118-305 super | VOL03:28581 | gains on rights to a superannuation fund are disregarded. A US IRA/401(k)/Roth is not one on the *Baker* reading, so it does not apply to them (§10). |
 | s118-5 / s118-10 | VOL03:25382 / 25389 | a car's gain/loss is disregarded; so is a collectable's whose first cost-base element is \$500 or less. |
 | ITRA s3 "resident taxpayer" | ITRA:420 | anyone who is not a *prescribed non-resident*, i.e. not a non-resident "at all times during the year" (ITRA:378). **A part-year resident is a resident taxpayer for the whole year:** resident rates on the year's whole taxable income. |
 | ITRA s18 part-year residency period | ITRA:1404 | (1)(a) resident from 1 July, ceasing during a month: the period runs to the **end of that month**; (b) starting during a month: from the **start of that month** to 30 June; (c) both in one year. (2)(b) a whole year is not a part-year period. |
@@ -657,3 +657,49 @@ the primary person is US-resident (`state-income-classification.js:136-138`), an
 December settle tests residency on that day only (`state-tax-settle-service.js:77`). So in a
 US→AU move year, January–June state income accrues and is then never taxed. In a return year,
 only the income after the return accrues, and it is taxed with full-year brackets and deductions.
+
+## 10. #840: US retirement accounts at CGT event I1 (Q6 research)
+
+Q6 left IRAs, 401(k)s and Roth IRAs out of I1 pending this research. The finding, as of 10 Dec 2026, follows.
+
+### 10.1 The statute, from disk
+
+| Step | Where | Text |
+|---|---|---|
+| I1 reaches every CGT asset except TAP items 1 and 3 | s104-160(3), VOL03:13001 | "each *CGT asset that you owned just before the time of the event, except one that is *taxable Australian property" (items 1 or 3 of s855-15, or an item-4 option over them) |
+| An interest in a trust is a CGT asset | s108-5(1), (2)(a), VOL03:15435 | "any kind of property; or a legal or equitable right that is not property"; "part of, or an interest in, an asset referred to in subsection (1)" |
+| Only a *superannuation fund* is sheltered | s118-305(1), VOL03:28581 | a gain is disregarded on "a right to an asset of such a fund", where *such a fund* is a *superannuation fund or *approved deposit fund |
+| Which "superannuation fund" | s995-1, ITAA-1997 VOL10:17543 → ITAA 1936 s10, VOL01:1616 | "(a) a scheme for the payment of superannuation benefits upon retirement or death; or (b) a superannuation fund within the definition of superannuation fund in section 10 of the [SIS Act]" |
+| The SIS Act limb | SISA s10(1), VOL01:2947 | "(a) a fund that: (i) is an indefinitely continuing fund; and (ii) is a provident, benefit, superannuation or retirement fund" |
+| Look-through, if absolutely entitled | s106-50(1), VOL03:15313 | an asset to which a beneficiary is absolutely entitled "as against the trustee" is treated as the beneficiary's own |
+| A temporary resident is outside it | s768-915(1), VOL09:10223 | a temporary resident disregards a gain that would be disregarded for a foreign resident, which covers every non-TAP asset at I1 |
+| Distributions while resident | ITAA 1936 s99B, VOL02:3605 | assessable, less corpus (s99B(2)(a)). This is the model's existing treatment of all three accounts (design 84). |
+
+### 10.2 Is a US account a "superannuation fund"?
+
+**Not on disk (AustLII and ato.gov.au return 403).** All of this comes through a secondary source, J. Sanderson, *Global Mo-BEE-lity of super*, SMSF Association National Conference 2023 paper, §3.2–3.5:
+
+- *Baker and Commissioner of Taxation* [2015] AATA 469: a US IRA "is not a superannuation fund as defined and therefore is not a foreign superannuation fund" (s305-80). Money "can be withdrawn at any time prior to any retirement event at the complete discretion of the IRA holder", which fails the sole-purpose reading from *Scott* (1966) and *Mahony* (1967).
+- The paper states, without its own authority, that IRAs and 401(k)s "will not satisfy the requirements". The paper quotes ATO private advice EVA 1051638272757 calling such schemes "foreign trusts estates for which section 99B would apply". The private ruling already on disk (`ATO-PBR-1051558091470`) has the same fact pattern, but as a stated fact, not a ruling.
+- Nothing found treats a Roth differently. A Roth has the same early access, so the same reading applies to it.
+
+*Baker* was decided under s305-80, not s118-305. Both use the same \*superannuation fund definition (s995-1 → ITAA 1936 s10). The 1936 definition's limb (a), "a scheme for the payment of superannuation benefits upon retirement or death", is not discussed in the extract. The model already assumes the foreign-trust reading for income (design 84), and it would be inconsistent to treat the account as a super fund for CGT only.
+
+### 10.3 What follows from the text
+
+1. **s118-305 does not shelter the account.** On the *Baker* reading, it is not a superannuation fund.
+2. **I1 reaches the member's interest in the trust.** The interest is a CGT asset (s108-5(2)(a)), and it is not TAP: the account is neither land nor used in an Australian business. The gain is market value at departure minus cost base. The cost base is the market value on arrival (s855-45(2)), plus amounts paid in while resident. A person who elects under s104-165 has the account covered too; the election is all-or-nothing, as built.
+3. **Not the look-through reading.** If the holder were absolutely entitled (s106-50), every trade inside the account would be the holder's own CGT event while resident. The ATO's s99B practice presupposes a trust interest, not a bare trust, so the model keeps the interest as the asset.
+4. **Temporary residents are outside I1 entirely** (s768-915). The model has no temporary-resident status, so it treats every resident as a permanent one. That gap is flagged and lies outside this issue.
+
+### 10.4 Open, and not resolved from disk
+
+- **Market value of a right that cannot be assigned.** An IRA interest cannot be sold. The model would use the account balance, which ignores the embedded US tax. Whether a hypothetical buyer would discount for that is a valuation question with case law not on disk.
+- **Double taxation on a return.** The I1 gain taxes growth in the interest. A later distribution while resident again is s99B-assessable on its earnings. s118-20 reduces a capital gain only for an amount assessable "because of the event", so it does not bridge two events in different years. The s855-45 step-up on return resets the CGT cost base, but nothing on disk resets the s99B earnings pool.
+- **US credit.** I1 tax on the interest is a foreign law disposition (§3 Q1). §1.861-20(d)(2)(ii)(C) puts it in the category a US sale "of the property" would fall in, and no US sale of an IRA interest exists. Phase 2c's passive-basket staging is the closest fit. Flagged.
+
+### 10.5 Question for the owner
+
+| Q | Question | Proposal |
+|---|---|---|
+| 14 | Do IRAs, 401(k)s and Roths enter I1? | **Yes, by default**, as the interest in the trust (§10.3). Lever `auI1RetirementAccounts` (default on) to exclude them, labelled with §10.2's caveat. The §10.4 points are flagged in the I1 worksheet row. |
