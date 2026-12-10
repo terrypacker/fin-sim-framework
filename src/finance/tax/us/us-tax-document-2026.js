@@ -226,7 +226,8 @@ export class UsTaxDocument2026 extends BaseTaxDocumentModule {
           // Per-§904-basket Foreign Tax Credit (design 52 §6): each basket shows
           // the credit taken plus its remaining carryforward pool. Falls back to a
           // single line when there is no foreign activity (pure-US returns).
-          lineItems: taxDetail.ftc?.hasActivity
+          lineItems: [
+            ...(taxDetail.ftc?.hasActivity
             ? [
                 { label: 'Foreign Tax Credit — General (§904)', amount: -taxDetail.ftc.general.credit },
                 ...(taxDetail.ftc.general.carryforwardRemaining > 0
@@ -239,7 +240,10 @@ export class UsTaxDocument2026 extends BaseTaxDocumentModule {
               ]
             : [
                 { label: 'Foreign Tax Credit', amount: -taxDetail.credits },
-              ],
+              ]),
+            // Design 144 phase 2 — Schedule 8812, shown only on a return with dependents.
+            ...this._childTaxCreditLines(taxDetail.childTaxCredit),
+          ],
         },
         ...this._reliefWorksheet(taxDetail),
       ],
@@ -251,12 +255,38 @@ export class UsTaxDocument2026 extends BaseTaxDocumentModule {
           // contain — it is carved out of `capitalGains`, not folded into it.
           + Math.max(0, taxDetail.unrecapturedSection1250Gain ?? 0),
         grossTax:      taxDetail.grossTax,
-        credits:       taxDetail.credits,
+        // Every credit the return takes, so gross tax less credits is the net liability.
+        credits:       taxDetail.credits + (taxDetail.childTaxCredit?.nonrefundable ?? 0)
+                       + (taxDetail.childTaxCredit?.refundable ?? 0),
         netLiability:  taxDetail.netLiability,
         effectiveRate: taxDetail.effectiveRate,
         marginalRate:  taxDetail.marginalRate,
       },
     };
+  }
+
+  /**
+   * Schedule 8812's lines (design 144 phase 2): who counted, the phase-out, the part taken
+   * against tax and the refundable part. The two credit lines are LINE items; the rest are
+   * `sub` rows explaining them, so the Credits section still foots. Nothing on a return with
+   * no dependent present in the year.
+   */
+  _childTaxCreditLines(ctc) {
+    if (!ctc || (ctc.children ?? 0) + (ctc.others ?? 0) === 0) return [];
+    return [
+      { label: `Qualifying children (${ctc.children}) and other dependents (${ctc.others})`,
+        amount: ctc.beforePhaseOut, sub: true },
+      ...(ctc.phaseOut > 0
+        ? [{ label: '  Phase-out (§24(b), modified AGI over the threshold)', amount: -Math.min(ctc.phaseOut, ctc.beforePhaseOut), sub: true }]
+        : []),
+      { label: 'Child Tax Credit / Credit for Other Dependents (§24)', amount: -ctc.nonrefundable },
+      ...(ctc.children > 0
+        ? [{ label: ctc.feieTaken
+              ? 'Additional Child Tax Credit — none: the §911 exclusion is taken (§24(d)(3))'
+              : 'Additional Child Tax Credit (refundable)',
+            amount: -ctc.refundable }]
+        : []),
+    ];
   }
 
   /**

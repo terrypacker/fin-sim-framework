@@ -15,10 +15,9 @@ stamps:
   src/finance/dependents.js: 36b12d
 ---
 
-The children and other relatives the household claims on its US return, as one table.
-They belong to the household, not to one person, so a survivor keeps them after a death.
-A dependent is not a person in the plan: they earn nothing, spend nothing and are never
-sampled. Keep entering what they cost as expenses.
+The children and other relatives the household claims on its US return. They belong to
+the household, so a survivor keeps them. A dependent earns and spends nothing in the plan
+and is never sampled: enter what they cost as expenses.
 
 Each tax year the model decides, from the row alone, whether the dependent is a qualifying
 child (a child, grandchild, sibling or their descendant, at home over half the year, under
@@ -27,14 +26,17 @@ during the year counts as at home all year if they stay. A dependent must be a U
 or live in the US; a non-citizen adopted child living with the household all year also
 counts.
 
-What the model assumes, and does not check: the household supports every dependent and
-pays for its home; no dependent has income of their own, is married, or is claimed by
-anyone outside the plan. An adult child is a dependent every year they are in the table,
-so give them a leaving date.
+Assumed, not checked: the household supports every dependent and pays for its home; no
+dependent has income, is married, or is claimed by anyone else. An adult child stays a
+dependent while in the table, so give them a leaving date.
+
+Each qualifying child under 17 with an SSN earns the child tax credit; every other
+dependent earns \$500. The credit shrinks above the income threshold and is taken after the
+foreign tax credit; when that already cancels the US tax, only the refundable part,
+which needs earned income, pays. Electing the foreign earned income exclusion gives up the
+refundable part. The return's Credits section shows it.
 
 Save checks the table the way a load does. The change reaches the run on the next Rebuild.
-Nothing in the run reads the table yet: the child tax credit and head-of-household status
-follow in design 144's next phases.
 
 ## Fields
 

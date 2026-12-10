@@ -2,7 +2,8 @@
 
 **Status:** ACCEPTED 10 Dec 2026. A plan for issue #797 (cluster #833, the US tax gaps from
 design 134). The owner accepted all twelve answers in §9 as proposed; the plan below stands
-as written. Phases 1–3 are the work of #797; phase 4 (§21) is later, phase 5 waits on #795.
+as written. Phases 1–3 are the work of #797; phase 4 (§21) is later, phase 5 waits on #795. Phases 1
+and 2 BUILT 10 Dec 2026.
 
 ## 1. The problem
 
@@ -160,30 +161,54 @@ dependents (`otherDependents`, a child without an SSN included), §21 children u
 §2(a) (`qssQualifyingChild`). The compile context carries `dependents`. Tests:
 `tests/unit/evt-dependents.test.mjs` (EVT-DEP-1…15).
 
-### Phase 2 — §24 on the US return
+### Phase 2 — §24 on the US return (BUILT 10 Dec 2026)
 
-In `computeTax`, after the foreign tax credit:
+`UsTaxRatesBase._computeChildTaxCredit`, called from `computeTax` after the foreign tax
+credit, figures Schedule 8812 (2025) line by line:
 
-1. The credit: \$X per qualifying child with an SSN, \$500 per other dependent (§2.2).
-2. The phase-out on modified AGI (AGI + the FEIE exclusion), \$50 per \$1,000 or fraction.
-3. The nonrefundable part, limited to the tax left after the FTC (Credit Limit Worksheet A).
-4. The ACTC: the lesser of the unused credit, the per-child cap, and 15% of earned income
-   over \$2,500, or the three-child alternative if larger. **Zero in a year anyone elects the
-   FEIE.** Earned income is wages plus net SE earnings.
-5. A negative result refunds through the existing path.
+1. The credit: the per-child amount for each `ctcChildren` entry, \$500 for each other
+   dependent (§24(h)(4)).
+2. The phase-out: \$50 for each \$1,000 *or fraction* of modified AGI over \$400,000 (MFJ) or
+   \$200,000 (§24(b)(1), (h)(3)). Modified AGI is the return's `modifiedAgi`: the model's `agi`
+   already holds the §911 exclusion (it excludes by stacking), which is how #852 was found:
+   NIIT had been adding the exclusion a second time.
+3. The nonrefundable part, limited to regular tax less the FTC (Credit Limit Worksheet A).
+4. The ACTC: the lesser of the unused credit, children × the refundable cap, and 15% of earned
+   income over \$2,500, or with three or more children the larger of that and social security
+   taxes (§24(d)(2): FICA and the Additional Medicare tax on wages, half the SE tax and the
+   SE share of that surtax; no EIC, #850). **Zero in a year the FEIE excludes anything**
+   (§24(d)(3)). Earned income follows the Earned Income Worksheet: W-2 wages less elective
+   401(k) deferrals, AU-source earned income (`auPersonEarnedIncomeYTD`), SE profit, less the
+   deductible half of SE tax. An AUD wage earned while living in the US is not in either wage
+   figure and is missed (stated; no plan does this today).
+5. The ACTC comes off the whole liability, so `netLiability` can go negative; the settle's
+   existing over-payment path refunds it (`US_TAX_REFUND_CREDIT`), lifetime taxes net it, and
+   a negative year gives the next year no instalment basis.
 
-Year figures in each `us-tax-rates-<year>.js` from its Rev. Proc. (\$2,000 / \$1,700 for 2024
-from Rev. Proc. 2023-34; \$2,200 for 2025 onward with the refundable cap from each year's
-Rev. Proc.). Projected years index the credit and the cap from their own base years with the
-round-down-to-\$100 rule (§24(i)); the \$500, the \$2,500 and the phase-out thresholds are
-not indexed. The breakdown goes on `taxDetail.childTaxCredit` and the tax document as
-Schedule 8812 lines.
+`credits` stays the FTC alone, because the FITO handoff reads it as Art. 22(4) relief; the
+child credit is its own `taxDetail.childTaxCredit` block, shown in the return's Credits
+section (Schedule 8812 lines) and counted in the document summary so it still foots.
 
-**FITO interplay (research before building).** An Australian resident's FITO is sized from
-US tax paid. A refundable ACTC returns cash without lowering the tax on any item of income.
-Whether Australia sees the US tax before or after it is a question for ITAA 1997 Div 770,
-which must be on disk before this is decided. Until then: the FITO handoff uses US tax
-before refundable credits, and this is stated as an assumption.
+Year figures, each from its Rev. Proc. (`docs/us-tax/`): 2024 \$2,000 / \$1,700; 2025 and
+2026 \$2,200 / \$1,700; 2027 \$2,300 / \$1,800. Projected years scale the 2027 figures by
+the bracket factor and round down to \$100 (§24(i)(3)).
+
+The dependents reach `computeTax` as `state.dependents`, projected by US_TAX only when the
+table is non-empty. A non-citizen dependent is a US resident in a year the household's living
+members are US-resident at the settle.
+
+**FITO interplay — decided from Div 770 (on disk, ITAA 1997 vol. 9).** s770-10 credits foreign
+income tax *paid*; s770-140(a) treats a refunded amount as not paid. The nonrefundable credit
+lowers US tax paid, so it reduces the Art. 22(2) portion handed to Australia — in proportion
+to the regular tax it removes, since it is tied to no item of income (the model's reading;
+Div 770 does not say how such a credit splits). The ACTC moves nothing: §24(d)(1) pays it
+only once regular tax after credits is zero, so it refunds no tax the portion counts.
+
+Building this also found #851: the FEIE read an earned-income map the AU settle reset on
+30 June, so it excluded about half the wages. Fixed first, since the FEIE-versus-ACTC choice
+depends on it.
+
+Tests: `tests/unit/evt-child-tax-credit.test.mjs` (EVT-CTC-1…12).
 
 ### Phase 3 — filing status
 
@@ -318,3 +343,5 @@ filed as issues (§10).
 - **#849** — the dependent care credit, §21: phase 4 (Q1).
 - **#850** — the earned income credit, §32: wishlist (Q6).
 - **#795** — Nebraska, which phase 5 waits on (Q8).
+- **#851**, **#852** — found while building phase 2 (the FEIE's half-year earned income; NIIT's
+  modified AGI counting the exclusion twice). Both fixed.

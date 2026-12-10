@@ -75,5 +75,8 @@ export class UsTaxRates2024 extends UsTaxRatesBase {
 
     this._ficaWageBase        = 168_600; // IRS Social Security wage base 2024
     this._feieCap             = 126_500; // Foreign Earned Income Exclusion cap 2024 (IRC §911)
+    // §24 child tax credit (design 144 phase 2): §24(h)(2) (pre-P.L. 119-21); refundable cap Rev. Proc. 2023-34 §3.05 (docs/us-tax/).
+    this._ctcPerChild      = 2_000;
+    this._ctcRefundableCap = 1_700;
   }
 }

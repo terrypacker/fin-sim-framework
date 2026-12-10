@@ -182,6 +182,9 @@ export const US_TAX = {
       usSeEarningsYTD:     0,
       usSsWagesYTD:        0,
       usFilingSingle:      filingSingle,
+      // Design 144 phase 2 — the household's dependents, plain authored rows the §24 credit
+      // reads a year at a time. Only when there are any, so a plan without them gains no key.
+      ...(context.dependents?.length > 0 ? { dependents: context.dependents.map(d => ({ ...d })) } : {}),
       // Does anyone here file a US return at all? A US citizen (wherever resident)
       // or a US resident does. Stamped once, from the configured persons, so a death
       // mid-run cannot change the answer — see UsTaxSettleHandler for why that matters

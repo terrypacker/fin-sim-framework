@@ -79,5 +79,8 @@ export class UsTaxRates2027 extends UsTaxRatesBase {
 
     this._ficaWageBase        = ficaWageBase(2027);  // §3121(a)(1), from fica-rates.js
     this._feieCap             = 137_300; // §3.41 — Foreign Earned Income Exclusion (IRC §911)
+    // §24 child tax credit (design 144 phase 2): Rev. Proc. 2026-35 §3.05(1)–(2) (docs/us-tax/).
+    this._ctcPerChild      = 2_300;
+    this._ctcRefundableCap = 1_800;
   }
 }

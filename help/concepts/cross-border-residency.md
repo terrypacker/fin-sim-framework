@@ -36,9 +36,9 @@ Australia taxes holdings, company stakes, collectibles and US property as if sol
 day, unless deferred; a return resets
 the Australian cost base of what was taxed.
 
-The foreign earned income exclusion is a US election on foreign-source earned income.
-It is off by default and worth treating carefully — it is not free to turn on and off,
-because electing it binds you for several years.
+The foreign earned income exclusion is a US election, off by default and not free to
+toggle: electing it binds you for several years. With children it costs the refundable
+child tax credit, often the only part a household in Australia receives.
 
 Required distributions from a US IRA or 401(k) are where the treaty is least settled
 once you live in Australia. The model takes one position by default and lets you swap in

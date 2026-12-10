@@ -11,6 +11,7 @@
 import { BaseTaxRatesModule } from '../base-tax-rates-module.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE } from './fica-rates.js';
 import { toUSD } from '../tax-fx.js';
+import { dependentsInYear } from '../../dependents.js';
 import {
   applyBrackets as _applyBrackets,
   applyBracketsDetailed,
@@ -18,6 +19,13 @@ import {
   subtractBands,
   flatRateBand,
 } from '../bracket-schedule.js';
+
+/** The §24 result for a return with no dependents (design 144): every figure zero. */
+const NO_CHILD_TAX_CREDIT = Object.freeze({
+  children: 0, others: 0, beforePhaseOut: 0, threshold: 0, phaseOut: 0, credit: 0, limit: 0,
+  nonrefundable: 0, refundable: 0, earnedIncome: 0, earnedPart: 0, socialSecurityTaxes: 0,
+  feieTaken: false, dependents: [],
+});
 
 /**
  * UsTaxRatesBase — base class for US federal tax rate computation.
@@ -122,6 +130,21 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
    * so 2026+ derive from the 2025 base × the cumulative factor.
    */
   _feieCap = 0;
+
+  /**
+   * §24 child tax credit (design 144 phase 2). The per-child credit (§24(h)(2), indexed from
+   * 2026 by §24(i)(2)) and the per-child refundable cap (§24(h)(5), indexed by §24(i)(1)),
+   * from each year's Rev. Proc. 0 on the base means no credit. Projected years scale the
+   * latest year's figures and round down to \$100 (§24(i)(3)), in InflationAdjustedUsTaxRates.
+   * The \$500 other-dependent credit, the \$2,500 earned-income floor and the phase-out
+   * thresholds are statutory and not indexed (§24(h)(3), (h)(4), (h)(6)).
+   */
+  _ctcPerChild       = 0;
+  _ctcRefundableCap  = 0;
+  _ctcOtherDependent = 500;
+  _ctcEarnedFloor    = 2_500;
+  _ctcPhaseOutMfj    = 400_000;
+  _ctcPhaseOutOther  = 200_000;
 
   /**
    * Net Investment Income Tax (IRC §1411) — a flat 3.8% Chapter-2A surtax on the
@@ -652,6 +675,13 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
                                    + pal.foreignAdjustment - capBasket.passive),
     });
     const credits      = ftc.credit;
+    // Design 144 phase 2 — §24, after the FTC (Schedule 8812 Credit Limit Worksheet A). Its
+    // own block, not folded into `credits`: the FITO handoff reads `credits` as the Art.
+    // 22(4) relief it must not let erode the 22(2) portion, and the child credit is not that.
+    const childTaxCredit = this._computeChildTaxCredit(state, {
+      taxYear, regularTax, ftcCredit: credits, magi, feieExcluded, usFilingSingle,
+      seDeduction, selfEmploymentTax, ficaTax, additionalMedicareTax, ssWages, seNet,
+    });
     // Total gross tax includes NIIT; net liability credits the FTC against the
     // §26(b)(1) regular tax only, then adds the uncreditable taxes back on top.
     // SECA, the Additional Medicare surtax and the §72(t) penalty are Chapter-2/2A
@@ -662,8 +692,12 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // and outside the §904 limitation base, so it is added on top of net liability
     // rather than into the base the credit is measured against.
     const grossTax     = chapter1Tax + niitTax + selfEmploymentTax + additionalMedicareTax + ficaTax;
-    const netLiability = Math.max(0, regularTax - credits)
-      + penaltyTax + niitTax + selfEmploymentTax + additionalMedicareTax + ficaTax;
+    // The nonrefundable child credit comes off the regular tax beside the FTC; the refundable
+    // ACTC comes off everything and may take the liability below zero, which the settle pays
+    // back as a refund (`US_TAX_REFUND_CREDIT`).
+    const netLiability = Math.max(0, regularTax - credits - childTaxCredit.nonrefundable)
+      + penaltyTax + niitTax + selfEmploymentTax + additionalMedicareTax + ficaTax
+      - childTaxCredit.refundable;
 
     const effectiveRate    = totalGrossIncome > 0 ? netLiability / totalGrossIncome : 0;
     const marginalRate     = _marginalBracketRate(taxableOrdinary, brackets);
@@ -746,6 +780,8 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
       grossTax,
       credits,
       ftc,
+      // §24 (design 144 phase 2): Schedule 8812's lines. Zero everywhere with no dependents.
+      childTaxCredit,
       netLiability,
       effectiveRate,
       marginalRate,
@@ -885,6 +921,12 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
               { label: 'Foreign Tax Credit — Passive (§904)', amount: -ftc.passive.credit },
             ]
           : [{ label: 'Foreign Tax Credit',              amount: -credits }]),
+        ...(childTaxCredit.nonrefundable > 0
+          ? [{ label: 'Child Tax Credit (§24)',           amount: -childTaxCredit.nonrefundable }]
+          : []),
+        ...(childTaxCredit.refundable > 0
+          ? [{ label: 'Additional Child Tax Credit (refundable)', amount: -childTaxCredit.refundable }]
+          : []),
         { label: 'Net Tax Liability',                   amount:  netLiability },
       ],
     };
@@ -992,6 +1034,86 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
    * Returns 0 when FEIE is not elected or `_feieCap` is 0, so the stacking calc
    * collapses to the plain bracket tax (byte-identical to pre-52 behavior).
    */
+  /**
+   * The §24 child tax credit and credit for other dependents, as Schedule 8812 (2025) figures
+   * it (design 144 phase 2). Pure; reads the year's dependents through `dependentsInYear`.
+   *
+   *   line 5  = children × per-child credit;  line 7 = others × \$500
+   *   line 11 = \$50 for each \$1,000 or fraction of MAGI over the threshold (§24(b)(1))
+   *   line 12 = max(0, 5 + 7 − 11)
+   *   line 14 = min(12, regular tax − FTC)        — Credit Limit Worksheet A: FTC first
+   *   line 27 = ACTC = min(12 − 14, children × refundable cap,
+   *                        15% × (earned − \$2,500), or with 3+ children the larger of that and
+   *                        social security taxes, §24(d)(1)(B)(ii)); 0 when the §911 exclusion
+   *                        is taken (§24(d)(3))
+   *
+   * `magi` is this return's AGI plus gains; the §911 exclusion is already inside the model's
+   * `agi` (#852), so it is §24(b)(1)'s modified AGI as it stands. Earned income follows the Earned Income Worksheet: Form 1040 line 1z wages (W-2 wages
+   * less elective 401(k) deferrals, plus AU-source earned income) and SE profit, less the
+   * deductible half of SE tax. The earned income credit is not modelled (#850), so it subtracts
+   * nothing from the three-child alternative.
+   *
+   * The phase-out threshold is the joint one for MFJ and the other for every other status
+   * (§24(h)(3)); the household's residency on the settle decides whether a non-citizen
+   * dependent is a US resident (`dependentsInYear`).
+   */
+  _computeChildTaxCredit(state, {
+    taxYear, regularTax, ftcCredit, magi, feieExcluded, usFilingSingle,
+    seDeduction, selfEmploymentTax, ficaTax, additionalMedicareTax, ssWages, seNet,
+  }) {
+    const rows = state.dependents;
+    if (!Array.isArray(rows) || rows.length === 0 || !(this._ctcPerChild > 0) || taxYear == null) {
+      return NO_CHILD_TAX_CREDIT;
+    }
+    // `state.people` holds the living only: a death removes the person (design 68).
+    const usResident = Object.values(state.people ?? {}).some(p => (p?.residency ?? 'US') === 'US');
+    const year = dependentsInYear(rows, taxYear, { usResident });
+    const children = year.ctcChildren.length;
+    const others   = year.otherDependents.length;
+    if (children + others === 0) return { ...NO_CHILD_TAX_CREDIT, dependents: year.detail };
+
+    const beforePhaseOut = children * this._ctcPerChild + others * this._ctcOtherDependent;
+    const threshold = usFilingSingle ? this._ctcPhaseOutOther : this._ctcPhaseOutMfj;
+    const over      = Math.max(0, magi - threshold);
+    const phaseOut  = Math.ceil(over / 1_000) * 50;
+    const credit    = Math.max(0, beforePhaseOut - phaseOut);
+    const limit     = Math.max(0, regularTax - ftcCredit);
+    const nonrefundable = Math.min(credit, limit);
+
+    // The refundable part: only for qualifying children, never beside the §911 exclusion.
+    const feieTaken = feieExcluded > 0;
+    const deferrals = Object.values(state.k401ContributionsYTD ?? {})
+      .reduce((sum, c) => sum + Math.max(0, c?.deferral ?? 0), 0);
+    const auEarnedUsd = Object.values(state.auPersonEarnedIncomeYTD ?? {})
+      .reduce((sum, aud) => sum + Math.max(0, toUSD(aud ?? 0, 'AUD', state)), 0);
+    const wages  = Math.max(0, ssWages - deferrals) + auEarnedUsd;
+    const earned = Math.max(0, wages + Math.max(0, state.usSeEarningsYTD ?? 0) - seDeduction);
+    let refundable = 0;
+    let earnedPart = 0;
+    let socialSecurityTaxes = 0;
+    if (children > 0 && !feieTaken) {
+      const unused  = credit - nonrefundable;
+      const cap     = Math.min(unused, children * this._ctcRefundableCap);
+      earnedPart    = 0.15 * Math.max(0, earned - this._ctcEarnedFloor);
+      let allowed   = earnedPart;
+      if (children >= 3 && earnedPart < cap) {
+        // §24(d)(2): §3101 taxes (the Additional Medicare tax on wages included) and half the
+        // §1401 tax (the Additional Medicare tax on SE income included), less the EIC (none).
+        const addlBase  = ssWages + seNet;
+        const addlWages = addlBase > 0 ? additionalMedicareTax * (ssWages / addlBase) : 0;
+        socialSecurityTaxes = ficaTax + addlWages
+          + 0.5 * (selfEmploymentTax + (additionalMedicareTax - addlWages));
+        allowed = Math.max(earnedPart, socialSecurityTaxes);
+      }
+      refundable = Math.max(0, Math.min(cap, allowed));
+    }
+    return {
+      children, others, beforePhaseOut, threshold, phaseOut, credit, limit,
+      nonrefundable, refundable, earnedIncome: earned, earnedPart, socialSecurityTaxes,
+      feieTaken, dependents: year.detail,
+    };
+  }
+
   _computeFeie(state) {
     if (!state.usFeieElected || !(this._feieCap > 0)) return 0;
     const people    = state.people ?? {};

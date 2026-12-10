@@ -418,6 +418,18 @@ export class UsTaxSettleHandler extends TaxSettleHandlerBase {
     if (usTaxOnUsSource > 0 && taxDetail.credits > taxDetail.regularTax - usTaxOnUsSource + 0.005) {
       taxDetail = this._settleService.computeUsTax(state, { art22Floor: usTaxOnUsSource });
     }
+    // Design 144 phase 2 — the nonrefundable child tax credit lowers the US tax actually paid,
+    // and s770-10 credits only tax paid. It is taken after the FTC and is tied to no item of
+    // income, so it reduces the 22(2) portion in proportion to the regular tax it removes —
+    // the model's reading; Div 770 does not say how a credit of this kind splits. The
+    // refundable ACTC moves nothing here: §24(d)(1) pays it only once the regular tax after
+    // credits is already zero, so it refunds no tax this portion counts (s770-140(a)).
+    const childCredit = taxDetail.childTaxCredit?.nonrefundable ?? 0;
+    if (childCredit > 0 && usTaxOnUsSource > 0) {
+      const beforeChildCredit = Math.max(0, taxDetail.regularTax - taxDetail.credits);
+      usTaxOnUsSource *= beforeChildCredit > 0
+        ? Math.max(0, beforeChildCredit - childCredit) / beforeChildCredit : 0;
+    }
     const usTaxPaidOnUsSourceAud = toAUD(usTaxOnUsSource, 'USD', state);
 
     return [

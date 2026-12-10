@@ -81,5 +81,8 @@ export class UsTaxRates2025 extends UsTaxRatesBase {
 
     this._ficaWageBase        = ficaWageBase(2025);  // §3121(a)(1), from fica-rates.js
     this._feieCap             = 130_000; // Foreign Earned Income Exclusion cap 2025 (IRC §911)
+    // §24 child tax credit (design 144 phase 2): P.L. 119-21 §70104(a); refundable cap Rev. Proc. 2024-40 §2.05 (docs/us-tax/).
+    this._ctcPerChild      = 2_200;
+    this._ctcRefundableCap = 1_700;
   }
 }

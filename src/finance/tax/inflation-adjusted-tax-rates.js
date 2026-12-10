@@ -161,6 +161,12 @@ export class InflationAdjustedUsTaxRates extends UsTaxRatesBase {
     // §461(l)(3)(C): the excess business loss threshold is indexed like the brackets.
     this._eblThresholdMfj     = baseRates._eblThresholdMfj    * bracket;
     this._eblThresholdSingle  = baseRates._eblThresholdSingle * bracket;
+    // §24(i) (design 144 phase 2): the credit and its refundable cap are indexed on the §1(f)(3)
+    // index like the brackets, and an increase that is not a multiple of \$100 rounds DOWN to
+    // one (§24(i)(3)). Both base figures are multiples of \$100, so rounding the total down is
+    // the same thing. The \$500, the \$2,500 floor and the phase-out thresholds are not indexed.
+    this._ctcPerChild         = Math.floor((baseRates._ctcPerChild      * bracket) / 100) * 100;
+    this._ctcRefundableCap    = Math.floor((baseRates._ctcRefundableCap * bracket) / 100) * 100;
     this._baseYear            = baseRates.year;
   }
 
