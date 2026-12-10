@@ -59,6 +59,13 @@ export const NODE_EDITORS = Object.freeze({
     specs: [{ module: 'src/visualization/people/bonuses-section.js#BONUS_FORM_FIELDS',
               idPrefix: 'bonus_' }],
   },
+  // Design 144 phase 1 — the household's dependents. Scenario data (`cfg.dependents`),
+  // edited as one table whose columns `DEPENDENT_FORM_FIELDS` declares.
+  dependent: {
+    label: 'Dependents',
+    specs: [{ module: 'src/visualization/people/dependents-editor.js#DEPENDENT_FORM_FIELDS',
+              idPrefix: 'dep_' }],
+  },
   // Design 143 phase 1a — the household's residency moves. Scenario data
   // (`cfg.residencyMoves`), edited as one table whose columns `RESIDENCY_MOVE_FORM_FIELDS`
   // declares.

@@ -100,6 +100,7 @@ import { DecisionGraphResultStorage } from './finance/decision-graph/decision-gr
 import { DecisionGraphRunner } from './finance/decision-graph/decision-graph-runner.js';
 import { DecisionGraphStorage } from './finance/decision-graph/decision-graph-storage.js';
 import { makeLeafEntry, resolveLeafEntry } from './finance/decision-graph/leaf-entry.js';
+import { DEPENDENT_RELATIONSHIPS, dependentDay, authoredDependents, isUsCitizen, hasSsn, validateDependents, dependentsInYear } from './finance/dependents.js';
 import { TAX_CLASS, taxClassForRole, defaultRateProvider, afterTaxOptionsFromParams, afterTaxRateWarnings, warnAfterTaxRate, liquidationRateProvider, computeAfterTaxValue, computeAfterTaxNetWorth, computeAfterTaxNetLiquidity, deriveAfterTaxNetWorth, deriveAfterTaxNetLiquidity } from './finance/derived-metrics/after-tax.js';
 import { metricRecords, deriveHouseholdMetrics } from './finance/derived-metrics/household-metrics.js';
 import { isDrawdownAccessible, computeNetLiquidity, deriveNetLiquidity } from './finance/derived-metrics/net-liquidity.js';
@@ -481,6 +482,7 @@ import { RECORD_FIELDS, RECORD_PARAM_PREFIXES, isRecordParamKey, mergeRecordEdit
 import { RETIRED_RATE_PARAMS, INTEREST_DEFAULTS, retireRateParams } from './scenarios/retired-rate-params.js';
 import { RETIRED_ROTH_CONVERSION_DATE_PARAMS, retireRothConversionDate } from './scenarios/retired-roth-conversion-date.js';
 import { RETIRED_BEHAVIORAL_STRATEGIES, RETIRED_REDUCER_TYPES, retireBehavioralStrategies } from './scenarios/retired-strategies.js';
+import { listScenarioDependents, nextDependentId, replaceScenarioDependents } from './scenarios/scenario-dependents.js';
 import { listScenarioJobs, listPersonJobs, nextJobId, replacePersonJobs, deletePersonJobs, listScenarioBonuses, listPersonBonuses, replacePersonBonuses } from './scenarios/scenario-jobs.js';
 import { ScenarioLoader } from './scenarios/scenario-loader.js';
 import { resolveRecordCenters, resolveAliasCenters, applyParamBagToConfig, snapshotParamStores, restoreParamStores } from './scenarios/scenario-param-apply.js';
@@ -650,6 +652,7 @@ import { OptimizationController } from './visualization/optimization/optimizatio
 import { OptimizationPresenter } from './visualization/optimization/optimization-presenter.js';
 import { OptimizationView } from './visualization/optimization/optimization-view.js';
 import { BONUS_FORM_FIELDS, BONUS_ID_PREFIX, BonusesSection } from './visualization/people/bonuses-section.js';
+import { DEPENDENT_FORM_FIELDS, DEPENDENT_ID_PREFIX, DependentsEditor } from './visualization/people/dependents-editor.js';
 import { JOB_FORM_FIELDS, JOB_ID_PREFIX, superFundOptions, JobsSection } from './visualization/people/jobs-section.js';
 import { PayrollSection, electionFieldId, nullableNum } from './visualization/people/payroll-section.js';
 import { PeopleController } from './visualization/people/people-controller.js';
@@ -1205,6 +1208,13 @@ export const Finance = {
   DecisionGraphStorage,
   makeLeafEntry,
   resolveLeafEntry,
+  DEPENDENT_RELATIONSHIPS,
+  dependentDay,
+  authoredDependents,
+  isUsCitizen,
+  hasSsn,
+  validateDependents,
+  dependentsInYear,
   TAX_CLASS,
   taxClassForRole,
   defaultRateProvider,
@@ -2914,6 +2924,9 @@ export const Scenarios = {
   RETIRED_BEHAVIORAL_STRATEGIES,
   RETIRED_REDUCER_TYPES,
   retireBehavioralStrategies,
+  listScenarioDependents,
+  nextDependentId,
+  replaceScenarioDependents,
   listScenarioJobs,
   listPersonJobs,
   nextJobId,
@@ -3179,6 +3192,9 @@ export const Visualization = {
   BONUS_FORM_FIELDS,
   BONUS_ID_PREFIX,
   BonusesSection,
+  DEPENDENT_FORM_FIELDS,
+  DEPENDENT_ID_PREFIX,
+  DependentsEditor,
   JOB_FORM_FIELDS,
   JOB_ID_PREFIX,
   superFundOptions,

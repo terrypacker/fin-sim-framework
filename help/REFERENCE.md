@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-281 parameters · 44 farm record parameters · 37 panels · 14 node types (230 fields) · 192 action types · 108 tools · 421 state field types · 90 topics · 152 design docs
+281 parameters · 44 farm record parameters · 37 panels · 15 node types (239 fields) · 192 action types · 108 tools · 421 state field types · 91 topics · 152 design docs
 
 ---
 
@@ -857,7 +857,7 @@ menu files it under.
 
 ---
 
-## Node types (14 kinds · 230 fields)
+## Node types (15 kinds · 239 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -965,6 +965,29 @@ Explained in [`help/nodes`](nodes/bonus.md). 0 field(s) described by a record pa
   The day the bonus is paid. It must fall inside a USD job that is not self-employment.
 - **`amount`** — Amount · `number` · topic
   The bonus in today's money, the same basis as a job's wage. It is scaled by US inflation from the run's start to the date, so a 20,000 bonus five years out pays what 20,000 buys now.
+
+### Dependents — `dependent` (9 fields)
+
+Explained in [`help/nodes`](nodes/dependent.md). 0 field(s) described by a record parameter.
+
+- **`name`** — Name · `text` · topic
+  A label for the row; nothing reads it but the tax document.
+- **`birthDate`** — Born · `date` · topic
+  Age is counted at 31 December, so a child who turns 17 on any day of a year is 17 for that whole year.
+- **`relationship`** — Relationship · `select` · topic
+  Who they are to the household. Children, grandchildren, siblings and nieces or nephews can be qualifying children; a parent or other relative is only ever another dependent. Foster children never keep the joint rates after a death.
+- **`usCitizen`** — US Citizen · `checkbox` · topic
+  Unticked, the dependent counts only in years the household lives in the US, unless they are an adopted child at home all year.
+- **`hasSsn`** — SSN · `checkbox` · topic
+  Whether the dependent has a Social Security number issued in time for the return. A child under 17 without one is counted as another dependent instead. Ticked by default for a citizen.
+- **`studentThroughYear`** — Student Through · `number` · topic
+  The last calendar year in which they are a full-time student for at least five months. Blank means never a student after 18.
+- **`disabled`** — Disabled · `checkbox` · topic
+  Permanently and totally disabled: the age limits do not apply.
+- **`fromDate`** — Joins · `date` · topic
+  The day they join the household, if after birth. Blank means from birth.
+- **`untilDate`** — Leaves · `date` · topic
+  The day they leave it. Blank means never.
 
 ### Residency Moves — `residency-move` (4 fields)
 
@@ -2784,7 +2807,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (90)
+## Topics (91)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2816,6 +2839,7 @@ what the in-app panel keys on.
 | [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 396 | 2 panels · 5 params · design 36, 52, 143 |
 | [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
+| [Dependents](nodes/dependent.md) | node | 233 | design 144 |
 | [Decision Graph](panels/dg-config.md) | panel | 168 | 1 panel · design 30 |
 | [DG Results](panels/dg-results.md) | panel | 162 | 1 panel · design 30 |
 | [Drawdown Order](concepts/drawdown-order.md) | concept | 334 | 2 panels · 22 params · design 44, 65, 97 |

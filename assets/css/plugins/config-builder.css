@@ -941,6 +941,9 @@
 /* Design 116 — the Jobs table scrolls sideways rather than crushing two date inputs. */
 [data-id="jobsBody"] { overflow-x: auto; }
 .jobs-table { min-width: 420px; }
+/* Design 144 — the Dependents table has nine columns, four of them dates: scroll, as Jobs does. */
+[data-dependents-editor] [data-id="fields"] { overflow-x: auto; }
+.dependents-table { min-width: 960px; }
 .row-list-toggle { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
 
 .payroll-group-heading {

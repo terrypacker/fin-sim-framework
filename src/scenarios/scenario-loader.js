@@ -98,6 +98,7 @@ import { synthesizeWeightedPriorities, resolveOwnerBanding } from './params/leve
 import { migrateYearFieldsToDates } from './year-date-migration.js';
 import { validateJobs, validateBonuses, bonusJobProblem, buildSpells } from '../finance/payroll/employment.js';
 import { validateResidencyMoves } from '../finance/residency-moves.js';
+import { validateDependents } from '../finance/dependents.js';
 import { validateBusinessIncome, validateBusinessIncomePaths, validateUsPriorReturns } from '../finance/payroll/business-income.js';
 import { validateMsbsAccounts } from '../finance/account-rules/au/msbs.js';
 import { JOB_DATE_PARAM_FIELDS, FARM_PARAM_TABLES } from './params/record-param-templates.js';
@@ -233,6 +234,11 @@ export class ScenarioLoader {
     });
     if (moveErrors.length > 0) {
       throw new Error(`Scenario residency moves are invalid:\n  ${moveErrors.join('\n  ')}`);
+    }
+    // Design 144 phase 1 — a dependent that cannot be read is a credit silently missing.
+    const dependentErrors = validateDependents(cfg.dependents);
+    if (dependentErrors.length > 0) {
+      throw new Error(`Scenario dependents are invalid:\n  ${dependentErrors.join('\n  ')}`);
     }
     // Design 96 §8 — two strategies that each set the spending level cannot share a plan.
     const spendConflicts = spendingStrategyConflicts(cfg.parameters?.spendingStrategy ?? []);

@@ -226,6 +226,9 @@ export class ScenarioCompiler {
       // data like `bonuses`, already validated by ScenarioLoader. US_AU_CROSS_BORDER turns
       // each row into a CHANGE_RESIDENCY event.
       residencyMoves: Array.isArray(definition?.residencyMoves) ? definition.residencyMoves : [],
+      // Design 144 — the household's dependents, `cfg.dependents`: tax facts the US settle
+      // reads a year at a time through `dependentsInYear`. Already validated by ScenarioLoader.
+      dependents:     Array.isArray(definition?.dependents) ? definition.dependents : [],
       // Design 134 step 4b — `cfg.businessIncome`, validated by ScenarioLoader. US_INCOME
       // turns each row into one BUSINESS_INCOME event a year.
       businessIncome: Array.isArray(definition?.businessIncome) ? definition.businessIncome : [],

@@ -527,6 +527,10 @@ export class ScenarioSerializer {
       // Design 143 phase 1a — the household's residency moves, one flat row per move.
       ...(scenario.residencyMoves?.length
         ? { residencyMoves: scenario.residencyMoves.map(m => ({ ...m })) } : {}),
+      // Design 144 phase 1 — the household's dependents, one flat row each. Emitted only when
+      // present, so a plan without dependents round-trips byte-for-byte.
+      ...(scenario.dependents?.length
+        ? { dependents: scenario.dependents.map(d => ({ ...d })) } : {}),
       // Design 134 step 4b — business income (a Schedule F per year), joined by `personId`.
       ...(scenario.businessIncome?.length ? { businessIncome: scenario.businessIncome.map(b => ({ ...b })) } : {}),
       // Its MC paths (one row per farm path), joined by `businessIncomeId`.

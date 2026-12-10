@@ -22,7 +22,8 @@
  * So a node Save writes only the slice it owns into the STORED copy:
  *   - the record lists themselves, plus `deletedDefaults` (which records the user removed),
  *     `jobs` and `bonuses` (the Person editor's Jobs and Bonuses tables), `securities`
- *     (the Security editor) and `residencyMoves` (the Residency Moves editor, design 143);
+ *     (the Security editor), `residencyMoves` (the Residency Moves editor, design 143) and
+ *     `dependents` (the Dependents editor, design 144);
  *   - the generated params of those records. They are the cascade authority the loader
  *     writes ONTO the records at every load, so a record persisted without them would be
  *     overwritten by the stale stored value on the next reload.
@@ -35,7 +36,7 @@ import { pruneRecordReferences, recordStateKeys, orphanRecordReferences } from '
 /** Top-level record fields a config-node Save owns. */
 export const RECORD_FIELDS = Object.freeze([
   'persons', 'accounts', 'realProperties', 'collectibles', 'companyEquities', 'bequests',
-  'deletedDefaults', 'jobs', 'bonuses', 'securities', 'residencyMoves',
+  'deletedDefaults', 'jobs', 'bonuses', 'securities', 'residencyMoves', 'dependents',
 ]);
 
 /**

@@ -62,6 +62,8 @@ import { CollectibleEditor }          from '../visualization/assets/collectible-
 import { CompanyEquityEditor }        from '../visualization/assets/company-equity-editor.js';
 import { SecurityEditor }             from '../visualization/assets/security-editor.js';
 import { ResidencyMovesEditor }       from '../visualization/residency/residency-moves-editor.js';
+import { DependentsEditor }           from '../visualization/people/dependents-editor.js';
+import { listScenarioDependents, replaceScenarioDependents } from '../scenarios/scenario-dependents.js';
 import { listScenarioResidencyMoves, replaceScenarioResidencyMoves } from '../scenarios/scenario-residency-moves.js';
 import { BequestEditor }              from '../visualization/assets/bequest-editor.js';
 import { RealProperty }               from '../finance/assets/real-property.js';
@@ -426,6 +428,10 @@ export class WorkbenchApp extends BaseComponent {
         'residency-move': () => listScenarioResidencyMoves(registry.scenarioService?.getActive?.())
           .map(m => ({ ...m, kind: 'residency-move',
             name: `Move to ${m.country} — ${m.date ?? '?'}${m.usState ? ` (${m.usState})` : ''}` })),
+        // Design 144 phase 1. The household's dependents; any row opens the whole table.
+        dependent: () => listScenarioDependents(registry.scenarioService?.getActive?.())
+          .map(d => ({ ...d, kind: 'dependent',
+            name: `${d.name || d.id} — born ${d.birthDate ?? '?'}` })),
         // Design 116. A job is edited in its person's Jobs table, so a job row opens that
         // person (see onItemClick) rather than a form of its own.
         job: () => {
@@ -464,6 +470,8 @@ export class WorkbenchApp extends BaseComponent {
         this._editModal.open({ kind: 'security', id: null, name: 'New Security' });
       } else if (kind === 'residency-move') {
         this._editModal.open({ kind: 'residency-move', id: null, name: 'Residency Moves' });
+      } else if (kind === 'dependent') {
+        this._editModal.open({ kind: 'dependent', id: null, name: 'Dependents' });
       } else if (kind === 'job') {
         // A job belongs to a person and is added in their Jobs table: open the first one.
         const person = registry.graphQueryApi.getByKind('person')[0];
@@ -791,6 +799,28 @@ export class WorkbenchApp extends BaseComponent {
             this._editModal.close();
             this.configList?.render();
             this.scenarioTabPresenter?.refreshParams();
+            return [];
+          },
+        });
+        editor.render();
+        return editor;
+      }
+
+      // ── design 144 phase 1: the dependents table ─────────────────────────────
+      //
+      // Scenario data like the residency moves: Save runs the loader's checks, writes the
+      // active scenario record, and reaches the run on the next Rebuild.
+      if (node?.kind === 'dependent') {
+        const scenario = registry.scenarioService?.getActive?.() ?? null;
+        const editor = new DependentsEditor({
+          container,
+          dependents: listScenarioDependents(scenario),
+          onSave: (rows) => {
+            const problems = replaceScenarioDependents(scenario, rows);
+            if (problems.length > 0) return problems;
+            this._persistRecordEdits();
+            this._editModal.close();
+            this.configList?.render();
             return [];
           },
         });

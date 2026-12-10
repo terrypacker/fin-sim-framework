@@ -109,34 +109,56 @@ earned income (§21(d)). From 2026 the rate is 50%, reduced by 1 point per \$2,0
 §24, §21, §2, §152 (govinfo) and the Schedule 8812 instructions, recorded in
 `docs/us-tax/SOURCES.md`. P.L. 119-21 and the Rev. Procs for 2024–2027 were already there.
 
-### Phase 1 — the dependents table
+### Phase 1 — the dependents table (BUILT 10 Dec 2026)
 
 `cfg.dependents`, a flat table, emitted only when non-empty so every existing plan and golden
 round-trips unchanged:
 
 | field | meaning |
 |---|---|
-| `id`, `name` | as for any record |
+| `id`, `name` | as for any record (`dep1`, `dep2`, … assigned on Save) |
 | `birthDate` | age at each 31 Dec decides every test above |
-| `relationship` | `CHILD` (incl. adopted), `STEPCHILD`, `FOSTER_CHILD`, `SIBLING`, `PARENT`, `OTHER_RELATIVE` |
-| `usCitizen` | §152(b)(3) and §24(c)(2) |
-| `hasSsn` | §24(h)(7). Default true for a US citizen |
-| `studentUntil` | optional date: a full-time student up to then (§152(c)(3)(A)(ii)) |
+| `relationship` | `CHILD`, `ADOPTED_CHILD`, `STEPCHILD`, `FOSTER_CHILD`, `GRANDCHILD`, `SIBLING`, `NIECE_NEPHEW` (§152(c)(2): a child, a sibling, or a descendant of either), `PARENT`, `OTHER_RELATIVE` |
+| `usCitizen` | §152(b)(3) and §24(c)(2). Default true |
+| `hasSsn` | §24(h)(7). Default: the citizenship (Q10) |
+| `studentThroughYear` | optional: the last calendar year in which the dependent is a full-time student for five months (§152(f)(2)). A year, not a date, so the five-month test is the user's, not a guess about term dates |
 | `disabled` | §152(c)(3)(B): no age limit |
-| `fromDate`, `untilDate` | optional: born or joined the household later; leaves (moves out, is no longer supported) earlier |
+| `fromDate`, `untilDate` | optional: joins the household after birth; the day they leave it |
 
-Assumed, and said so in the help topic: every dependent lives with the household and is
-supported by it, and a qualifying relative passes the gross-income test. A dependent has no
-income of their own in the model (§9 Q3).
+Decided while building, from the law on disk:
+
+- **Adopted is its own relationship**, because §152(b)(3)(B) keeps a non-citizen adopted child
+  of a citizen a dependent when at home all year; a non-citizen birth child in Australia is
+  not one.
+- **Born, adopted or placed during the year** counts by the time since then, and as at home all
+  year if the child stays (Form 1040 instructions 2025, now on disk). A stepchild moving in
+  mid-year gets no such rule and needs over half the year.
+- **A non-citizen dependent counts in a year the household lives in the US**, as a US resident
+  (§152(b)(3)(A)). Who is a resident alien is §7701(b), not on disk: this is the model's
+  reading, and the helper takes it as an option the caller supplies.
+- **§2(b)(1)(A)(i)**: an unmarried qualifying child makes a single parent head of household
+  even when §152(b)(3) makes the child no dependent. So a non-citizen child in Australia
+  gives no credit but can give HOH.
+- **QSS** wants a dependent son, daughter or step- (not foster), at home all year (§2(a),
+  Form 1040 instructions).
+
+Assumed, and said so in the help topic: every dependent is supported by the household, has no
+income, is unmarried and is younger than the taxpayer; the household pays for its home. A
+dependent who is not a qualifying child is a qualifying relative, so an adult child stays a
+dependent until `untilDate` (Q3, Q9).
 
 Editor: a **Dependents** table, listed beside People in the Nodes panel and opened as one
-household table as the Residency Moves table is (design 143 phase 1a) (row-list-editor, design 111 `dependent`
-node topic). Loader validation: dates, a known relationship, `untilDate` after `fromDate`.
+household table as the Residency Moves table is (design 143 phase 1a): `dependents-editor.js`,
+node topic `help/nodes/dependent.md`. Save runs the loader's own checks
+(`replaceScenarioDependents`); the loader rejects a bad table (dates, a known relationship,
+`untilDate` after joining).
 
-One pure helper, `dependentsInYear(cfg.dependents, taxYear)`, returns the year's qualifying
-children for §24 (under 17), other dependents, §21 qualifying individuals (under 13), and
-whether a qualifying person for §2(a)/(b) exists. Every later phase reads it and nothing
-else.
+One pure helper, `dependentsInYear(rows, taxYear, { usResident })` in
+`src/finance/dependents.js`, returns the year's §24 qualifying children (`ctcChildren`), other
+dependents (`otherDependents`, a child without an SSN included), §21 children under 13
+(`careUnder13`), and whether a qualifying person exists for §2(b) (`hohQualifyingPerson`) and
+§2(a) (`qssQualifyingChild`). The compile context carries `dependents`. Tests:
+`tests/unit/evt-dependents.test.mjs` (EVT-DEP-1…15).
 
 ### Phase 2 — §24 on the US return
 
