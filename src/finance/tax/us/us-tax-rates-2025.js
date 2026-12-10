@@ -46,7 +46,11 @@ export class UsTaxRates2025 extends UsTaxRatesBase {
       [  600_050, 0.20],
     ];
 
-    this._stdDeduction_mfj = 30_000;
+    // Standard deduction: §63(c)(7) as amended by P.L. 119-21 §70102(b), effective for taxable
+    // years beginning after 31 Dec 2024 (§70102(c)); docs/us-tax/PLAW-119-21-Reconciliation-Act-2025-07-04.txt.
+    // §63(c)(2)(A) gives joint returns and surviving spouses twice the $15,750 basic amount.
+    // Rev. Proc. 2024-40's $30,000 / $15,000 / $22,500 predate the Act (Rev. Proc. 2025-32 sec. 2.08 says so).
+    this._stdDeduction_mfj = 31_500;
 
     // Single ordinary income brackets (IRS Rev. Proc. 2024-40)
     this._brackets_single = [
@@ -66,13 +70,12 @@ export class UsTaxRates2025 extends UsTaxRatesBase {
       [  533_400, 0.20],
     ];
 
-    this._stdDeduction_single = 15_000;
+    this._stdDeduction_single = 15_750;   // §70102(b)(2)
 
     // Head of household (design 144 phase 3): Rev. Proc. 2024-40, Table 2 (§1(j)(2)(B)) for the
     // brackets, the maximum zero and 15 percent rate amounts (§1(j)(5)(B)) and the standard
-    // deduction (§63(c)(2)). The standard deduction is the Rev. Proc.'s, as the module's other
-    // two are; P.L. 119-21 §70102 raised all three for 2025 (to $23,625 for a head of
-    // household), which the module does not yet carry.
+    // deduction (§63(c)(2)), except that the standard deduction is P.L. 119-21 §70102(b)(1)'s
+    // $23,625, which replaced the Rev. Proc.'s $22,500 (see the joint figure above).
     this._brackets_hoh = [
       [        0, 0.10],
       [   17_000, 0.12],
@@ -87,7 +90,7 @@ export class UsTaxRates2025 extends UsTaxRatesBase {
       [   64_750, 0.15],
       [  566_700, 0.20],
     ];
-    this._stdDeduction_hoh = 22_500;
+    this._stdDeduction_hoh = 23_625;
 
     // §199A (design 134 step 4e): Form 8995 instructions 2025, Exceptions 1–2 (docs/us-tax/IRS-Form-8995-Instructions-2025.txt). Phase-in: P.L. 119-21 §70105 widens the range only from 2026.
     this._qbiThresholdMfj    = 394_600;

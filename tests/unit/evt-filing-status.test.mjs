@@ -141,10 +141,11 @@ test('EVT-FS-7: QSS takes the joint rates, deduction and NIIT threshold, and the
 
 test('EVT-FS-8: every year module carries its HOH table, and the projection indexes it', () => {
   // The last figure is each Rev. Proc. Table 2's own "plus" amount on the 37% line, the tax at
-  // that edge: the module's bands must reproduce it, so a mistyped edge cannot hide.
+  // that edge: the module's bands must reproduce it, so a mistyped edge cannot hide. The 2025
+  // standard deduction is P.L. 119-21 §70102(b)(1)'s $23,625, not Rev. Proc. 2024-40's $22,500.
   const published = [
     [new UsTaxRates2024(), 16_550, 63_000, 21_900, 181_954.50],
-    [new UsTaxRates2025(), 17_000, 64_750, 22_500, 187_031.50],
+    [new UsTaxRates2025(), 17_000, 64_750, 23_625, 187_031.50],
     [new UsTaxRates2026(), 17_700, 66_200, 24_150, 191_171],
     [new UsTaxRates2027(), 18_250, 68_350, 24_925, 197_360],
   ];

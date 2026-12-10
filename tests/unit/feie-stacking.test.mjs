@@ -35,21 +35,21 @@ const baseState = {
 test('FEIE off: tax is the plain bracket tax on the full taxable income', () => {
   const r = new UsTaxRates2025().computeTax({ ...baseState, usFeieElected: false });
   assert.equal(r.feieExcluded, 0);
-  // agi 200k − stdDed 30k = 170k taxable; tax(170k) MFJ 2025 = 27,228.
-  assert.ok(Math.abs(r.ordinaryTax - 27_228) < 1, `ordinaryTax ${r.ordinaryTax}`);
+  // agi 200k − stdDed 31.5k = 168.5k taxable; tax(168.5k) MFJ 2025 = 26,898.
+  assert.ok(Math.abs(r.ordinaryTax - 26_898) < 1, `ordinaryTax ${r.ordinaryTax}`);
 });
 
 test('FEIE on: excludes the earned income up to cap and taxes the remainder stacked', () => {
   const r = new UsTaxRates2025().computeTax({ ...baseState, usFeieElected: true });
   assert.equal(r.feieExcluded, 100_000, 'excluded = min(earned, cap)');
-  assert.equal(r.taxableIncomeAfterFeie, 70_000, '170k taxable − 100k excluded');
+  assert.equal(r.taxableIncomeAfterFeie, 68_500, '168.5k taxable − 100k excluded');
 
-  // Stacking: tax(170k) − tax(100k) = 27,228 − 11,828 = 15,400.
-  assert.ok(Math.abs(r.ordinaryTax - 15_400) < 1, `stacked ordinaryTax ${r.ordinaryTax}`);
+  // Stacking: tax(168.5k) − tax(100k) = 26,898 − 11,828 = 15,070.
+  assert.ok(Math.abs(r.ordinaryTax - 15_070) < 1, `stacked ordinaryTax ${r.ordinaryTax}`);
 
-  // Must exceed the *naive* exclusion (remainder taxed from the bottom): tax(70k)
-  // = 7,923. Stacking taxes the top slice at the higher marginal brackets.
-  const naive = 7_923;
+  // Must exceed the *naive* exclusion (remainder taxed from the bottom): tax(68.5k)
+  // = 7,743. Stacking taxes the top slice at the higher marginal brackets.
+  const naive = 7_743;
   assert.ok(r.ordinaryTax > naive, `stacked ${r.ordinaryTax} must exceed naive ${naive}`);
 });
 

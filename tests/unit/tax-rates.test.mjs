@@ -256,23 +256,23 @@ test('TE-2b: franked dividends carry a zero withholding rate (statutory exemptio
 // ══════════════════════════════════════════════════════════════════════════════
 
 test('TE-3: US ordinary income below standard deduction produces zero tax', () => {
-  // MFJ standard deduction 2025 = $30,000
+  // MFJ standard deduction 2025 = $31,500 (P.L. 119-21 §70102)
   const { netLiability } = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 20000 }));
   assert.strictEqual(netLiability, 0);
 });
 
 test('TE-3: US ordinary income applies marginal brackets after standard deduction', () => {
-  // Taxable income: 100000 - 30000 = 70000
-  // [0, 23850] @ 10% = 2385 | [23850, 70000] @ 12% = 46150 * 0.12 = 5538 → total 7923
+  // Taxable income: 100000 - 31500 = 68500
+  // [0, 23850] @ 10% = 2385 | [23850, 68500] @ 12% = 44650 * 0.12 = 5358 → total 7743
   const { netLiability } = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 100000 }));
-  assert.strictEqual(netLiability, 7923);
+  assert.strictEqual(netLiability, 7743);
 });
 
 test('TE-3: US negative income (pre-tax deductions) reduces taxable base', () => {
-  // 401k contribution reduces taxable income: 100000 - 20000 - 30000 = 50000
-  // [0, 23850] @ 10% = 2385 | [23850, 50000] @ 12% = 26150 * 0.12 = 3138 → 5523
+  // 401k contribution reduces taxable income: 100000 - 20000 - 31500 = 48500
+  // [0, 23850] @ 10% = 2385 | [23850, 48500] @ 12% = 24650 * 0.12 = 2958 → 5343
   const { netLiability } = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 100000, usNegativeIncomeYTD: 20000 }));
-  assert.strictEqual(netLiability, 5523);
+  assert.strictEqual(netLiability, 5343);
 });
 
 test('TE-3: AU ordinary income zero below tax-free threshold', () => {
@@ -297,12 +297,12 @@ test('TE-3: AU ordinary income uses progressive brackets with Medicare levy', ()
 
 test('TE-4: US LTCG uses preferred rate brackets (0%/15%/20%), not ordinary income brackets', () => {
   // $200k CG and nothing else. Form 1040 line 15 is AGI less the standard deduction and
-  // AGI includes the gain, so taxable income is 200,000 - 30,000 = 170,000:
-  //   [0, 96700] @ 0% = 0 | [96700, 170000] @ 15% = 73300 * 0.15 = 10995
+  // AGI includes the gain, so taxable income is 200,000 - 31,500 = 168,500:
+  //   [0, 96700] @ 0% = 0 | [96700, 168500] @ 15% = 71800 * 0.15 = 10770
   // This asserted 15495 until the standard deduction stopped being discarded whenever it
-  // outran ordinary income — the whole 30,000 was being thrown away here.
+  // outran ordinary income — the whole deduction was being thrown away here.
   const { netLiability } = usRates.computeTax(usState({ usCapitalGainsYTD: 200000 }));
-  assert.strictEqual(netLiability, 10995);
+  assert.strictEqual(netLiability, 10770);
 });
 
 test('TE-4: US LTCG up to $96,700 is taxed at 0%', () => {
@@ -331,25 +331,25 @@ test('TE-4: AU CGT discount is exactly 50% (half the gain is taxable)', () => {
 // ══════════════════════════════════════════════════════════════════════════════
 
 test('TE-4b: MFJ LTCG stacked on $200k ordinary income — no 0% bracket available', () => {
-  // Taxable ordinary: $200k - $30k std ded = $170k, already past the 0% LTCG
+  // Taxable ordinary: $200k - $31.5k std ded = $168.5k, already past the 0% LTCG
   // ceiling ($96,700). The $100k gain sits entirely in the 15% band:
-  //   _applyBrackets(170k + 100k) = _applyBrackets(270k)
-  //     [0, 96700] @ 0% = 0 | [96700, 270000] @ 15% = 173300 * 0.15 = 25995
-  //   _applyBrackets(170k)
-  //     [0, 96700] @ 0% = 0 | [96700, 170000] @ 15% = 73300 * 0.15 = 10995
-  //   capitalGainsTax = 25995 - 10995 = 15000
+  //   _applyBrackets(168.5k + 100k) = _applyBrackets(268.5k)
+  //     [0, 96700] @ 0% = 0 | [96700, 268500] @ 15% = 171800 * 0.15 = 25770
+  //   _applyBrackets(168.5k)
+  //     [0, 96700] @ 0% = 0 | [96700, 168500] @ 15% = 71800 * 0.15 = 10770
+  //   capitalGainsTax = 25770 - 10770 = 15000
   const { capitalGainsTax, netLiability } = usRates.computeTax(
     usState({ usOrdinaryIncomeYTD: 200_000, usCapitalGainsYTD: 100_000 }),
   );
   assert.strictEqual(capitalGainsTax, 15_000);
-  // Ordinary tax: 23850*0.10 + (96950-23850)*0.12 + (170000-96950)*0.22 = 27228.
+  // Ordinary tax: 23850*0.10 + (96950-23850)*0.12 + (168500-96950)*0.22 = 26898.
   // NIIT (IRC §1411): MAGI = 200k ordinary + 100k gains = 300k; excess over the
   // $250k MFJ threshold = 50k; NII = 100k gains → 3.8% × min(100k, 50k) = 1900.
-  assert.strictEqual(netLiability, 27_228 + 15_000 + 1_900);
+  assert.strictEqual(netLiability, 26_898 + 15_000 + 1_900);
 });
 
 test('TE-4b: MFJ LTCG fully in 0% bracket when ordinary income is low', () => {
-  // Taxable ordinary: $50k - $30k = $20k; gain $40k → total $60k < $96,700
+  // Taxable ordinary: $50k - $31.5k = $18.5k; gain $40k → total $58.5k < $96,700
   // Both _applyBrackets calls return 0 → capitalGainsTax = 0
   const { capitalGainsTax } = usRates.computeTax(
     usState({ usOrdinaryIncomeYTD: 50_000, usCapitalGainsYTD: 40_000 }),
@@ -358,30 +358,30 @@ test('TE-4b: MFJ LTCG fully in 0% bracket when ordinary income is low', () => {
 });
 
 test('TE-4b: MFJ LTCG spanning 15% and 20% brackets', () => {
-  // Taxable ordinary: $200k - $30k = $170k; gain $650k → total $820k
-  //   _applyBrackets(820k):
+  // Taxable ordinary: $200k - $31.5k = $168.5k; gain $650k → total $818.5k
+  //   _applyBrackets(818.5k):
   //     [0, 96700] @ 0% = 0
   //     [96700, 600050] @ 15% = 503350 * 0.15 = 75502.50
-  //     [600050, 820000] @ 20% = 219950 * 0.20 = 43990
-  //     total = 119492.50
-  //   _applyBrackets(170k) = 10995 (from previous test)
-  //   capitalGainsTax = 119492.50 - 10995 = 108497.50
+  //     [600050, 818500] @ 20% = 218450 * 0.20 = 43690
+  //     total = 119192.50
+  //   _applyBrackets(168.5k) = 10770 (from the test before last)
+  //   capitalGainsTax = 119192.50 - 10770 = 108422.50
   const { capitalGainsTax } = usRates.computeTax(
     usState({ usOrdinaryIncomeYTD: 200_000, usCapitalGainsYTD: 650_000 }),
   );
-  assert.strictEqual(capitalGainsTax, 108_497.50);
+  assert.strictEqual(capitalGainsTax, 108_422.50);
 });
 
 test('TE-4b: single filer LTCG also stacks on ordinary income', () => {
-  // Taxable ordinary: $100k - $15k = $85k; gain $50k → total $135k
+  // Taxable ordinary: $100k - $15.75k = $84.25k; gain $50k → total $134.25k
   // Single LTCG brackets: 0% @ 0, 15% @ 48350, 20% @ 533400
-  //   _applyBrackets(135k, single_ltcg):
+  //   _applyBrackets(134.25k, single_ltcg):
   //     [0, 48350] @ 0% = 0
-  //     [48350, 135000] @ 15% = 86650 * 0.15 = 12997.50
-  //   _applyBrackets(85k, single_ltcg):
+  //     [48350, 134250] @ 15% = 85900 * 0.15 = 12885
+  //   _applyBrackets(84.25k, single_ltcg):
   //     [0, 48350] @ 0% = 0
-  //     [48350, 85000] @ 15% = 36650 * 0.15 = 5497.50
-  //   capitalGainsTax = 12997.50 - 5497.50 = 7500
+  //     [48350, 84250] @ 15% = 35900 * 0.15 = 5385
+  //   capitalGainsTax = 12885 - 5385 = 7500
   const { capitalGainsTax } = usRates.computeTax(
     usState({ usOrdinaryIncomeYTD: 100_000, usCapitalGainsYTD: 50_000, usFilingSingle: true }),
   );
@@ -390,14 +390,14 @@ test('TE-4b: single filer LTCG also stacks on ordinary income', () => {
 
 test('TE-4b: stacking with FEIE — gains sit above FEIE-reduced ordinary income', () => {
   // FEIE excludes $80k of foreign earned income from taxable ordinary.
-  // Without FEIE: taxable ord = ($200k - $30k) = $170k
-  // With FEIE:    taxable ord = ($170k - $80k) = $90k
-  // Gain $100k → total $190k
-  //   _applyBrackets(190k, ltcg_mfj):
+  // Without FEIE: taxable ord = ($200k - $31.5k) = $168.5k
+  // With FEIE:    taxable ord = ($168.5k - $80k) = $88.5k
+  // Gain $100k → total $188.5k
+  //   _applyBrackets(188.5k, ltcg_mfj):
   //     [0, 96700] @ 0% = 0
-  //     [96700, 190000] @ 15% = 93300 * 0.15 = 13995
-  //   _applyBrackets(90k, ltcg_mfj) = 0  (90k < 96700)
-  //   capitalGainsTax = 13995
+  //     [96700, 188500] @ 15% = 91800 * 0.15 = 13770
+  //   _applyBrackets(88.5k, ltcg_mfj) = 0  (88.5k < 96700)
+  //   capitalGainsTax = 13770
   const { capitalGainsTax } = usRates.computeTax(
     usState({
       usOrdinaryIncomeYTD: 200_000,
@@ -408,17 +408,17 @@ test('TE-4b: stacking with FEIE — gains sit above FEIE-reduced ordinary income
       effectiveExchangeRates:  { USD_AUD: 1 },
     }),
   );
-  assert.strictEqual(capitalGainsTax, 13_995);
+  assert.strictEqual(capitalGainsTax, 13_770);
 });
 
 test('TE-4b: with no ordinary income the deduction lands on the gain, not on nothing', () => {
   // Stacking is a no-op with no ordinary income (stack on $0 = direct), but the standard
   // deduction is NOT: it comes off Form 1040 line 15, which includes the gain. So the
-  // preferential layer is 170,000, not 200,000 — 73,300 at 15% = 10,995.
+  // preferential layer is 168,500, not 200,000 — 71,800 at 15% = 10,770.
   const { capitalGainsTax } = usRates.computeTax(
     usState({ usCapitalGainsYTD: 200_000 }),
   );
-  assert.strictEqual(capitalGainsTax, 10_995);
+  assert.strictEqual(capitalGainsTax, 10_770);
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -511,31 +511,31 @@ test('TE-7: US collectible sale classifier populates usCollectibleGainsYTD', () 
 });
 
 test('TE-7: US rates module applies 28% to collectible gains', () => {
-  // $10k collectible gain and nothing else: the $30,000 standard deduction covers it
+  // $10k collectible gain and nothing else: the $31,500 standard deduction covers it
   // entirely, so taxable income is 0 and so is the tax. §1(h)(1)(E) is what shelters a
   // 28%-rate gain once §1(h)(1)(D) has taken the §1250 layer (there is none here).
   const { netLiability } = usRates.computeTax(usState({ usCollectibleGainsYTD: 10000 }));
   assert.strictEqual(Math.round(netLiability * 100) / 100, 0);
-  // Above the deduction it is taxed — but 28% is a ceiling (§1(h)(1)), so 10,000 sitting
+  // Above the deduction it is taxed — but 28% is a ceiling (§1(h)(1)), so 8,500 sitting
   // in the 10% bracket pays 10%, not 28%.
   const above = usRates.computeTax(usState({ usCollectibleGainsYTD: 40000 })).netLiability;
-  assert.strictEqual(Math.round(above * 100) / 100, 1000);   // (40000 - 30000) * 0.10
+  assert.strictEqual(Math.round(above * 100) / 100, 850);   // (40000 - 31500) * 0.10
 });
 
 test('TE-7: US collectible rate is distinct from LTCG rate (ordinary-capped-at-28% vs 0/15/20)', () => {
   const collectibleTax = usRates.computeTax(usState({ usCollectibleGainsYTD: 100000 })).netLiability;
   const ltcgTax        = usRates.computeTax(usState({ usCapitalGainsYTD:      100000 })).netLiability;
-  // Both are net of the $30,000 standard deduction, so each is taxed on 70,000:
-  //   collectibles: 23,850 × 10% + 46,150 × 12% = 7,923 | LTCG: inside the 0% band → 0
-  assert.strictEqual(Math.round(collectibleTax * 100) / 100, 7923);
+  // Both are net of the $31,500 standard deduction, so each is taxed on 68,500:
+  //   collectibles: 23,850 × 10% + 44,650 × 12% = 7,743 | LTCG: inside the 0% band → 0
+  assert.strictEqual(Math.round(collectibleTax * 100) / 100, 7743);
   assert.ok(collectibleTax > ltcgTax, 'collectible gain gets no 0% band');
 });
 
 test('TE-7: a top-bracket collectible gain pays exactly the 28% ceiling', () => {
   // 1,000,000 of taxable ordinary income puts the whole gain in the 37% bracket, where
   // the §1(h)(4) ceiling binds on every dollar.
-  const base = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 1_030_000 }));
-  const r    = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 1_030_000, usCollectibleGainsYTD: 100_000 }));
+  const base = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 1_031_500 }));
+  const r    = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 1_031_500, usCollectibleGainsYTD: 100_000 }));
   assert.strictEqual(Math.round(r.collectiblesTax * 100) / 100, 28_000);
   assert.strictEqual(Math.round((r.ordinaryTax - base.ordinaryTax) * 100) / 100, 0,
     'the gain is not also charged at ordinary rates');
@@ -546,7 +546,7 @@ test('TE-7: the 0/15/20 layer stacks ABOVE 28-percent rate gain (worksheet line 
   // [0, 90,000) at 10%/12%; the 20,000 LTCG then sits at [90,000, 110,000), so only
   // 6,700 of it reaches the 0% band (96,700) and 13,300 pays 15%.
   const r = usRates.computeTax(usState({
-    usOrdinaryIncomeYTD: 30_000, usCollectibleGainsYTD: 90_000, usCapitalGainsYTD: 20_000,
+    usOrdinaryIncomeYTD: 31_500, usCollectibleGainsYTD: 90_000, usCapitalGainsYTD: 20_000,
   }));
   assert.strictEqual(Math.round(r.collectiblesTax * 100) / 100, 10_323);  // 2,385 + 66,150 × 12%
   assert.strictEqual(Math.round(r.capitalGainsTax * 100) / 100, 1_995);   // 13,300 × 15%
@@ -593,10 +593,10 @@ test('TE-8: SS income is reserved to the US — an AU resident is assessed nothi
 });
 
 test('TE-8: US rates module taxes SS income at ordinary brackets on the 85% taxable portion', () => {
-  // $100k SS → taxable US income = $85k; std deduction = $30k; taxable = $55k
-  // [0, 23850] @ 10% = 2385 | [23850, 55000] @ 12% = 31150 * 0.12 = 3738 → 6123
+  // $100k SS → taxable US income = $85k; std deduction = $31.5k; taxable = $53.5k
+  // [0, 23850] @ 10% = 2385 | [23850, 53500] @ 12% = 29650 * 0.12 = 3558 → 5943
   const { netLiability } = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 85000 }));
-  assert.strictEqual(netLiability, 6123);
+  assert.strictEqual(netLiability, 5943);
 });
 
 test('TE-8: only 85% of SS benefit flows to US taxable income (not 100%)', () => {
@@ -730,26 +730,26 @@ test('computeAuTaxPerPerson splits shared passive income equally', () => {
 // Filing Status: Single vs Married Filing Jointly
 // ══════════════════════════════════════════════════════════════════════════════
 
-test('US single filer standard deduction is $15,000 (not $30,000 MFJ)', () => {
-  // $20k income: MFJ std deduction = $30k → zero tax; single std deduction = $15k → taxable $5k
+test('US single filer standard deduction is $15,750 (not $31,500 MFJ)', () => {
+  // $20k income: MFJ std deduction = $31.5k → zero tax; single std deduction = $15.75k → taxable $4.25k
   const mfjTax    = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 20_000 })).netLiability;
   const singleTax = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 20_000, usFilingSingle: true })).netLiability;
-  assert.strictEqual(mfjTax, 0, 'MFJ: $20k is below $30k std deduction');
-  assert.ok(singleTax > 0, 'Single: $20k exceeds $15k std deduction → taxable');
+  assert.strictEqual(mfjTax, 0, 'MFJ: $20k is below $31.5k std deduction');
+  assert.ok(singleTax > 0, 'Single: $20k exceeds $15.75k std deduction → taxable');
 });
 
 test('US single filer: $50k income computes correct tax', () => {
-  // AGI = $50k, std deduction = $15k, taxable = $35k
-  // [0, 11925] @ 10% = 1192.50 | [11925, 35000] @ 12% = 23075 × 0.12 = 2769 → 3961.50
+  // AGI = $50k, std deduction = $15.75k, taxable = $34.25k
+  // [0, 11925] @ 10% = 1192.50 | [11925, 34250] @ 12% = 22325 × 0.12 = 2679 → 3871.50
   const { netLiability } = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 50_000, usFilingSingle: true }));
-  assert.strictEqual(netLiability, 3961.5);
+  assert.strictEqual(netLiability, 3871.5);
 });
 
 test('US MFJ filer: $50k income computes correct tax (unchanged)', () => {
-  // AGI = $50k, std deduction = $30k, taxable = $20k
-  // [0, 20000] @ 10% = 2000
+  // AGI = $50k, std deduction = $31.5k, taxable = $18.5k
+  // [0, 18500] @ 10% = 1850
   const { netLiability } = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 50_000 }));
-  assert.strictEqual(netLiability, 2000);
+  assert.strictEqual(netLiability, 1850);
 });
 
 test('US computeTax returns filingStatus: "Single" when usFilingSingle is true', () => {
@@ -764,27 +764,27 @@ test('US computeTax returns filingStatus: "Married Filing Jointly" when usFiling
   assert.strictEqual(explicit.filingStatus,  'Married Filing Jointly');
 });
 
-test('US single filer standardDeduction in result inputs is $15,000', () => {
+test('US single filer standardDeduction in result inputs is $15,750', () => {
   const result = usRates.computeTax(usState({ usFilingSingle: true }));
-  assert.strictEqual(result.inputs.standardDeduction, 15_000);
+  assert.strictEqual(result.inputs.standardDeduction, 15_750);
 });
 
-test('US MFJ standardDeduction in result inputs is $30,000', () => {
+test('US MFJ standardDeduction in result inputs is $31,500', () => {
   const result = usRates.computeTax(usState({}));
-  assert.strictEqual(result.inputs.standardDeduction, 30_000);
+  assert.strictEqual(result.inputs.standardDeduction, 31_500);
 });
 
 test('US single filer LTCG 0% bracket threshold is $48,350 (not $96,700 MFJ)', () => {
   // $80k CG, net of each filing status's own standard deduction:
-  //   MFJ    80,000 - 30,000 = 50,000 → inside the $96,700 0% band → 0
-  //   Single 80,000 - 15,000 = 65,000 → 15% * (65,000 - 48,350) = 2,497.50
+  //   MFJ    80,000 - 31,500 = 48,500 → inside the $96,700 0% band → 0
+  //   Single 80,000 - 15,750 = 64,250 → 15% * (64,250 - 48,350) = 2,385
   // The figure was $60k while the deduction was being discarded; at $60k both statuses
   // now land inside their 0% band and the test could not tell them apart.
   const mfjTax    = usRates.computeTax(usState({ usCapitalGainsYTD: 80_000 })).netLiability;
   const singleTax = usRates.computeTax(usState({ usCapitalGainsYTD: 80_000, usFilingSingle: true })).netLiability;
-  assert.strictEqual(mfjTax, 0, 'MFJ: $80k CG less $30k deduction is below the $96,700 0% threshold');
-  assert.strictEqual(Math.round(singleTax * 100) / 100, 2497.50,
-    'Single: $80k CG less $15k deduction exceeds the $48,350 0% threshold');
+  assert.strictEqual(mfjTax, 0, 'MFJ: $80k CG less $31.5k deduction is below the $96,700 0% threshold');
+  assert.strictEqual(Math.round(singleTax * 100) / 100, 2385,
+    'Single: $80k CG less $15.75k deduction exceeds the $48,350 0% threshold');
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1059,13 +1059,13 @@ test('US-2027: the real-dollar base year stays 2026 and the 2026/2027 bracket ce
 // charges $10,995.
 
 test('SD-1: a deduction larger than ordinary income shelters preferential-rate gain', () => {
-  const d = 30_000;   // MFJ 2025
-  // Ordinary income absorbs half the deduction; the rest has to reach the gain.
+  const d = 31_500;   // MFJ 2025 (P.L. 119-21 §70102)
+  // Ordinary income absorbs about half the deduction; the rest has to reach the gain.
   const r = usRates.computeTax(usState({ usOrdinaryIncomeYTD: 15_000, usCapitalGainsYTD: 200_000 }));
-  // taxable income = 15,000 + 200,000 - 30,000 = 185,000, of which 185,000 - 0 ordinary
-  // is the preferential layer: [0, 96700] @ 0%, [96700, 185000] @ 15% = 13,245.
+  // taxable income = 15,000 + 200,000 - 31,500 = 183,500, of which 183,500 - 0 ordinary
+  // is the preferential layer: [0, 96700] @ 0%, [96700, 183500] @ 15% = 13,020.
   assert.strictEqual(r.taxableIncome, 0, 'ordinary income is fully absorbed');
-  assert.strictEqual(r.capitalGainsTax, 13_245);
+  assert.strictEqual(r.capitalGainsTax, 13_020);
   assert.ok(d > 15_000, 'precondition: the deduction must outrun ordinary income');
 });
 
@@ -1077,11 +1077,11 @@ test('SD-2: §1(h)(1)(D) takes the §1250 layer before the 28% and 0/15/20 layer
     usCollectibleGainsYTD:     20_000,
     usCapitalGainsYTD:         20_000,
   }));
-  // 30,000 of deduction: 20,000 kills the §1250 layer, the remaining 10,000 halves the
+  // 31,500 of deduction: 20,000 kills the §1250 layer, the remaining 11,500 comes off the
   // collectibles layer, and the 0/15/20 layer is untouched (and inside the 0% band).
   assert.strictEqual(r.unrecapturedSection1250Tax, 0, '§1250 layer fully sheltered');
-  assert.strictEqual(Math.round(r.collectiblesTax * 100) / 100, 1_000,
-    '(20,000 - 10,000) in the 10% bracket — 28% is a ceiling');
+  assert.strictEqual(Math.round(r.collectiblesTax * 100) / 100, 850,
+    '(20,000 - 11,500) in the 10% bracket — 28% is a ceiling');
   assert.strictEqual(r.capitalGainsTax, 0, '20,000 sits inside the 0% LTCG band');
 });
 
@@ -1090,7 +1090,7 @@ test('SD-2b: the §1250 25% ceiling applies per dollar across the 24%→32% boun
   // leaves 10,000 of the 20,000 slice at 24% and puts 10,000 above it, capped at 25%:
   // 2,400 + 2,500 = 4,900. The aggregate min(5,600, 5,000) = 5,000 overcharged by 100.
   const r = usRates.computeTax(usState({
-    usOrdinaryIncomeYTD: 414_600, usUnrecaptured1250GainYTD: 20_000,
+    usOrdinaryIncomeYTD: 416_100, usUnrecaptured1250GainYTD: 20_000,
   }));
   assert.strictEqual(Math.round(r.unrecapturedSection1250Tax * 100) / 100, 4_900);
 });
@@ -1107,7 +1107,7 @@ test('SD-3: the Form 1116 identity holds when the deduction outruns ordinary inc
   const { grossIncomeAllSources, totalTaxable } = r.ftc;
   const rateDiff = r.rateDifferential.worldwide;
   assert.strictEqual(grossIncomeAllSources, 110_000);
-  // 110,000 gross - 30,000 deduction = 80,000 of taxable income, less the §904(b)(2)
+  // 110,000 gross - 31,500 deduction = 78,500 of taxable income, less the §904(b)(2)
   // adjustment the denominator carries.
-  assert.strictEqual(Math.round((totalTaxable + rateDiff) * 100) / 100, 80_000);
+  assert.strictEqual(Math.round((totalTaxable + rateDiff) * 100) / 100, 78_500);
 });

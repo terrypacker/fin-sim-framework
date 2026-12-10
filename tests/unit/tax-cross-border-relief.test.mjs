@@ -51,10 +51,10 @@ test('FTC-1: credits the actual AU tax paid (not the income); residual US tax co
     foreignPassiveIncomeYTD: 50_000,    // §904 Passive numerator
     ftcCurrentPassive: 1_200,           // AU tax actually paid on it (USD), below the §904 limit
   });
-  // taxable 20k → grossTax 2,000; passive limit clamps to grossTax; credit = AU tax paid.
-  assert.equal(r.grossTax, 2_000);
+  // taxable 18.5k → grossTax 1,850; passive limit clamps to grossTax; credit = AU tax paid.
+  assert.equal(r.grossTax, 1_850);
   assert.equal(r.credits, 1_200, 'credit = AU tax paid, not the 50k income');
-  assert.equal(r.netLiability, 800, 'residual US tax collected');
+  assert.equal(r.netLiability, 650, 'residual US tax collected');
   assert.equal(r.ftc.general.credit, 0);
 });
 
@@ -67,15 +67,15 @@ test('FTC-2: §904 per-basket cap — high foreign tax on a small passive share'
     foreignPassiveIncomeYTD: 10_000,
     ftcCurrentPassive: 5_000,           // AU tax far exceeds the §904 headroom
   });
-  // grossTax tax(70k)=7,923. Design 83 G1 — the numerator is Form 1116 line 7, not
-  // gross: 3e=100k, 3c=30k std deduction, 3f=10k/100k=0.1, 3g=3,000, so the passive
-  // basket's foreign TAXABLE income is 10,000−3,000=7,000. frac = 7k/70k = 0.1 and
-  // the limit is 7,923 × 0.1 = 792.30 (it was 1,131.857 on the gross numerator).
-  assert.ok(Math.abs(r.ftc.passive.apportionedDeduction - 3_000) < 0.005, 'ratable share of the std deduction');
-  assert.ok(Math.abs(r.ftc.passive.numerator - 7_000) < 0.005, 'Form 1116 line 7');
-  assert.ok(Math.abs(r.credits - 792.30) < 0.5, `credit ${r.credits}`);
-  assert.ok(Math.abs(r.ftc.passive.carryforwardRemaining - 4_207.70) < 0.5, 'excess → passive pool');
-  assert.ok(Math.abs((r.ftc.nextPoolPassive[2025] ?? 0) - 4_207.70) < 0.5, 'banked at the 2025 vintage');
+  // grossTax tax(68.5k)=7,743. Design 83 G1 — the numerator is Form 1116 line 7, not
+  // gross: 3e=100k, 3c=31.5k std deduction, 3f=10k/100k=0.1, 3g=3,150, so the passive
+  // basket's foreign TAXABLE income is 10,000−3,150=6,850. frac = 6.85k/68.5k = 0.1 and
+  // the limit is 7,743 × 0.1 = 774.30 (on the gross numerator it would be far larger).
+  assert.ok(Math.abs(r.ftc.passive.apportionedDeduction - 3_150) < 0.005, 'ratable share of the std deduction');
+  assert.ok(Math.abs(r.ftc.passive.numerator - 6_850) < 0.005, 'Form 1116 line 7');
+  assert.ok(Math.abs(r.credits - 774.30) < 0.5, `credit ${r.credits}`);
+  assert.ok(Math.abs(r.ftc.passive.carryforwardRemaining - 4_225.70) < 0.5, 'excess → passive pool');
+  assert.ok(Math.abs((r.ftc.nextPoolPassive[2025] ?? 0) - 4_225.70) < 0.5, 'banked at the 2025 vintage');
   assert.equal(Object.keys(r.ftc.nextPoolGeneral).length, 0, 'General pool untouched');
 });
 
@@ -92,9 +92,9 @@ test('FTC-3: basket isolation — excess General tax does not shelter Passive US
   });
   // Passive credit is capped at its own avail (500), NOT topped up by the General excess.
   assert.equal(r.ftc.passive.credit, 500, 'General excess must not spill into Passive');
-  // Design 83 G1 — general line 7 = 60,000 − 30,000×(60k/100k) = 42,000, so
-  // frac = 42k/70k = 0.6 and the limit is 7,923 × 0.6 = 4,753.80 (was 6,791.14).
-  assert.ok(Math.abs(r.ftc.general.credit - 4_753.80) < 0.5, 'General credit at its §904 limit');
+  // Design 83 G1 — general line 7 = 60,000 − 31,500×(60k/100k) = 41,100, so
+  // frac = 41.1k/68.5k = 0.6 and the limit is 7,743 × 0.6 = 4,645.80.
+  assert.ok(Math.abs(r.ftc.general.credit - 4_645.80) < 0.5, 'General credit at its §904 limit');
   // The whole point of the apportionment: two baskets over one taxpayer's income
   // can no longer claim more than 100% of it between them.
   assert.ok(r.ftc.general.frac + r.ftc.passive.frac <= 1 + 1e-9,
@@ -171,9 +171,9 @@ test('FTC-G1: the ½-SE-tax and pre-tax-contribution deductions are apportioned 
     foreignPassiveIncomeYTD: 100_000,     // every dollar is foreign
     ftcCurrentPassive: 50_000,
   });
-  assert.ok(Math.abs(r.ftc.unrelatedDeductions - 40_000) < 0.005,
-    '30,000 standard deduction + 10,000 of adjustments');
-  assert.ok(Math.abs(r.ftc.passive.apportionedDeduction - 40_000) < 0.005,
+  assert.ok(Math.abs(r.ftc.unrelatedDeductions - 41_500) < 0.005,
+    '31,500 standard deduction + 10,000 of adjustments');
+  assert.ok(Math.abs(r.ftc.passive.apportionedDeduction - 41_500) < 0.005,
     'all income is foreign, so the whole of 3c is apportioned to the one basket');
   assert.ok(Math.abs(r.ftc.passive.frac - 1) < 1e-9);
 });

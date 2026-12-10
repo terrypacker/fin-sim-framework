@@ -492,7 +492,7 @@ test('joe: explicit usFilingSingle=false overrides single-person auto-detect', (
     'explicit usFilingSingle=false should be honored even with 1 person');
 });
 
-test('joe: usFilingSingle=true causes tax engine to use single brackets ($15k std deduction)', () => {
+test('joe: usFilingSingle=true causes tax engine to use single brackets ($15,750 std deduction)', () => {
   const { sim } = loadToolsetScenario(JOE_CONFIG);
   assert.strictEqual(sim.state.usFilingSingle, true);
 
@@ -507,10 +507,10 @@ test('joe: usFilingSingle=true causes tax engine to use single brackets ($15k st
     ftcYTD:                0,
     usFilingSingle:        true,
   });
-  assert.strictEqual(result.inputs.standardDeduction, 15_000,
-    'single-filer std deduction should be $15,000');
+  assert.strictEqual(result.inputs.standardDeduction, 15_750,
+    'single-filer std deduction should be $15,750 (P.L. 119-21 §70102)');
   assert.strictEqual(result.filingStatus, 'Single');
-  // $20k − $15k = $5k taxable @ 10% = $500
-  assert.strictEqual(result.netLiability, 500,
-    '$20k income − $15k deduction = $5k taxable @ 10% = $500');
+  // $20k − $15,750 = $4,250 taxable @ 10% = $425
+  assert.strictEqual(result.netLiability, 425,
+    '$20k income − $15,750 deduction = $4,250 taxable @ 10% = $425');
 });

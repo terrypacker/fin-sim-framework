@@ -204,12 +204,14 @@ test('BS-10: computeTax reports brackets that reconcile to its own line totals',
   assert.equal(r.brackets.collectibles.tax, r.collectiblesTax);
   assert.equal(r.brackets.niit.tax,         r.niitTax);
 
-  // The §6 figures, which the design doc and the example CSV both publish.
-  assert.equal(Math.round(r.ordinaryTax),     44_974);
+  // The §6 figures, less 360: the design doc and its example CSV were worked on Rev. Proc.
+  // 2024-40's $30,000 deduction, and P.L. 119-21 §70102 made it $31,500 (1,500 × 24%).
+  // Taxable ordinary 245,500: 2,385 + 8,772 + 24,145 + 38,800 × 24% = 44,614.
+  assert.equal(Math.round(r.ordinaryTax),     44_614);
   assert.equal(Math.round(r.capitalGainsTax),  6_000);
   assert.equal(Math.round(r.niitTax),          1_824);
-  assert.equal(Math.round(r.grossTax),        52_798);
-  assert.equal(Math.round(r.netLiability),    52_798);
+  assert.equal(Math.round(r.grossTax),        52_438);
+  assert.equal(Math.round(r.netLiability),    52_438);
 
   // Σ band.income over the ordinary schedule === taxable ordinary income (line 5).
   assert.equal(
