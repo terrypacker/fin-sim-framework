@@ -505,7 +505,10 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // MAGI = AGI + FEIE add-back (§1411(d)). This model's `agi` is ordinary-only
     // (capital/collectible gains are tracked in separate buckets and never folded
     // into it), so the gains — which are part of true AGI — are added back here.
-    const magi                = agi + cg + collectibles + unrecap1250 + feieExcluded;
+    // The §911 add-back is NOT added: this model never takes the exclusion out of
+    // `agi` (Step 1b applies it by stacking), so `agi` already is AGI plus the
+    // exclusion. Adding `feieExcluded` again counted the excluded wages twice (#852).
+    const magi                = agi + cg + collectibles + unrecap1250;
     const niitBase            = Math.max(0, Math.min(netInvestmentIncome, magi - niitThreshold));
     const niitTax             = niitBase * this._niitRate;
 
