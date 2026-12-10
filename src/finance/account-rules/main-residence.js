@@ -43,6 +43,53 @@ const US_USE_TEST_MS  = 2 * YEAR_MS;
 export const US_PRIMARY_HOME_EXCLUSION_MFJ    = 500_000;
 export const US_PRIMARY_HOME_EXCLUSION_SINGLE = 250_000;
 
+/**
+ * §121(b)(4): does a surviving spouse's sale keep the \$500,000 ceiling?
+ *
+ * "In the case of a sale or exchange of property by an unmarried individual whose spouse is
+ * deceased on the date of such sale, paragraph (1) shall be applied by substituting
+ * '\$500,000' for '\$250,000' if such sale occurs not later than 2 years after the date of
+ * death of such spouse and the requirements of paragraph (2)(A) were met immediately before
+ * such date of death." (docs/us-tax/USCODE-2024-title26-subtitleA-chap1-subchapB-partIII-sec121.txt)
+ *
+ * True when the plan was configured as a couple (`usFilingSingleBase` not true), a death is
+ * on record on or before the sale, and the sale falls within two years of the latest such
+ * death. The death year itself needs no rule: the survivor still makes a joint return for it,
+ * so `usFilingSingle` is already false there. Two simplifications, both the model's own:
+ * remarriage is not modelled, so the survivor is always unmarried; and (2)(A) is taken as met,
+ * as the joint ceiling already is for every MFJ sale, since the model keeps one main-residence
+ * history for the household rather than each spouse's ownership and use.
+ *
+ * @param {object}  state   reads `usFilingSingleBase` and `deceased` (`{ [id]: { date } }`)
+ * @param {?number} saleMs
+ */
+export function us121SurvivingSpouseWithinTwoYears(state, saleMs) {
+  if (saleMs == null || state?.usFilingSingleBase === true) return false;
+  let deathMs = null;
+  for (const rec of Object.values(state?.deceased ?? {})) {
+    const ms = toMs(rec?.date);
+    if (ms != null && ms <= saleMs && (deathMs == null || ms > deathMs)) deathMs = ms;
+  }
+  if (deathMs == null) return false;
+  const limit = new Date(deathMs);
+  limit.setUTCFullYear(limit.getUTCFullYear() + 2);
+  return saleMs <= limit.getTime();
+}
+
+/**
+ * The §121 ceiling for a sale: \$500,000 on a joint return (§121(b)(2)(A)) or for a surviving
+ * spouse within two years of the death (§121(b)(4)), \$250,000 otherwise. In US dollars.
+ *
+ * `usFilingSingle` is "not MFJ", which is the right test for (b)(2): a qualifying surviving
+ * spouse and a head of household make no joint return.
+ */
+export function us121CeilingUsd(state, saleMs) {
+  if (state?.usFilingSingle !== true) return US_PRIMARY_HOME_EXCLUSION_MFJ;
+  return us121SurvivingSpouseWithinTwoYears(state, saleMs)
+    ? US_PRIMARY_HOME_EXCLUSION_MFJ
+    : US_PRIMARY_HOME_EXCLUSION_SINGLE;
+}
+
 /** Overlap of two closed intervals, in ms; 0 when they do not meet. */
 function overlapMs(aStart, aEnd, bStart, bEnd) {
   return Math.max(0, Math.min(aEnd, bEnd) - Math.max(aStart, bStart));

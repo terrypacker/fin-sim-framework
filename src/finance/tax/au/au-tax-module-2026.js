@@ -15,8 +15,7 @@ import { accumulateByOwnership, resolveAttributionAsset, ownershipFractions } fr
 import { toUSD, toAUD } from '../tax-fx.js';
 import { characterizeCapitalGain, characterizeAuCapitalGain, basketCapGainPatch } from '../capital-gain-character.js';
 import { frankingCreditOn } from './franking.js';
-import { us121Exclusion, cgtDiscountFraction,
-         US_PRIMARY_HOME_EXCLUSION_MFJ, US_PRIMARY_HOME_EXCLUSION_SINGLE } from '../../account-rules/main-residence.js';
+import { us121Exclusion, us121CeilingUsd, cgtDiscountFraction } from '../../account-rules/main-residence.js';
 
 const SUPER_TAX_RATE = 0.15;
 
@@ -821,10 +820,9 @@ export class AuTaxModule2026 extends BaseTaxModule {
         // own currency), so the §121 ceiling has to cross the FX line before it can be
         // compared against them. Passing the bare statutory constant tested a
         // US$500,000 cap against an A$ gain and silently denied exclusion between
-        // A$500,000 and the true A$775,000-equivalent.
-        const s121Cap      = toAUD(
-          state.usFilingSingle === true ? US_PRIMARY_HOME_EXCLUSION_SINGLE : US_PRIMARY_HOME_EXCLUSION_MFJ,
-          'USD', state);
+        // A$500,000 and the true A$775,000-equivalent. The US-dollar ceiling is §121(b)(2)'s,
+        // or (b)(4)'s for a surviving spouse within two years of the death (#854).
+        const s121Cap      = toAUD(us121CeilingUsd(state, action.saleMs), 'USD', state);
         const s121         = us121Exclusion(
           { mainResidenceFrom:  action.mainResidenceFrom,
             mainResidenceUntil: action.mainResidenceUntil,

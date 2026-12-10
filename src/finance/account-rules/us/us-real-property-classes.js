@@ -13,7 +13,7 @@ import { HandlerEntry }       from '../../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../../simulation-framework/actions.js';
 import { findLoanForProperty, findLoansForProperty, propertyLoanPayoffs } from '../loan-classes.js';
 import { resolveDestinationCashKey, resolveSaleDestinationKey, creditSaleProceeds } from '../cash-routing.js';
-import { us121Exclusion, unrecaptured1250Gain, toMs } from '../main-residence.js';
+import { us121Exclusion, us121CeilingUsd, unrecaptured1250Gain, toMs } from '../main-residence.js';
 import { singleAssetTermFields, auIndexedCostBase, auCpiLevel, auCpiRate } from '../../holdings/holding-period.js';
 import { deemedSaleHolds, pre2027BaseUnindexed, usDwellingAuTaxableFractions } from '../../tax/au/au-cgt-2027-property.js';
 
@@ -190,12 +190,16 @@ export class UsHouseSaleApplyReducer extends AccountServiceReducer {
     // Behaviour-preserving for every pre-G7 property: one with `isPrimaryResidence:
     // true` and no dates is a main residence THROUGHOUT, so its nonqualified fraction
     // is 0 and the exclusion is the whole cap, exactly as before.
+    // The ceiling is §121(b)(2)'s, or (b)(4)'s for a surviving spouse who sells within two
+    // years of the death (#854): `usFilingSingle` alone gave such a survivor $250,000.
     const s1250Gain   = unrecaptured1250Gain(rawGain, accumulatedDep);
+    const s121SaleMs  = eventMs ?? state.currentPeriods?.US?.startMs ?? null;
     const s121        = us121Exclusion(propState, {
       gain: rawGain, depreciationGain: s1250Gain,
       acquisitionMs: toMs(propState?.acquisitionDate),
-      saleMs: eventMs ?? state.currentPeriods?.US?.startMs ?? null,
+      saleMs: s121SaleMs,
       filingSingle: state.usFilingSingle === true,
+      cap: us121CeilingUsd(state, s121SaleMs),
     });
     // Depreciation is never excludable and is taxed in its own §1250 bucket, so it
     // leaves the LTCG figure entirely rather than being netted against the exclusion.
