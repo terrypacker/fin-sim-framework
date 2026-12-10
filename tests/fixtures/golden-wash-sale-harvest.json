@@ -2393,6 +2393,10 @@
  "usPassiveLossCarryforward": 0,
  "usPenaltyYTD": 0,
  "usPendingReturn": {
+  "auPersonEarnedIncomeYTD": {
+   "primary": 0,
+   "spouse": 0
+  },
   "currentPeriods": {
    "AU": {
     "endMs": 2003788800000,

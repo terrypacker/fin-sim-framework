@@ -125,8 +125,15 @@ const YTD_FIELDS = {
  */
 const PER_PERSON_US_FIELDS = ['k401ContributionsYTD'];
 
-/** Per-person US accumulators that reset to a plain 0 rather than to an object. */
-const PER_PERSON_US_SCALAR_FIELDS = ['usSsWagesByPersonYTD'];
+/**
+ * Per-person US accumulators that reset to a plain 0 rather than to an object.
+ *
+ * `auPersonEarnedIncomeYTD` is AU-named because the AU classifier books it, but its only
+ * reader is the §911 cap in `_computeFeie`, which the US settle runs on the calendar year.
+ * Reset by the AU settle it held only July–December at 31 December, and the exclusion was
+ * about half what it should be (#851).
+ */
+const PER_PERSON_US_SCALAR_FIELDS = ['usSsWagesByPersonYTD', 'auPersonEarnedIncomeYTD'];
 
 // Per-person AU accumulator maps reset to zero after each AU settlement.
 const PER_PERSON_AU_FIELDS = [
@@ -151,7 +158,6 @@ const PER_PERSON_AU_FIELDS = [
   'auPersonNrWithholdingInterestYTD',
   'auPersonNrWithholdingUnfrankedDividendYTD',
   'auPersonSuperTaxYTD',
-  'auPersonEarnedIncomeYTD',
   'auPersonUsSourceOrdinaryAudYTD',
   'auPersonUsSourceCapGainsAudYTD',
   'auPersonUsSourceRealCapGainsAudYTD',
