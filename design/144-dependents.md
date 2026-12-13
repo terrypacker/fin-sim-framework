@@ -275,12 +275,60 @@ Found while building: the 2025 module's standard deduction predates P.L. 119-21 
 Tests: `tests/unit/evt-filing-status.test.mjs` (EVT-FS-1…10), including §8's survivor
 sequence (MFJ, QSS, QSS, HOH) in a full run.
 
-### Phase 4 — the dependent care credit (§21), if the owner wants it now
+### Phase 4 — the dependent care credit (§21) (BUILT 14 Dec 2026)
 
-Needs a care-cost figure the model does not have. Proposed: a dependent-row field,
-`careExpenseAnnual` in today's money, paid while the dependent is under 13. It is also a real
-household expense, so it must reach spending, not only the credit (§9 Q1). The credit is
-limited by the lower earner's earned income, so it is zero for a household with one earner.
+Picked up from #849. The law: §21 and P.L. 119-21 §70405 (already on disk), plus the 2025
+Form 2441 and its instructions, fetched for this phase (`docs/us-tax/`). The statute does
+not define earned income; the instructions do.
+
+**The care cost is spending (owner, 14 Dec 2026).** Q4 kept the table to tax facts, but a
+care cost entered once must not disagree with the cost the credit reads. So
+`careExpenseAnnual`, a new dependent-row field in today's money and in the monthly figure's
+currency, is paid by `MonthlyExpensesHandler` on top of the living debit:
+
+- each month the dependent lives there and is in care: under 13, or with no age limit when
+  disabled. Paying month by month makes the 13th-birthday year count only the months before
+  the birthday (Form 2441 instructions: "the part of the year they were under age 13");
+- grown by `inflationAccumulator.RESIDENCE`, the index `state.monthlyExpenses` grows by, and
+  rescaled with it on leaving Australia (the residency reducer scales both by one k);
+- outside `state.monthlyExpenses`, so no spending strategy cuts it: it is essential;
+- in an AU-only plan too. There it books nothing, since no US return reads it.
+
+**What the return reads.** The handler books the USD paid as `DEPENDENT_CARE_PAID` →
+`usDependentCareYTD`, only when `state.dependents` exists. US_TAX alone projects that key,
+and US_TAX reduces the action, so the action is never left without a reducer.
+`_computeDependentCareCredit` follows Form 2441:
+
+1. Qualifying persons: dependents under 13 at the start of the year, and disabled dependents
+   of any age (§21(b)(1)(A), (B)), from `dependentsInYear(...).careQualifying`.
+2. Care paid, capped at \$3,000 for one and \$6,000 for two or more (§21(c)).
+3. The lower spouse's earned income on a joint return, or the filer's own (§21(d)(1)). Per
+   person: W-2 wages less elective deferrals, plus AU-source earned income, less the §911
+   exclusion (instructions, lines 4 and 5); plus SE profit less the person's share of the
+   deductible half of SE tax. SE profit per person is the new `usSeEarningsByPersonYTD`.
+   Like every phase 4 key, it is written only in a plan with dependents.
+4. The applicable percentage of AGI (`dependentCareRate`). Through 2025: 35% to 20%. From
+   2026: 50% to 35%, then to 20% from \$75,000 (\$150,000 on a joint return). Not indexed.
+   "Joint return" is MFJ alone, so a surviving spouse and a head of household take the
+   other figures, as in phase 3. AGI is the model's modified AGI less the §911 exclusion.
+5. Nonrefundable, limited to Form 1040 line 18 less the FTC (Credit Limit Worksheet). It
+   comes off before §24: Schedule 8812 Worksheet A subtracts Schedule 3 line 2, which
+   Form 2441 line 11 feeds.
+
+The FITO handoff treats it as the child credit: nonrefundable, after the FTC, tied to no item
+of income, so it shrinks the Art. 22(2) portion in proportion. The return shows Form 2441's
+lines before Schedule 8812's.
+
+**Not modelled** (stated in the `dependent-care` help topic): §21(d)(2)'s deemed earned income
+for a student or disabled spouse; a disabled spouse as a qualifying person (§21(b)(1)(C));
+employer benefits under §129, which lower the cap; and care paid for a dependent in a year
+when only another qualifies. Care is one household figure.
+
+Every existing golden stayed byte-identical. The new golden `single-parent-care` (the US
+single homeowner with two children in care) is the first golden with dependents. It covers
+HOH, §24 and §21 together and the 13th-birthday year.
+
+Tests: `tests/unit/evt-dependent-care-credit.test.mjs` (EVT-DCC-1…11).
 
 ### Phase 5 — Nebraska dependent credits
 
@@ -380,7 +428,7 @@ filed as issues (§10).
 - **#847** — a nonresident-alien spouse: married filing separately or head of household
   instead of the assumed joint return (Q2).
 - **#848** — Australian rules that depend on dependants (Q5).
-- **#849** — the dependent care credit, §21: phase 4 (Q1).
+- **#849** — the dependent care credit, §21: phase 4 (Q1). Built 14 Dec 2026.
 - **#850** — the earned income credit, §32: wishlist (Q6).
 - **#795** — Nebraska, which phase 5 waits on (Q8).
 - **#853**, **#854** — found while building phase 3 (the 2025 standard deduction before

@@ -29,6 +29,12 @@ const NO_CHILD_TAX_CREDIT = Object.freeze({
   feieTaken: false, dependents: [],
 });
 
+/** The §21 result for a return with no care to credit (design 144 phase 4): every figure zero. */
+const NO_DEPENDENT_CARE_CREDIT = Object.freeze({
+  qualifying: 0, expensesPaid: 0, dollarLimit: 0, earnedLimit: 0, earnedBySpouse: [],
+  allowedExpenses: 0, agi: 0, rate: 0, credit: 0, limit: 0, nonrefundable: 0,
+});
+
 /**
  * UsTaxRatesBase — base class for US federal tax rate computation.
  *
@@ -717,8 +723,17 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // Design 144 phase 2 — §24, after the FTC (Schedule 8812 Credit Limit Worksheet A). Its
     // own block, not folded into `credits`: the FITO handoff reads `credits` as the Art.
     // 22(4) relief it must not let erode the 22(2) portion, and the child credit is not that.
+    // Design 144 phase 4 — §21, after the FTC and before §24: Form 2441's Credit Limit
+    // Worksheet subtracts the FTC, and Schedule 8812's Worksheet A subtracts this credit
+    // (Schedule 3, line 2). Nonrefundable, and its own block for the same reason as §24.
+    const dependentCareCredit = this._computeDependentCareCredit(state, {
+      taxYear, status, regularTax, ftcCredit: credits,
+      // §21(a)(2) reads plain AGI. The model's `magi` still holds the §911 exclusion (#852).
+      agi: Math.max(0, magi - feieExcluded),
+      seDeduction, usSeEarningsYTD,
+    });
     const childTaxCredit = this._computeChildTaxCredit(state, {
-      taxYear, regularTax, ftcCredit: credits, magi, feieExcluded, usFilingSingle,
+      taxYear, regularTax, ftcCredit: credits + dependentCareCredit.nonrefundable, magi, feieExcluded, usFilingSingle,
       seDeduction, selfEmploymentTax, ficaTax, additionalMedicareTax, ssWages, seNet,
     });
     // Total gross tax includes NIIT; net liability credits the FTC against the
@@ -734,7 +749,8 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // The nonrefundable child credit comes off the regular tax beside the FTC; the refundable
     // ACTC comes off everything and may take the liability below zero, which the settle pays
     // back as a refund (`US_TAX_REFUND_CREDIT`).
-    const netLiability = Math.max(0, regularTax - credits - childTaxCredit.nonrefundable)
+    const netLiability = Math.max(0, regularTax - credits - dependentCareCredit.nonrefundable
+                                    - childTaxCredit.nonrefundable)
       + penaltyTax + niitTax + selfEmploymentTax + additionalMedicareTax + ficaTax
       - childTaxCredit.refundable;
 
@@ -821,6 +837,8 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
       ftc,
       // §24 (design 144 phase 2): Schedule 8812's lines. Zero everywhere with no dependents.
       childTaxCredit,
+      // §21 (design 144 phase 4): Form 2441's lines. Zero everywhere with no care paid.
+      dependentCareCredit,
       netLiability,
       effectiveRate,
       marginalRate,
@@ -1167,6 +1185,107 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
       excluded += Math.min(Math.max(0, earnedUsd), this._feieCap);
     }
     return excluded;
+  }
+
+  /**
+   * Each person's §911 exclusion, keyed by person: the same rule as `_computeFeie`, kept
+   * apart so the every-return path allocates nothing. Form 2441 takes it out of that
+   * person's earned income (design 144 phase 4); read only when there is care to credit.
+   * Change the two together.
+   */
+  _feieByPerson(state) {
+    const out = {};
+    if (!state.usFeieElected || !(this._feieCap > 0)) return out;
+    const people    = state.people ?? {};
+    const earnedMap = state.auPersonEarnedIncomeYTD ?? {};
+    const taxYearStartMs = state.currentPeriods?.US?.startMs ?? null;
+
+    for (const [key, person] of Object.entries(people)) {
+      if (!person || person.residency !== 'AU') continue;
+      const since = person.residencySinceMs;
+      const fullYear = since == null || (taxYearStartMs != null && since <= taxYearStartMs);
+      if (!fullYear) continue;   // suppress the partial move-in year
+      const earnedUsd = toUSD(earnedMap[key] ?? 0, 'AUD', state);
+      out[key] = Math.min(Math.max(0, earnedUsd), this._feieCap);
+    }
+    return out;
+  }
+
+  /**
+   * The §21 credit for child and dependent care expenses, as Form 2441 (2025) figures it
+   * (design 144 phase 4). Pure; reads the year's dependents through `dependentsInYear` and
+   * the care paid through `usDependentCareYTD`, which the monthly expenses handler books.
+   *
+   *   line 2  = qualifying persons: dependents under 13, and disabled dependents (§21(b)(1))
+   *   line 3  = care paid, capped at \$3,000 for one, \$6,000 for two or more (§21(c))
+   *   line 4-6 = the lower of that and each spouse's earned income (§21(d)(1)), or the
+   *             filer's own when the return is not joint
+   *   line 8  = the applicable percentage of AGI (§21(a)(2); from 2026 P.L. 119-21 §70405)
+   *   line 10 = Credit Limit Worksheet: Form 1040 line 18 less the FTC
+   *   line 11 = min(line 9, line 10): nonrefundable
+   *
+   * Earned income per person, from the Form 2441 instructions (lines 4 and 5): wages (US W-2
+   * wages less elective 401(k) deferrals, plus AU-source earned income) less the §911
+   * exclusion, plus SE profit less that person's share of the deductible half of SE tax
+   * (shared by SE profit; the model figures SE tax for the household).
+   *
+   * Not modelled, and stated in the help topic: §21(d)(2)'s deemed income for a spouse who is
+   * a student or disabled, a disabled spouse as a qualifying person (§21(b)(1)(C)), employer
+   * dependent care benefits (§129, which would lower the cap), and care paid for one dependent
+   * in a year another qualifies (the care is one household figure).
+   */
+  _computeDependentCareCredit(state, { taxYear, status, regularTax, ftcCredit, agi, seDeduction, usSeEarningsYTD }) {
+    const rows = state.dependents;
+    const paid = state.usDependentCareYTD ?? 0;
+    if (!Array.isArray(rows) || rows.length === 0 || !(paid > 0) || taxYear == null) {
+      return NO_DEPENDENT_CARE_CREDIT;
+    }
+    const year = dependentsInYear(rows, taxYear, { usResident: householdUsResident(state) });
+    const qualifying = year.careQualifying.length;
+    if (qualifying === 0) return { ...NO_DEPENDENT_CARE_CREDIT, expensesPaid: paid };
+
+    const dollarLimit = qualifying >= 2 ? 6_000 : 3_000;
+    const joint = status === US_FILING_STATUS.MFJ;
+    // Who the return's earners are: both spouses on a joint return (the one who died this
+    // year included), otherwise the filer.
+    const living  = Object.keys(state.people ?? {});
+    const spouses = joint ? [...new Set([...living, ...Object.keys(state.deceased ?? {})])] : living.slice(0, 1);
+    const earnedBySpouse = this._dependentCareEarnedIncome(state, spouses, { seDeduction, usSeEarningsYTD });
+    const earnedLimit = earnedBySpouse.length > 0 ? Math.min(...earnedBySpouse.map(e => e.earned)) : 0;
+    const allowedExpenses = Math.max(0, Math.min(paid, dollarLimit, earnedLimit));
+
+    const rate   = dependentCareRate(agi, taxYear, joint);
+    const credit = allowedExpenses * rate;
+    const limit  = Math.max(0, regularTax - ftcCredit);
+    return {
+      qualifying, expensesPaid: paid, dollarLimit, earnedLimit, earnedBySpouse,
+      allowedExpenses, agi, rate, credit, limit, nonrefundable: Math.min(credit, limit),
+    };
+  }
+
+  /** Each named person's §21 earned income (see `_computeDependentCareCredit`). */
+  _dependentCareEarnedIncome(state, keys, { seDeduction, usSeEarningsYTD }) {
+    const primary  = Object.keys(state.people ?? {})[0] ?? keys[0];
+    const wagesMap = state.usSsWagesByPersonYTD ?? {};
+    const seMap    = state.usSeEarningsByPersonYTD ?? {};
+    // Income booked with no person key belongs to the first person, the single-earner answer
+    // `usSsWagesByPersonYTD` already falls back to.
+    const wagesUnkeyed = Math.max(0, (state.usSsWagesYTD ?? 0) - Object.values(wagesMap).reduce((a, b) => a + b, 0));
+    const seUnkeyed    = (usSeEarningsYTD ?? 0) - Object.values(seMap).reduce((a, b) => a + b, 0);
+    const seTotal      = Math.max(0, usSeEarningsYTD ?? 0);
+    const feie         = this._feieByPerson(state);
+    return keys.map((key) => {
+      const unkeyed  = key === primary;
+      const deferral = Math.max(0, state.k401ContributionsYTD?.[key]?.deferral ?? 0);
+      const usWages  = Math.max(0, (wagesMap[key] ?? 0) + (unkeyed ? wagesUnkeyed : 0) - deferral);
+      const auEarned = Math.max(0, toUSD(state.auPersonEarnedIncomeYTD?.[key] ?? 0, 'AUD', state));
+      const wages    = Math.max(0, usWages + auEarned - (feie[key] ?? 0));
+      const se       = (seMap[key] ?? 0) + (unkeyed ? seUnkeyed : 0);
+      const seShare  = seTotal > 0 ? Math.max(0, se) / seTotal : 0;
+      // A loss from self-employment reduces earned income (Form 2441 instructions, Caution).
+      const earned   = Math.max(0, wages + se - seDeduction * seShare);
+      return { key, earned };
+    });
   }
 
   /**
@@ -2315,3 +2434,24 @@ export function _drawDownBasket(currentTax, pool, creditUsed, currentCY) {
 // them to the shared `../bracket-schedule.js` — imported at the top of this file
 // under the same local names — and added the per-band detail that `computeTax` now
 // reports in its `brackets` field.
+
+/**
+ * §21(a)(2)'s applicable percentage for a year's AGI (design 144 phase 4). Not indexed.
+ *
+ * Through 2025: 35%, less 1 point for each \$2,000 or fraction of AGI over \$15,000, to 20%.
+ * From 2026 (P.L. 119-21 §70405): 50%, less 1 point for each \$2,000 or fraction over \$15,000
+ * down to 35%; then a further point for each \$2,000 (\$4,000 on a joint return) or fraction
+ * over \$75,000 (\$150,000 joint), down to 20%.
+ *
+ * @param {number}  agi
+ * @param {number}  taxYear
+ * @param {boolean} joint  a joint return (a surviving spouse files none: "joint return" in the statute)
+ * @returns {number} a fraction
+ */
+export function dependentCareRate(agi, taxYear, joint) {
+  const steps = (over, per) => (over > 0 ? Math.ceil(over / per) : 0);
+  if (taxYear <= 2025) return Math.max(20, 35 - steps(agi - 15_000, 2_000)) / 100;
+  const first = Math.max(35, 50 - steps(agi - 15_000, 2_000));
+  const second = joint ? steps(agi - 150_000, 4_000) : steps(agi - 75_000, 2_000);
+  return Math.max(20, first - second) / 100;
+}

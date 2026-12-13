@@ -1003,6 +1003,14 @@ export class UsTaxModule2026 extends BaseTaxModule {
           ...state,
           usOrdinaryIncomeYTD: state.usOrdinaryIncomeYTD + amount,
           usSeEarningsYTD:     (state.usSeEarningsYTD ?? 0) + amount,
+          // Design 144 phase 4 — per person too, for §21(d)'s lower-earner limit. Only in a
+          // plan with dependents (the one reader), so no other plan gains the key.
+          ...(state.dependents && personKey != null ? {
+            usSeEarningsByPersonYTD: {
+              ...(state.usSeEarningsByPersonYTD ?? {}),
+              [personKey]: ((state.usSeEarningsByPersonYTD ?? {})[personKey] ?? 0) + amount,
+            },
+          } : {}),
         };
         if (isAuResident) {
           const aud = toAUD(amount, 'USD', state);
@@ -1022,6 +1030,13 @@ export class UsTaxModule2026 extends BaseTaxModule {
         }
         return next;
       }],
+
+      // Design 144 phase 4: dependent care paid this month, in USD, for the §21 credit. Emitted
+      //         by MonthlyExpensesHandler only in a plan with dependents.
+      ['DEPENDENT_CARE_PAID', (state, action) => ({
+        ...state,
+        usDependentCareYTD: (state.usDependentCareYTD ?? 0) + (action.amount ?? 0),
+      })],
 
       // Design 134 step 4e: a year of business income's §199A inputs. The income itself is
       //         already booked by SE_INCOME_US_TAX; this only tells computeTax how much of it

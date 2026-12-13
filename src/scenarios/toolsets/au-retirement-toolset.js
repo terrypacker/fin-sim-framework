@@ -19,6 +19,7 @@ import { CashSleeveInterestHandler }  from '../../finance/handlers/cash-sleeve-i
 import { BondSleeveCouponHandler }    from '../../finance/handlers/bond-sleeve-coupon-handler.js';
 import { BondAccretionHandler }       from '../../finance/handlers/bond-accretion-handler.js';
 import { MonthlyExpensesHandler }     from '../../finance/handlers/monthly-expenses-handler.js';
+import { dependentCareRows } from '../../finance/dependents.js';
 import { RetirementDateHandler }      from '../../finance/spending/strategies/retirement-date-handler.js';
 import { ExpenseEventHandler, buildExpenseEventSchedule } from '../../finance/spending/strategies/expense-event-handler.js';
 import { PayrollHandler, PAYROLL_STAGE, hasPayrollContributions, AU_CONTRIBUTION_FIELDS }
@@ -649,6 +650,8 @@ export const AU_RETIREMENT = {
         baseCurrency:     'AUD',
         usRole:           ACCOUNT_ROLES.US_SAVINGS, usOwnerId: null,
         auRole:           ACCOUNT_ROLES.AU_SAVINGS,  auOwnerId: primaryId,
+        // Design 144 phase 4 — the dependents' care costs, paid as essential spending.
+        dependentCare:    dependentCareRows(context.dependents),
       });
       expHandler.handledEvents.push(context.schedulesById['MONTHLY_EXPENSES']);
       handlers.push(expHandler);

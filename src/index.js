@@ -100,7 +100,7 @@ import { DecisionGraphResultStorage } from './finance/decision-graph/decision-gr
 import { DecisionGraphRunner } from './finance/decision-graph/decision-graph-runner.js';
 import { DecisionGraphStorage } from './finance/decision-graph/decision-graph-storage.js';
 import { makeLeafEntry, resolveLeafEntry } from './finance/decision-graph/leaf-entry.js';
-import { DEPENDENT_RELATIONSHIPS, dependentDay, authoredDependents, isUsCitizen, hasSsn, validateDependents, dependentsInYear } from './finance/dependents.js';
+import { DEPENDENT_RELATIONSHIPS, dependentDay, authoredDependents, isUsCitizen, hasSsn, validateDependents, dependentsInYear, dependentCareRows, dependentCareThisMonth } from './finance/dependents.js';
 import { TAX_CLASS, taxClassForRole, defaultRateProvider, afterTaxOptionsFromParams, afterTaxRateWarnings, warnAfterTaxRate, liquidationRateProvider, computeAfterTaxValue, computeAfterTaxNetWorth, computeAfterTaxNetLiquidity, deriveAfterTaxNetWorth, deriveAfterTaxNetLiquidity } from './finance/derived-metrics/after-tax.js';
 import { metricRecords, deriveHouseholdMetrics } from './finance/derived-metrics/household-metrics.js';
 import { isDrawdownAccessible, computeNetLiquidity, deriveNetLiquidity } from './finance/derived-metrics/net-liquidity.js';
@@ -459,7 +459,7 @@ import { UsTaxRates2024 } from './finance/tax/us/us-tax-rates-2024.js';
 import { UsTaxRates2025 } from './finance/tax/us/us-tax-rates-2025.js';
 import { UsTaxRates2026 } from './finance/tax/us/us-tax-rates-2026.js';
 import { UsTaxRates2027 } from './finance/tax/us/us-tax-rates-2027.js';
-import { UsTaxRatesBase, _computeBusinessLossLimits, _regularTaxOn, _farmingLossCarryback, _computeFarmIncomeAveraging, _computeQbiDeduction, _computeInvestmentInterestLimitation, ORDINARY_CAPITAL_LOSS_CAP, _computeCapitalLossLimitation, _computeCapitalLossBasketAdjustment, _computeRateDifferentialAdjustment, _computePassiveLossLimitation, _drawDownBasket } from './finance/tax/us/us-tax-rates-base.js';
+import { UsTaxRatesBase, _computeBusinessLossLimits, _regularTaxOn, _farmingLossCarryback, _computeFarmIncomeAveraging, _computeQbiDeduction, _computeInvestmentInterestLimitation, ORDINARY_CAPITAL_LOSS_CAP, _computeCapitalLossLimitation, _computeCapitalLossBasketAdjustment, _computeRateDifferentialAdjustment, _computePassiveLossLimitation, _drawDownBasket, dependentCareRate } from './finance/tax/us/us-tax-rates-base.js';
 import { resolveWashSales, washPendingEntriesForDisposal } from './finance/tax/us/wash-sale.js';
 import { PERIOD_ADVANCE_ORDER, TaxService } from './finance/tax-service.js';
 import { TaxSettleService, US_BRACKET_BASE_YEAR, usRatesForYear, usBracketGrossIncomeCeiling, usLtcgZeroBandGrossCeiling } from './finance/tax-settle-service.js';
@@ -1220,6 +1220,8 @@ export const Finance = {
   hasSsn,
   validateDependents,
   dependentsInYear,
+  dependentCareRows,
+  dependentCareThisMonth,
   TAX_CLASS,
   taxClassForRole,
   defaultRateProvider,
@@ -2729,6 +2731,7 @@ export const Finance = {
   _computeRateDifferentialAdjustment,
   _computePassiveLossLimitation,
   _drawDownBasket,
+  dependentCareRate,
   resolveWashSales,
   washPendingEntriesForDisposal,
   PERIOD_ADVANCE_ORDER,

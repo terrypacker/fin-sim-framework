@@ -32,7 +32,8 @@ export function nextDependentId(rows) {
 /**
  * One row as it is stored: dates as 'YYYY-MM-DD', and an optional field only when it says
  * something, so a plain child is `{ id, name, birthDate, relationship }` plus what differs
- * from the defaults (a US citizen, an SSN when a citizen, no student years, not disabled).
+ * from the defaults (a US citizen, an SSN when a citizen, no student years, not disabled, no
+ * care cost).
  */
 function storedRow(r, id) {
   const usCitizen = r.usCitizen !== false;
@@ -41,6 +42,8 @@ function storedRow(r, id) {
   const until = dependentDay(r.untilDate);
   const student = r.studentThroughYear === '' || r.studentThroughYear == null
     ? null : Number(r.studentThroughYear);
+  const care = r.careExpenseAnnual === '' || r.careExpenseAnnual == null
+    ? null : Number(r.careExpenseAnnual);
   return {
     id,
     ...(r.name ? { name: String(r.name) } : {}),
@@ -52,6 +55,7 @@ function storedRow(r, id) {
     ...(r.disabled === true ? { disabled: true } : {}),
     ...(from  ? { fromDate: from } : {}),
     ...(until ? { untilDate: until } : {}),
+    ...(care ? { careExpenseAnnual: care } : {}),
   };
 }
 

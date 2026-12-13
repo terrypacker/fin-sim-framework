@@ -15,6 +15,7 @@ import { ReducerBuilder }       from '../../simulation-framework/builders/reduce
 import { OneOffEvent }          from '../../simulation-framework/events/one-off-event.js';
 import { ACCOUNT_ROLES }        from '../../finance/state/account-roles.js';
 import { MonthlyExpensesHandler }       from '../../finance/handlers/monthly-expenses-handler.js';
+import { dependentCareRows } from '../../finance/dependents.js';
 import { HouseRunningCostHandler }      from '../../finance/handlers/house-running-cost-handler.js';
 import { RealPropertyRepairTickHandler } from '../../finance/handlers/real-property-repair-tick-handler.js';
 import { HouseRepairApplyReducer }      from '../../finance/reducers/house-repair-apply-reducer.js';
@@ -1097,6 +1098,8 @@ export const US_RETIREMENT = {
       expensesCurrency: p.monthlyExpensesCurrency ?? 'RESIDENCE',
       usRole:           ACCOUNT_ROLES.US_SAVINGS, usOwnerId: primaryId,
       auRole:           ACCOUNT_ROLES.AU_SAVINGS,  auOwnerId: primaryId,
+      // Design 144 phase 4 — the dependents' care costs, paid as essential spending.
+      dependentCare:    dependentCareRows(context.dependents),
     });
     expensesHandler.handledEvents.push(context.schedulesById['MONTHLY_EXPENSES']);
     handlers.push(expensesHandler);

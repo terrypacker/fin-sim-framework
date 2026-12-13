@@ -704,6 +704,26 @@ export const GOLDEN_SPECS = [
     },
   },
   {
+    name:        'single-parent-care',
+    cls:         UsSingleHomeownerScenario,
+    description:
+      'Design 144: the US single homeowner as a single parent of two, the only golden with '
+      + 'dependents. Head of household from the first year (phase 3), the child tax credit for '
+      + 'both (phase 2), and paid care for both (phase 4): the care rides on the monthly living '
+      + 'debit, DEPENDENT_CARE_PAID books it in USD, and the settle takes the §21 credit at the '
+      + 'single-filer percentage. The elder turns 13 on 15 June 2028: their care stops after May, '
+      + 'they still qualify for 2028 (part of the year under 13), and from 2029 the cap falls from '
+      + '\$6,000 to \$3,000. Short: four tax years reach every branch.',
+    simStart: new Date(Date.UTC(2026, 0, 1)),
+    simEnd:   new Date(Date.UTC(2030, 0, 1)),
+    mutateCfg: (cfg) => {
+      cfg.dependents = [
+        { id: 'dep1', name: 'Elder',   birthDate: '2015-06-15', relationship: 'CHILD', careExpenseAnnual: 9_000 },
+        { id: 'dep2', name: 'Younger', birthDate: '2021-03-01', relationship: 'CHILD', careExpenseAnnual: 14_000 },
+      ];
+    },
+  },
+  {
     name:        'farm-demo',
     cls:         FarmScenario,
     description:

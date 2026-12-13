@@ -17,7 +17,12 @@
  * One flat row per dependent, household-wide (design 144 Q11), tax facts only (Q4):
  *
  *   { id, name?, birthDate: 'YYYY-MM-DD', relationship, usCitizen?, hasSsn?,
- *     studentThroughYear?, disabled?, fromDate?, untilDate? }
+ *     studentThroughYear?, disabled?, fromDate?, untilDate?, careExpenseAnnual? }
+ *
+ * `careExpenseAnnual` (design 144 phase 4) is the one field that is not a tax fact alone: the
+ * yearly cost of care, in today's money, that the household pays while the dependent is under
+ * 13 or, for a disabled dependent, while they live there. The monthly expenses handler pays it
+ * (`dependentCareThisMonth`) and the §21 credit reads what was paid.
  *
  * The law is read from disk (`docs/us-tax/`): §152 for who is a dependent, §24(c), (h)(4) and
  * (h)(7) for the child tax credit, §2(a) and §2(b) for filing status, and the Form 1040
@@ -103,6 +108,10 @@ export function validateDependents(rows) {
     if (!DEPENDENT_RELATIONSHIPS.includes(r?.relationship)) {
       errors.push(`${at}: relationship must be one of ${DEPENDENT_RELATIONSHIPS.join(', ')}.`);
     }
+    if (r?.careExpenseAnnual != null && r.careExpenseAnnual !== ''
+        && !(typeof r.careExpenseAnnual === 'number' && Number.isFinite(r.careExpenseAnnual) && r.careExpenseAnnual >= 0)) {
+      errors.push(`${at}: careExpenseAnnual must be an amount of zero or more.`);
+    }
     for (const f of ['usCitizen', 'hasSsn', 'disabled']) {
       if (r?.[f] != null && typeof r[f] !== 'boolean') errors.push(`${at}: ${f} must be true or false.`);
     }
@@ -167,6 +176,7 @@ function standing(row, taxYear) {
  *   ctcChildren: string[],        // §24(c) qualifying children under 17 with an SSN
  *   otherDependents: string[],    // §24(h)(4): every other dependent, a child without an SSN included
  *   careUnder13: string[],        // §21(b)(1)(A): dependent qualifying children under 13 at the start of the year
+ *   careQualifying: string[],     // §21(b)(1)(A) and (B): careUnder13, plus a disabled dependent of any age
  *   hohQualifyingPerson: boolean, // §2(b)(1)(A): a qualifying child or a dependent lives there over half the year
  *   qssQualifyingChild: boolean,  // §2(a)(1)(B): a dependent son or daughter (or step-) lives there all year
  *   detail: Array<object>,        // one entry per row present in the year, for the tax document
@@ -174,7 +184,7 @@ function standing(row, taxYear) {
  */
 export function dependentsInYear(rows, taxYear, { usResident = false } = {}) {
   const out = {
-    ctcChildren: [], otherDependents: [], careUnder13: [],
+    ctcChildren: [], otherDependents: [], careUnder13: [], careQualifying: [],
     hohQualifyingPerson: false, qssQualifyingChild: false, detail: [],
   };
   for (const row of Array.isArray(rows) ? rows : []) {
@@ -191,7 +201,12 @@ export function dependentsInYear(rows, taxYear, { usResident = false } = {}) {
     const ctcChild = qualifyingChild && dependent && st.age < 17 && hasSsn(row);
     if (ctcChild) out.ctcChildren.push(row.id);
     else if (dependent) out.otherDependents.push(row.id);
-    if (qualifyingChild && dependent && st.age - 1 < 13) out.careUnder13.push(row.id);
+    const under13 = qualifyingChild && dependent && st.age - 1 < 13;
+    if (under13) out.careUnder13.push(row.id);
+    // §21(b)(1)(B): a dependent "physically or mentally incapable of caring for himself" who
+    // lives there over half the year; §152 is read without (b)(1), (b)(2) and (d)(1)(B), which
+    // this model never applies anyway (Q3).
+    if (under13 || (dependent && st.disabled)) out.careQualifying.push(row.id);
     // §2(b)(1)(A)(i): an unmarried qualifying child counts even when (b)(3) makes it no dependent.
     if (qualifyingChild || dependent) out.hohQualifyingPerson = true;
     if (dependent && st.allYear && SURVIVING_SPOUSE_RELATIONSHIPS.has(row.relationship)) {
@@ -203,4 +218,56 @@ export function dependentsInYear(rows, taxYear, { usResident = false } = {}) {
     });
   }
   return out;
+}
+
+/** A month's date as `YYYY-MM-DD` plus `years`, for the 13th-birthday test. */
+function addYears(day, years) {
+  return `${String(Number(day.slice(0, 4)) + years).padStart(4, '0')}${day.slice(4)}`;
+}
+
+/**
+ * The rows that carry a care cost, reduced to what the monthly payment needs. Empty when no
+ * row has one, so the handler that pays it stays inert.
+ *
+ * @param {Array<object>} rows  `cfg.dependents`
+ * @returns {Array<{ id: string, annual: number, start: string, until: string|null, endCare: string|null }>}
+ *   `endCare` is the 13th birthday, or null for a disabled dependent, whose care has no age limit.
+ */
+export function dependentCareRows(rows) {
+  const out = [];
+  for (const r of Array.isArray(rows) ? rows : []) {
+    const annual = r?.careExpenseAnnual;
+    const birth  = dependentDay(r?.birthDate);
+    if (!(typeof annual === 'number' && annual > 0) || birth == null) continue;
+    out.push({
+      id: r.id, annual,
+      start:   dependentDay(r.fromDate) ?? birth,
+      until:   dependentDay(r.untilDate),
+      endCare: r.disabled === true ? null : addYears(birth, 13),
+    });
+  }
+  return out;
+}
+
+/**
+ * The care cost due in the month that contains `date`, in today's money: one twelfth of each
+ * row's `careExpenseAnnual`, for each dependent living with the household and in care on that
+ * day. Paying it month by month is what limits the 13th-birthday year to the months before
+ * the birthday (Form 2441 instructions, 2025: "the part of the year they were under age 13").
+ *
+ * @param {ReturnType<typeof dependentCareRows>} careRows
+ * @param {Date} date
+ * @returns {number}
+ */
+export function dependentCareThisMonth(careRows, date) {
+  if (!careRows?.length || !(date instanceof Date)) return 0;
+  const day = date.toISOString().slice(0, 10);
+  let total = 0;
+  for (const c of careRows) {
+    if (day < c.start) continue;
+    if (c.until != null && day >= c.until) continue;
+    if (c.endCare != null && day >= c.endCare) continue;
+    total += c.annual / 12;
+  }
+  return total;
 }
