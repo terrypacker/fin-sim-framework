@@ -1,6 +1,6 @@
 # Design 145 — Part-year US state residency (#839)
 
-**Status:** PHASE 1 BUILT 14 Dec 2026. The owner answered Q1–Q4 on 14 Dec (§7). Phase 2 is sized in §8 for the owner to decide.
+**Status:** BUILT 14 Dec 2026, phases 1 and 2. The owner answered Q1–Q4 on 14 Dec (§7) and approved phase 2 on §8's sizing the same day. It supersedes design 117 D5's 1 January pin on `stateMoveDate`.
 **Closes:** #839. **Builds on:** design 34 §9.1 (the reserved split), design 117 D5 (`stateMoveDate` pinned to 1 January), design 143 (move rows carry `usState`, so an AU→US return can pick a state).
 
 ## 1. The defect
@@ -67,7 +67,7 @@ As built, the settle emits **one `STATE_TAX_SETTLE_APPLY` per part**, each with 
 
 - **Phase 0** (done with this design): sources on disk, `docs/us-tax/state/SOURCES.md`.
 - **Phase 1** (BUILT 14 Dec): D1–D3 for a country move (US→AU and AU→US). Closes the lost tax. Goldens with a `moveDate` and a state change.
-- **Phase 2**: take the 1 January pin off `stateMoveDate` (design 117 D5) so a mid-year state→state move produces two parts. Needs the date anchor relaxed and the optimizer's `stateMoveDate` range reviewed.
+- **Phase 2** (BUILT 14 Dec, §8): take the 1 January pin off `stateMoveDate` (design 117 D5) so a mid-year state→state move produces two parts. Needs the date anchor relaxed and the optimizer's `stateMoveDate` range reviewed.
 
 ## 4. Engine cost
 
@@ -114,9 +114,9 @@ The questions as asked:
 - **Q3. Spouse residency.** Hawaii and Nebraska both have rules for a joint return where only one spouse is part-year (Hawaii instructions line 571; Nebraska booklet line 571). The model moves the household together. Proposal: out of scope, noted.
 - **Q4. Phase 2 now or later?** Phase 1 fixes every existing plan with a `moveDate`. Phase 2 only matters for a plan that moves between states mid-year. Proposal: build phase 1, then phase 2 if the owner wants mid-year state moves.
 
-## 8. Phase 2 sized (for Q4)
+## 8. Phase 2: sized for Q4, then built
 
-Phase 2 is much smaller than phase 1, about a quarter of it. Phase 1 already built the engine half:
+Sized at about a quarter of phase 1; the owner approved it. The sizing as written: Phase 1 already built the engine half:
 
 - `ChangeStateResidencyApplyReducer` already closes the old state's part on a mid-year date.
 - The settle already files one return per part, under each part's own state.
@@ -130,3 +130,10 @@ What remains:
 4. Tests: update the anchor-rejection tests that name `stateMoveDate` (`year-date-migration`, `mc-integer-year-rows`, `sweep-harvest`). Add an end-to-end NE→HI move on 1 July that files two returns, and extend the golden.
 
 Part-year residents of two states raise no credit for tax paid to another state: each state taxes only its own period's income (§5), until Q1's nonresident-source income is modelled.
+
+**As built (14 Dec):**
+
+- `DATE_ANCHORS` holds only `moveDate`. A saved `stateMoveYear` still means 1 January of that year: the migration reads a separate table, `RETIRED_YEAR_DAYS`, the day each retired year meant. A migrated sweep row keeps `01-01` as its anchor, so it still draws whole years.
+- The optimizer's `stateMoveDate` axis has no anchor, so it steps in months over 2026–2035. It ships disabled, as before.
+- `stateMoveYears` now takes the `stateMoveDate` year too, with or without the cross-border toolset. A 1 January state move opens the column for its year but closes nothing, so that year keeps its one full-year return.
+- Tests: SPY-E4 (a NE→HI move on 1 July files two returns against one whole-year column; both foot), SPY-E5 (into NE from no state), SPY-E6 (1 January is still one full-year return). The anchor tests in `year-date-migration`, `sweep-harvest` and `mc-integer-year-rows` now assert any day. New golden `state-move-mid-year`; every other fixture is byte-identical.

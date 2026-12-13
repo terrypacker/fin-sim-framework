@@ -244,3 +244,55 @@ test('SPY-E3: a plan without a move carries none of the part-year fields', () =>
   }
   assert.equal(detailOf(stateSettles(sim, 2026)[0]).partYear, undefined);
 });
+
+// ─── Phase 2: a state move on any day ────────────────────────────────────────
+
+test('SPY-E4: a NE→HI move on 1 July files two part-year returns, one per state', () => {
+  const sim = run({ residencyState: 'NE', stateMoveDate: '2028-07-01', stateMoveDestination: 'HI' },
+    cfg => { delete cfg.parameters.moveDate; });
+  sim.stepTo(new Date(Date.UTC(2029, 0, 2)));
+  const settles = stateSettles(sim, 2028);
+  const details = settles.map(detailOf);
+  assert.deepEqual(details.map(t => t.stateCode), ['NE', 'HI'], 'the closed part, then the open one');
+  const [ne, hi] = details;
+  assert.equal(ne.partYear.method, 'tax-times-ratio');
+  assert.equal(hi.partYear.method, 'prorate-deductions');
+  assert.equal(ne.partYear.toMs, Date.UTC(2028, 6, 1));
+  assert.equal(hi.partYear.fromMs, Date.UTC(2028, 6, 1));
+  assert.equal(ne.partYear.totalAgi, hi.partYear.totalAgi, 'both against the same whole year');
+  for (const t of details) {
+    assert.ok(t.partYear.ratio > 0.3 && t.partYear.ratio < 0.7, `${t.stateCode} ratio ${t.partYear.ratio}`);
+    assert.ok(t.netLiability > 0, `${t.stateCode} pays its part`);
+  }
+  const rows = buildTaxWorksheetRows(settles, { cc: 'STATE' });
+  assert.equal(new Set(rows.map(r => r.form)).size, 2, 'two forms, kept apart by their dates');
+  assert.deepEqual(verifyWorksheetRows(rows).failures, [], 'both returns foot');
+  // The next year is a full-year HI return again, and the column is gone.
+  sim.stepTo(new Date(Date.UTC(2030, 0, 2)));
+  const [next, ...more] = stateSettles(sim, 2029).map(detailOf);
+  assert.equal(more.length, 0);
+  assert.equal(next.stateCode, 'HI');
+  assert.equal(next.partYear, undefined);
+  assert.ok(STATE_YEAR_YTD_FIELDS.every(f => !(f in sim.state)));
+});
+
+test('SPY-E5: a move into a state mid-year from none files one part-year return from the move', () => {
+  const sim = run({ residencyState: '', stateMoveDate: '2028-07-01', stateMoveDestination: 'NE' },
+    cfg => { delete cfg.parameters.moveDate; });
+  sim.stepTo(new Date(Date.UTC(2029, 0, 2)));
+  const [t, ...rest] = stateSettles(sim, 2028).map(detailOf);
+  assert.equal(rest.length, 0);
+  assert.equal(t.stateCode, 'NE');
+  assert.equal(t.partYear.fromMs, Date.UTC(2028, 6, 1));
+  assert.ok(t.partYear.ratio < 1);
+});
+
+test('SPY-E6: a state move on 1 January is still the one full-year return', () => {
+  const sim = run({ residencyState: 'NE', stateMoveDate: '2028-01-01', stateMoveDestination: 'HI' },
+    cfg => { delete cfg.parameters.moveDate; });
+  sim.stepTo(new Date(Date.UTC(2029, 0, 2)));
+  const [t, ...rest] = stateSettles(sim, 2028).map(detailOf);
+  assert.equal(rest.length, 0);
+  assert.equal(t.stateCode, 'HI');
+  assert.equal(t.partYear, undefined);
+});

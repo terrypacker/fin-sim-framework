@@ -333,7 +333,10 @@ describe('phase 4 — the moves', () => {
     assert.equal(assertOnAnchor('moveDate', 2031), '2031-07-01', 'a bare year means its anchor day');
     assert.equal(assertOnAnchor('moveDate', null), null);
     assert.throws(() => assertOnAnchor('moveDate', '2031-03-15'), /must fall on 07-01/);
-    assert.throws(() => assertOnAnchor('stateMoveDate', '2031-07-01'), /must fall on 01-01/);
+    // Design 145 phase 2 freed the state move: any day passes, and a saved YEAR still means
+    // the 1 January it meant when it was saved.
+    assert.equal(assertOnAnchor('stateMoveDate', '2031-07-01'), '2031-07-01');
+    assert.equal(dateFromYearFor('stateMoveDate', 2030), '2030-01-01');
     assert.throws(() => assertOnAnchor('moveDate', 'soon'), /not a date/);
     assert.equal(dateFromYearFor('moveDate', 2030), '2030-07-01');
     assert.equal(dateFromYearFor('prop.x.plannedSaleDate', 2030), '2030-01-15');
