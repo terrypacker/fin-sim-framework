@@ -13,6 +13,7 @@ import { stepsUpCostBaseOnResidency } from '../tax/residency-cost-base-policy.js
 import { auSpotRate } from '../holdings/au-fx-basis.js';
 import { EXPENSE_FIGURE_PATHS } from '../services/state-schema-registry.js';
 import { endAuElection } from '../tax/au/au-cgt-event-i1.js';
+import { closeStatePart } from '../tax/state/state-part-year.js';
 
 /**
  * Handles CHANGE_RESIDENCY_APPLY actions: a household move, to the action's `to` (absent =
@@ -84,6 +85,11 @@ export class ChangeResidencyApplyReducer extends Reducer {
     // route to the action.
     const persons = Object.values(state.people ?? {});
     if (persons.length > 0 && persons.every(p => p?.residency === country)) return this.newState(state, {});
+
+    // Design 145 D1 — the state residency in force ends here: close it into a part of the
+    // year before the flip, so the 31 December settle taxes it under its own state.
+    const statePart = closeStatePart(state, moveMs);
+    if (statePart) state = { ...state, ...statePart };
 
     if (country !== 'AU') return this._leaveAustralia(state, action, country, moveMs);
 

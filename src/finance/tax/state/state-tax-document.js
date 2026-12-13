@@ -38,8 +38,15 @@ export class StateTaxDocumentReporter {
     const inputs   = taxDetail.inputs ?? {};
     const fxRate   = journalEntry?.action?.data?.fxRate;
 
+    const partYear = taxDetail.partYear ?? null;
+    const form = partYear
+      ? `${taxDetail.stateCode} Part-Year Resident Income Tax (${_day(partYear.fromMs)} to ${_day(partYear.toMs)})`
+      : `${taxDetail.stateCode} State Income Tax`;
+    const sections = this._sections(taxDetail, grossTax);
+    if (partYear) sections.push(_partYearSection(taxDetail.stateCode, partYear));
+
     return {
-      title:        `${taxDetail.stateCode} State Income Tax — ${taxYearLabel('US', taxYear)}`,
+      title:        `${form} — ${taxYearLabel('US', taxYear)}`,
       country:      'US',
       state:        taxDetail.stateCode,
       taxYear,
@@ -47,7 +54,8 @@ export class StateTaxDocumentReporter {
       // federal accumulators, so it reports the same rate (see taxFxRate).
       ...(fxRate != null ? { fxRate, fxPair: TAX_FX_PAIR } : {}),
       filingStatus: taxDetail.filingStatus ?? 'Married Filing Jointly',
-      sections:     this._sections(taxDetail, grossTax),
+      sections,
+      ...(partYear ? { notes: PART_YEAR_NOTES } : {}),
       summary: {
         grossIncome: (inputs.ordinaryIncome ?? 0)
           + Math.max(0, inputs.pensionIncome ?? 0)
@@ -89,6 +97,9 @@ export class StateTaxDocumentReporter {
     const computation = [
       ...pick(['Tax on Ordinary Income']).map(li => ({ ...li, bands: br.ordinary })),
       ...pick(['Capital Gains Tax (alternative)']).map(li => ({ ...li, flat: br.capitalGains ?? undefined })),
+      // Design 145: Nebraska Schedule III taxes the whole year's income, then keeps the
+      // Nebraska share; this line removes the rest, so the lines still foot to Gross Tax.
+      ...pick(['Nonresident-Period Share of Tax']),
       { label: 'Gross Tax', amount: grossTax },
     ];
 
@@ -104,4 +115,44 @@ export class StateTaxDocumentReporter {
       { heading: 'Tax Computation', lineItems: computation },
     ];
   }
+}
+
+// ─── Part-year (design 145) ───────────────────────────────────────────────────
+
+/** What a part-year return here leaves out, stated on the document (design 145 §5, Q1, Q3). */
+const PART_YEAR_NOTES = Object.freeze([
+  'Part-year return: income while resident in the state, against the whole year\'s income '
+    + '(income while abroad included, as if a full-year resident) for the ratio.',
+  'Not modelled: income from sources in the state received while not resident (rent, '
+    + 'business or farm income there), which the state also taxes (design 145 Q1, a later phase).',
+  'The household moves together: a joint return with only one spouse part-year resident is '
+    + 'out of scope (design 145 Q3).',
+]);
+
+const METHOD_LABEL = Object.freeze({
+  'prorate-deductions': 'Standard deduction × ratio (Form N-15 lines 37, 40b)',
+  'tax-times-ratio':    'Whole-year tax × ratio (Schedule III lines 4, 9)',
+});
+
+/**
+ * The ratio worksheet. `WORKSHEET` and `RATE` rows are intermediates, outside every footing
+ * sum (tax-worksheet-export §13).
+ */
+function _partYearSection(stateCode, partYear) {
+  return {
+    heading: 'Part-Year Ratio',
+    lineItems: [
+      { label: `${stateCode} Income (state period)`, amount: partYear.stateAgi, rowType: 'WORKSHEET' },
+      { label: 'Total Income (whole year)',          amount: partYear.totalAgi, rowType: 'WORKSHEET' },
+      { label: `Ratio — ${METHOD_LABEL[partYear.method] ?? 'no income tax'}`, amount: partYear.ratio, rowType: 'RATE' },
+      ...(partYear.fullYearTax != null
+        ? [{ label: 'Tax on Whole-Year Income', amount: partYear.fullYearTax, rowType: 'WORKSHEET' }]
+        : []),
+    ],
+  };
+}
+
+/** A UTC day as `YYYY-MM-DD`. */
+function _day(ms) {
+  return new Date(ms).toISOString().slice(0, 10);
 }

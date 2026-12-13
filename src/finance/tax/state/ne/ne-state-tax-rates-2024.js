@@ -52,5 +52,8 @@ export class NeStateTaxRates2024 extends BaseStateTaxRatesModule {
     // refundable credit equal to 100% of the community college taxes paid in the year
     // (design 134 step 4f). Inherited by 2025.
     this._communityCollegeCreditRate = 1;
+    // Design 145 D2 — Schedule III (2025 booklet, docs/us-tax/state/): a part-year resident
+    // pays the tax on the whole year's income times Nebraska's share of it (lines 4, 6, 9).
+    this._partYearMethod = 'tax-times-ratio';
   }
 }

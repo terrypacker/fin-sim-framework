@@ -22,6 +22,7 @@ import { HiStateTaxRates2031 } from './hi/hi-state-tax-rates-2031.js';
 import { SdStateTaxRates2024 } from './sd/sd-state-tax-rates-2024.js';
 import { InflationAdjustedStateTaxRates } from './inflation-adjusted-state-tax-rates.js';
 import { bracketIndexationFactor, BRACKET_INDEX_SERIES } from '../inflation-adjusted-tax-rates.js';
+import { isPartYear, statePartsOfYear, stateYearBuckets } from './state-part-year.js';
 
 const ZERO_RESULT = Object.freeze({
   stateCode: null, filingStatus: null, taxableIncome: 0,
@@ -83,6 +84,34 @@ export class StateTaxSettleService {
     const period  = state.currentPeriods?.US;
     result.taxYear = period ? new Date(period.startMs).getUTCFullYear() : undefined;
     return result;
+  }
+
+  /**
+   * Every state return of the year (design 145 D1/D3). A full-year year is the one return
+   * `computeStateTax` gives, or none when it names no state. A part-year year is one return
+   * per part, each under the part's own state, so a move abroad still pays the state tax of
+   * the months before it.
+   *
+   * @param {object} state
+   * @returns {object[]} results with a `stateCode`
+   */
+  computeStateReturns(state) {
+    if (!isPartYear(state)) {
+      const result = this.computeStateTax(state);
+      return result.stateCode ? [result] : [];
+    }
+    const period  = state.currentPeriods?.US;
+    const taxYear = period ? new Date(period.startMs).getUTCFullYear() : undefined;
+    const year    = stateYearBuckets(state);
+    const parts   = statePartsOfYear(state, taxYear ?? new Date().getUTCFullYear());
+    return parts.map(part => {
+      const module = this._getModule(part.stateCode, state);
+      if (!module) return { ...ZERO_RESULT, stateCode: part.stateCode };
+      const result = module.computePartYearTax(part.buckets, year, state);
+      result.taxYear  = taxYear;
+      result.partYear = { ...result.partYear, fromMs: part.fromMs, toMs: part.toMs };
+      return result;
+    });
   }
 
   /** @returns {boolean} whether any rates module is registered for the state code. */

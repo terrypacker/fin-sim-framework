@@ -11,6 +11,7 @@
 import { Reducer, PRIORITY } from '../../../simulation-framework/reducers.js';
 import { primaryResidencyState, primaryPersonKey, getResidency } from '../../residency-utils.js';
 import { toCcy } from '../tax-fx.js';
+import { STATE_YEAR_BUCKET } from './state-part-year.js';
 
 /**
  * State income classification (design 34 §5).
@@ -27,6 +28,10 @@ import { toCcy } from '../tax-fx.js';
  * person (`primaryResidencyState`) and (b) the income is US-resident income —
  * `action.residency` when present (precise for a part-year move), else the
  * primary person's residency country.
+ *
+ * Part-year residency (design 145 D1): in a plan with a residency move, every routed amount
+ * also folds into the bucket's whole-year twin (`stateYear*YTD`), whatever the residency or
+ * state, because both states' part-year returns compare the state period with the year.
  *
  * Deliberately NOT classified: Roth qualified distributions / rollovers
  * (federally tax-free; states conform) and pre-tax IRA/401k contributions
@@ -123,6 +128,7 @@ export class StateIncomeClassificationReducer extends Reducer {
     this._field  = route.field;
     this._fallbackField = route.fallbackField ?? null;  // used when the primary field is absent (design 59)
     this._ccy    = route.ccy ?? 'USD';   // native currency of the routed amount (design 51)
+    this._yearBucket = STATE_YEAR_BUCKET[route.bucket] ?? null;   // design 145; none for a credit
   }
 
   static fromJSON(d) {
@@ -133,18 +139,46 @@ export class StateIncomeClassificationReducer extends Reducer {
   }
 
   reduce(state, action) {
+    // Design 145 — a plan with a move keeps the whole-year column too; its field is the switch.
+    if (this._yearBucket !== null && this._yearBucket in state) return this._reduceTracked(state, action);
     if (!primaryResidencyState(state)) return state;                 // no state configured
     const residency = action.residency ?? getResidency(state, primaryPersonKey(state));
     if (residency !== 'US') return state;                            // not US-resident income
+    const v = this._amount(state, action);
+    if (!v) return state;
+    return { ...state, [this._bucket]: (state[this._bucket] ?? 0) + v };
+  }
+
+  /** The routed amount in USD, 0 when absent. @private */
+  _amount(state, action) {
     // Prefer the primary field; fall back only when it's genuinely absent (not when
     // it's a legitimate 0 — a fully-Treasury coupon is state-exempt, i.e. 0). (design 59)
     let raw = action[this._field];
     if (raw == null && this._fallbackField) raw = action[this._fallbackField];
     raw = raw ?? 0;
-    if (!raw) return state;
+    if (!raw) return 0;
     // State buckets are USD-canonical; convert an AU-source amount at the event rate.
-    const v = toCcy(raw, this._ccy, 'USD', state);
-    return { ...state, [this._bucket]: (state[this._bucket] ?? 0) + v };
+    return toCcy(raw, this._ccy, 'USD', state);
+  }
+
+  /**
+   * Design 145 D1 — the whole-year column takes every amount (Q2: AU-period income is in it,
+   * as the states' "as if a full-year resident" figure requires); the state column only what
+   * the gate above admits.
+   * @private
+   */
+  _reduceTracked(state, action) {
+    const v = this._amount(state, action);
+    if (!v) return state;
+    // In place through newState (design 137): this path runs for every routed action of
+    // every year, abroad included, where the untracked path returns early, so a whole-state
+    // spread here made a plan with a move measurably slower.
+    const patch = { [this._yearBucket]: state[this._yearBucket] + v };
+    if (primaryResidencyState(state)
+        && (action.residency ?? getResidency(state, primaryPersonKey(state))) === 'US') {
+      patch[this._bucket] = (state[this._bucket] ?? 0) + v;
+    }
+    return this.newState(state, patch);
   }
 }
 
