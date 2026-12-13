@@ -14,6 +14,7 @@ import { convertExpenseToAccount, rebaseAtAnchor } from '../fx/expense-fx.js';
 import { residencePriceLevel, livingExpenseDeflator } from '../spending/expense-price-level.js';
 import { SPEND_CATEGORY } from '../spending/spend-category.js';
 import { cashFloorOf } from '../account-rules/cash-floor.js';
+import { dependentCareThisMonth } from '../dependents.js';
 
 
 /**
@@ -78,6 +79,11 @@ import { cashFloorOf } from '../account-rules/cash-floor.js';
  * @param {string} opts.auRole           - ACCOUNT_ROLES value for the AUD cash pool
  * @param {string} [opts.auOwnerId]      - Person id for AU savings (null = any owner)
  * @param {string} [opts.primaryPersonKey] - Person key to read residency from; defaults to first person
+ * @param {Array<object>} [opts.dependentCare] - `dependentCareRows(cfg.dependents)` (design 144
+ *        phase 4): each dependent's yearly care cost in today's money, stated in the same
+ *        currency as the monthly figure. Paid on top of it each month the dependent is in care,
+ *        grown by the index the monthly figure grows by, and never cut by a spending strategy:
+ *        the strategies rewrite `state.monthlyExpenses`, and this is not part of it.
  */
 export class MonthlyExpensesHandler extends HandlerEntry {
   static description = 'Residence-aware monthly expense handler: debits US savings (pre-move) or AU savings (post-move) based on primaryPersonKey residency, prepending REPLENISH_SAVINGS if needed.';
@@ -92,6 +98,7 @@ export class MonthlyExpensesHandler extends HandlerEntry {
     usRole, usOwnerId = null,
     auRole, auOwnerId = null,
     primaryPersonKey = null,
+    dependentCare = [],
   } = {}) {
     super(null, 'Monthly Expenses');
     this.stateRegistry      = stateRegistry;
@@ -103,7 +110,9 @@ export class MonthlyExpensesHandler extends HandlerEntry {
     this.auRole             = auRole;
     this.auOwnerId          = auOwnerId;
     this.primaryPersonKey   = primaryPersonKey;
-    this.generatedActionTypes = ['REPLENISH_SAVINGS', 'EXPENSE_DEBIT', 'RECORD_BALANCE'];
+    this.dependentCare      = Array.isArray(dependentCare) ? dependentCare : [];
+    this.generatedActionTypes = ['REPLENISH_SAVINGS', 'EXPENSE_DEBIT', 'RECORD_BALANCE',
+      ...(this.dependentCare.length > 0 ? ['DEPENDENT_CARE_PAID'] : [])];
   }
 
   static fromJSON(d, { stateRegistry }) {
@@ -117,6 +126,7 @@ export class MonthlyExpensesHandler extends HandlerEntry {
       auRole:           d.auRole           ?? null,
       auOwnerId:        d.auOwnerId        ?? null,
       primaryPersonKey: d.primaryPersonKey ?? null,
+      dependentCare:    d.dependentCare    ?? [],
     });
     h.id = d.id;
     return h;
@@ -133,12 +143,18 @@ export class MonthlyExpensesHandler extends HandlerEntry {
       auRole:           this.auRole,
       auOwnerId:        this.auOwnerId,
       primaryPersonKey: this.primaryPersonKey,
+      ...(this.dependentCare.length > 0 ? { dependentCare: this.dependentCare } : {}),
     };
   }
 
-  call({ data, state }) {
+  call({ data, state, date }) {
     // Native expense figure (in expensesCurrency); the metric records this.
-    const nativeAmount = data?.amount ?? state.monthlyExpenses ?? this.monthlyExpenses;
+    const livingAmount = data?.amount ?? state.monthlyExpenses ?? this.monthlyExpenses;
+    // Design 144 phase 4 — the month's dependent care, grown from today's money by the index
+    // `state.monthlyExpenses` itself grows by (absent when expenses are not inflated).
+    const careToday    = this.dependentCare.length > 0 ? dependentCareThisMonth(this.dependentCare, date) : 0;
+    const careAmount   = careToday > 0 ? careToday * (state.inflationAccumulator?.RESIDENCE ?? 1) : 0;
+    const nativeAmount = livingAmount + careAmount;
     const personKey   = this.primaryPersonKey ?? Object.keys(state.people ?? {})[0];
     const residency   = state.people?.[personKey]?.residency ?? null;
     const isAu        = residency === 'AU';
@@ -211,6 +227,16 @@ export class MonthlyExpensesHandler extends HandlerEntry {
         section988: { kind: 'DISPOSE', businessFraction: 0 } },
       new RecordBalanceAction(`${targetKey}.balance`, targetKey),
     );
+    // What the care cost in dollars, for the §21 credit (`usDependentCareYTD`). Only when the
+    // US return is modelled: `state.dependents` is projected by US_TAX alone, which also
+    // reduces this action. An AU-only plan pays the care and books nothing.
+    if (careAmount > 0 && state.dependents) {
+      const careExpense = this.expensesCurrency === 'RESIDENCE'
+        ? rebaseAtAnchor(careAmount, this.baseCurrency, residenceCurrency, state)
+        : careAmount;
+      const usd = convertExpenseToAccount(careExpense, expenseCurrency, { currency: 'USD' }, state);
+      actions.push({ type: 'DEPENDENT_CARE_PAID', amount: usd });
+    }
     return actions;
   }
 }

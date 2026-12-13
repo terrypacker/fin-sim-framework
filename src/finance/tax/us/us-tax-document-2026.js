@@ -241,6 +241,9 @@ export class UsTaxDocument2026 extends BaseTaxDocumentModule {
             : [
                 { label: 'Foreign Tax Credit', amount: -taxDetail.credits },
               ]),
+            // Design 144 phase 4 — Form 2441, shown only on a return with care paid. Before
+            // Schedule 8812, the order Schedule 3 and Worksheet A take them in.
+            ...this._dependentCareCreditLines(taxDetail.dependentCareCredit),
             // Design 144 phase 2 — Schedule 8812, shown only on a return with dependents.
             ...this._childTaxCreditLines(taxDetail.childTaxCredit),
           ],
@@ -256,13 +259,32 @@ export class UsTaxDocument2026 extends BaseTaxDocumentModule {
           + Math.max(0, taxDetail.unrecapturedSection1250Gain ?? 0),
         grossTax:      taxDetail.grossTax,
         // Every credit the return takes, so gross tax less credits is the net liability.
-        credits:       taxDetail.credits + (taxDetail.childTaxCredit?.nonrefundable ?? 0)
+        credits:       taxDetail.credits + (taxDetail.dependentCareCredit?.nonrefundable ?? 0)
+                       + (taxDetail.childTaxCredit?.nonrefundable ?? 0)
                        + (taxDetail.childTaxCredit?.refundable ?? 0),
         netLiability:  taxDetail.netLiability,
         effectiveRate: taxDetail.effectiveRate,
         marginalRate:  taxDetail.marginalRate,
       },
     };
+  }
+
+  /**
+   * Form 2441's lines (design 144 phase 4): the care paid, the limits that cut it, the rate,
+   * and the credit taken. One LINE item; the rest are `sub` rows explaining it. Nothing on a
+   * return with no care paid.
+   */
+  _dependentCareCreditLines(dcc) {
+    if (!dcc || !(dcc.expensesPaid > 0)) return [];
+    const pct = `${Math.round((dcc.rate ?? 0) * 100)}%`;
+    return [
+      { label: `Care paid for qualifying persons (${dcc.qualifying})`, amount: dcc.expensesPaid, sub: true },
+      ...(dcc.qualifying > 0
+        ? [{ label: `  Allowed: the least of care paid, the $${dcc.dollarLimit.toLocaleString('en-US')} limit (§21(c)) and the lower earned income (§21(d))`,
+             amount: dcc.allowedExpenses, sub: true }]
+        : []),
+      { label: `Child and Dependent Care Credit (§21, ${pct} of the allowed care)`, amount: -dcc.nonrefundable },
+    ];
   }
 
   /**

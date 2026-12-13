@@ -54,6 +54,8 @@ const YTD_FIELDS = {
        'usInvestmentInterestYTD',
        // design 69 — self-employment tax (SECA) accumulators
        'usSeEarningsYTD', 'usSsWagesYTD',
+       // design 144 phase 4 — the year's dependent care paid (§21); written only with dependents
+       'usDependentCareYTD',
        // design 134 step 4e — the year's §199A inputs. The qualified business LOSS carried
        // forward (usQbiLossCarryforward) is deliberately not here: §199A(c)(2) carries it.
        'usQbiYTD', 'usQbiW2WagesYTD', 'usQbiUbiaYTD',
@@ -133,7 +135,9 @@ const PER_PERSON_US_FIELDS = ['k401ContributionsYTD'];
  * Reset by the AU settle it held only July–December at 31 December, and the exclusion was
  * about half what it should be (#851).
  */
-const PER_PERSON_US_SCALAR_FIELDS = ['usSsWagesByPersonYTD', 'auPersonEarnedIncomeYTD'];
+const PER_PERSON_US_SCALAR_FIELDS = ['usSsWagesByPersonYTD', 'auPersonEarnedIncomeYTD',
+  // Design 144 phase 4 — net SE earnings per person, for §21(d). Only in a plan with dependents.
+  'usSeEarningsByPersonYTD'];
 
 // Per-person AU accumulator maps reset to zero after each AU settlement.
 const PER_PERSON_AU_FIELDS = [
@@ -424,7 +428,10 @@ export class UsTaxSettleHandler extends TaxSettleHandlerBase {
     // the model's reading; Div 770 does not say how a credit of this kind splits. The
     // refundable ACTC moves nothing here: §24(d)(1) pays it only once the regular tax after
     // credits is already zero, so it refunds no tax this portion counts (s770-140(a)).
-    const childCredit = taxDetail.childTaxCredit?.nonrefundable ?? 0;
+    // Phase 4: the §21 dependent care credit is the same kind (nonrefundable, after the FTC, tied
+    // to no item of income), so it joins the child credit here.
+    const childCredit = (taxDetail.childTaxCredit?.nonrefundable ?? 0)
+      + (taxDetail.dependentCareCredit?.nonrefundable ?? 0);
     if (childCredit > 0 && usTaxOnUsSource > 0) {
       const beforeChildCredit = Math.max(0, taxDetail.regularTax - taxDetail.credits);
       usTaxOnUsSource *= beforeChildCredit > 0

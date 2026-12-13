@@ -83,6 +83,8 @@ export const US_TAX = {
       // happened: the tax was the same and the timing was wrong.
       // `carryback` marks a farming-loss carryback refund (design 134 step 4g-3) from the
       // instalment over-payment refund.
+      // Design 144 phase 4 — a month's dependent care, in USD, toward the §21 credit.
+      { type: 'DEPENDENT_CARE_PAID', fields: { amount: ValueType.currency('USD') } },
       { type: 'US_TAX_REFUND_CREDIT', cc: 'US',
         fields: { amount: ValueType.currency('USD'), carryback: ValueType.boolean() } },
       { type: 'US_TAX_PAYMENT_DEBIT', family: 'TAX_PAYMENT_DEBIT', cc: 'US',

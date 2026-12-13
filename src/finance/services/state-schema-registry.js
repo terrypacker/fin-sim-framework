@@ -415,6 +415,12 @@ export class StateSchemaRegistry {
     this.register('usFilingSingle',              ParameterValueType.boolean());
     this.register('usFilingSingleBase',          ParameterValueType.boolean());
     this.register('usFilingStatus',              ParameterValueType.text());   // design 144 phase 3, only with dependents
+    // Design 144 — the authored dependent rows, copied into state by US_TAX. `careExpenseAnnual`
+    // is today's money in the expense figure's currency and is never indexed in place (the
+    // handler grows it as it pays), so it is a plain amount, not an EXPENSE_FIGURE_PATHS figure
+    // that the Real view would deflate a second time.
+    this.registerPattern('dependents.*.careExpenseAnnual',  ParameterValueType.decimal(2));
+    this.registerPattern('dependents.*.studentThroughYear', ParameterValueType.year());
     this.register('usPersonHousehold',           ParameterValueType.boolean());
     this.register('outOfFundsDate',              ParameterValueType.date());
     this.register('failureExcusedFrom',          ParameterValueType.date());   // #819, AMORTIZED only
@@ -846,6 +852,9 @@ export class StateSchemaRegistry {
     this.registerPattern('usReturnHistory.*.ltcgBrackets.*.*', ParameterValueType.decimal(4));
     this.register('usSsWagesYTD',                  ParameterValueType.currency('USD'));
     this.registerPattern('usSsWagesByPersonYTD.*', ParameterValueType.currency('USD'));
+    // Design 144 phase 4 — §21: per-person SE earnings and the year's dependent care paid.
+    this.registerPattern('usSeEarningsByPersonYTD.*', ParameterValueType.currency('USD'));
+    this.register('usDependentCareYTD',            ParameterValueType.currency('USD'));
     this.register('usWithheldYTD',                 ParameterValueType.currency('USD'));
     this.register('usSection988GainYTD',           ParameterValueType.currency('USD'));
     this.register('usSection988DisallowedLossYTD', ParameterValueType.currency('USD'));

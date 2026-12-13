@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-282 parameters · 44 farm record parameters · 37 panels · 15 node types (239 fields) · 192 action types · 108 tools · 436 state field types · 91 topics · 153 design docs
+282 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 440 state field types · 92 topics · 153 design docs
 
 ---
 
@@ -859,7 +859,7 @@ menu files it under.
 
 ---
 
-## Node types (15 kinds · 239 fields)
+## Node types (15 kinds · 240 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -968,7 +968,7 @@ Explained in [`help/nodes`](nodes/bonus.md). 0 field(s) described by a record pa
 - **`amount`** — Amount · `number` · topic
   The bonus in today's money, the same basis as a job's wage. It is scaled by US inflation from the run's start to the date, so a 20,000 bonus five years out pays what 20,000 buys now.
 
-### Dependents — `dependent` (9 fields)
+### Dependents — `dependent` (10 fields)
 
 Explained in [`help/nodes`](nodes/dependent.md). 0 field(s) described by a record parameter.
 
@@ -990,6 +990,8 @@ Explained in [`help/nodes`](nodes/dependent.md). 0 field(s) described by a recor
   The day they join the household, if after birth. Blank means from birth.
 - **`untilDate`** — Leaves · `date` · topic
   The day they leave it. Blank means never.
+- **`careExpenseAnnual`** — Care / Year · `number` · topic
+  What care for them costs a year, in today's money and in the currency of the monthly expenses. It is paid only while they are under 13 (or, if disabled, while they live with the household). Blank means none.
 
 ### Residency Moves — `residency-move` (4 fields)
 
@@ -2172,7 +2174,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (192)
+## Journal action types (193)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2243,6 +2245,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `COMPANY_SALE_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text, stateKey: text, destinationKey: text | US_INCOME |
 | `COMPANY_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, ownershipType: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text | US_INCOME |
 | `CORPORATE_ACTION_APPLY` | kind: text, securityId: text, stateKeys: any, residency: text, spec: any | CORPORATE_ACTIONS |
+| `DEPENDENT_CARE_PAID` | amount: currency(USD) | US_TAX |
 | `EQUITY_RETURN_STEP_APPLY` | marketDev: number, deviation: any, driftComp: any, bootstrap: any, marketShock: any, monthShape: any | ECONOMIC_REGIMES |
 | `EXPENSE_DEBIT` | amount: number, realizedAmount: number, priceLevel: number, spendCategory: text, capitalFraction: number, targetKey: text, section988: any | AU_RETIREMENT, US_RETIREMENT |
 | `EXPENSE_EVENT_APPLY` | amount: number, category: text, currency: text, propertyKey: text, capitalizeAmount: number, personId: text | AU_RETIREMENT, US_RETIREMENT |
@@ -2376,7 +2379,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (436)
+## State field types (440)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2576,6 +2579,8 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `deceased.*.date` | date |
 | `deceased.*.taxJurisdiction` | text |
 | `deficitMonths` | integer |
+| `dependents.*.careExpenseAnnual` | decimal |
+| `dependents.*.studentThroughYear` | year |
 | `discretionarySharePct` | percentage |
 | `drawdownRebalanceWeight` | decimal |
 | `drawdownSleeveWeights.*` | decimal |
@@ -2756,6 +2761,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usBondInterestYTD` | currency(USD) |
 | `usCapitalGainsYTD` | currency(USD) |
 | `usCollectibleGainsYTD` | currency(USD) |
+| `usDependentCareYTD` | currency(USD) |
 | `usFarmIncomeAveraging` | boolean |
 | `usFarmingLossCarryback` | boolean |
 | `usFeieElected` | boolean |
@@ -2790,6 +2796,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usReturnHistory.*.year` | year |
 | `usSection988DisallowedLossYTD` | currency(USD) |
 | `usSection988GainYTD` | currency(USD) |
+| `usSeEarningsByPersonYTD.*` | currency(USD) |
 | `usSeEarningsYTD` | currency(USD) |
 | `usShortTermCapitalGainsYTD` | currency(USD) |
 | `usShortTermCapitalLossCarryforward` | currency(USD) |
@@ -2824,7 +2831,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (91)
+## Topics (92)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2856,7 +2863,8 @@ what the in-app panel keys on.
 | [Cross-Border Residency](concepts/cross-border-residency.md) | concept | 396 | 2 panels · 6 params · design 36, 52, 143 |
 | [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
-| [Dependents](nodes/dependent.md) | node | 249 | design 144 |
+| [Dependents](nodes/dependent.md) | node | 248 | design 144 |
+| [Dependent Care](concepts/dependent-care.md) | concept | 349 | design 144 |
 | [Decision Graph](panels/dg-config.md) | panel | 168 | 1 panel · design 30 |
 | [DG Results](panels/dg-results.md) | panel | 162 | 1 panel · design 30 |
 | [Drawdown Order](concepts/drawdown-order.md) | concept | 334 | 2 panels · 22 params · design 44, 65, 97 |

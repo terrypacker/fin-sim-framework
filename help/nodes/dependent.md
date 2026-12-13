@@ -10,14 +10,14 @@ tools: []
 design: [144-dependents.md]
 sources: [src/visualization/people/dependents-editor.js, src/finance/dependents.js]
 stamps:
-  node:dependent: 9d8fb4
-  src/visualization/people/dependents-editor.js: e1b3a1
-  src/finance/dependents.js: 36b12d
+  node:dependent: 2925d5
+  src/visualization/people/dependents-editor.js: c80ff8
+  src/finance/dependents.js: 46b1b3
 ---
 
 The children and other relatives the household claims on its US return. They belong to
-the household, so a survivor keeps them. A dependent earns and spends nothing in the plan
-and is never sampled: enter what they cost as expenses.
+the household, so a survivor keeps them. A dependent earns nothing and is never sampled.
+Enter their costs as expenses, except paid care ([Dependent Care](../concepts/dependent-care.md)).
 
 Each tax year a row is a qualifying child (at home over half the year, and under 19, a
 student under 24, or disabled) or another dependent, who must be a US citizen or live in
@@ -56,3 +56,6 @@ Save checks the table the way a load does. The change reaches the run on the nex
 - `disabled` — Permanently and totally disabled: the age limits do not apply.
 - `fromDate` — The day they join the household, if after birth. Blank means from birth.
 - `untilDate` — The day they leave it. Blank means never.
+- `careExpenseAnnual` — What care for them costs a year, in today's money and in the
+  currency of the monthly expenses. It is paid only while they are under 13 (or, if
+  disabled, while they live with the household). Blank means none.

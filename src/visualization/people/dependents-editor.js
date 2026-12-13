@@ -35,6 +35,7 @@ export const DEPENDENT_FORM_FIELDS = Object.freeze([
   { field: 'disabled',           label: 'Disabled',        kind: 'checkbox' },
   { field: 'fromDate',           label: 'Joins',           kind: 'date' },
   { field: 'untilDate',          label: 'Leaves',          kind: 'date' },
+  { field: 'careExpenseAnnual',  label: 'Care / Year',     kind: 'number' },
 ]);
 
 /** The DOM id prefix of a dependent cell. */
@@ -56,6 +57,7 @@ const COLUMN_EXTRAS = {
   disabled:           { width: '0.6fr' },
   fromDate:           { width: '1.2fr' },
   untilDate:          { width: '1.2fr' },
+  careExpenseAnnual:  { width: '0.9fr', step: '100', min: '0', placeholder: 'today\'s money' },
 };
 
 export class DependentsEditor extends BaseComponent {
@@ -123,6 +125,7 @@ export class DependentsEditor extends BaseComponent {
       disabled:           r.disabled === true,
       fromDate:           r.fromDate ? String(r.fromDate).slice(0, 10) : null,
       untilDate:          r.untilDate ? String(r.untilDate).slice(0, 10) : null,
+      careExpenseAnnual:  r.careExpenseAnnual ?? null,
     }));
   }
 }

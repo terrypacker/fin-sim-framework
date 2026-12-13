@@ -1,0 +1,1236 @@
+{
+ "activeRegimes": [],
+ "artCollectible": {
+  "acquisitionDateByCountry": null,
+  "acquisitionPriceLevel": null,
+  "appreciationRate": 0.03,
+  "appreciationSchedule": null,
+  "costBaseByCountry": null,
+  "costBasis": 90000,
+  "country": "US",
+  "isGold": false,
+  "kind": "collectible",
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "sole",
+  "plannedSaleDate": null,
+  "stateKey": "artCollectible",
+  "value": 168826.32
+ },
+ "auCapitalGainsYTD": 0,
+ "auCgtEffectiveRate": null,
+ "auDeductibleSuperYTD": 0,
+ "auDiscountAllowanceYTD": 0,
+ "auDiscountApportionedBaseYTD": 0,
+ "auDiscountableGainsYTD": 0,
+ "auFrankingCreditYTD": 0,
+ "auGdpUplift": 0.05,
+ "auNonResidentWithholdingYTD": 0,
+ "auNotionalTaxRate": 0.25,
+ "auNrWithholdingInterestYTD": 0,
+ "auNrWithholdingUnfrankedDividendYTD": 0,
+ "auOrdinaryIncomeYTD": 0,
+ "auPersonCapitalGainsYTD": {
+  "primary": 0
+ },
+ "auPersonDeductibleSuperYTD": {
+  "primary": 0
+ },
+ "auPersonDiscountAllowanceYTD": {
+  "primary": 0
+ },
+ "auPersonDiscountApportionedBaseYTD": {
+  "primary": 0
+ },
+ "auPersonDiscountableGainsYTD": {
+  "primary": 0
+ },
+ "auPersonEarnedIncomeYTD": {
+  "primary": 0
+ },
+ "auPersonFrankingCreditYTD": {
+  "primary": 0
+ },
+ "auPersonNonResidentWithholdingYTD": {
+  "primary": 0
+ },
+ "auPersonNrWithholdingInterestYTD": {
+  "primary": 0
+ },
+ "auPersonNrWithholdingUnfrankedDividendYTD": {
+  "primary": 0
+ },
+ "auPersonOrdinaryIncomeYTD": {
+  "primary": 0
+ },
+ "auPersonRealCapitalGainsYTD": {
+  "primary": 0
+ },
+ "auPersonSuperTaxYTD": {
+  "primary": 0
+ },
+ "auPersonUsSourceCapGainsAudYTD": {
+  "primary": 0
+ },
+ "auPersonUsSourceOrdinaryAudYTD": {
+  "primary": 0
+ },
+ "auPersonUsSourceRealCapGainsAudYTD": {
+  "primary": 0
+ },
+ "auRealCapitalGainsYTD": 0,
+ "auSuperCapsByPerson": {
+  "primary": {
+   "bringForward": null,
+   "concessionalYTD": 0,
+   "nonConcessionalYTD": 0,
+   "qualifyingEarningsYTD": 0,
+   "sgYTD": 0,
+   "tsbAtFyStart": 0,
+   "unusedByFy": {
+    "2025": 30000,
+    "2026": 32500,
+    "2027": 32500,
+    "2028": 32500
+   }
+  }
+ },
+ "auSuperDeathTaxYTD": 0,
+ "auSuperTaxYTD": 0,
+ "baseAppreciationRates": {},
+ "baseGrowthRates": {
+  "EQUITY_AU": 0.067,
+  "EQUITY_INTL_EX_AU": 0.079,
+  "EQUITY_INTL_EX_US": 0.072,
+  "EQUITY_US": 0.072,
+  "GOLD": 0.05
+ },
+ "baseInflationRates": {
+  "AU": 0.027,
+  "US": 0.023
+ },
+ "baseInterestRates": {
+  "FIXED_INCOME_AU": 0.048,
+  "FIXED_INCOME_US": 0.042,
+  "PRIME_AU": 0.0365,
+  "PRIME_US": 0.03,
+  "SAVINGS_AU": 0.045,
+  "SAVINGS_US": 0.035,
+  "SAVINGS_US::checkingAccount": 0,
+  "SAVINGS_US::usSavingsAccount": 0.035
+ },
+ "baseYieldCurve": {
+  "AU": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ],
+  "US": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ]
+ },
+ "bracketIndexAccumulator": {
+  "AU": 1.15062863893,
+  "US": 1.12569482547,
+  "US_FEIE": 1.12569482547,
+  "US_FICA": 1.18134083041,
+  "US_STATE": 1.13666332788
+ },
+ "bracketIndexAccumulatorByYear": {
+  "AU": {
+   "2025": 1,
+   "2026": 1.03832511462,
+   "2027": 1.07628196845,
+   "2028": 1.1136018263,
+   "2029": 1.15062863893
+  },
+  "US": {
+   "2026": 1,
+   "2027": 1.03334142243,
+   "2028": 1.06512022201,
+   "2029": 1.09578519295,
+   "2030": 1.12569482547
+  },
+  "US_FEIE": {
+   "2026": 1,
+   "2027": 1.03334142243,
+   "2028": 1.06512022201,
+   "2029": 1.09578519295,
+   "2030": 1.12569482547
+  },
+  "US_FICA": {
+   "2026": 1,
+   "2027": 1.04584142243,
+   "2028": 1.09107765774,
+   "2029": 1.13612841787,
+   "2030": 1.18134083041
+  },
+  "US_STATE": {
+   "2026": 1,
+   "2027": 1.03584142243,
+   "2028": 1.07028670915,
+   "2029": 1.10377614081,
+   "2030": 1.13666332788
+  }
+ },
+ "bracketIndexSpreads": {
+  "AU": 0,
+  "US": -0.0025,
+  "US_FEIE": -0.0025,
+  "US_FICA": 0.01,
+  "US_STATE": 0
+ },
+ "checkingAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 5000,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 0,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "CASH",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 5000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld1",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 5000,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "SAVINGS_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 5000,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "us-savings",
+  "stateKey": "checkingAccount",
+  "type": "savings"
+ },
+ "cpiAccumulator": {
+  "AU": 1.15062863893,
+  "US": 1.13666332788
+ },
+ "cpiRates": {},
+ "crossBorderDrawdown": "LOCAL_FIRST",
+ "cumulativeConsumption": 413750,
+ "cumulativeConsumptionMarginalUtility": 0.0000601870753231,
+ "cumulativeConsumptionUtility": 94.9652807419,
+ "cumulativeConsumptionUtilityCount": 48,
+ "cumulativeDeficit": 0,
+ "cumulativeTaxesPaid": 97463.7534044,
+ "currentPeriods": {
+  "AU": {
+   "endMs": 1909094400000,
+   "id": "AU-2029-2030",
+   "name": "2029-2030",
+   "startMs": 1877558400000,
+   "type": "YEAR_AU"
+  },
+  "US": {
+   "endMs": 1924992000000,
+   "id": "US-2030",
+   "name": "2030",
+   "startMs": 1893456000000,
+   "type": "YEAR_US"
+  }
+ },
+ "deficitMonths": 0,
+ "dependents": [
+  {
+   "birthDate": "2015-06-15",
+   "careExpenseAnnual": 9000,
+   "id": "dep1",
+   "name": "Elder",
+   "relationship": "CHILD"
+  },
+  {
+   "birthDate": "2021-03-01",
+   "careExpenseAnnual": 14000,
+   "id": "dep2",
+   "name": "Younger",
+   "relationship": "CHILD"
+  }
+ ],
+ "discretionarySharePct": 0.3,
+ "drawdownLotStrategy": "FIFO",
+ "drawdownMode": "ORDERED",
+ "drawdownRebalanceWeight": 0,
+ "drawdownSleeveOrder": "FIFO",
+ "drawdownSleeveWeights": null,
+ "earlyWithdrawalBeforeBrokerage": false,
+ "effectiveAppreciationRates": {},
+ "effectiveDividendAdjustments": {},
+ "effectiveGrowthRates": {
+  "EQUITY_AU": 0.067,
+  "EQUITY_INTL_EX_AU": 0.079,
+  "EQUITY_INTL_EX_US": 0.072,
+  "EQUITY_US": 0.072,
+  "GOLD": 0.05
+ },
+ "effectiveInflationRates": {
+  "AU": 0.0326626335988,
+  "US": 0.0297951603185
+ },
+ "effectiveInterestRates": {
+  "FIXED_INCOME_AU": 0.047367492155,
+  "FIXED_INCOME_US": 0.0441685983258,
+  "PRIME_AU": 0.0401143305429,
+  "PRIME_US": 0.0326354493542,
+  "SAVINGS_AU": 0.045,
+  "SAVINGS_US": 0.035,
+  "SAVINGS_US::checkingAccount": 0.00263544935423,
+  "SAVINGS_US::usSavingsAccount": 0.0376354493542
+ },
+ "equityAnchor": {
+  "glideYears": 4,
+  "long": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.076,
+   "EQUITY_INTL_EX_US": 0.085,
+   "EQUITY_US": 0.068
+  },
+  "near": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.079,
+   "EQUITY_INTL_EX_US": 0.072,
+   "EQUITY_US": 0.072
+  },
+  "nearYears": 10,
+  "startYear": 2026
+ },
+ "equityReturnDev": {},
+ "equityReturnDriftComp": {},
+ "equityReturnMarketDev": 0,
+ "expenses": {
+  "discretionary": 2386.99298855,
+  "essential": 5569.65030662
+ },
+ "foreignGeneralIncomeYTD": 0,
+ "foreignPassiveIncomeYTD": 0,
+ "ftcCurrentForeignTax": 0,
+ "ftcCurrentGeneral": 0,
+ "ftcCurrentPassive": 0,
+ "ftcCurrentResourced": 0,
+ "ftcPoolGeneral": {},
+ "ftcPoolPassive": {},
+ "ftcPoolResourced": {},
+ "inflationAccumulator": {
+  "AU": 1.15062863893,
+  "RESIDENCE": 1.13666332788,
+  "US": 1.13666332788
+ },
+ "inflationRates": {
+  "US": 0.023
+ },
+ "inheritedBrokerageAccount": {
+  "allowsEarlyWithdrawal": true,
+  "balance": 0,
+  "bequestId": "estateBequest",
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 2,
+  "holdings": [],
+  "inherited": true,
+  "minimumBalance": 0,
+  "name": "Inherited Brokerage",
+  "ownerId": "primary",
+  "role": "us-stock",
+  "stateKey": "inheritedBrokerageAccount",
+  "type": "brokerage"
+ },
+ "inheritedHomeProperty": {
+  "bequestId": "estateBequest",
+  "costBasis": 0,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "inherited": true,
+  "kind": "real-property",
+  "mortgageBalance": 0,
+  "name": "Inherited Home",
+  "ownerId": "primary",
+  "stateKey": "inheritedHomeProperty",
+  "value": 0
+ },
+ "iraAccount": {
+  "allowsEarlyWithdrawal": true,
+  "balance": 130645.83,
+  "balanceAtResidencyChange": null,
+  "contributionBasis": 100999.84,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 4653.46,
+  "drawdownPriority": 2,
+  "earningsBasis": 29645.99,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 85000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld4",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 112253.08,
+    "maturityDate": null,
+    "pricePerUnit": 132.06244706,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 850,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03726763069,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 11999.88,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-acct-sec-auto-EQUITY_US|EQUITY|none||EQUITY_US-2026",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested income",
+    "marketValue": 14262.44,
+    "maturityDate": null,
+    "pricePerUnit": 132.06487736,
+    "purchaseDate": "2026-01-01T00:00:00.000Z",
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 107.99570851,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.1136018263,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 3999.96,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-acct-sec-auto-EQUITY_US|EQUITY|none||EQUITY_US-2029",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested income",
+    "marketValue": 4130.31,
+    "maturityDate": null,
+    "pricePerUnit": 132.0648254,
+    "purchaseDate": "2029-01-01T00:00:00.000Z",
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 31.27486814,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 60,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "ira",
+  "stateKey": "iraAccount",
+  "type": "ira"
+ },
+ "k401Account": {
+  "allowsEarlyWithdrawal": true,
+  "balance": 503671.55,
+  "balanceAtResidencyChange": null,
+  "contributionBasis": 390726.44,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 17728.57,
+  "drawdownPriority": 3,
+  "earningsBasis": 112945.11,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 320000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld3",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 422599.61,
+    "maturityDate": null,
+    "pricePerUnit": 132.06237813,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 3200,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03813135755,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 52182.96,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-acct-sec-auto-EQUITY_US|EQUITY|none||EQUITY_US-2026",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested income",
+    "marketValue": 61924.21,
+    "maturityDate": null,
+    "pricePerUnit": 132.0623413,
+    "purchaseDate": "2026-01-01T00:00:00.000Z",
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 468.9013491,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.1136018263,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 18543.48,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-acct-sec-auto-EQUITY_US|EQUITY|none||EQUITY_US-2029",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested income",
+    "marketValue": 19147.73,
+    "maturityDate": null,
+    "pricePerUnit": 132.06227764,
+    "purchaseDate": "2029-01-01T00:00:00.000Z",
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 144.99015421,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "k401",
+  "stateKey": "k401Account",
+  "type": "401k"
+ },
+ "k401ContributionsYTD": {
+  "primary": {
+   "additions": 0,
+   "deferral": 0
+  }
+ },
+ "limitIndexAccumulator": {
+  "AU": 1.1081583434,
+  "US": 1.09733334009
+ },
+ "marketDividendYields": {
+  "EQUITY_AU": 0.0343,
+  "EQUITY_INTL_EX_AU": 0.0147,
+  "EQUITY_INTL_EX_US": 0.0253,
+  "EQUITY_US": 0.011
+ },
+ "marketIndex": {
+  "EQUITY_AU": {
+   "price": 113.258701705,
+   "total": 129.615720312
+  },
+  "EQUITY_INTL_EX_AU": {
+   "price": 127.860128697,
+   "total": 135.545710608
+  },
+  "EQUITY_INTL_EX_US": {
+   "price": 119.502038022,
+   "total": 132.062386586
+  },
+  "EQUITY_US": {
+   "price": 126.407988064,
+   "total": 132.062386586
+  },
+  "GOLD": {
+   "price": 121.550625,
+   "total": 121.550625
+  }
+ },
+ "marketIndexAsOfMs": 1893369600000,
+ "metrics": {
+  "netLiquidity": 746510.11,
+  "netWorth": 1204747.54,
+  "offsetAppliedCapacity": 0,
+  "offsetIdleCapacity": 0
+ },
+ "monthlyExpenses": 7956.64329517,
+ "neInheritanceTaxYTD": 0,
+ "outOfFundsDate": null,
+ "people": {
+  "primary": {
+   "birthDate": "1981-07-01T00:00:00.000Z",
+   "citizen": [
+    "US"
+   ],
+   "id": "primary",
+   "incomeSupportRecipient": false,
+   "iraAnnualContribution": null,
+   "k401AnnualCap": null,
+   "k401DeferralPct": null,
+   "k401EmployerMatchPct": null,
+   "k401MatchTiers": null,
+   "k401NonElectivePct": null,
+   "lifeExpectancy": 90,
+   "monthlyWage": 11366.6332788,
+   "name": "Primary",
+   "residency": "US",
+   "residencyState": "NE",
+   "retirementDate": "2046-07-01T00:00:00.000Z",
+   "rothAnnualContribution": null,
+   "selfEmployed": false,
+   "socialSecurityMonthly": 3182.65731807,
+   "ssClaimAge": null,
+   "ssEntitledMs": null,
+   "superAnnualCap": null,
+   "superGuaranteePct": null,
+   "superNonConcessionalContribution": null,
+   "superPersonalDeductibleContribution": null,
+   "superSalarySacrificePct": null,
+   "wageCurrency": "USD",
+   "wageSplits": null,
+   "workCountry": "US"
+  }
+ },
+ "personBirthDate": "1981-07-01T00:00:00.000Z",
+ "primeLinks": [
+  {
+   "primeKey": "PRIME_US",
+   "savKey": "SAVINGS_US",
+   "spread": -0.03,
+   "stateKey": "checkingAccount"
+  },
+  {
+   "primeKey": "PRIME_US",
+   "savKey": "SAVINGS_US",
+   "spread": 0.005,
+   "stateKey": "usSavingsAccount"
+  }
+ ],
+ "priorMarkCurve": {
+  "AU": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ],
+  "US": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ]
+ },
+ "priorMarkMs": 1893456000000,
+ "priorMarkRates": {
+  "FIXED_INCOME_AU": 0.047367492155,
+  "FIXED_INCOME_US": 0.0441685983258,
+  "PRIME_AU": 0.0401143305429,
+  "PRIME_US": 0.0326354493542,
+  "SAVINGS_AU": 0.045,
+  "SAVINGS_US": 0.035,
+  "SAVINGS_US::checkingAccount": 0.00263544935423,
+  "SAVINGS_US::usSavingsAccount": 0.0376354493542
+ },
+ "propertyReturnDev": {},
+ "propertyReturnDriftComp": {},
+ "propertyReturnMarketDev": 0,
+ "rothAccount": {
+  "allowsEarlyWithdrawal": true,
+  "balance": 97192.7342731,
+  "balanceAtResidencyChange": null,
+  "contributionBasis": 60562.4042731,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 18395.24,
+  "drawdownPriority": 4,
+  "earningsBasis": 36630.33,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 59731.1676953,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld5",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 78882.393696,
+    "maturityDate": null,
+    "pricePerUnit": 132.06236667,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 597.311676953,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03726763069,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 11946.1140767,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-acct-sec-auto-EQUITY_US|EQUITY|none||EQUITY_US-2026",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested income",
+    "marketValue": 14198.5365897,
+    "maturityDate": null,
+    "pricePerUnit": 132.06487852,
+    "purchaseDate": "2026-01-01T00:00:00.000Z",
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 107.511828644,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.1136018263,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 3982.03802557,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-acct-sec-auto-EQUITY_US|EQUITY|none||EQUITY_US-2029",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested income",
+    "marketValue": 4111.80398739,
+    "maturityDate": null,
+    "pricePerUnit": 132.06486196,
+    "purchaseDate": "2029-01-01T00:00:00.000Z",
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 31.1347312708,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "roth-ira",
+  "stateKey": "rothAccount",
+  "type": "roth"
+ },
+ "scenarioFailed": false,
+ "securities": {
+  "sec-auto-EQUITY_AU": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_AU",
+   "idioVol": 0,
+   "name": "Australian market index",
+   "rateKey": "EQUITY_AU",
+   "symbol": ""
+  },
+  "sec-auto-EQUITY_INTL_EX_AU": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_INTL_EX_AU",
+   "idioVol": 0,
+   "name": "International ex-AU market index",
+   "rateKey": "EQUITY_INTL_EX_AU",
+   "symbol": ""
+  },
+  "sec-auto-EQUITY_INTL_EX_US": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_INTL_EX_US",
+   "idioVol": 0,
+   "name": "International ex-US market index",
+   "rateKey": "EQUITY_INTL_EX_US",
+   "symbol": ""
+  },
+  "sec-auto-EQUITY_US": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_US",
+   "idioVol": 0,
+   "name": "US market index",
+   "rateKey": "EQUITY_US",
+   "symbol": ""
+  },
+  "sec-gldm": {
+   "id": "sec-gldm",
+   "isGold": true,
+   "name": "SPDR Gold MiniShares Trust",
+   "rateKey": "GOLD",
+   "symbol": "GLDM"
+  },
+  "sec-vtv": {
+   "id": "sec-vtv",
+   "name": "Vanguard Value ETF",
+   "rateKey": "EQUITY_US",
+   "symbol": "VTV"
+  },
+  "sec-vxus": {
+   "id": "sec-vxus",
+   "name": "Vanguard Total International Stock ETF",
+   "rateKey": "EQUITY_INTL_EX_US",
+   "symbol": "VXUS"
+  }
+ },
+ "securityIndex": {
+  "sec-auto-EQUITY_AU": {
+   "price": 113.258701705,
+   "total": 129.615720312
+  },
+  "sec-auto-EQUITY_INTL_EX_AU": {
+   "price": 127.860128697,
+   "total": 135.545710608
+  },
+  "sec-auto-EQUITY_INTL_EX_US": {
+   "price": 119.502038022,
+   "total": 132.062386586
+  },
+  "sec-auto-EQUITY_US": {
+   "price": 126.407988064,
+   "total": 132.062386586
+  },
+  "sec-gldm": {
+   "price": 121.550625,
+   "total": 121.550625
+  },
+  "sec-vtv": {
+   "price": 126.407988064,
+   "total": 132.062386586
+  },
+  "sec-vxus": {
+   "price": 119.502038022,
+   "total": 132.062386586
+  }
+ },
+ "startingRates": {
+  "dev": {
+   "FIXED_INCOME_AU": -0.0021,
+   "FIXED_INCOME_US": 0.0072,
+   "PRIME_AU": 0.012,
+   "PRIME_US": 0.00875
+  },
+  "inflation": {
+   "dev": {
+    "AU": 0.012,
+    "US": 0.0144
+   },
+   "k": {
+    "AU": 0.33,
+    "US": 0.33
+   },
+   "kg": 0.1,
+   "w": 0.4
+  },
+  "speed": 0.3,
+  "startMs": 1767225600000
+ },
+ "stateCapitalGainsYTD": 2533.62,
+ "stateOrdinaryIncomeYTD": 0,
+ "statePensionIncomeYTD": 0,
+ "stateSsIncomeYTD": 0,
+ "taxBasis": {
+  "AU": {
+   "primary": {
+    "instalmentBase": 0,
+    "year": 2028
+   }
+  },
+  "US": {
+   "agi": 116268.35,
+   "tax": 19760.44,
+   "year": 2029
+  }
+ },
+ "taxInstalmentsPaid": {
+  "AU": 0,
+  "US": 0
+ },
+ "usCapitalGainsYTD": 3920.78,
+ "usCollectibleGainsYTD": 0,
+ "usDependentCareYTD": 0,
+ "usFilingSingle": true,
+ "usFilingSingleBase": true,
+ "usFilingStatus": "HOH",
+ "usHouseProperty": {
+  "accumulatedDepreciation": 0,
+  "acquisitionDate": null,
+  "acquisitionDateByCountry": null,
+  "acquisitionPriceLevel": null,
+  "annualDepreciationOverride": null,
+  "annualRunningCost": 0,
+  "appreciationRate": 0.035,
+  "appreciationSchedule": null,
+  "capitalizeRepairs": 0,
+  "capitalizedImprovements": 0,
+  "claimDownsizerContribution": false,
+  "costBaseByCountry": null,
+  "costBasis": 380000,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "isPrimaryResidence": true,
+  "kind": "real-property",
+  "landValueRatio": 0.2,
+  "mainResidenceFrom": null,
+  "mainResidenceUntil": null,
+  "market": null,
+  "monthlyMortgage": 0,
+  "monthlyRent": 0,
+  "mortgageBalance": 0,
+  "mortgageInterestRate": 0.065,
+  "occupancyRate": 0.95,
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "sole",
+  "plannedSaleDate": null,
+  "purchaseDate": null,
+  "purchaseFundFrom": null,
+  "purchasePrice": null,
+  "purchasePriceIsNominal": false,
+  "rentalEnabled": false,
+  "rentalExpenseRatio": 0.25,
+  "repairLambda": 0,
+  "repairMedian": 0,
+  "repairModel": "NONE",
+  "repairProb": 0,
+  "repairSigma": 0.6,
+  "repairValuePct": 0,
+  "runningCostGrowth": 0,
+  "runningCostValuePct": 0,
+  "stateKey": "usHouseProperty",
+  "value": 573761.5
+ },
+ "usHousePropertyLoan": {
+  "balance": 284350.39,
+  "bookingFxRate": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "deductibleFraction": null,
+  "drawdownPriority": null,
+  "holdings": [],
+  "interestOnly": false,
+  "interestOnlyUntil": null,
+  "interestRate": 0.065,
+  "kind": "account",
+  "linkedPropertyKey": "usHouseProperty",
+  "maturityDate": "2046-01-01",
+  "minimumBalance": 0,
+  "monthlyPayment": 2385.66,
+  "name": "Home Loan",
+  "paymentSourceKey": null,
+  "postIoPrincipal": null,
+  "primeSpread": null,
+  "stateKey": "usHousePropertyLoan",
+  "type": "loan"
+ },
+ "usInvestmentInterestCarryforward": 0,
+ "usLongTermCapitalLossCarryforward": 0,
+ "usNegativeIncomeYTD": 0,
+ "usNetInvestmentIncomeYTD": 0,
+ "usOrdinaryIncomeYTD": 0,
+ "usPassiveLossCarryforward": 0,
+ "usPenaltyYTD": 0,
+ "usPersonHousehold": true,
+ "usSavingsAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 10000,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 0,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "CASH",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 10000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld2",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 10000,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "SAVINGS_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 10000,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "us-savings",
+  "stateKey": "usSavingsAccount",
+  "type": "savings"
+ },
+ "usSeEarningsYTD": 0,
+ "usShortTermCapitalLossCarryforward": 0,
+ "usSourceCapGainsAudYTD": 0,
+ "usSourceCapGainsUsdYTD": 0,
+ "usSourceDividendsUsdYTD": 0,
+ "usSourceGeneralUsdYTD": 0,
+ "usSourceInterestUsdYTD": 0,
+ "usSourceOrdinaryAudYTD": 0,
+ "usSourceOrdinaryUsdYTD": 0,
+ "usSourcePassiveUsdYTD": 0,
+ "usSourceRealCapGainsAudYTD": 0,
+ "usSsWagesByPersonYTD": {
+  "primary": 0
+ },
+ "usSsWagesYTD": 0,
+ "usStockAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 0,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 1,
+  "holdings": [],
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "us-stock",
+  "stateKey": "usStockAccount",
+  "type": "brokerage"
+ },
+ "usTaxPaidOnUsSourceAud": 0,
+ "usWithheldYTD": 0,
+ "withinTierDraw": "SEQUENTIAL",
+ "yieldCurve": {
+  "AU": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ],
+  "US": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ]
+ },
+ "yieldCurveLevelDev": {
+  "AU": 0,
+  "US": 0
+ }
+}
