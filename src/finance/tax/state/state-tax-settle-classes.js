@@ -13,6 +13,7 @@ import { HandlerEntry }        from '../../../simulation-framework/handlers.js';
 import { ACCOUNT_ROLES }       from '../../state/account-roles.js';
 import { StateTaxSettleService } from './state-tax-settle-service.js';
 import { STATE_YTD_FIELDS, STATE_CREDIT_YTD_FIELDS } from './state-income-classification.js';
+import { STATE_YEAR_YTD_FIELDS, tracksPartYear, tracksYear } from './state-part-year.js';
 import { TaxRefundCreditReducerBase } from '../tax-instalment-classes.js';
 import { taxFxRate }           from '../tax-fx.js';
 import { DRAWDOWN_TAX_ACTION_TYPES } from '../tax-settle-classes.js';
@@ -25,8 +26,10 @@ import { escalateShortfall } from '../../account-rules/shortfall-escalation.js';
  * from the federal settle's reset ordering.
  *
  *   TAX_SETTLE_STATE (Dec 31)
- *     → StateTaxSettleHandler           computes liability for the active state
- *     → STATE_TAX_SETTLE_APPLY          resets state*YTD; chains the debit if tax > 0
+ *     → StateTaxSettleHandler           computes liability for the active state, or one
+ *                                       per state residency of a move year (design 145)
+ *     → STATE_TAX_SETTLE_APPLY          resets state*YTD (and the design 145 part-year
+ *                                       fields); chains the debit if tax > 0
  *     → STATE_TAX_PAYMENT_DEBIT         debits the US savings account
  */
 
@@ -43,15 +46,25 @@ export class StateTaxSettleHandler extends HandlerEntry {
   }
 
   call({ state }) {
-    const taxDetail = this._settleService.computeStateTax(state);
-    // No active residency state (or abroad) ⇒ nothing accrued, nothing to settle.
-    // Skip emitting so the default (no-state) scenario's journal stays clean.
-    if (!taxDetail.stateCode) return [];
+    // Design 145: one return per state residency of the year; a year without a move is the
+    // one full-year return it always was.
+    const returns = this._settleService.computeStateReturns(state);
+    if (returns.length === 0) {
+      // No active residency state (or abroad) ⇒ nothing accrued, nothing to settle.
+      // Skip emitting so the default (no-state) scenario's journal stays clean — unless a
+      // plan with a move has a whole-year column to close or open (design 145), which a
+      // tax-free apply does.
+      return tracksPartYear(state) || tracksYear(state, _settleYear(state) + 1)
+        ? [{ type: 'STATE_TAX_SETTLE_APPLY', tax: 0 }]
+        : [];
+    }
+    // The state return is USD throughout, but its ordinary-income base is fed
+    // by the same FX-normalized federal accumulators, so it reports the same
+    // rate as the federal return rather than leaving the column blank.
+    const fxRate = taxFxRate(state);
     return [
-      // The state return is USD throughout, but its ordinary-income base is fed
-      // by the same FX-normalized federal accumulators, so it reports the same
-      // rate as the federal return rather than leaving the column blank.
-      { type: 'STATE_TAX_SETTLE_APPLY', tax: taxDetail.netLiability, taxDetail, fxRate: taxFxRate(state) },
+      ...returns.map(taxDetail =>
+        ({ type: 'STATE_TAX_SETTLE_APPLY', tax: taxDetail.netLiability, taxDetail, fxRate })),
       { type: 'RECORD_BALANCE' },
     ];
   }
@@ -80,14 +93,40 @@ export class StateTaxSettleApplyReducer extends Reducer {
     for (const field of [...STATE_YTD_FIELDS, ...STATE_CREDIT_YTD_FIELDS]) {
       if (field in state) resets[field] = 0;
     }
+    const next = { ...state, ...resets };
+    if (state.stateMoveYears) _rollPartYear(next);
     if (tax > 0) {
-      return this.newState({ ...state, ...resets }, {}, [{ type: 'STATE_TAX_PAYMENT_DEBIT', amount: tax }]);
+      return this.newState(next, {}, [{ type: 'STATE_TAX_PAYMENT_DEBIT', amount: tax }]);
     }
     // A refundable credit larger than the tax (design 134 step 4f) is paid out.
     if (tax < -0.005) {
-      return this.newState({ ...state, ...resets }, {}, [{ type: 'STATE_TAX_REFUND_CREDIT', amount: -tax }]);
+      return this.newState(next, {}, [{ type: 'STATE_TAX_REFUND_CREDIT', amount: -tax }]);
     }
-    return this.newState({ ...state, ...resets });
+    return this.newState(next);
+  }
+}
+
+/** The calendar year a 31 December state settle closes. */
+function _settleYear(state) {
+  const period = state.currentPeriods?.US;
+  return period ? new Date(period.startMs).getUTCFullYear() : NaN;
+}
+
+/**
+ * Design 145: the year's parts are settled. A part-year year emits one apply per part; the
+ * first clears them all and the rest find nothing left to clear. The whole-year column is
+ * opened at 0 for a year with a move and dropped for any other, so the years between moves
+ * run the untracked classification path.
+ */
+function _rollPartYear(next) {
+  // `in` before each delete: a delete changes the object's shape, so it is paid only by the
+  // settles that really close a move year.
+  if ('stateClosedParts' in next) delete next.stateClosedParts;
+  if ('statePartFromMs' in next) delete next.statePartFromMs;
+  const open = tracksYear(next, _settleYear(next) + 1);
+  for (const f of STATE_YEAR_YTD_FIELDS) {
+    if (open) next[f] = 0;
+    else if (f in next) delete next[f];
   }
 }
 

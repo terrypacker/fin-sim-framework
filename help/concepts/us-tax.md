@@ -26,6 +26,9 @@ worth a run of its own. It can change mid-plan with its own move date — always
 any international move — retiring from a high-tax state
 to a no-tax one is a common and material plan.
 
+A year spent partly abroad gets a part-year state return for the months lived
+there (design 145).
+
 **The index spreads are the part worth understanding before trusting a long run.**
 Brackets, the Social Security wage base and the exclusion cap all index upward over
 time, and each spread says how fast that happens *relative to inflation*. They are

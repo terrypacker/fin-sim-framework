@@ -66,5 +66,8 @@ export class HiStateTaxRates2024 extends BaseStateTaxRatesModule {
     this._pensionExclusionFraction = 1;     // employer pension / retirement distributions excluded
     this._capitalGainsMode         = 'alternative';
     this._capitalGainsAltRate      = 0.0725;
+    // Design 145 D2 — Form N-15 (2025 instructions, docs/us-tax/state/): a part-year
+    // resident's standard deduction is multiplied by Hawaii AGI ÷ total AGI (lines 37, 40b).
+    this._partYearMethod           = 'prorate-deductions';
   }
 }

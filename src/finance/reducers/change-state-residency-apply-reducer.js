@@ -9,6 +9,7 @@
  */
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
+import { closeStatePart } from '../tax/state/state-part-year.js';
 
 /**
  * Handles CHANGE_STATE_RESIDENCY_APPLY actions (design 34 §9 — Phase 3 state move).
@@ -42,8 +43,13 @@ export class ChangeStateResidencyApplyReducer extends Reducer {
     return r;
   }
 
-  reduce(state, action) {
+  reduce(state, action, date) {
     const destination = action.destination || null;
+    // Design 145 D1 — a state move inside the year closes the old state's part. Today's
+    // 1 January move (design 117 D5) closes nothing: no income has accrued yet.
+    const moveMs = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : null);
+    const statePart = closeStatePart(state, moveMs);
+    if (statePart) state = { ...state, ...statePart };
 
     const updatedPeople = {};
     if (state.people) {

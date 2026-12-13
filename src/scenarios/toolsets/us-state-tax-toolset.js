@@ -22,6 +22,8 @@ import { US_STATE_CODES } from '../../finance/tax/state/us-states.js';
 import { OneOffEvent } from '../../simulation-framework/events/one-off-event.js';
 import { ValueType } from '../../simulation-framework/type-registry.js';
 import { DATE_ANCHORS, assertOnAnchor, saleDateToUtc } from '../year-date-migration.js';
+import { resolveResidencyMoves } from '../../finance/residency-moves.js';
+import { STATE_YEAR_YTD_FIELDS } from '../../finance/tax/state/state-part-year.js';
 
 /**
  * US_STATE_TAX toolset — declarative shell around StateTaxService (design 34).
@@ -32,7 +34,9 @@ import { DATE_ANCHORS, assertOnAnchor, saleDateToUtc } from '../year-date-migrat
  *
  * State ownership:
  *   Initializes: stateOrdinaryIncomeYTD, statePensionIncomeYTD, stateSsIncomeYTD,
- *                stateCapitalGainsYTD
+ *                stateCapitalGainsYTD; and, in a plan with a residency move and a
+ *                state, stateMoveYears and (in a move year) the whole-year twins
+ *                stateYear*YTD (design 145)
  *   Reads: currentPeriods.US (from US_TAX), people[*].residencyState (the active
  *          state is the primary person's — set by the scenario's residencyState param)
  *
@@ -112,6 +116,7 @@ export const US_STATE_TAX = {
   state(context) {
     return {
       ..._getStateContributions(context).statePatches,
+      ..._partYearPatches(context),
       // The US_STATE bracket-index series — see InflationAdjustReducer. Shallow-merged
       // with US_TAX's US entry and AU_TAX's AU entry by the compiler.
       bracketIndexSpreads:     { US_STATE: context.parameters.usStateBracketIndexSpread ?? 0 },
@@ -144,6 +149,32 @@ export const US_STATE_TAX = {
     ];
   },
 };
+
+/**
+ * Design 145 D1 — the whole-year column, kept only when the plan moves country AND names a
+ * US state somewhere, so a plan with no move, or no state to be part-year resident in, carries
+ * no new field and runs no new code. `stateMoveYears` lists the calendar years with a move;
+ * the column itself exists only during those years, and its presence is what the
+ * classification reducers and the residency-change reducers test.
+ */
+function _partYearPatches(context) {
+  if (!context.toolsetIds?.includes('US_AU_CROSS_BORDER')) return {};
+  const p = context.parameters ?? {};
+  const moves = resolveResidencyMoves(context.residencyMoves, p);
+  if (moves.length === 0) return {};
+  const namesState = !!(p.residencyState || p.stateMoveDestination
+    || moves.some(m => m.usState)
+    || (context.people ?? []).some(person => person?.residencyState));
+  if (!namesState) return {};
+  // Only a calendar year with a move needs the column: the settle before each one opens it
+  // and every other settle drops it, so the years between moves run the untracked path.
+  const stateMoveYears = [...new Set(moves.map(m => Number(m.date.slice(0, 4))))].sort((a, b) => a - b);
+  const out = { stateMoveYears };
+  if (stateMoveYears.includes(new Date(context.startDate).getUTCFullYear())) {
+    for (const f of STATE_YEAR_YTD_FIELDS) out[f] = 0;
+  }
+  return out;
+}
 
 function _getStateContributions(context) {
   if (context._usStateTaxCapture) return context._usStateTaxCapture;

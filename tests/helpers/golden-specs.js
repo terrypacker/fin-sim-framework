@@ -140,6 +140,27 @@ export const GOLDEN_SPECS = [
     },
   },
   {
+    name:        'state-part-year',
+    description:
+      'Design 145 — part-year US state residency, which no other golden reaches: every '
+      + 'other move plan has no residency state. A Nebraska household leaves for Australia '
+      + 'on 1 July 2027 and returns on 15 March 2030 to Hawaii. Pins the 2027 Nebraska '
+      + 'part-year return (Schedule III: the whole year\'s tax times the Nebraska share, '
+      + 'which paid nothing before), the AU years\' zero state returns with the whole-year '
+      + 'column still cleared each 31 December, and the 2030 Hawaii part-year return '
+      + '(Form N-15: standard deduction times the ratio). Short: the two move years.',
+    simStart: new Date(Date.UTC(2026, 0, 1)),
+    simEnd:   new Date(Date.UTC(2031, 0, 1)),
+    params:   { residencyState: 'NE' },
+    mutateCfg: (cfg) => {
+      delete cfg.parameters.moveDate;
+      cfg.residencyMoves = [
+        { id: 'in',  date: '2027-07-01', country: 'AU' },
+        { id: 'out', date: '2030-03-15', country: 'US', usState: 'HI' },
+      ];
+    },
+  },
+  {
     name:        'speculative-stake',
     description:
       'Design 88 phase 1 (recognition): the default plan with its private company '

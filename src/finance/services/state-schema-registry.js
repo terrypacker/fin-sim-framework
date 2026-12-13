@@ -536,6 +536,18 @@ export class StateSchemaRegistry {
     this.register('statePensionIncomeYTD',       ParameterValueType.currency('USD'));
     this.register('stateSsIncomeYTD',            ParameterValueType.currency('USD'));
     this.register('stateCapitalGainsYTD',        ParameterValueType.currency('USD'));
+    // Design 145 — part-year state residency, only in a plan with a residency move: the
+    // whole-year column, the closed parts of the year, and when the open part began.
+    this.register('stateYearOrdinaryIncomeYTD',  ParameterValueType.currency('USD'));
+    this.register('stateYearPensionIncomeYTD',   ParameterValueType.currency('USD'));
+    this.register('stateYearSsIncomeYTD',        ParameterValueType.currency('USD'));
+    this.register('stateYearCapitalGainsYTD',    ParameterValueType.currency('USD'));
+    this.register('statePartFromMs',             ParameterValueType.date());
+    this.registerPattern('stateMoveYears.*',     ParameterValueType.year());
+    this.registerPattern('stateClosedParts.*.stateCode', ParameterValueType.text());
+    this.registerPattern('stateClosedParts.*.fromMs',    ParameterValueType.date());
+    this.registerPattern('stateClosedParts.*.toMs',      ParameterValueType.date());
+    this.registerPattern('stateClosedParts.*.buckets.*', ParameterValueType.currency('USD'));
 
     // AU YTD
     this.register('auOrdinaryIncomeYTD',         ParameterValueType.currency('AUD'));
