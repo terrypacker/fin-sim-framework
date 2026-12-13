@@ -21,7 +21,7 @@ import { ChangeStateResidencyApplyReducer }
 import { US_STATE_CODES } from '../../finance/tax/state/us-states.js';
 import { OneOffEvent } from '../../simulation-framework/events/one-off-event.js';
 import { ValueType } from '../../simulation-framework/type-registry.js';
-import { DATE_ANCHORS, assertOnAnchor, saleDateToUtc } from '../year-date-migration.js';
+import { assertOnAnchor, saleDateToUtc } from '../year-date-migration.js';
 import { resolveResidencyMoves } from '../../finance/residency-moves.js';
 import { STATE_YEAR_YTD_FIELDS } from '../../finance/tax/state/state-part-year.js';
 
@@ -44,9 +44,10 @@ import { STATE_YEAR_YTD_FIELDS } from '../../finance/tax/state/state-part-year.j
  * `residency`/`birthDate`), not by this toolset.
  *
  * State move (design 34 §9, Phase 3): when `stateMoveDate` is set, schedules a
- * CHANGE_STATE_RESIDENCY one-off on Jan 1 of that year that flips every person's
- * residencyState to `stateMoveDestination`. Pinned to Jan 1 so the destination
- * state taxes the whole calendar year (no part-year apportionment — deferred).
+ * CHANGE_STATE_RESIDENCY one-off on that day that flips every person's residencyState
+ * to `stateMoveDestination`. On 1 January the destination taxes the whole calendar year;
+ * on any other day the old state's part closes at the move and each state files a
+ * part-year return (design 145 phase 2).
  */
 export const US_STATE_TAX = {
   id: 'US_STATE_TAX',
@@ -79,13 +80,13 @@ export const US_STATE_TAX = {
   paramSchema() {
     return [
       {
-        // A date pinned to 1 Jan (design 117 D5; design 34 §9.1 — no part-year apportionment).
+        // Any day since design 145 phase 2 (it was pinned to 1 Jan by design 117 D5).
         key: 'stateMoveDate', label: 'State Move Date',
-        type: 'Date', dateAnchor: DATE_ANCHORS.stateMoveDate, group: 'US Tax', mc: true, opt: true,
+        type: 'Date', group: 'US Tax', mc: true, opt: true,
         defaultValue: undefined,
-        description: 'The day residency moves to the destination state. Only 1 January is '
-          + 'accepted, so the destination taxes the whole year, until part-year state residency '
-          + 'is modelled; the year is the choice. Leave unset for no state move.',
+        description: 'The day residency moves to the destination state. A move on 1 January '
+          + 'leaves the destination taxing the whole year; on any other day each state files a '
+          + 'part-year return for its own months (design 145). Leave unset for no state move.',
       },
       {
         key: 'stateMoveDestination', label: 'State Move Destination',
@@ -158,17 +159,22 @@ export const US_STATE_TAX = {
  * classification reducers and the residency-change reducers test.
  */
 function _partYearPatches(context) {
-  if (!context.toolsetIds?.includes('US_AU_CROSS_BORDER')) return {};
   const p = context.parameters ?? {};
-  const moves = resolveResidencyMoves(context.residencyMoves, p);
-  if (moves.length === 0) return {};
+  // Country moves only schedule with the cross-border toolset; a state move schedules here.
+  const moves = context.toolsetIds?.includes('US_AU_CROSS_BORDER')
+    ? resolveResidencyMoves(context.residencyMoves, p) : [];
+  const stateMoveDay = assertOnAnchor('stateMoveDate', p.stateMoveDate);
+  const moveDays = [...moves.map(m => m.date), ...(stateMoveDay ? [stateMoveDay] : [])];
+  if (moveDays.length === 0) return {};
   const namesState = !!(p.residencyState || p.stateMoveDestination
     || moves.some(m => m.usState)
     || (context.people ?? []).some(person => person?.residencyState));
   if (!namesState) return {};
   // Only a calendar year with a move needs the column: the settle before each one opens it
   // and every other settle drops it, so the years between moves run the untracked path.
-  const stateMoveYears = [...new Set(moves.map(m => Number(m.date.slice(0, 4))))].sort((a, b) => a - b);
+  // A 1 January state move counts too; it closes nothing, and the year's one return is
+  // the full-year return it always was.
+  const stateMoveYears = [...new Set(moveDays.map(d => Number(d.slice(0, 4))))].sort((a, b) => a - b);
   const out = { stateMoveYears };
   if (stateMoveYears.includes(new Date(context.startDate).getUTCFullYear())) {
     for (const f of STATE_YEAR_YTD_FIELDS) out[f] = 0;
@@ -185,7 +191,7 @@ function _getStateContributions(context) {
 }
 
 /**
- * Build the CHANGE_STATE_RESIDENCY one-off event for a Jan-1 state move, or null
+ * Build the CHANGE_STATE_RESIDENCY one-off event for a state move, or null
  * when no `stateMoveDate` is configured. Mirrors how US_AU_CROSS_BORDER builds
  * CHANGE_RESIDENCY from `moveDate`.
  */
@@ -196,7 +202,7 @@ function _buildStateMoveEvent(parameters) {
   return new OneOffEvent({
     name:    'Change State Residency',
     type:    'CHANGE_STATE_RESIDENCY',
-    date:    saleDateToUtc(day),   // a 1 Jan — destination taxes the full year (design 34 §9.1)
+    date:    saleDateToUtc(day),   // any day: off 1 Jan, each state taxes its part (design 145)
     data:    { destination },
     enabled: true,
     color:   '#FF8A65',

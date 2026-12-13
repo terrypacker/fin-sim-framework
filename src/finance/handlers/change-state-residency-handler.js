@@ -22,15 +22,12 @@ import { RecordBalanceAction } from '../../simulation-framework/actions.js';
  *   2. RecordBalanceAction — captures the post-change stateAfter snapshot.
  *
  * Like the country move, it deliberately does NOT settle state tax on the move
- * date: the person is a US citizen taxed by the destination state for the whole
- * calendar year. Phase 3 pins the move to Jan 1 (design 34 §9.1) so the entire
- * year is taxed by the destination state and no part-year apportionment is
- * needed — the Dec-31 StateTaxSettleHandler already resolves the active state at
- * runtime, so no settle-side change is required here. (Full part-year split is
- * deferred to the AU part-year residency phase.)
+ * date. The apply reducer closes the old state's part of the year (design 145), and
+ * the Dec-31 StateTaxSettleHandler files one part-year return per state. A move on
+ * 1 January closes nothing, so the destination taxes the whole year.
  */
 export class ChangeStateResidencyHandler extends HandlerEntry {
-  static description = 'Emits CHANGE_STATE_RESIDENCY_APPLY + RECORD_BALANCE on the state-move date; does NOT settle state tax (destination state taxes the full calendar year via the Dec-31 settle).';
+  static description = 'Emits CHANGE_STATE_RESIDENCY_APPLY + RECORD_BALANCE on the state-move date; does NOT settle state tax (the Dec-31 settle files a part-year return per state, design 145).';
   static type        = 'ChangeStateResidencyHandler';
   static eventType   = 'CHANGE_STATE_RESIDENCY';
 

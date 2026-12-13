@@ -243,7 +243,8 @@ export const DEFAULT_OPTIMIZATION_CONFIGS = [
     paramKey: 'stateMoveDate',
     label:    'State Move Date',
     type:     OPT_PARAM_TYPES.DATE,
-    min: '2026-01-01', max: '2035-01-01', step: 1, anchor: DATE_ANCHORS.stateMoveDate,
+    // Any day since design 145 phase 2; unanchored, so the solver steps in months.
+    min: '2026-01-01', max: '2035-01-01', step: 1,
     group:    'US Tax',
     enabled:  false,
   },

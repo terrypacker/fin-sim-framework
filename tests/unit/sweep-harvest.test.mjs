@@ -97,9 +97,10 @@ test('W3-6: every harvested row on the reference plan is scenario-centred, never
   }
 });
 
-test('W3-7: the moves are date rows on their anchor day, only when set; any year row is integer', () => {
+test('W3-7: the moves are date rows (the AU one on its anchor day), only when set; any year row is integer', () => {
   const vars = mcVars({ stateMoveDate: '2031-01-01', moveDate: '2030-07-01' });
-  for (const [k, anchor, min, max] of [['stateMoveDate', '01-01', '2029-01-01', '2033-01-01'],
+  // The state move takes any day since design 145 phase 2: no anchor.
+  for (const [k, anchor, min, max] of [['stateMoveDate', undefined, '2029-01-01', '2033-01-01'],
                                        ['moveDate', '07-01', '2028-07-01', '2032-07-01']]) {
     const row = byKey(vars, k);
     assert.ok(row, `${k} should be an MC row`);

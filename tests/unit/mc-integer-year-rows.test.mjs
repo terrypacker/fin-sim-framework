@@ -46,9 +46,10 @@ function moveRow(params, paramKey, override, opts) {
 /** The calendar year a consumer actually runs for a sampled value. */
 const effectiveYear = (v) => new Date(Date.UTC(v, 0, 1)).getUTCFullYear();
 
-test('W0b-1: the two moves are date rows pinned to their day, emitted only when set', () => {
+test('W0b-1: the two moves are date rows, the AU move pinned to its day, emitted only when set', () => {
   const params = { stateMoveDate: '2031-01-01', moveDate: '2030-07-01' };
-  for (const [key, anchor] of [['stateMoveDate', '01-01'], ['moveDate', '07-01']]) {
+  // The state move takes any day since design 145 phase 2: no anchor.
+  for (const [key, anchor] of [['stateMoveDate', undefined], ['moveDate', '07-01']]) {
     const row = moveRow(params, key);
     assert.ok(row, `${key} row should be emitted`);
     assert.deepEqual([row.type, row.anchor, row.integer], [DISTRIBUTION_TYPES.UNIFORM_DATE, anchor, undefined]);
@@ -94,12 +95,12 @@ test('W0b-3: a row without integer: true is written unrounded', () => {
   assert.ok(!Number.isInteger(v) && v !== 0.03, `rate row must keep its continuous sample, got ${v}`);
 });
 
-test('W0b-4: a sampled state move lands on its 1 Jan and moves residency that day', () => {
+test('W0b-4: a sampled state move lands on the day drawn and moves residency that day', () => {
   const base = { residencyState: '', stateMoveDate: '2031-01-01', stateMoveDestination: 'NE' };
   const row  = moveRow(base, 'stateMoveDate',
     { enabled: true, type: DISTRIBUTION_TYPES.NORMAL_DATE, mean: '2031-12-20', stdDev: 0 });
   const params = perturbParams(base, 0, [row]);
-  assert.equal(params.stateMoveDate, '2032-01-01', 'the draw snaps to the nearest 1 Jan, which r.params records');
+  assert.equal(params.stateMoveDate, '2031-12-20', 'no snap since design 145 phase 2; r.params records the day');
 
   ServiceRegistry.resetAll();
   const services = ServiceRegistry.getInstance();
@@ -112,8 +113,8 @@ test('W0b-4: a sampled state move lands on its 1 Jan and moves residency that da
   new ScenarioLoader().load(cfg, services);
   const sim = scenario.sim;
 
-  sim.stepTo(new Date(Date.UTC(2031, 5, 30)));
-  assert.equal(sim.state.people.primary.residencyState ?? null, null, 'still no state through 2031');
-  sim.stepTo(new Date(Date.UTC(2032, 0, 2)));
-  assert.equal(sim.state.people.primary.residencyState, 'NE', 'moves on 1 Jan 2032');
+  sim.stepTo(new Date(Date.UTC(2031, 11, 19)));
+  assert.equal(sim.state.people.primary.residencyState ?? null, null, 'still no state on 19 Dec 2031');
+  sim.stepTo(new Date(Date.UTC(2031, 11, 21)));
+  assert.equal(sim.state.people.primary.residencyState, 'NE', 'moves on 20 Dec 2031');
 });

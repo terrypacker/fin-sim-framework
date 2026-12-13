@@ -99,6 +99,8 @@ export const COVERED = [
   'BOND_SLEEVE_COUPON_APPLY',
   'CASH_SLEEVE_INTEREST_APPLY',
   'CHANGE_RESIDENCY_APPLY',
+  // Design 145 phase 2 — a mid-year state move (golden 'state-move-mid-year').
+  'CHANGE_STATE_RESIDENCY_APPLY',
   // Design 143 phase 2 — CGT event I1 on leaving Australia (golden 'au-departure-i1').
   'AU_CGT_I1',
   'AU_DIV230_DEPARTURE', 'AU_CGT_I1_APPLY',
@@ -323,15 +325,6 @@ export const KNOWN_GAPS = [
   'SOCIAL_SECURITY_SURVIVOR_APPLY',
   'SUPER_DEATH_BENEFIT_APPLY',
   'SUPER_DEATH_BENEFIT_TAX',
-
-  // ── US state residency change (design 71 §11.3)
-  // State income tax itself is now covered: us-single-homeowner is a Nebraska
-  // resident for all forty years and settles a state return in each of them. Worth
-  // noting what that cost — wiring it up moved that scenario's terminal net worth by
-  // −20%, because `residencyState` had been dropped from two of the three
-  // `state.people` projections and the state module had therefore never run at all
-  // (see person-projection.js). The MOVE is what remains: set stateMoveYear.
-  'CHANGE_STATE_RESIDENCY_APPLY',
 
   // ── Foreign-currency basis pools and cross-border transfers (designs 51, 87)
   // §988 needs an authored fxBasisRate to come alive at all; until a golden does that,

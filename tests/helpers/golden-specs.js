@@ -161,6 +161,20 @@ export const GOLDEN_SPECS = [
     },
   },
   {
+    name:        'state-move-mid-year',
+    description:
+      'Design 145 phase 2 — a state move off 1 January, which design 117 D5 forbade until '
+      + 'part-year state residency existed. A Nebraska household moves to Hawaii on 1 July '
+      + '2028 and never leaves the US. Pins the two 2028 returns against one whole-year '
+      + 'column (the NE part closed at the move, the HI part open to 31 December), and the '
+      + 'full-year HI return of 2029 after the column is dropped. Short: the move year and '
+      + 'the year after.',
+    simStart: new Date(Date.UTC(2027, 0, 1)),
+    simEnd:   new Date(Date.UTC(2030, 0, 1)),
+    params:   { residencyState: 'NE', stateMoveDate: '2028-07-01', stateMoveDestination: 'HI' },
+    mutateCfg: (cfg) => { delete cfg.parameters.moveDate; },
+  },
+  {
     name:        'speculative-stake',
     description:
       'Design 88 phase 1 (recognition): the default plan with its private company '

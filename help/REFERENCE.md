@@ -650,7 +650,7 @@ scenario's own schema), which is where to go to change it.
 - **`residencyState`** — US Residency State · `Enum` · default — · one of —, `NE`, `HI`, `SD` · sweep: opt · via SCENARIO
   US state of residency for state income tax (NE, HI, SD). Blank = none.
 - **`stateMoveDate`** — State Move Date · `Date` · default — · sweep: mc+opt · via US_STATE_TAX
-  The day residency moves to the destination state. Only 1 January is accepted, so the destination taxes the whole year, until part-year state residency is modelled; the year is the choice. Leave unset for no state move.
+  The day residency moves to the destination state. A move on 1 January leaves the destination taxing the whole year; on any other day each state files a part-year return for its own months (design 145). Leave unset for no state move.
 - **`stateMoveDestination`** — State Move Destination · `Enum` · default — · one of `NE`, `HI`, `SD` · sweep: opt · via US_STATE_TAX
   Destination US state for the Jan-1 state move (design 34 §9).
 - **`usFederalBracketIndexSpread`** — US Federal Bracket Indexation Spread · `Number` · default `-0.0025` · sweep: mc · via US_TAX
@@ -2923,7 +2923,7 @@ what the in-app panel keys on.
 | [Tax Harvesting and Asset Location](concepts/tax-harvesting.md) | concept | 235 | 2 panels · 3 params · design 29, 94 |
 | [Time Controls and Step Back](workflows/time-controls-and-step-back.md) | workflow | 427 | 2 panels · design 139 |
 | [Timeline](panels/timeline.md) | panel | 203 | 1 panel |
-| [US Tax](concepts/us-tax.md) | concept | 384 | 1 panel · 8 params · design 71 |
+| [US Tax](concepts/us-tax.md) | concept | 386 | 1 panel · 8 params · design 71 |
 | [Watchlist](panels/watchlist.md) | panel | 209 | 1 panel · design 101 |
 
 ---

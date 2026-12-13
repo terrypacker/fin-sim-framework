@@ -35,10 +35,11 @@
  * Phase 4 adds the two moves, Dates pinned to a tax-year boundary (design 117 D5, D8):
  *
  *   moveYear Y        → moveDate      'Y-07-01'   (the AU financial year starts 1 Jul)
- *   stateMoveYear Y   → stateMoveDate 'Y-01-01'   (a state move is pinned to 1 Jan)
+ *   stateMoveYear Y   → stateMoveDate 'Y-01-01'   (a state move was pinned to 1 Jan)
  *
- * `DATE_ANCHORS` is the one table of pinned dates: the schema, this migration, the MC and
- * Opt rows, the param editor and the scripts all read it.
+ * `DATE_ANCHORS` is the one table of pinned dates: the schema, the MC and Opt rows, the
+ * param editor and the scripts all read it. This migration reads `RETIRED_YEAR_DAYS`, the
+ * day each retired year meant, which outlives a pin (design 145 phase 2 freed stateMoveDate).
  *
  * Phase 5 adds the loan terms (design 117 D6). The engine compared each term year with
  * the loan country's TAX-PERIOD year, so a US term ended on 1 Jan and an AU term on 1 Jul
@@ -110,10 +111,23 @@ export const RETIRED_SALE_YEAR_KEYS = Object.freeze({
  * Date params pinned to one day of the year (design 117 D5): key → 'MM-DD'. Until
  * part-year tax is modelled (phase 7) a move on any other day would be taxed wrongly, so
  * the toolsets reject one (`assertOnAnchor`) and every sweep snaps to the day.
+ *
+ * `stateMoveDate` was pinned to 1 January until design 145 phase 2: a state move on any
+ * day now closes the old state's part of the year, and each state files its part-year return.
  */
 export const DATE_ANCHORS = Object.freeze({
   moveDate:      '07-01',   // the AU settle taxes only the resident part of a 1 Jul–30 Jun year
-  stateMoveDate: '01-01',   // design 34 §9.1: the destination state taxes the whole calendar year
+});
+
+/**
+ * The day a retired move YEAR meant (design 117 D8), kept apart from `DATE_ANCHORS`
+ * because a date can be freed from its pin while a saved year still means the day it
+ * meant when it was saved: a `stateMoveYear` of 2030 was a 1 January 2030 move. A saved
+ * sweep row of a retired year keeps that day as its anchor, so it still draws whole years.
+ */
+const RETIRED_YEAR_DAYS = Object.freeze({
+  moveDate:      '07-01',
+  stateMoveDate: '01-01',
 });
 
 /** The retired move YEAR keys → their anchored date successors. */
@@ -155,9 +169,9 @@ export function fractionalYearToIsoDate(x) {
   return `${y}-${_pad2(m + 1)}-${_pad2(day)}`;
 }
 
-/** The anchor of a pinned date key as { month0, day }, or null. */
+/** The day a year means under a date key (its pin, or a retired year's day) as { month0, day }, or null. */
 function _anchorOf(key) {
-  const a = DATE_ANCHORS[key];
+  const a = DATE_ANCHORS[key] ?? RETIRED_YEAR_DAYS[key];
   if (!a) return null;
   const [mm, dd] = a.split('-').map(Number);
   return { month0: mm - 1, day: dd };
@@ -570,7 +584,7 @@ export function migrateMcVariableConfig(v) {
   const out = { ...v, paramKey: next };
   delete out.integer;
   const day = (x) => toDateFor(next, x);
-  if (DATE_ANCHORS[next]) out.anchor = DATE_ANCHORS[next];   // every draw lands on the day
+  if (RETIRED_YEAR_DAYS[next]) out.anchor = RETIRED_YEAR_DAYS[next];   // every draw lands on the day
   switch (v.type) {
     case 'normal':
       out.type = 'normalDate';
@@ -602,7 +616,7 @@ export function migrateOptVariableConfig(v) {
   if (!next) return v;
   const out = { ...v, paramKey: next };
   if (v.type === 'integer' || v.type === 'continuous') {
-    const anchor = DATE_ANCHORS[next];
+    const anchor = RETIRED_YEAR_DAYS[next];
     out.type = 'date';
     out.min  = toDateFor(next, v.min);
     out.max  = toDateFor(next, v.max);

@@ -12,7 +12,7 @@ stamps:
   param:usStateBracketIndexSpread: 7f550c
   param:usFicaWageBaseIndexSpread: 75ca9f
   param:usFeieCapIndexSpread: 576ada
-  param:stateMoveDate: ef6579
+  param:stateMoveDate: 8ec039
   param:stateMoveDestination: 2f214c
   panel:journal-report: b2eedb
 ---
@@ -21,13 +21,12 @@ Filing status, state residency, and how the federal thresholds are projected for
 
 **State residency is the lever people forget.** Federal tax is the same everywhere;
 state tax is not, and a few modelled states differ enough that moving between them is
-worth a run of its own. It can change mid-plan with its own move date — always a
-1 January, so the new state taxes the whole year — and destination, independently of
-any international move — retiring from a high-tax state
+worth a run of its own. It can change mid-plan with its own move date and
+destination, independently of any international move — retiring from a high-tax state
 to a no-tax one is a common and material plan.
 
-A year spent partly abroad gets a part-year state return for the months lived
-there (design 145).
+A year split between states, or spent partly abroad, gets a part-year return from each
+state for its own months (design 145). A move on 1 January leaves one full-year return.
 
 **The index spreads are the part worth understanding before trusting a long run.**
 Brackets, the Social Security wage base and the exclusion cap all index upward over
