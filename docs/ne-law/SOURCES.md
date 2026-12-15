@@ -45,3 +45,15 @@ index, for finding a section by heading, is
 - **How the community-college share is shown on a tax statement.** 77-6706(4) credits the
   community-college taxes paid, so the model needs that levy split out per parcel. Next: a
   county treasurer's statement layout, or the parcel's levy breakdown.
+
+## Added 15 Dec 2026 for #795 (the Nebraska return and the federal NOL / §461(l))
+
+Fetched over a US VPN: the site does not answer from Japan (9 Dec 2026). Same route and
+conversion as above. Each file carries the statute's history through Laws 2026.
+
+| file | what it says | why it matters |
+|---|---|---|
+| `NE-Rev-Stat-77-2714.01-Terms-defined.txt` | Definitions for the income tax, including Nebraska adjusted gross income | The base starts from federal AGI. |
+| `NE-Rev-Stat-77-2715-Income-tax-rate-credits-refund.txt` | The tax imposed on a resident's entire income, and its rates and credits | Where the Nebraska base is taxed. |
+| `NE-Rev-Stat-77-2716-Income-tax-adjustments.txt` | The adjustments to federal AGI. **(2): a Nebraska net operating loss "computed under rules and regulations adopted … by the Tax Commissioner consistent, to the extent possible …, with the laws of the United States"**: the federal NOL adjusted by this section's modifications, and limited to Nebraska-source loss for a nonresident or partial-year resident | #795's rule for the NOL. |
+| `NE-Rev-Stat-77-2716.01-Personal-exemptions-standard-deduction-computation.txt` | The standard deduction and the personal exemption credit | Context for the Nebraska return the NOL lands on. |

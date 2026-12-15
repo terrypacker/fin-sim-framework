@@ -12,3 +12,4 @@ Added 10 Dec 2026 for design 145 (part-year state residency, #839). PDFs convert
 Not on disk: the Hawaii statute (HRS §235-4, §235-5). capitol.hawaii.gov returns 403 to scripts.
 Nebraska Rev. Stat. 77-2733 timed out (nebraskalegislature.gov is unreachable from here; see #795).
 The forms' instructions are the rule the model transcribes until the statutes are fetched.
+| `NE-2025-Form-NOL-Worksheet-And-Schedule-I.txt` | https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2025/f_NOL_and_SchI.pdf (fetched 15 Dec 2026 over a US VPN) | #795. The Nebraska NOL worksheet: the federal NOL (line 1), less the Schedule I increasing adjustments (lines 2–29), plus the decreasing ones (lines 31–40), gives the Nebraska NOL (line 41). The booklet on disk says Schedule I line 7 adds back the federal NOL deduction and line 27 deducts the Nebraska NOL. |
