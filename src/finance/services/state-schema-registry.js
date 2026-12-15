@@ -867,7 +867,7 @@ export class StateSchemaRegistry {
     }
     // Design 144 phase 5 — the year's §21 credit and federal AGI, left for the state settle.
     this.register('usDependentCareForState.year',  ParameterValueType.year());
-    for (const f of ['credit', 'agi']) {
+    for (const f of ['credit', 'agi', 'allowable']) {
       this.register(`usDependentCareForState.${f}`, ParameterValueType.currency('USD'));
     }
     // Design 134 step 4g-3: the elections, and the last three returns' figures.

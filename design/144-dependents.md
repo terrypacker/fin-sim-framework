@@ -383,8 +383,15 @@ Tests: `tests/unit/evt-ne-dependent-credits.test.mjs` (EVT-NEX-1…12); the Nebr
 `nebraska-return` concept topic. Five Nebraska goldens moved (the new tables and the credit);
 `single-parent-care` also files HOH in Nebraska and takes a quarter of its §21 credit.
 
-**Not modelled:** the refundable care credit at \$29,000 or less (Form 2441N and 77-2715.07 not on
-disk), the additional standard deduction at 65 or blind, itemized deductions, Nebraska's
+**Added later (#864):** the refundable care credit at \$29,000 or less (77-2715.07(2)(b) and
+Form 2441N, now on disk). It is the federal §21 credit before its tax limit (the federal settle
+hands it over as `usDependentCareForState.allowable` when the limit cut it) times line 9's
+share: 1 to \$22,000, 0.1 less per \$1,000 or part above. It is refundable, and a part-year
+resident takes it times the Schedule III ratio (line 12). The statute's condition, that the
+federal credit would be allowed with an NOL carryforward added back, always holds here: §21
+has no income cut-off.
+
+**Not modelled:** the additional standard deduction at 65 or blind, itemized deductions, Nebraska's
 earned income credit (§32 is not modelled federally either), and a dependent claimed on another
 taxpayer's return (the household's own filers never are).
 

@@ -19,6 +19,9 @@
  *     (77-2716.01(1)(b); booklet lines 4 and 18). Nonrefundable;
  *   - the child/dependent care credit, 25% of the federal §21 credit when federal AGI is over
  *     \$29,000 (booklet line 23). Nonrefundable;
+ *   - at \$29,000 or less, a REFUNDABLE care credit instead (77-2715.07(2)(b), Form 2441N, #864):
+ *     the federal §21 credit before its tax limit, all of it to \$22,000 and 10 points less per
+ *     \$1,000 or part above that. A part-year resident takes it times the ratio (line 12);
  *   - a part-year resident takes both off the whole year's tax before the ratio (Schedule III
  *     lines 6c, 7-9).
  */
@@ -29,6 +32,8 @@ import assert   from 'node:assert/strict';
 import { NeStateTaxRates2025 } from '../../src/finance/tax/state/ne/ne-state-tax-rates-2025.js';
 import { HiStateTaxRates2025 } from '../../src/finance/tax/state/hi/hi-state-tax-rates-2025.js';
 import { InflationAdjustedStateTaxRates } from '../../src/finance/tax/state/inflation-adjusted-state-tax-rates.js';
+import { refundableCareCreditShare } from '../../src/finance/tax/state/base-state-tax-rates-module.js';
+import { UsTaxSettleApplyReducer } from '../../src/finance/tax/tax-settle-classes.js';
 import { stateNolFor } from '../../src/finance/tax/state/state-nol.js';
 import { StateTaxDocumentReporter } from '../../src/finance/tax/state/state-tax-document.js';
 import { ScenarioLoader }            from '../../src/scenarios/scenario-loader.js';
@@ -104,9 +109,9 @@ test('EVT-NEX-6: the care credit is 25% of the federal §21 credit when federal 
   const withCare = care({ year: 2025, credit: 600, agi: 100_000 });
   assert.equal(line(withCare, 'Child/Dependent Care Credit'), -150);
   near(withCare.netLiability, base.netLiability - 150, 'a quarter of the federal credit');
-  // At \$29,000 or less the nonrefundable credit is not available (the refundable one on Form
-  // 2441N is not modelled); a record for another year is stale.
-  assert.equal(care({ year: 2025, credit: 600, agi: 29_000 }).netLiability, base.netLiability);
+  // At \$29,000 or less the nonrefundable credit is not available (the refundable one takes
+  // its place, EVT-NEX-13); a record for another year is stale.
+  assert.equal(line(care({ year: 2025, credit: 600, agi: 29_000 }), 'Child/Dependent Care Credit (nonrefundable)'), undefined);
   assert.equal(care({ year: 2024, credit: 600, agi: 100_000 }).netLiability, base.netLiability);
 });
 
@@ -184,15 +189,75 @@ test('EVT-NEX-12: the return document puts the credits where the form does, and 
   near(part.summary.grossTax - part.summary.credits, part.summary.netLiability, 'gross − credits = net');
 });
 
+test('EVT-NEX-13: at \$29,000 or less the care credit is refundable, on Form 2441N\'s scale (#864)', () => {
+  // Line 9's table: 1.00 to \$22,000; .90 over 22,000 to 23,000; … .30 over 28,000 to 29,000.
+  for (const [agi, share] of [[-5_000, 1], [0, 1], [22_000, 1], [22_000.01, 0.9], [23_000, 0.9],
+    [23_000.01, 0.8], [25_500, 0.6], [28_000, 0.4], [28_999, 0.3], [29_000, 0.3]]) {
+    assert.equal(refundableCareCreditShare(agi, 22_000), share, `AGI ${agi}`);
+  }
+  // A household with almost no Nebraska tax: the credit takes the return below zero, and the
+  // settle refunds it. The federal credit before its limit is what counts (77-2715.07(2)(b):
+  // "whether or not the federal credit was limited by the federal tax liability").
+  const low = (rec) => ne.computeTax(household({ usFilingSingle: true, usFilingStatus: 'HOH', dependents: [kid('a')],
+    stateOrdinaryIncomeYTD: 24_500, usDependentCareForState: rec }));
+  const base = low({ year: 2024, credit: 0, agi: 0 });   // stale: no credit
+  const r = low({ year: 2025, credit: 0, allowable: 900, agi: 24_500 });
+  near(r.refundableCareCredit.amount, 900 * 0.7, 'line 11: 70% at \$24,500');
+  near(r.netLiability, base.netLiability - 630, 'refundable: off the net, not capped at the tax');
+  assert.ok(r.netLiability < 0, 'it pays out');
+  assert.equal(line(r, 'Child/Dependent Care Credit (refundable'), -630);
+  assert.equal(line(r, 'Child/Dependent Care Credit (nonrefundable)'), undefined, 'not both');
+  // Without `allowable` the federal credit was not limited, so it is `credit`.
+  near(low({ year: 2025, credit: 400, agi: 21_000 }).refundableCareCredit.amount, 400, 'all of it to \$22,000');
+  // Indexed years keep the fixed figures.
+  assert.equal(new InflationAdjustedStateTaxRates(ne, 1.2)._refundableCareCreditFullAgi, 22_000);
+  // Hawaii has none.
+  const hi = new HiStateTaxRates2025().computeTax(household({ usDependentCareForState: { year: 2025, credit: 400, agi: 20_000 } }));
+  assert.equal(hi.refundableCareCredit, undefined);
+});
+
+test('EVT-NEX-14: a part-year resident takes the refundable care credit times the ratio (Form 2441N line 12)', () => {
+  const state = household({ usFilingSingle: true, usFilingStatus: 'HOH', dependents: [kid('a')],
+    usDependentCareForState: { year: 2025, credit: 0, allowable: 1_000, agi: 20_000 } });
+  const r = ne.computePartYearTax({ stateOrdinaryIncomeYTD: 5_000 }, { stateOrdinaryIncomeYTD: 20_000 }, state);
+  near(r.refundableCareCredit.amount, 1_000 * 0.25, 'the ratio is 0.25');
+  assert.equal(r.lineItems.filter(li => li.label.startsWith('Child/Dependent Care Credit (refundable')).length, 1);
+  near(r.lineItems.filter(li => li.label !== 'Net State Tax Liability' && !li.label.startsWith('State Ordinary')
+    && !li.label.startsWith('Pension') && !li.label.startsWith('Social') && !li.label.startsWith('Capital Gains (in')
+    && li.label !== 'Standard Deduction' && li.label !== 'Taxable Income')
+    .reduce((t, li) => t + li.amount, 0), r.netLiability, 'the lines foot');
+  const doc = new StateTaxDocumentReporter().generate({ date: new Date(Date.UTC(2025, 11, 31)),
+    action: { type: 'STATE_TAX_SETTLE_APPLY', data: { taxDetail: { ...r,
+      partYear: { ...r.partYear, fromMs: Date.UTC(2025, 0, 1), toMs: Date.UTC(2025, 3, 1) } } } } });
+  assert.deepEqual(doc.sections.find(x => x.heading === 'Credits').lineItems.map(li => li.label),
+    ['Child/Dependent Care Credit (refundable, Form 2441N)']);
+  near(doc.summary.grossTax - doc.summary.credits, doc.summary.netLiability, 'gross − credits = net');
+});
+
+test('EVT-NEX-15: the federal settle hands over the credit before its limit, even when none was taken', () => {
+  const r = new UsTaxSettleApplyReducer();
+  const settle = (dcc, pre = {}) => r.reduce({ currentPeriods: Y2025, ...pre },
+    { type: 'US_TAX_SETTLE_APPLY', tax: 0, taxDetail: { dependentCareCredit: dcc } }, new Date('2025-12-31'));
+  // No federal tax: nothing taken, 900 allowable.
+  assert.deepEqual(settle({ credit: 900, nonrefundable: 0, agi: 24_500 }).usDependentCareForState,
+    { year: 2025, credit: 0, agi: 24_500, allowable: 900 });
+  // Not limited: no `allowable`, as before.
+  assert.deepEqual(settle({ credit: 600, nonrefundable: 600, agi: 90_000 }).usDependentCareForState,
+    { year: 2025, credit: 600, agi: 90_000 });
+  // No care: no key.
+  assert.ok(!('usDependentCareForState' in settle({ credit: 0, nonrefundable: 0, agi: 90_000 })));
+});
+
 // ── end to end ──────────────────────────────────────────────────────────────
 
 const quiet = (fn) => { const w = console.warn; console.warn = () => {}; try { return fn(); } finally { console.warn = w; } };
-const runPlan = (dependents) => quiet(() => {
+const runPlan = (dependents, mutate) => quiet(() => {
   ServiceRegistry.resetAll();
   const services = ServiceRegistry.getInstance();
   const cfg = UsSingleHomeownerScenario.buildDefaultConfig({},
     '2026-01-01T00:00:00.000Z', '2027-01-02T00:00:00.000Z');
   if (dependents) cfg.dependents = dependents;
+  mutate?.(cfg);
   const scenario = new BaseScenario({
     context: services.simulationContext, initialState: cfg.initialState ?? {},
     simStart: new Date(cfg.simStart), simEnd: new Date(cfg.simEnd),
@@ -219,4 +284,16 @@ test('EVT-NEX-11: a Nebraska single parent with care files HOH, takes the exempt
   assert.ok(federal > 0, 'the federal return takes §21');
   near(-line(parent.ne, 'Child/Dependent Care Credit'), 0.25 * federal, 'Nebraska takes 25% of it');
   assert.equal(parent.state.usDependentCareForState.year, 2026);
+});
+
+test('EVT-NEX-16: a low-income Nebraska parent is refunded part of the federal care credit (#864)', () => {
+  const parent = runPlan([kid('a', '2020-05-01', { careExpenseAnnual: 3_000 })],
+    (cfg) => { cfg.persons[0].monthlyWage = 600; });
+  const fed = parent.us.dependentCareCredit;
+  assert.ok(fed.agi <= 29_000, `federal AGI ${fed.agi} is at or below the floor`);
+  assert.ok(fed.credit > fed.nonrefundable, 'the federal tax limits the federal credit');
+  const share = refundableCareCreditShare(fed.agi, 22_000);
+  near(parent.ne.refundableCareCredit.amount, fed.credit * share, 'Form 2441N line 11');
+  assert.equal(line(parent.ne, 'Child/Dependent Care Credit (nonrefundable)'), undefined);
+  assert.equal(parent.state.usDependentCareForState.allowable, +fed.credit.toFixed(2));
 });

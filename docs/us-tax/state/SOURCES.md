@@ -20,6 +20,7 @@ The forms' instructions are the rule the model transcribes until the statutes ar
 | `NE-2026-Form-1040N-ES.txt` | https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2025/f_1040N-ES.pdf (the 2026 vouchers, filed under 2025; fetched 15 Dec 2026) | 2026 standard deductions incl. head of household \$12,950 (line 141), \$176 per exemption (line 271), and the 2026 rate schedule (line 273). |
 | `NE-2027-Form-1040N-ES.txt` | https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_1040n-es.pdf (the 2027 vouchers; fetched 15 Dec 2026) | #858. LB 754's last step: 3.99% on the top two brackets; 2027 deductions \$9,100 / \$18,200 / HOH \$13,400 (line 141) and \$181 per exemption (line 271). An estimate the DOR publishes ahead of the year; replace with the 2027 schedule when it is out. |
 
-Not on disk: Neb. Rev. Stat. 77-2715.03 (the bracket and rate statute), 77-2715.07 (the care
-credits) and Form 2441N (the refundable care credit for AGI of \$29,000 or less). The DOR
-forms above are what the model transcribes.
+| `NE-2025-Form-2441N-Child-And-Dependent-Care.txt` | https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2025/f_2441N.pdf (fetched 15 Dec 2026 over a US VPN) | #864. The refundable care credit at federal AGI of \$29,000 or less: line 10 the federal credit (line 6 × the federal decimal), line 9 the state decimal (1.00 to \$22,000, then .90 … .30 by \$1,000), line 11 the credit (Form 1040N line 42), line 12 a part-year resident's times the Schedule III ratio. The statute is 77-2715.07(2)(b), in docs/ne-law/. |
+
+Not on disk: Neb. Rev. Stat. 77-2715.03 (the bracket and rate statute). The DOR forms above
+are what the model transcribes.

@@ -63,6 +63,10 @@ export class NeStateTaxRates2024 extends BaseStateTaxRatesModule {
     // above \$29,000. Part-year residents take it on Schedule III line 6c.
     this._dependentCareCreditRate     = 0.25;
     this._dependentCareCreditAgiFloor = 29_000;
+    // #864 — at or below that floor the credit is refundable instead (77-2715.07(2)(b),
+    // docs/ne-law/; Form 2441N, docs/us-tax/state/): all of the federal §21 credit up to
+    // \$22,000 of federal AGI, 10 points less for each \$1,000 or part of one above it.
+    this._refundableCareCreditFullAgi = 22_000;
 
     this._taxesSocialSecurity      = false; // SS exempt 2024+
     this._pensionExclusionFraction = 0;     // pensions taxed

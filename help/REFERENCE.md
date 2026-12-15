@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 466 state field types · 94 topics · 154 design docs
+283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 467 state field types · 94 topics · 154 design docs
 
 ---
 
@@ -2381,7 +2381,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (466)
+## State field types (467)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2774,6 +2774,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usCapitalGainsYTD` | currency(USD) |
 | `usCollectibleGainsYTD` | currency(USD) |
 | `usDependentCareForState.agi` | currency(USD) |
+| `usDependentCareForState.allowable` | currency(USD) |
 | `usDependentCareForState.credit` | currency(USD) |
 | `usDependentCareForState.year` | year |
 | `usDependentCareYTD` | currency(USD) |
@@ -2904,7 +2905,7 @@ what the in-app panel keys on.
 | [Node History](panels/exec-history.md) | panel | 222 | 1 panel |
 | [Farm MC](panels/farm-mc.md) | panel | 197 | 1 panel · design 134 |
 | [Farm MC Results](panels/farm-mc-results.md) | panel | 227 | 1 panel · design 134 |
-| [Farm Results into a Household Plan](workflows/farm-to-household.md) | workflow | 622 | 4 params · 2 tools · design 134 |
+| [Farm Results into a Household Plan](workflows/farm-to-household.md) | workflow | 600 | 4 params · 2 tools · design 134 |
 | [Field P&L](panels/field-pnl.md) | panel | 229 | 1 panel · 1 param · design 134 |
 | [Forward Ladders](concepts/forward-ladders.md) | concept | 348 | 1 panel · 1 param · design 135, 97, 128 |
 | [Funding and Instalments](concepts/funding-and-instalments.md) | concept | 248 | 2 panels · 3 params · design 107 |
@@ -2925,7 +2926,7 @@ what the in-app panel keys on.
 | [MC Runs](panels/mc-runs.md) | panel | 234 | 1 panel · design 100 |
 | [Mortality and Survivorship](concepts/mortality.md) | concept | 263 | 2 panels · 5 params |
 | [MPC Cockpit](panels/mpc-cockpit.md) | panel | 244 | 1 panel · design 39, 80 |
-| [The Nebraska Return](concepts/nebraska-return.md) | concept | 284 | design 34, 144, 145 |
+| [The Nebraska Return](concepts/nebraska-return.md) | concept | 320 | design 34, 144, 145 |
 | [Non-Citizen Spouse](concepts/non-citizen-spouse.md) | concept | 298 | 1 param · design 146 |
 | [Optimize](panels/opt-config.md) | panel | 247 | 1 panel |
 | [OPT Results](panels/opt-results.md) | panel | 186 | 1 panel |

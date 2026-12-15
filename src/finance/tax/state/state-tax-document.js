@@ -103,7 +103,10 @@ export class StateTaxDocumentReporter {
     ]);
 
     const nonrefundable = pick((taxDetail.credits ?? []).map(c => c.label));
-    const refundable    = items.filter(li => li.label.startsWith('Community College Tax Credit'));
+    // The refundable credits, after the tax on either return (Form 1040N lines 38-42): the
+    // community-college credit and the Form 2441N care credit (#864).
+    const refundable    = items.filter(li => li.label.startsWith('Community College Tax Credit')
+      || li.label === taxDetail.refundableCareCredit?.label);
     const memo          = items.filter(li => li.label.startsWith('Net Operating Loss carried')
       || li.label === 'Net Operating Loss — carried forward');
 

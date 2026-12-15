@@ -67,6 +67,10 @@ export class BaseStateTaxRatesModule {
   // 25% above \$29,000. 0 elsewhere.
   _dependentCareCreditRate    = 0;
   _dependentCareCreditAgiFloor = 0;
+  // #864 — at or below the floor, a REFUNDABLE credit of the whole federal §21 credit before
+  // its tax limit, up to this federal AGI, falling 10 points per \$1,000 or part above it, to 0
+  // past the floor. Nebraska 77-2715.07(2)(b) and Form 2441N: \$22,000. Null elsewhere.
+  _refundableCareCreditFullAgi = null;
 
   _taxesSocialSecurity      = false;  // most modeled states exempt SS
   _pensionExclusionFraction = 0;      // 0 = pension fully taxable; 1 = fully excluded (HI)
@@ -108,6 +112,7 @@ export class BaseStateTaxRatesModule {
       credits.push({ kind: 'exemption', exemptions, amount: exemptions * this._personalExemptionCredit,
         label: `Personal Exemption Credit (${exemptions} × ${_dollars(this._personalExemptionCredit)})` });
     }
+    let refundableCareCredit = null;
     if (this._dependentCareCreditRate > 0) {
       const federal = federalDependentCareRecord(state, _taxYear(state));
       if (federal && federal.credit > 0 && federal.agi > this._dependentCareCreditAgiFloor) {
@@ -115,8 +120,19 @@ export class BaseStateTaxRatesModule {
           amount: federal.credit * this._dependentCareCreditRate,
           label: 'Child/Dependent Care Credit (nonrefundable)' });
       }
+      // #864 — Form 2441N, at or below the floor. Line 10 is the federal credit before its tax
+      // limit; line 9 the share; line 11 the credit (Form 1040N line 42).
+      const allowable = federal?.allowable ?? federal?.credit ?? 0;
+      if (this._refundableCareCreditFullAgi != null && allowable > 0
+          && federal.agi <= this._dependentCareCreditAgiFloor) {
+        const share = refundableCareCreditShare(federal.agi, this._refundableCareCreditFullAgi);
+        if (share > 0) {
+          refundableCareCredit = { federalCredit: allowable, share, amount: allowable * share,
+            label: 'Child/Dependent Care Credit (refundable, Form 2441N)' };
+        }
+      }
     }
-    return { status, table, credits };
+    return { status, table, credits, refundableCareCredit };
   }
 
   /**
@@ -206,22 +222,28 @@ export class BaseStateTaxRatesModule {
       const nonresidentShare = tax - afterCredits;
       const communityCollegeCredit = this._communityCollegeCreditRate
         * Math.max(0, part.stateCommunityCollegeTaxYTD ?? 0);
-      const netLiability = tax - communityCollegeCredit;
+      // #864 — the refundable care credit times the ratio (Form 2441N line 12).
+      const refundableCare = ret.refundableCareCredit
+        ? { ...ret.refundableCareCredit, amount: ret.refundableCareCredit.amount * ratio } : null;
+      const netLiability = tax - communityCollegeCredit - (refundableCare?.amount ?? 0);
       const partGross = this._agiGross(part);
       const lineItems = full.lineItems.filter(li =>
-        li.label !== 'Net State Tax Liability' && !li.label.startsWith('Community College'));
+        li.label !== 'Net State Tax Liability' && !li.label.startsWith('Community College')
+        && li.label !== ret.refundableCareCredit?.label);
       // After lines 6-8 (the tax and the credits that come off it before the ratio).
       const at = lineItems.findIndex(li => li.label === 'Capital Gains Tax (alternative)') + ret.credits.length;
       lineItems.splice(at + 1, 0, { label: 'Nonresident-Period Share of Tax', amount: nonresidentShare });
       if (communityCollegeCredit > 0) {
         lineItems.push({ label: 'Community College Tax Credit (refundable)', amount: -communityCollegeCredit });
       }
+      if (refundableCare?.amount > 0) lineItems.push({ label: refundableCare.label, amount: -refundableCare.amount });
       lineItems.push({ label: 'Net State Tax Liability', amount: netLiability });
       const result = {
         ...full,
         ordinaryTax: full.ordinaryTax * ratio,
         capitalGainsTax: full.capitalGainsTax * ratio,
         communityCollegeCredit,
+        ...(refundableCare ? { refundableCareCredit: refundableCare } : {}),
         netLiability,
         effectiveRate: partGross > 0 ? netLiability / partGross : 0,
         lineItems,
@@ -308,7 +330,10 @@ export class BaseStateTaxRatesModule {
     });
     const nonrefundableCredits = credits.reduce((sum, c) => sum + c.taken, 0);
     const communityCollegeCredit = this._communityCollegeCreditRate * Math.max(0, stateCommunityCollegeTaxYTD);
-    const netLiability = Math.max(0, ordinaryTax + capitalGainsTax) - nonrefundableCredits - communityCollegeCredit;
+    // #864 — refundable, like the community-college credit.
+    const refundableCareCredit = ret.refundableCareCredit?.amount ?? 0;
+    const netLiability = Math.max(0, ordinaryTax + capitalGainsTax) - nonrefundableCredits
+      - communityCollegeCredit - refundableCareCredit;
 
     const totalGrossIncome = stateOrdinaryIncomeYTD + Math.max(0, statePensionIncomeYTD) + Math.max(0, stateSsIncomeYTD) + cg;
     const effectiveRate    = totalGrossIncome > 0 ? netLiability / totalGrossIncome : 0;
@@ -331,6 +356,7 @@ export class BaseStateTaxRatesModule {
       capitalGainsTax,
       communityCollegeCredit,
       ...(credits.length > 0 ? { nonrefundableCredits, credits } : {}),
+      ...(ret.refundableCareCredit ? { refundableCareCredit: ret.refundableCareCredit } : {}),
       netLiability,
       effectiveRate,
       marginalRate,
@@ -362,10 +388,24 @@ export class BaseStateTaxRatesModule {
         ...(communityCollegeCredit > 0
           ? [{ label: 'Community College Tax Credit (refundable)', amount: -communityCollegeCredit }]
           : []),
+        ...(refundableCareCredit > 0
+          ? [{ label: ret.refundableCareCredit.label, amount: -refundableCareCredit }] : []),
         { label: 'Net State Tax Liability',        amount:  netLiability },
       ],
     };
   }
+}
+
+/**
+ * Form 2441N line 9 (77-2715.07(2)(b)): the share of the federal §21 credit refunded at a
+ * federal AGI at or below the floor. 1 up to `fullAgi`; then 10 points less for each \$1,000
+ * "or fraction thereof" above it, so \$22,000.01 gives 0.9 and \$29,000 gives 0.3. Never below 0.
+ * Whole thousandths of a dollar are compared, so a float AGI a hair above a step stays on it.
+ */
+export function refundableCareCreditShare(agi, fullAgi) {
+  if (!(agi > fullAgi)) return 1;
+  const steps = Math.ceil(Math.round((agi - fullAgi) * 1000) / 1_000_000);
+  return Math.max(0, Math.round((10 - steps)) / 10);
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

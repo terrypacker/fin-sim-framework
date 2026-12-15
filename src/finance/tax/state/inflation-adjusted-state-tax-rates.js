@@ -41,7 +41,8 @@ import { BaseStateTaxRatesModule } from './base-state-tax-rates-module.js';
  * but publishes the figures only a year ahead).
  * NOT scaled: the rates themselves, `_capitalGainsAltRate`, `_communityCollegeCreditRate`,
  * `_dependentCareCreditRate`, the care credit's \$29,000 AGI floor (a fixed figure on every
- * Nebraska booklet on disk), and the treatment
+ * Nebraska booklet on disk) and the refundable credit's \$22,000 (fixed in 77-2715.07(2)(b)),
+ * and the treatment
  * flags (`_taxesSocialSecurity`, `_pensionExclusionFraction`, `_capitalGainsMode`, `_partYearMethod`, `_nolFollowsFederal`),
  * none of which are money amounts.
  *
@@ -64,6 +65,7 @@ export class InflationAdjustedStateTaxRates extends BaseStateTaxRatesModule {
     this._personalExemptionCredit = baseRates._personalExemptionCredit * cumulativeFactor;
     this._dependentCareCreditRate     = baseRates._dependentCareCreditRate;
     this._dependentCareCreditAgiFloor = baseRates._dependentCareCreditAgiFloor;
+    this._refundableCareCreditFullAgi = baseRates._refundableCareCreditFullAgi;
 
     this._taxesSocialSecurity      = baseRates._taxesSocialSecurity;
     this._pensionExclusionFraction = baseRates._pensionExclusionFraction;

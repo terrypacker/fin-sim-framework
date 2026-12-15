@@ -418,7 +418,7 @@ import { BRACKET_INDEX_SERIES, DEFAULT_BRACKET_INDEX_SPREADS, bracketIndexationF
 import { carryLossBack, nolDeductionFor } from './finance/tax/loss-carryback.js';
 import { UsPeriodAdvanceReducer, AuPeriodAdvanceReducer, UsPeriodAdvanceHandler, AuPeriodAdvanceHandler } from './finance/tax/period-advance-classes.js';
 import { RESIDENCY_COST_BASE_STEP_UP, stepsUpCostBaseOnResidency } from './finance/tax/residency-cost-base-policy.js';
-import { BaseStateTaxRatesModule, federalDependentCareRecord, hawaiiRatio, nebraskaRatio } from './finance/tax/state/base-state-tax-rates-module.js';
+import { BaseStateTaxRatesModule, refundableCareCreditShare, federalDependentCareRecord, hawaiiRatio, nebraskaRatio } from './finance/tax/state/base-state-tax-rates-module.js';
 import { HiStateTaxRates2024 } from './finance/tax/state/hi/hi-state-tax-rates-2024.js';
 import { HiStateTaxRates2025 } from './finance/tax/state/hi/hi-state-tax-rates-2025.js';
 import { HiStateTaxRates2026 } from './finance/tax/state/hi/hi-state-tax-rates-2026.js';
@@ -2611,6 +2611,7 @@ export const Finance = {
   RESIDENCY_COST_BASE_STEP_UP,
   stepsUpCostBaseOnResidency,
   BaseStateTaxRatesModule,
+  refundableCareCreditShare,
   federalDependentCareRecord,
   hawaiiRatio,
   nebraskaRatio,

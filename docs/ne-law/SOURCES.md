@@ -57,3 +57,12 @@ conversion as above. Each file carries the statute's history through Laws 2026.
 | `NE-Rev-Stat-77-2715-Income-tax-rate-credits-refund.txt` | The tax imposed on a resident's entire income, and its rates and credits | Where the Nebraska base is taxed. |
 | `NE-Rev-Stat-77-2716-Income-tax-adjustments.txt` | The adjustments to federal AGI. **(2): a Nebraska net operating loss "computed under rules and regulations adopted … by the Tax Commissioner consistent, to the extent possible …, with the laws of the United States"**: the federal NOL adjusted by this section's modifications, and limited to Nebraska-source loss for a nonresident or partial-year resident | #795's rule for the NOL. |
 | `NE-Rev-Stat-77-2716.01-Personal-exemptions-standard-deduction-computation.txt` | The standard deduction and the personal exemption credit | Context for the Nebraska return the NOL lands on. |
+
+## Added 15 Dec 2026 for #864 (the refundable child care credit)
+
+Fetched over a US VPN, same route and conversion as above. The history runs through Laws
+2026 (LB 901, operative 1 January 2027).
+
+| file | what it says | why it matters |
+|---|---|---|
+| `NE-Rev-Stat-77-2715.07-Income-tax-credits.txt` | The individual credits. **(2)(a)**: above \$29,000 of federal AGI, a nonrefundable 25% of the federal §21 credit. **(2)(b)**: at \$29,000 or less, a refundable share of the federal §21 credit "allowable … whether or not the federal credit was limited by the federal tax liability": 100% to \$22,000, less 10% per \$1,000 or fraction above. (2)(f) is a separate refundable credit under the Child Care Tax Credit Act (77-7203), not modelled | #864's rule; Form 2441N (docs/us-tax/state/) gives the same arithmetic. |
