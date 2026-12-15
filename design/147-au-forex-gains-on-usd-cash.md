@@ -1,0 +1,105 @@
+# Design 147 — Div 775 forex gains and losses on an AU resident's USD cash (#835)
+
+**Status:** PROPOSED 15 Dec 2026. Waiting on the owner's answers to §8 (Q1–Q6).
+**Closes:** #835. **Builds on:** design 87 (the §988 currency-lot ledger, `currency-lot-observer.js` and `currency-lots.js`), design 142 (the AUD cost base of an AU resident's USD assets; §9 named this gap).
+
+## 1. The defect
+
+An AU resident's USD cash sits in USD bank pools: checking and savings accounts with `currency: USD`. When that cash is converted to AUD (`IntlTransferApplyReducer`, `US_TO_AU`), spent, or moved on, Australia taxes the change in its AUD value since it was deposited. The model books nothing.
+
+Design 142 closed the same gap for USD *assets*: each lot has an AUD cost base, so a USD gain on a share includes its currency movement. Cash was left out on purpose. When a bond redeems to cash, its rate is dropped, because "a cash sleeve has no per-lot AU basis" (design 142 §5, phase 1).
+
+The US side is the mirror image, and it is already built. For a US person, an AUD pool is nonfunctional currency under §988, and design 87 keeps a lot ledger on it in USD basis. This design adds the matching ledger for Australia: USD pools, with an AUD basis.
+
+## 2. The law (on disk)
+
+ITAA 1997 compilation 266, vol 9 (`docs/au-tax/ITAA-1997/C2026C00324VOL09.txt`); ITAR 2021 (`docs/au-tax/ITAR-2021/F2026C00602.txt`); the ATO's *Common forex transactions* page (`docs/au-tax/ato-hedging/ato-common-forex-transactions.txt`, last updated 6 Dec 2022).
+
+**Which event.** A bank deposit is a *right to receive* foreign currency, not foreign currency itself. The ATO page says so ("if you have a deposit account, such as a bank savings account, you have a right (a 'chose in action')"). So a withdrawal is **forex realisation event 2**, ceasing to have the right (s775-45). It is not event 1, disposal of currency (s775-40), as #835's body says. Event 1 needs a change of ownership (s775-40(2)), and a withdrawal does not change who owns the deposit.
+
+Event 2 needs the right to be one of four kinds (s775-45(1)(b)). Each way money reaches a USD pool in the model is one of them:
+
+| Money in | Kind | Tax recognition time (s775-45(7)) |
+|---|---|---|
+| Interest credited | (i) represents ordinary income | when derived (item 1) |
+| A deposit or transfer in | (iii) acquired for paying AUD or foreign currency | when paid (items 4, 5) |
+| Sale proceeds from a USD brokerage | (iv) created by a realisation event of a CGT asset | when the realisation event occurs (item 6) |
+
+**The amount.** The gain is the AUD amount received on withdrawal less the *forex cost base* (s775-45(3)), to the extent the difference is a currency exchange rate effect (s775-105). The forex cost base is the money paid to acquire the right (s775-85). s960-50 translates it at the tax recognition time. So: units × (spot at withdrawal − spot at deposit). A gain is assessable (s775-15(1)). A loss is deductible against any income (s775-30(1)). Neither is a capital gain or loss: there is no discount and no quarantine.
+
+**Order.** Event 2 applies to fungible rights **first in, first out** (s775-145(1)). The ATO page repeats this: "a first-in first-out rule … usually applies". ITAR 775-145.01 allows a written election to use a **weighted average** basis instead. That is design 87's pro-rata. `CurrencyLotPool` already implements both methods.
+
+**Exceptions that matter to an individual.**
+
+- *Private or domestic* (s775-15(2), s775-30(2)). A gain or loss "of a private or domestic nature" is left out unless an item in the table brings it back. The Act does not say when cash held by an individual is private, and nothing on disk does either. See Q4.
+- *The \$250,000 balance election* (Subdiv 775-D). You can elect to have events 2 and 4 disregarded on *qualifying forex accounts* (s775-250(1)) while the combined credit balance of the elected accounts is at most the foreign currency equivalent of A\$250,000 (s775-245(1)). Two 15-day periods a year are allowed up to A\$500,000 (s775-245(2)–(3)). The threshold is translated at the average rate for the third month before the income year (s775-245(4)), which is March for a July–June year. When an account starts to pass the test, the right is treated as ceased and reacquired (s775-255), so the gain accrued until then is realised.
+- *Qualifying forex account* (s995-1, vol 10): (a) denominated in a foreign currency, and (c) its primary purpose is to facilitate transactions, or it is a credit card account. **Paragraph (b) is missing from the text extract** (it falls on a page break). It must be fetched before the election is modelled. On (c), a USD checking account qualifies and a USD savings account probably does not.
+- *Retranslation* (Subdiv 775-E) is a third choice for qualifying forex accounts: an annual mark-to-market (forex realisation event 8, s775-285) instead of per-withdrawal events. It is not proposed here (§7).
+- *The 12-month rule* (s775-70, s775-75) applies to the receivable between a trade date and its settlement. It does not apply to the deposit afterwards. The model settles trades the same day, so it never arises.
+
+**Arrival.** s855-45 resets the *CGT* cost base of an arriving resident's assets to market value. Div 775 measures event 2 against the *forex cost base* (s775-85), which is the money paid. No provision on disk resets the forex cost base on arrival. Read literally, the AUD value at the original deposit date counts, even for a deposit made while not resident. See Q3.
+
+## 3. What the model has
+
+- `CurrencyLotPool` (`currency-lots.js`) stores units and a basis, never a rate. The file says so: "The pool stores **units and USD basis**, never a rate". Nothing in it is specific to USD. An AUD basis works unchanged, with FIFO and pro-rata.
+- `createCurrencyLotObserver` (`currency-lot-observer.js`) owns the mechanics. It watches every reducer's effect on the pooled balances: credit means acquire at spot; a debit in one pool matched by a credit in another means a transfer, and basis carries over. Its pool test, `isCurrencyLotPool`, rejects USD (`ccy === 'USD'`) because the US side's functional currency is USD.
+- Its default for an undeclared debit is **realise nothing**. That is correct for §988, where §1.988-2(a)(1)(iii)(C) does not recognise a bare withdrawal. **Div 775 is the opposite: every withdrawal is event 2.** An AU ledger cannot inherit the US default.
+- Residency for AU FX purposes is the first person's `residency` (`auFxStampRate`, `au-fx-basis.js`). Design 142 used the same test.
+- Every reducer that can trigger the §988 observer declares `SECTION_988_GAIN` in its `generatedActionTypes` (#845, about 10 sites). A new emitted type has to be added at the same sites, or both lists have to come from one shared constant.
+
+## 4. Decisions proposed
+
+### D1. One observer, two ledgers
+
+Parameterise the observer by *home currency*. The §988 ledger runs with home = USD, pools = non-USD cash, basis in USD. The Div 775 ledger runs with home = AUD, pools = non-AUD cash, basis in AUD. They share the balance-diff machinery, which is the part design 87 says "cannot be forgotten". Each ledger stores its own fields on the account (`fxLots`/`fxBasisUsd` today; `auFxLots`/`auFxBasisAud` new), so a US person resident in Australia carries both on the same USD pool without collision. Today, the US ledger never tracks a USD pool anyway.
+
+### D2. The AU ledger realises on every debit
+
+A debit from a tracked USD pool consumes lots and emits `AU_FOREX_REALISATION` (units, AUD proceeds at spot, AUD basis, gain), unless one of these applies:
+
+- **Same-currency transfer** between two of the person's USD pools, inferred as the US ledger infers it: basis carries over and nothing is realised. *This is a modelling choice, not the law.* On the Act, ceasing the right against bank A is event 2 even if the money goes into bank B. See Q5.
+- **`IGNORE`**, declared by the action, as on the US side: a rescale (revaluation, correction) that is not a withdrawal.
+
+A credit acquires a lot at spot, as now.
+
+### D3. The AU module books it as ordinary income or a deduction
+
+`AU_FOREX_REALISATION` is booked in the AU year that contains it: a gain into assessable income, a loss as a deduction. It follows the pattern of `AU_TRADITIONAL_SECURITY_REDEMPTION` (design 142 phase 3). No FTC routing changes. For a US person, USD is the functional currency, so the US taxes nothing on the same movement. There is no foreign tax to credit, and the gain is not in the Art. 22(2) set.
+
+### D4. Method is a parameter, FIFO by default
+
+`auForexMethod`: `fifo` (s775-145(1), the default) or `weighted-average` (the ITAR 775-145.01 election). It is separate from `fxBasisMethod`, because the US and AU elections are separate, and it is read lazily from state for the reason recorded in the observer (`buildSim()` runs before `ScenarioLoader.load()`).
+
+### D5. Scope gate
+
+The AU ledger runs only on accounts that pass `isCurrencyLotPool`'s cash test with currency ≠ AUD. It emits only while the first person is AU-resident. When lots open depends on Q3.
+
+## 5. Engine cost
+
+The observer already runs on every reducer and diffs the cached pool keys. D1 adds the USD cash pools to the AU key list. A US-only or AU-only plan has no non-home cash pool on the AU side (US-only: no AU residency, so the AU ledger is never built; AU-only: no USD pool). Those plans should stay byte-identical and see no slowdown. A cross-border plan pays one more pool diff per reducer per USD pool. No change may make a run slower (design 139), so phase 1 measures it with `scripts/lab/perf-path.mjs --ab` in both orders before anything else lands.
+
+## 6. Phasing
+
+1. **Phase 1. The ledger, no tax.** Parameterise the observer (D1), add the AU ledger, and stamp `auFxBasisAud` and lots on USD pools. Add an invariant test that units match the balance, and a perf A/B. Goldens change only by the new fields, on cross-border fixtures.
+2. **Phase 2. Realisation and booking.** D2 and D3, with tests against hand-worked s775-45 examples (deposit at one rate, withdraw at another, FIFO and weighted average). Regold, and read every moved number.
+3. **Phase 3 (if Q2 says so). The \$250,000 election.** It needs paragraph (b) of the definition fetched first, a per-account "qualifying" flag (a checking account is not automatically a qualifying forex account), the March-average threshold, the buffer periods, and s775-255's notional realisation.
+
+## 7. What this does not do
+
+- **Retranslation** (Subdiv 775-E). It is an alternative to the \$250,000 election for the same accounts. It can be added later if an owner's plan would use it.
+- **Brokerage cash sleeves.** A USD brokerage that holds equity is not a pool (`isCurrencyLotPool`: "Anything holding a non-CASH sleeve is an investment account"). Its cash sleeve is also a right to receive USD, so this is a real but smaller gap. It needs the per-holding approach of design 142, not the account pool. It will be filed separately.
+- **Event 4 on USD debts** (a USD loan or mortgage held by an AU resident). It is the same Division, but the obligation side. It will be filed separately if a plan has one.
+- **One-spouse residency.** Like design 142, this design reads the first person's residency.
+- **Physical currency** (event 1). The model has none.
+
+## 8. Questions for the owner
+
+- **Q1. Default method.** FIFO, as the Act sets it (s775-145(1)), or weighted average, as the plan elects under ITAR 775-145.01? *Recommend FIFO as the default, with the parameter available.* It is the default for anyone who has made no election, and the parameter costs nothing.
+- **Q2. The \$250,000 balance election.** Build it (phase 3) or not? It removes event 2 entirely on elected transaction accounts while the combined balance stays at or under about A\$250k. That makes it the most likely real-world treatment for a modest USD checking account, and it would zero most of what phases 1–2 book on such an account. *Recommend: phases 1–2 first, measure how much Div 775 income your plan books and on which accounts, then decide.*
+- **Q3. Lots on arrival.** Read literally, the forex cost base is the AUD value at each deposit date, even for deposits made before becoming resident (§2, Arrival). Options:
+  - (a) Track USD pools from plan start for any plan that is ever AU-resident. Lots opening at the start carry the plan-start rate, as `auFxOpeningRate` does for design 142's Q1. This follows the literal reading, and it costs the ledger during US-resident years.
+  - (b) Open lots at the arrival-date spot, as an s855-45-like step-up. It is cheaper, but no provision on disk supports it.
+  - *Recommend (a)*, unless phase 1's perf A/B shows a cost. If it does, I'll bring the number back to you before choosing (b).
+- **Q4. Private or domestic.** Is USD cash that is later spent on living costs "private or domestic" (s775-15(2)(a)), so that its gain or loss is left out? Nothing on disk answers this, so the design does not guess. *Recommend: treat all USD pool withdrawals as assessable or deductible (the cash earns interest, and the model's USD pools are investment cash), add a per-account `auForexPrivate` flag for an account that is clearly for personal spending, and fetch an ATO ruling on the point before phase 2 if you know of one.*
+- **Q5. Transfers between your own USD accounts.** On the Act, a move from one USD bank to another is event 2 on the first. D2 treats it as basis carry-over instead, matching the US ledger and keeping two lot ledgers in step. *Recommend carry-over.* In the model, these transfers are mostly internal sweeps (replenishing savings, offset pools) that a real person would not make as separate bank transfers.
+- **Q6. Brokerage cash sleeves** (§7). File a separate issue, as proposed, or fold them into this design? *Recommend a separate issue*, because sleeves need design 142's per-holding machinery, not this account ledger.
