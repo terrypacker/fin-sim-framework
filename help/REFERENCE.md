@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-282 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 440 state field types · 92 topics · 153 design docs
+282 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 440 state field types · 92 topics · 154 design docs
 
 ---
 
@@ -2936,7 +2936,7 @@ what the in-app panel keys on.
 
 ---
 
-## Design documents (153)
+## Design documents (154)
 
 Tier 3 — the full argument behind each mechanic, in `design/`. The title is each
 file's own H1, read out of it; there is no summary column, because a one-line precis
@@ -3095,6 +3095,7 @@ between 10 and 11.
 | [`143-au-exit-and-remaining-au-cgt.md`](../design/143-au-exit-and-remaining-au-cgt.md) | 143 — Leaving Australia: CGT event I1, the s104-165 election, the return, and the remaining AU CGT gaps |
 | [`144-dependents.md`](../design/144-dependents.md) | 144 — Dependents: the child tax credit, head of household, and the surviving-spouse years |
 | [`145-part-year-state-residency.md`](../design/145-part-year-state-residency.md) | Design 145 — Part-year US state residency (#839) |
+| [`146-nonresident-alien-spouse.md`](../design/146-nonresident-alien-spouse.md) | Design 146 — A nonresident-alien spouse: the §6013(g) election, MFS and HOH (#847) |
 | [`bus-unification-plan.md`](../design/bus-unification-plan.md) | Bus Unification Plan |
 | [`inconsistencies.md`](../design/inconsistencies.md) | Inconsistencies, Rework Candidates, and Open Questions |
 | [`requirements.md`](../design/requirements.md) | Requirements Tracker |
