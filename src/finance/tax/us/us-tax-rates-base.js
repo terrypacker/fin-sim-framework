@@ -11,6 +11,7 @@
 import { BaseTaxRatesModule } from '../base-tax-rates-module.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE } from './fica-rates.js';
 import { toUSD } from '../tax-fx.js';
+import { carryLossBack, nolDeductionFor } from '../loss-carryback.js';
 import { dependentsInYear } from '../../dependents.js';
 import { US_FILING_STATUS, US_FILING_STATUS_LABEL, usFilingStatusOf, usJointRates, householdUsResident }
   from './us-filing-status.js';
@@ -1631,7 +1632,7 @@ function _ftcStrict() {
  *
  * Pure: the settle persists `closing`.
  *
- * @returns {{ businessNet, threshold, excessBusinessLoss, opening, base, deduction,
+ * @returns {{ businessNet, threshold, excessBusinessLoss, allowedLoss, opening, base, deduction,
  *   arising, closing }}
  */
 export function _computeBusinessLossLimits(state, { agi, stdDeduction, capitalLossAllowance, netCapitalGain, taxYear = null }, rates, filingSingle) {
@@ -1660,10 +1661,10 @@ export function _computeBusinessLossLimits(state, { agi, stdDeduction, capitalLo
     _farmingLossCarryback(state, arising, taxYear);
 
   const base = Math.max(0, agi + excessBusinessLoss + gains - stdDeduction);
-  const deduction = Math.min(opening, 0.80 * base);
+  const deduction = nolDeductionFor(opening, base);
   const closing = opening - deduction + (arising - carriedBack) + excessBusinessLoss;
   return {
-    businessNet, threshold, excessBusinessLoss, opening, base, deduction, arising,
+    businessNet, threshold, excessBusinessLoss, allowedLoss, opening, base, deduction, arising,
     carriedBack, carrybackRefund, carryback, closing,
   };
 }
@@ -1705,23 +1706,14 @@ export function _farmingLossCarryback(state, loss, taxYear) {
   const none = { carriedBack: 0, refund: 0, years: [] };
   if (!(loss > 0) || taxYear == null || state?.usFarmingLossCarryback === false) return none;
   const history = Array.isArray(state?.usReturnHistory) ? state.usReturnHistory : [];
-  let left = loss;
-  let refund = 0;
-  const years = [];
-  for (const year of [taxYear - 2, taxYear - 1]) {
-    const row = history.find(r => r?.year === year);
-    if (!row || !Array.isArray(row.brackets) || left <= 0) continue;
-    const room = Math.max(0, 0.80 * Math.max(0, row.nolBase ?? row.ordinary) - Math.max(0, row.nolUsed ?? 0));
-    const absorbed = Math.min(left, room);
-    if (!(absorbed > 0)) continue;
-    const after = _lessAbsorbed(row, absorbed);
-    const yearRefund = _regularTaxOn(row.ordinary, row.gain, row.brackets, row.ltcgBrackets)
-      - _regularTaxOn(after.ordinary, after.gain, row.brackets, row.ltcgBrackets);
-    years.push({ year, absorbed, refund: yearRefund });
-    refund += yearRefund;
-    left -= absorbed;
-  }
-  return { carriedBack: loss - left, refund, years };
+  return carryLossBack({
+    loss, history, years: [taxYear - 2, taxYear - 1],
+    refundOf: (row, absorbed) => {
+      const after = _lessAbsorbed(row, absorbed);
+      return _regularTaxOn(row.ordinary, row.gain, row.brackets, row.ltcgBrackets)
+        - _regularTaxOn(after.ordinary, after.gain, row.brackets, row.ltcgBrackets);
+    },
+  });
 }
 
 /**

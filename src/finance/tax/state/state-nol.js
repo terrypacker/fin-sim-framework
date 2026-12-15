@@ -1,0 +1,191 @@
+/*
+ * Copyright (c) 2026 Terry Packer.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+import { applyBrackets } from '../bracket-schedule.js';
+import { carryLossBack, nolDeductionFor } from '../loss-carryback.js';
+
+/**
+ * A state net operating loss that follows the federal one (#795).
+ *
+ * Nebraska starts from federal AGI, so in law its base sees the federal §461(l) add-back in
+ * the loss year. Neb. Rev. Stat. 77-2716(2) (docs/ne-law/) gives it its own NOL: "the net
+ * operating loss computed on the federal income tax return … adjusted by the modifications
+ * contained in this section", limited for a nonresident or partial-year resident to the
+ * Nebraska-source part. The 2025 Form NOL and its instructions (docs/us-tax/state/) give the
+ * arithmetic:
+ *
+ * - **Line 1**, the federal NOL: Form 172's NOL plus the §461(l) excess business loss. With
+ *   none there is no Nebraska NOL.
+ * - **Lines 2-28** increase it by what Nebraska subtracts from federal AGI; **31-39** decrease
+ *   it by what Nebraska adds. This model's state base already differs from federal AGI by two
+ *   such items, and only those are counted: Social Security in federal AGI that the state does
+ *   not tax (line 15) and a pension exclusion. The state-exempt Treasury interest (line 3) is
+ *   not tracked separately, so it is left out. The Nebraska NOL is then a little smaller than
+ *   in law, never larger.
+ *
+ *   The form adds an item whole. The statute adjusts the federal NOL "by the modifications",
+ *   and leaving an income out of the federal computation raises the NOL only by the loss that
+ *   income absorbed. So in the loss year the adjustments are capped at the part of the year's
+ *   allowed business loss that the federal return absorbed. Taken whole, $20,000 of Social
+ *   Security beside a $100,000 loss and no other income would give a Nebraska NOL above the
+ *   loss itself.
+ * - **Schedule I line 46**, a part-year resident: the lesser of that loss and the Nebraska
+ *   part's own loss (line 44, the part's income after adjustments).
+ * - **The deduction.** Schedule I adds back the federal NOL deduction (line 7) and subtracts
+ *   the Nebraska NOL (line 27). This model's state base never held the federal deduction, so
+ *   only the subtraction is made. "The Nebraska NOL must be applied in the same manner as the
+ *   federal NOL", so it is the lesser of the carry-in and 80% of Nebraska modified taxable
+ *   income: the federal NOL base less the increasing adjustments. A part-year resident's is
+ *   further limited to the part's Nebraska-source income (the instructions' first method), and
+ *   comes off both the whole-year column and the part ("three adjustments").
+ * - **The carryback.** "If the federal loss is carried back to past years, the Nebraska loss
+ *   must also be carried back." It follows the federal election (`usFarmingLossCarryback`). Only
+ *   the farming part goes back, which is the loss less the §461(l) part ((l)(2) makes that a
+ *   carryover only). Each past Nebraska return refunds the tax on the absorbed income, at its
+ *   own brackets, times its part-year ratio. A year before the run has no Nebraska row, so
+ *   nothing is carried into it.
+ *
+ * A state opts in with `_nolFollowsFederal`. The federal settle leaves the year's figures in
+ * `usNolForState`, since it has reset the US year-to-date fields by the time the state settle
+ * runs.
+ *
+ * Gap: a year with two parts in the same state (a move out and back) would deduct the carry
+ * in each. No plan does that.
+ */
+
+/** How many past returns a state keeps for its carryback: two, the federal farming period. */
+export const STATE_RETURN_HISTORY_YEARS = 2;
+
+/** The federal figures for `taxYear`, or null when the federal settle left none for it. */
+export function federalNolRecord(state, taxYear) {
+  const r = state?.usNolForState;
+  return r && r.year === taxYear ? r : null;
+}
+
+/**
+ * The year's state NOL figures, or null when the state does not follow the federal NOL or the
+ * plan can make none (no business rows, no carry, no federal figures).
+ *
+ * @param {object} module  the state rates module (`_nolFollowsFederal`, `_agi`, its flags)
+ * @param {object} state   the simulation state
+ * @param {object} year    the whole-year buckets (the full-year return's own buckets)
+ * @param {?object} part   the part's buckets on a part-year return, else null
+ * @returns {?object}
+ */
+export function stateNolFor(module, state, year, part = null) {
+  if (!module._nolFollowsFederal) return null;
+  const code = module.stateCode;
+  const taxYear = state.currentPeriods?.US ? new Date(state.currentPeriods.US.startMs).getUTCFullYear() : null;
+  const rec = taxYear == null ? null : federalNolRecord(state, taxYear);
+  const opening = Math.max(0, state.stateNolCarryforward?.[code] ?? 0);
+  const records = Array.isArray(state.usReturnHistory);
+  if (!rec && !(opening > 0) && !records) return null;
+
+  const adjustments = increasingAdjustments(module, year);
+  // The part of the year's allowed business loss the federal return absorbed: all an
+  // adjustment can give back to the NOL in the loss year.
+  const lossAbsorbed = Math.max(0, (rec?.allowedLoss ?? 0) - (rec?.arising ?? 0));
+  const ebl = rec?.excessBusinessLoss ?? 0;
+  // A part holds only its own share of the year's business loss, so it adds back no more
+  // than the loss it holds.
+  const addBackPart = part ? Math.min(ebl, Math.max(0, -(part.stateOrdinaryIncomeYTD ?? 0))) : ebl;
+  const sourceIncome = part ? module._agi(part) + addBackPart : null;
+
+  // The year's Nebraska NOL (Form NOL line 41; Schedule I line 46 for a part-year return).
+  const federalNol = (rec?.arising ?? 0) + ebl;
+  let arising = 0;
+  if (federalNol > 0) {
+    arising = federalNol + Math.min(adjustments, lossAbsorbed);
+    if (part) arising = Math.min(arising, Math.max(0, -sourceIncome));
+  }
+
+  const modifiedTaxable = Math.max(0, (rec?.base ?? 0) - adjustments);
+  let deduction = nolDeductionFor(opening, modifiedTaxable);
+  if (part) deduction = Math.min(deduction, Math.max(0, sourceIncome));
+
+  const back = arising > 0 && taxYear != null && state.usFarmingLossCarryback !== false
+    ? carryLossBack({
+      loss: Math.max(0, arising - ebl),
+      history: state.stateReturnHistory?.[code] ?? [],
+      years: [taxYear - 2, taxYear - 1],
+      refundOf: (row, absorbed) => (applyBrackets(row.taxable, row.brackets)
+        - applyBrackets(Math.max(0, row.taxable - absorbed), row.brackets)) * (row.ratio ?? 1),
+    })
+    : { carriedBack: 0, refund: 0, years: [] };
+
+  return {
+    stateCode: code,
+    year: taxYear,
+    opening,
+    excessBusinessLoss: ebl,
+    addBackPart,
+    adjustments,
+    modifiedTaxable,
+    deduction,
+    arising,
+    carriedBack: back.carriedBack,
+    carrybackRefund: back.refund,
+    carryback: back.years,
+    closing: opening - deduction + arising - back.carriedBack,
+    keepsHistory: records,
+  };
+}
+
+/**
+ * Form NOL lines 2-28 that this model can see: what federal AGI holds and the state's base
+ * does not. Federal AGI takes 85% of Social Security (the model's federal rule); the state
+ * takes its own share. A pension exclusion is a subtraction too.
+ */
+function increasingAdjustments(module, b) {
+  const ss = Math.max(0, b.stateSsIncomeYTD ?? 0);
+  const ssState = module._taxesSocialSecurity ? ss * 0.85 : 0;
+  const pension = Math.max(0, b.statePensionIncomeYTD ?? 0) * module._pensionExclusionFraction;
+  return ss * 0.85 - ssState + pension;
+}
+
+/**
+ * The state patches one return's NOL makes (StateTaxSettleApplyReducer): the pool, written
+ * once there is a carry; and the return history a carryback reads, amended by this year's
+ * carryback and extended by this year's row.
+ *
+ * @param {object} state
+ * @param {object} nol   the `stateNol` of a return's taxDetail
+ * @returns {object} fields to spread over the state
+ */
+export function stateNolPatches(state, nol) {
+  const code = nol.stateCode;
+  const round = (x) => +x.toFixed(2);
+  const patches = {};
+  if (nol.closing > 0.005 || state.stateNolCarryforward?.[code] != null) {
+    patches.stateNolCarryforward = { ...(state.stateNolCarryforward ?? {}), [code]: round(nol.closing) };
+  }
+  if (nol.historyRow) {
+    const rows = (state.stateReturnHistory?.[code] ?? []).map(r => ({ ...r }));
+    for (const c of nol.carryback) {
+      const r = rows.find(x => x.year === c.year);
+      if (!r) continue;
+      r.taxable = round(Math.max(0, r.taxable - c.absorbed));
+      r.nolUsed = round((r.nolUsed ?? 0) + c.absorbed);
+    }
+    const next = [...rows.filter(r => r.year !== nol.historyRow.year), nol.historyRow]
+      .sort((a, b) => a.year - b.year).slice(-STATE_RETURN_HISTORY_YEARS);
+    patches.stateReturnHistory = { ...(state.stateReturnHistory ?? {}), [code]: next };
+  }
+  return patches;
+}
+
+/** This year's row of the return history: what a later carryback recomputes. */
+export function stateReturnRow(nol, { taxable, ratio, brackets }) {
+  const round = (x) => +x.toFixed(2);
+  return {
+    year: nol.year, taxable: round(taxable), nolBase: round(nol.modifiedTaxable), nolUsed: round(nol.deduction),
+    ratio, brackets: brackets.map(([lo, r]) => [lo, r]),
+  };
+}

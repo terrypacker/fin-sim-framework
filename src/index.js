@@ -415,6 +415,7 @@ import { characterizeCapitalGain, characterizeAuCapitalGain, signedAuCapitalGain
 import { DynamicTaxReducer } from './finance/tax/dynamic-tax-reducer.js';
 import { FxTimeline, convertAtRate } from './finance/tax/fx-timeline.js';
 import { BRACKET_INDEX_SERIES, DEFAULT_BRACKET_INDEX_SPREADS, bracketIndexationFactor, InflationAdjustedUsTaxRates, InflationAdjustedAuTaxRates } from './finance/tax/inflation-adjusted-tax-rates.js';
+import { carryLossBack, nolDeductionFor } from './finance/tax/loss-carryback.js';
 import { UsPeriodAdvanceReducer, AuPeriodAdvanceReducer, UsPeriodAdvanceHandler, AuPeriodAdvanceHandler } from './finance/tax/period-advance-classes.js';
 import { RESIDENCY_COST_BASE_STEP_UP, stepsUpCostBaseOnResidency } from './finance/tax/residency-cost-base-policy.js';
 import { BaseStateTaxRatesModule, hawaiiRatio, nebraskaRatio } from './finance/tax/state/base-state-tax-rates-module.js';
@@ -431,6 +432,7 @@ import { NeStateTaxRates2024 } from './finance/tax/state/ne/ne-state-tax-rates-2
 import { NeStateTaxRates2025 } from './finance/tax/state/ne/ne-state-tax-rates-2025.js';
 import { SdStateTaxRates2024 } from './finance/tax/state/sd/sd-state-tax-rates-2024.js';
 import { STATE_INCOME_ROUTING, STATE_YTD_FIELDS, STATE_CREDIT_YTD_FIELDS, StateIncomeClassificationReducer, buildStateClassificationReducers } from './finance/tax/state/state-income-classification.js';
+import { STATE_RETURN_HISTORY_YEARS, federalNolRecord, stateNolFor, stateNolPatches, stateReturnRow } from './finance/tax/state/state-nol.js';
 import { STATE_YEAR_BUCKET, STATE_YEAR_YTD_FIELDS, tracksPartYear, tracksYear, isPartYear, closeStatePart, statePartsOfYear, stateYearBuckets } from './finance/tax/state/state-part-year.js';
 import { StateTaxDocumentReporter } from './finance/tax/state/state-tax-document.js';
 import { StateTaxSettleHandler, StateTaxSettleApplyReducer, StateTaxPaymentDebitReducer, StateTaxRefundCreditReducer } from './finance/tax/state/state-tax-settle-classes.js';
@@ -2598,6 +2600,8 @@ export const Finance = {
   bracketIndexationFactor,
   InflationAdjustedUsTaxRates,
   InflationAdjustedAuTaxRates,
+  carryLossBack,
+  nolDeductionFor,
   UsPeriodAdvanceReducer,
   AuPeriodAdvanceReducer,
   UsPeriodAdvanceHandler,
@@ -2624,6 +2628,11 @@ export const Finance = {
   STATE_CREDIT_YTD_FIELDS,
   StateIncomeClassificationReducer,
   buildStateClassificationReducers,
+  STATE_RETURN_HISTORY_YEARS,
+  federalNolRecord,
+  stateNolFor,
+  stateNolPatches,
+  stateReturnRow,
   STATE_YEAR_BUCKET,
   STATE_YEAR_YTD_FIELDS,
   tracksPartYear,

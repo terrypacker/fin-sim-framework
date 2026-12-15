@@ -14,6 +14,7 @@ import { ACCOUNT_ROLES }       from '../../state/account-roles.js';
 import { StateTaxSettleService } from './state-tax-settle-service.js';
 import { STATE_YTD_FIELDS, STATE_CREDIT_YTD_FIELDS } from './state-income-classification.js';
 import { STATE_YEAR_YTD_FIELDS, tracksPartYear, tracksYear } from './state-part-year.js';
+import { stateNolPatches } from './state-nol.js';
 import { TaxRefundCreditReducerBase } from '../tax-instalment-classes.js';
 import { taxFxRate }           from '../tax-fx.js';
 import { DRAWDOWN_TAX_ACTION_TYPES } from '../tax-settle-classes.js';
@@ -95,14 +96,24 @@ export class StateTaxSettleApplyReducer extends Reducer {
     }
     const next = { ...state, ...resets };
     if (state.stateMoveYears) _rollPartYear(next);
+    // #795 — the state NOL carried forward, the return history a carryback reads, and the
+    // refund of past years' tax when the loss is carried back.
+    const nol = action.taxDetail?.stateNol;
+    const extra = [];
+    if (nol) {
+      Object.assign(next, stateNolPatches(state, nol));
+      if (nol.carrybackRefund > 0.01) {
+        extra.push({ type: 'STATE_TAX_REFUND_CREDIT', amount: +nol.carrybackRefund.toFixed(2), carryback: true });
+      }
+    }
     if (tax > 0) {
-      return this.newState(next, {}, [{ type: 'STATE_TAX_PAYMENT_DEBIT', amount: tax }]);
+      return this.newState(next, {}, [{ type: 'STATE_TAX_PAYMENT_DEBIT', amount: tax }, ...extra]);
     }
     // A refundable credit larger than the tax (design 134 step 4f) is paid out.
     if (tax < -0.005) {
-      return this.newState(next, {}, [{ type: 'STATE_TAX_REFUND_CREDIT', amount: -tax }]);
+      return this.newState(next, {}, [{ type: 'STATE_TAX_REFUND_CREDIT', amount: -tax }, ...extra]);
     }
-    return this.newState(next);
+    return extra.length ? this.newState(next, {}, extra) : this.newState(next);
   }
 }
 

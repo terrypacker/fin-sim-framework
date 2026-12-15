@@ -55,5 +55,8 @@ export class NeStateTaxRates2024 extends BaseStateTaxRatesModule {
     // Design 145 D2 — Schedule III (2025 booklet, docs/us-tax/state/): a part-year resident
     // pays the tax on the whole year's income times Nebraska's share of it (lines 4, 6, 9).
     this._partYearMethod = 'tax-times-ratio';
+    // #795 — Neb. Rev. Stat. 77-2716(2) (docs/ne-law/): a Nebraska NOL is the federal NOL
+    // adjusted by that section's modifications; the 2025 Form NOL gives the arithmetic.
+    this._nolFollowsFederal = true;
   }
 }

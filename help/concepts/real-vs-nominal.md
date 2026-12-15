@@ -22,7 +22,7 @@ stamps:
   panel:mc-results: cc2f55
   panel:opt-results: 154951
   src/visualization/app-display-settings.js: 6430bb
-  src/finance/services/state-schema-registry.js: 26e533
+  src/finance/services/state-schema-registry.js: bf5b57
 ---
 
 Every balance the simulation books is **nominal**: money in the year it happens.

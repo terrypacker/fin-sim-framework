@@ -708,6 +708,22 @@ export class UsTaxSettleApplyReducer extends TaxSettleApplyReducerBase {
     if (nol?.closing != null && (nol.closing > 0.005 || state.usNolCarryforward != null)) {
       patches.usNolCarryforward = +nol.closing.toFixed(2);
     }
+    // What a state return that starts from federal AGI needs of the year's §461(l) and §172
+    // figures (#795). The state settle runs after this one, once the US year-to-date fields
+    // are reset, so it cannot read the return itself. Written every year in a plan with
+    // business-income rows (the plans that keep `usReturnHistory`), since a state carryback
+    // needs the NOL base of the profitable years before a loss; and from the first excess
+    // business loss or NOL in any other plan.
+    if (nol && (Array.isArray(state.usReturnHistory) || nol.excessBusinessLoss > 0.005
+        || nol.arising > 0.005 || state.usNolForState != null)) {
+      patches.usNolForState = {
+        year:               new Date(state.currentPeriods?.US?.startMs ?? 0).getUTCFullYear(),
+        excessBusinessLoss: +nol.excessBusinessLoss.toFixed(2),
+        arising:            +nol.arising.toFixed(2),
+        allowedLoss:        +nol.allowedLoss.toFixed(2),
+        base:               +nol.base.toFixed(2),
+      };
+    }
     // The return history carrybacks and Schedule J read (design 134 step 4g-3). Seeded only
     // for a plan with business income, so no other plan gains the key.
     if (Array.isArray(state.usReturnHistory)) {

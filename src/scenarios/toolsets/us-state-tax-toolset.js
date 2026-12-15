@@ -69,9 +69,10 @@ export const US_STATE_TAX = {
         // "Tax Paid by Year" can exclude it rather than double-count.
         fields: { amount: ValueType.currency('USD'), escalated: ValueType.boolean() } },
       // Design 134 step 4f: a refundable state credit above the year's tax. A credit, so in
-      // no debit family (see US_TAX_REFUND_CREDIT).
+      // no debit family (see US_TAX_REFUND_CREDIT). `carryback` (#795): the refund of past
+      // years' state tax when a Nebraska NOL is carried back.
       { type: 'STATE_TAX_REFUND_CREDIT', cc: 'US',
-        fields: { amount: ValueType.currency('USD') } },
+        fields: { amount: ValueType.currency('USD'), carryback: ValueType.boolean() } },
       { type: 'CHANGE_STATE_RESIDENCY_APPLY', cc: 'US',
         fields: { destination: ValueType.text() } },
     ],
