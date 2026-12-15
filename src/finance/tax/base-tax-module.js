@@ -45,6 +45,19 @@ export class BaseTaxModule {
   }
 
   /**
+   * The reducer for one action type, from a Map built once per module instance (#857).
+   * The tax dispatchers call this on every tax action; getReducerFns() builds a new Map of
+   * new closures on each call. Caching is safe because the modules hold no state: every
+   * handler reads only its arguments and the module's methods.
+   *
+   * @param {string} actionType
+   * @returns {function(object, object, Date): object|undefined}
+   */
+  reducerFn(actionType) {
+    return (this._reducerFns ??= this.getReducerFns()).get(actionType);
+  }
+
+  /**
    * Register all Stage-2 (TAX_CALC priority) reducers with the simulation's
    * ReducerPipeline.  Default implementation delegates to getReducerFns().
    * Used for static single-year wiring; prefer TaxEngine.registerDynamic()

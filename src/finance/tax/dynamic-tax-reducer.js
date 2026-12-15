@@ -62,7 +62,7 @@ export class DynamicTaxReducer extends Reducer {
     }
     const taxYear = new Date(period.startMs).getUTCFullYear();
     const module  = this._taxEngine.get(this.cc, taxYear);
-    const fn      = module.getReducerFns().get(action.type);
+    const fn      = module.reducerFn(action.type);
     // A future year's module may not handle every action type from an older module.
     if (!fn) return state;
     // Design 146: a nonresident-alien spouse's share stays off the US return.

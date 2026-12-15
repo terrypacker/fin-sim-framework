@@ -48,7 +48,7 @@ const period = (y) => ({ startMs: Date.UTC(y, 0, 1), endMs: Date.UTC(y + 1, 0, 1
 // action type to a *pure* reducer fn (the real BaseTaxModule fns are pure too).
 function makeTaxEngine(fnByType) {
   const fns = new Map(Object.entries(fnByType));
-  return { get: () => ({ getReducerFns: () => fns }) };
+  return { get: () => ({ getReducerFns: () => fns, reducerFn: (type) => fns.get(type) }) };
 }
 
 test('DynamicTaxReducer: dispatches to the resolved year-module reducer fn (I1)', () => {
