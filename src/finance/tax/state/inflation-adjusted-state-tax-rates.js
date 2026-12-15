@@ -36,7 +36,7 @@ import { BaseStateTaxRatesModule } from './base-state-tax-rates-module.js';
  *
  * Scaled: bracket thresholds (MFJ + single) and the standard deductions.
  * NOT scaled: the rates themselves, `_capitalGainsAltRate`, `_communityCollegeCreditRate`, and the treatment
- * flags (`_taxesSocialSecurity`, `_pensionExclusionFraction`, `_capitalGainsMode`, `_partYearMethod`),
+ * flags (`_taxesSocialSecurity`, `_pensionExclusionFraction`, `_capitalGainsMode`, `_partYearMethod`, `_nolFollowsFederal`),
  * none of which are money amounts.
  *
  * @param {BaseStateTaxRatesModule} baseRates        – Published year module to inflate.
@@ -60,6 +60,7 @@ export class InflationAdjustedStateTaxRates extends BaseStateTaxRatesModule {
     this._capitalGainsAltRate      = baseRates._capitalGainsAltRate;
     this._communityCollegeCreditRate = baseRates._communityCollegeCreditRate;
     this._partYearMethod           = baseRates._partYearMethod;
+    this._nolFollowsFederal        = baseRates._nolFollowsFederal;
 
     this._stateCode = baseRates.stateCode;
     this._baseYear  = baseRates.year;

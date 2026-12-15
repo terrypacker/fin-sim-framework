@@ -991,6 +991,60 @@
  "stateCommunityCollegeTaxYTD": 0,
  "stateOrdinaryIncomeYTD": 0,
  "statePensionIncomeYTD": 0,
+ "stateReturnHistory": {
+  "NE": [
+   {
+    "brackets": [
+     [
+      0,
+      0.0246
+     ],
+     [
+      4051.14222281,
+      0.0351
+     ],
+     [
+      24274.0062378,
+      0.0501
+     ],
+     [
+      39077.0989006,
+      0.052
+     ]
+    ],
+    "nolBase": 146717.04,
+    "nolUsed": 0,
+    "ratio": 1,
+    "taxable": 175963.07,
+    "year": 2028
+   },
+   {
+    "brackets": [
+     [
+      0,
+      0.0246
+     ],
+     [
+      4177.90307058,
+      0.0351
+     ],
+     [
+      25033.5435337,
+      0.0501
+     ],
+     [
+      40299.8271862,
+      0.052
+     ]
+    ],
+    "nolBase": 142759.4,
+    "nolUsed": 0,
+    "ratio": 1,
+    "taxable": 172116.78,
+    "year": 2029
+   }
+  ]
+ },
  "stateSsIncomeYTD": 0,
  "taxBasis": {
   "AU": {
@@ -1096,6 +1150,13 @@
  "usLongTermCapitalLossCarryforward": 0,
  "usNegativeIncomeYTD": 0,
  "usNetInvestmentIncomeYTD": 0,
+ "usNolForState": {
+  "allowedLoss": 0,
+  "arising": 0,
+  "base": 142759.4,
+  "excessBusinessLoss": 0,
+  "year": 2029
+ },
  "usOrdinaryIncomeYTD": 0,
  "usPassiveLossCarryforward": 0,
  "usPenaltyYTD": 0,

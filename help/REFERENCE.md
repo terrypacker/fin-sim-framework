@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 446 state field types · 93 topics · 154 design docs
+283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 458 state field types · 93 topics · 154 design docs
 
 ---
 
@@ -2337,7 +2337,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `SS_INCOME_TAX` | amount: currency(USD), residency: text, personKey: text | US_INCOME |
 | `STATE_COMMUNITY_COLLEGE_TAX_PAID` | amount: currency(USD), residency: text, personKey: text | US_INCOME |
 | `STATE_TAX_PAYMENT_DEBIT` | amount: currency(USD), escalated: boolean | US_STATE_TAX |
-| `STATE_TAX_REFUND_CREDIT` | amount: currency(USD) | US_STATE_TAX |
+| `STATE_TAX_REFUND_CREDIT` | amount: currency(USD), carryback: boolean | US_STATE_TAX |
 | `STATE_TAX_SETTLE_APPLY` | tax: number, taxDetail: any, fxRate: number | US_STATE_TAX |
 | `STOCK_CONTRIBUTION_APPLY` | amount: currency(USD) | US_BROKERAGE |
 | `STOCK_DIVIDEND_APPLY` | amount: currency(USD), residency: text, stateKey: text | US_BROKERAGE |
@@ -2381,7 +2381,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (446)
+## State field types (458)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2745,9 +2745,16 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `stateClosedParts.*.toMs` | date |
 | `stateCommunityCollegeTaxYTD` | currency(USD) |
 | `stateMoveYears.*` | year |
+| `stateNolCarryforward.*` | currency(USD) |
 | `stateOrdinaryIncomeYTD` | currency(USD) |
 | `statePartFromMs` | date |
 | `statePensionIncomeYTD` | currency(USD) |
+| `stateReturnHistory.*.*.brackets.*.*` | decimal |
+| `stateReturnHistory.*.*.nolBase` | currency(USD) |
+| `stateReturnHistory.*.*.nolUsed` | currency(USD) |
+| `stateReturnHistory.*.*.ratio` | decimal |
+| `stateReturnHistory.*.*.taxable` | currency(USD) |
+| `stateReturnHistory.*.*.year` | year |
 | `stateSsIncomeYTD` | currency(USD) |
 | `stateYearCapitalGainsYTD` | currency(USD) |
 | `stateYearOrdinaryIncomeYTD` | currency(USD) |
@@ -2777,6 +2784,11 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usNegativeIncomeYTD` | currency(USD) |
 | `usNetInvestmentIncomeYTD` | currency(USD) |
 | `usNolCarryforward` | currency(USD) |
+| `usNolForState.allowedLoss` | currency(USD) |
+| `usNolForState.arising` | currency(USD) |
+| `usNolForState.base` | currency(USD) |
+| `usNolForState.excessBusinessLoss` | currency(USD) |
+| `usNolForState.year` | year |
 | `usNraSpouse.citizenKey` | text |
 | `usNraSpouse.personKey` | text |
 | `usNraSpouse.startingResidency` | text |
@@ -2884,7 +2896,7 @@ what the in-app panel keys on.
 | [Node History](panels/exec-history.md) | panel | 222 | 1 panel |
 | [Farm MC](panels/farm-mc.md) | panel | 197 | 1 panel · design 134 |
 | [Farm MC Results](panels/farm-mc-results.md) | panel | 227 | 1 panel · design 134 |
-| [Farm Results into a Household Plan](workflows/farm-to-household.md) | workflow | 593 | 4 params · 2 tools · design 134 |
+| [Farm Results into a Household Plan](workflows/farm-to-household.md) | workflow | 597 | 4 params · 2 tools · design 134 |
 | [Field P&L](panels/field-pnl.md) | panel | 229 | 1 panel · 1 param · design 134 |
 | [Forward Ladders](concepts/forward-ladders.md) | concept | 348 | 1 panel · 1 param · design 135, 97, 128 |
 | [Funding and Instalments](concepts/funding-and-instalments.md) | concept | 248 | 2 panels · 3 params · design 107 |

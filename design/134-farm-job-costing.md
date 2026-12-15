@@ -1493,9 +1493,31 @@ NOL, so the NOL had to come first. That splits 4g:
 - **The carryforward.** The settle persists `usNolCarryforward`, written only once there is a
   carry.
 
-**Gap, recorded: the state return.** Nebraska starts from federal AGI, so in law it sees both
-the add-back and the NOL deduction. This model's state base is its own sum of incomes, so it
-nets the loss in its year and carries nothing.
+**The state return (#795, fixed 15 Dec 2026).** Nebraska starts from federal AGI, so in law
+it sees the add-back, and 77-2716(2) gives it its own NOL: the federal one adjusted by that
+section's modifications (docs/ne-law/; the 2025 Form NOL in docs/us-tax/state/). As built
+(`src/finance/tax/state/state-nol.js`, on for a state with `_nolFollowsFederal`):
+
+- The federal settle leaves the year's excess business loss, NOL, allowed loss and NOL base in
+  `usNolForState`, because it has reset the US fields before the state settle runs. It writes
+  this every year in a plan with business-income rows.
+- The state base adds the excess back in the loss year. The Nebraska NOL is Form NOL line 1
+  (the federal NOL plus the excess) plus the line 15 Social Security that federal AGI held.
+  That adjustment is capped at the allowed loss the federal return absorbed, so the NOL never
+  exceeds the loss. Treasury interest (line 3) is not tracked, so it is left out.
+- The deduction is the lesser of the carry-in and 80% of Nebraska modified taxable income,
+  "applied in the same manner as the federal NOL". The pool is `stateNolCarryforward`, keyed by
+  state.
+- The carryback follows the federal election. The loss less the §461(l) part goes back two
+  years, through `stateReturnHistory`, and the settle chains `STATE_TAX_REFUND_CREDIT
+  {carryback: true}`. The loop is shared with the federal carryback (`src/finance/tax/
+  loss-carryback.js`), so another jurisdiction can use it.
+- A part-year return (Schedule I) caps the arising loss at the Nebraska part's own loss, and
+  caps the deduction at the part's Nebraska-source income. The deduction comes off both the
+  part and the whole-year column.
+
+Only `us-farm-operator` changed among the goldens: it gained the record and the history,
+with its tax unchanged.
 
 **Effect.** All goldens are byte-identical: none loses more than its other income. A test
 household with a 400,000 drought loss in 2027 disallows 136,000 (over 2027's 264,000

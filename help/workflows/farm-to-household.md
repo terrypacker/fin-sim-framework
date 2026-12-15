@@ -63,7 +63,8 @@ over the year's excess-business-loss threshold (\$256,000 single, \$512,000 join
 waits a year, and a loss larger than everything else on the return is not wasted. By
 default that second part goes back two years first and refunds tax those returns paid;
 the rest, and the over-threshold part, comes off later years' income, at most 80% of each.
-Nebraska's return here still nets the loss in its year and carries nothing.
+Nebraska's return follows: the same add-back and the same carries, though none into years
+before the run.
 
 **Income averaging** is an election, off by default. It taxes part of a good year's farm
 income at the three prior years' rates. Both it and the carryback need prior returns: the

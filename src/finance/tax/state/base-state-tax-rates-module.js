@@ -13,6 +13,7 @@ import {
   marginalBracketRate as _marginalBracketRate,
   flatRateBand,
 } from '../bracket-schedule.js';
+import { stateNolFor, stateReturnRow } from './state-nol.js';
 
 /**
  * BaseStateTaxRatesModule — abstract base for US state + year income-tax rate
@@ -61,8 +62,36 @@ export class BaseStateTaxRatesModule {
   // Schedule III). null in a state with no income tax, which never needs one.
   _partYearMethod = null;
 
+  // #795 — the state starts from federal AGI and has its own NOL computed from the federal
+  // one (state-nol.js). Nebraska: 77-2716(2). Off elsewhere until a state's law is on disk.
+  _nolFollowsFederal = false;
+
   computeTax(state) {
-    return this._computeFrom(state, state.usFilingSingle ?? false, 1);
+    const single = state.usFilingSingle ?? false;
+    const nol = stateNolFor(this, state, state);
+    if (!nol) return this._computeFrom(state, single, 1);
+    const r = this._computeFrom(_withNol(state, nol.excessBusinessLoss, nol.deduction), single, 1);
+    return this._attachNol(r, nol, single, 1);
+  }
+
+  /**
+   * The return's NOL figures, the row a later carryback reads, and the informational lines
+   * (#795). The carryback refund is paid by the settle apart from the year's liability, as
+   * the federal one is.
+   * @private
+   */
+  _attachNol(r, nol, single, ratio) {
+    const historyRow = nol.keepsHistory
+      ? stateReturnRow(nol, { taxable: r.taxableIncome, ratio, brackets: single ? this._brackets_single : this._brackets_mfj })
+      : null;
+    r.stateNol = { ...nol, historyRow };
+    if (nol.closing > 0.005) {
+      r.lineItems.push({ label: 'Net Operating Loss — carried forward', amount: nol.closing });
+    }
+    if (nol.carrybackRefund > 0.005) {
+      r.lineItems.push({ label: 'Net Operating Loss carried back 2 years — refund', amount: -nol.carrybackRefund });
+    }
+    return r;
   }
 
   /**
@@ -82,11 +111,19 @@ export class BaseStateTaxRatesModule {
     if (!this.hasIncomeTax) {
       return { ...this._computeFrom(part, single, 1), partYear: { method: null, ratio: 0, stateAgi: 0, totalAgi: 0 } };
     }
+    // #795 — the NOL comes off the whole-year column and the part alike (Schedule I's
+    // "three adjustments"); the excess business loss is added back to each.
+    const nol = stateNolFor(this, state, year, part);
+    if (nol) {
+      part = _withNol(part, nol.addBackPart, nol.deduction);
+      year = _withNol(year, nol.excessBusinessLoss, nol.deduction);
+    }
     const stateAgi = this._agi(part);
     const totalAgi = this._agi(year);
     if (this._partYearMethod === 'prorate-deductions') {
       const ratio = hawaiiRatio(stateAgi, totalAgi);
       const r = this._computeFrom(part, single, ratio);
+      if (nol) this._attachNol(r, nol, single, 1);
       return { ...r, partYear: { method: this._partYearMethod, ratio, stateAgi, totalAgi } };
     }
     if (this._partYearMethod === 'tax-times-ratio') {
@@ -110,7 +147,7 @@ export class BaseStateTaxRatesModule {
         lineItems.push({ label: 'Community College Tax Credit (refundable)', amount: -communityCollegeCredit });
       }
       lineItems.push({ label: 'Net State Tax Liability', amount: netLiability });
-      return {
+      const result = {
         ...full,
         ordinaryTax: full.ordinaryTax * ratio,
         capitalGainsTax: full.capitalGainsTax * ratio,
@@ -120,6 +157,7 @@ export class BaseStateTaxRatesModule {
         lineItems,
         partYear: { method: this._partYearMethod, ratio, stateAgi, totalAgi, fullYearTax: fullTax },
       };
+      return nol ? this._attachNol(result, nol, single, ratio) : result;
     }
     throw new Error(`${this.constructor.name}: no part-year method transcribed for ${this.stateCode}`);
   }
@@ -128,7 +166,9 @@ export class BaseStateTaxRatesModule {
   _agi(b) {
     const pension = Math.max(0, b.statePensionIncomeYTD ?? 0) * (1 - this._pensionExclusionFraction);
     const ss      = this._taxesSocialSecurity ? Math.max(0, b.stateSsIncomeYTD ?? 0) * 0.85 : 0;
-    return (b.stateOrdinaryIncomeYTD ?? 0) + pension + ss + Math.max(0, b.stateCapitalGainsYTD ?? 0);
+    const agi = (b.stateOrdinaryIncomeYTD ?? 0) + pension + ss + Math.max(0, b.stateCapitalGainsYTD ?? 0);
+    return b.stateNolAddBack || b.stateNolDeduction
+      ? agi + (b.stateNolAddBack ?? 0) - (b.stateNolDeduction ?? 0) : agi;
   }
 
   /** Gross income before the state's exclusions: the effective-rate denominator. @private */
@@ -149,6 +189,8 @@ export class BaseStateTaxRatesModule {
       stateSsIncomeYTD       = 0,
       stateCapitalGainsYTD   = 0,
       stateCommunityCollegeTaxYTD = 0,
+      stateNolAddBack   = 0,   // #795: the federal §461(l) add-back
+      stateNolDeduction = 0,   // #795: the state NOL deduction
     } = b;
 
     const filingStatus = usFilingSingle ? 'Single' : 'Married Filing Jointly';
@@ -168,7 +210,9 @@ export class BaseStateTaxRatesModule {
     const cg             = Math.max(0, stateCapitalGainsYTD);
     const cgInOrdinary   = this._capitalGainsMode === 'alternative' ? 0 : cg;
 
-    const taxableOrdinary  = Math.max(0, stateOrdinaryIncomeYTD + pensionTaxable + ssTaxable + cgInOrdinary - stdDeduction);
+    const income = stateOrdinaryIncomeYTD + pensionTaxable + ssTaxable + cgInOrdinary;
+    const hasNol = stateNolAddBack !== 0 || stateNolDeduction !== 0;
+    const taxableOrdinary  = Math.max(0, (hasNol ? income + stateNolAddBack - stateNolDeduction : income) - stdDeduction);
     // `.tax` is identical to the scalar applyBrackets; the bands ride along for the
     // worksheet export (design 71 §11.3).
     const ordinarySchedule = applyBracketsDetailed(taxableOrdinary, brackets);
@@ -222,6 +266,10 @@ export class BaseStateTaxRatesModule {
         { label: 'Pension Excluded',               amount: -(statePensionIncomeYTD - pensionTaxable) },
         { label: 'Social Security (taxable)',      amount:  ssTaxable },
         { label: 'Capital Gains (in ordinary)',    amount:  cgInOrdinary },
+        ...(stateNolAddBack > 0
+          ? [{ label: 'Excess Business Loss Added Back (federal §461(l))', amount: stateNolAddBack }] : []),
+        ...(stateNolDeduction > 0
+          ? [{ label: 'Net Operating Loss Deduction', amount: -stateNolDeduction }] : []),
         { label: 'Standard Deduction',             amount: -stdDeduction },
         { label: 'Taxable Income',                 amount:  taxableOrdinary },
         { label: 'Tax on Ordinary Income',         amount:  ordinaryTax },
@@ -236,6 +284,19 @@ export class BaseStateTaxRatesModule {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/** A return's buckets with the NOL adjustments (#795): only the fields a return reads. */
+function _withNol(b, addBack, deduction) {
+  return {
+    stateOrdinaryIncomeYTD: b.stateOrdinaryIncomeYTD ?? 0,
+    statePensionIncomeYTD:  b.statePensionIncomeYTD ?? 0,
+    stateSsIncomeYTD:       b.stateSsIncomeYTD ?? 0,
+    stateCapitalGainsYTD:   b.stateCapitalGainsYTD ?? 0,
+    stateCommunityCollegeTaxYTD: b.stateCommunityCollegeTaxYTD ?? 0,
+    stateNolAddBack: addBack,
+    stateNolDeduction: deduction,
+  };
+}
 
 /**
  * Hawaii Form N-15 line 37 (2025 instructions, docs/us-tax/state/): Hawaii AGI ÷ total AGI,

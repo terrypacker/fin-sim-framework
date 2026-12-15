@@ -561,6 +561,15 @@ export class StateSchemaRegistry {
     this.registerPattern('stateClosedParts.*.fromMs',    ParameterValueType.date());
     this.registerPattern('stateClosedParts.*.toMs',      ParameterValueType.date());
     this.registerPattern('stateClosedParts.*.buckets.*', ParameterValueType.currency('USD'));
+    // #795 — a state NOL that follows the federal one (Neb. Rev. Stat. 77-2716(2)): the pool
+    // and the last two returns a carryback amends, each keyed by state code.
+    this.registerPattern('stateNolCarryforward.*',            ParameterValueType.currency('USD'));
+    this.registerPattern('stateReturnHistory.*.*.year',       ParameterValueType.year());
+    for (const f of ['taxable', 'nolBase', 'nolUsed']) {
+      this.registerPattern(`stateReturnHistory.*.*.${f}`,     ParameterValueType.currency('USD'));
+    }
+    this.registerPattern('stateReturnHistory.*.*.ratio',      ParameterValueType.decimal(5));
+    this.registerPattern('stateReturnHistory.*.*.brackets.*.*', ParameterValueType.decimal(4));
 
     // AU YTD
     this.register('auOrdinaryIncomeYTD',         ParameterValueType.currency('AUD'));
@@ -848,6 +857,11 @@ export class StateSchemaRegistry {
     this.register('usQbiUbiaYTD',                  ParameterValueType.currency('USD'));
     this.register('usQbiLossCarryforward',         ParameterValueType.currency('USD'));
     this.register('usNolCarryforward',             ParameterValueType.currency('USD'));   // design 134 step 4g
+    // #795 — the year's §461(l) and §172 figures, left for the state settle.
+    this.register('usNolForState.year',            ParameterValueType.year());
+    for (const f of ['excessBusinessLoss', 'arising', 'allowedLoss', 'base']) {
+      this.register(`usNolForState.${f}`,          ParameterValueType.currency('USD'));
+    }
     // Design 134 step 4g-3: the elections, and the last three returns' figures.
     this.register('usFarmingLossCarryback',        ParameterValueType.boolean());
     this.register('usFarmIncomeAveraging',         ParameterValueType.boolean());
