@@ -270,8 +270,8 @@
   "spouse": 0
  },
  "auPersonOrdinaryIncomeYTD": {
-  "primary": 87898.7487631,
-  "spouse": 44488.366645
+  "primary": 84237.8442636,
+  "spouse": 40827.4621456
  },
  "auPersonRealCapitalGainsYTD": {
   "primary": -46706.4237164,
@@ -307,8 +307,8 @@
    "symbol": "A$"
   },
   "drawdownPriority": 0,
-  "fxBasisRate": 1.46991766888,
-  "fxBasisUsd": 2042.88992749,
+  "fxBasisRate": 1.46991766829,
+  "fxBasisUsd": 2042.88992832,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -652,7 +652,7 @@
  "cumulativeConsumptionUtility": 165.831129326,
  "cumulativeConsumptionUtilityCount": 84,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 270166.673498,
+ "cumulativeTaxesPaid": 271139.894034,
  "currentPeriods": {
   "AU": {
    "endMs": 2003788800000,
@@ -801,7 +801,7 @@
  "ftcCurrentPassive": 0,
  "ftcCurrentResourced": 0,
  "ftcPoolGeneral": {
-  "2032": 33303.5594901
+  "2032": 34276.7800268
  },
  "ftcPoolPassive": {},
  "ftcPoolResourced": {},
@@ -1274,8 +1274,8 @@
  },
  "marketIndexAsOfMs": 1988064000000,
  "metrics": {
-  "netLiquidity": 3140960.99,
-  "netWorth": 6699791.58,
+  "netLiquidity": 3139987.77,
+  "netWorth": 6698818.36,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -2509,11 +2509,11 @@
  "taxBasis": {
   "AU": {
    "primary": {
-    "instalmentBase": 185481.85,
+    "instalmentBase": 187523.84,
     "year": 2031
    },
    "spouse": {
-    "instalmentBase": 93595.17,
+    "instalmentBase": 95637.16,
     "year": 2031
    }
   },
@@ -2621,7 +2621,7 @@
   "foreignGeneralIncomeYTD": 0,
   "foreignPassiveCapGainsYTD": -51778.4873122,
   "foreignPassiveIncomeYTD": -50785.1910213,
-  "ftcCurrentForeignTax": 33303.5594901,
+  "ftcCurrentForeignTax": 34276.7800268,
   "ftcCurrentGeneral": 0,
   "ftcCurrentPassive": 0,
   "ftcCurrentResourced": 0,
@@ -2631,11 +2631,11 @@
   "taxBasis": {
    "AU": {
     "primary": {
-     "instalmentBase": 185481.85,
+     "instalmentBase": 187523.84,
      "year": 2031
     },
     "spouse": {
-     "instalmentBase": 93595.17,
+     "instalmentBase": 95637.16,
      "year": 2031
     }
    },
@@ -2681,12 +2681,12 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "auFxBasisAud": 743076.752405,
+  "auFxBasisAud": 741395.489103,
   "auFxLots": [
    {
-    "basis": 14000.6946891,
+    "basis": 12319.4313865,
     "date": "2030-03-31",
-    "units": 8104.47927962
+    "units": 7131.25874295
    },
    {
     "basis": 7253.58593108,
@@ -3139,7 +3139,7 @@
     "units": 4438.9
    }
   ],
-  "balance": 457192.83928,
+  "balance": 456219.618743,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -3153,7 +3153,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 457192.83928,
+    "costBasis": 456219.618743,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -3164,7 +3164,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 457192.83928,
+    "marketValue": 456219.618743,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",

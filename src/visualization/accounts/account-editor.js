@@ -35,6 +35,8 @@ const CASH_TYPES       = new Set(['checking', 'savings']);
 const CASH_RATE_TYPES  = new Set(['checking', 'savings', 'brokerage']);
 // Holdings-bearing types (brokerage + retirement) — drive holdings-editor visibility.
 const INVESTMENT_TYPES = new Set(['brokerage', '401k', 'roth', 'ira', 'super']);
+// Deposit types the Div 775 ledger can track (design 147, `isAuForexPool`).
+const AU_FOREX_TYPES   = new Set(['checking', 'savings', 'brokerage', 'offset']);
 // Types carrying the contribution/earnings ledger — the only ones that show (and
 // persist) the basis fields (design 53 §2). Brokerage is holdings-only.
 const RETIREMENT_TYPES = new Set(['401k', 'roth', 'ira', 'super']);
@@ -203,6 +205,8 @@ export class AccountEditor extends BaseComponent {
     el.querySelector('[data-id="isTransactionAccount"]').checked = !!this._node?.isTransactionAccount;
     const holdOnly = el.querySelector('[data-id="rebalanceExcluded"]');
     if (holdOnly) holdOnly.checked = this._node?.rebalanceExcluded === true;
+    const forexPrivate = el.querySelector('[data-id="auForexPrivate"]');
+    if (forexPrivate) forexPrivate.checked = this._node?.auForexPrivate === true;
     // Dividend-reinvestment election (design 106 §4). Tri-state: '' is "no opinion",
     // which is why the record's null must map to '' and not to 'false'.
     const reinvestSel = el.querySelector('[data-id="reinvestDividends"]');
@@ -1244,6 +1248,10 @@ export class AccountEditor extends BaseComponent {
     if (INVESTMENT_TYPES.has(type)) {
       data.rebalanceExcluded = !!el.querySelector('[data-id="rebalanceExcluded"]')?.checked;
     }
+    // Personal spending (design 147 Q4) — deposit types. false is sent so unticking clears it.
+    if (AU_FOREX_TYPES.has(type)) {
+      data.auForexPrivate = !!el.querySelector('[data-id="auForexPrivate"]')?.checked;
+    }
     // Forward ladder (design 135 §3.3) — brokerage only. null clears it, so unticking the
     // box on an existing ladder removes the field rather than leaving it in force unseen.
     if (type === 'brokerage') data.forwardLadder = this._readForwardLadder(el);
@@ -1669,6 +1677,8 @@ export class AccountEditor extends BaseComponent {
     if (txnRow) txnRow.style.display = CASH_TYPES.has(type) ? '' : 'none';
     const holdOnlyRow = el.querySelector('[data-id="rebalanceExcludedRow"]');
     if (holdOnlyRow) holdOnlyRow.style.display = INVESTMENT_TYPES.has(type) ? '' : 'none';
+    const forexPrivateRow = el.querySelector('[data-id="auForexPrivateRow"]');
+    if (forexPrivateRow) forexPrivateRow.style.display = AU_FOREX_TYPES.has(type) ? '' : 'none';
     const ladderRow = el.querySelector('[data-id="forwardLadderRow"]');
     if (ladderRow) ladderRow.style.display = type === 'brokerage' ? '' : 'none';
     // The DRIP election is gated on ROLE, not type: every brokerage is the same TYPE,

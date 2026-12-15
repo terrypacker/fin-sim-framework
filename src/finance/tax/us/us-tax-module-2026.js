@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { AU_FOREX_REALISATION } from '../../account-rules/au/au-forex-observer.js';
 import { bookAuDeferredGain } from '../au/au-deferred-gain-booking.js';
 import { AU_DIV230_DEPARTURE, withI1Ledger } from '../au/au-cgt-event-i1.js';
 import { BaseTaxModule } from '../base-tax-module.js';
@@ -655,6 +656,15 @@ export class UsTaxModule2026 extends BaseTaxModule {
       // redemption, at fair value, ledgered with CGT event I1 so its AU tax is staged to the
       // US passive basket with I1's (phase 2c).
       [AU_DIV230_DEPARTURE, withI1Ledger(bookAuTraditional)],
+      // Design 147 phase 2 (#835) — forex realisation event 2 on an AU resident's USD
+      // deposit (s775-45): the observer measured it in AUD. Ordinary income under s775-15,
+      // or a deduction under s775-30, never capital. To the deposit's owners. Not in the
+      // Art. 22(2) removal set: USD is the US person's own currency, so the US taxes
+      // nothing on the same movement and there is no US tax to credit.
+      [AU_FOREX_REALISATION, (state, action) => {
+        if (action.residency !== 'AU' || !(Math.abs(action.amount ?? 0) > 0)) return state;
+        return bookAuResident(state, { ...state }, action, 'usSavingsAccount', { auOrdinaryIncomeYTD: action.amount });
+      }],
     ];
   }
 

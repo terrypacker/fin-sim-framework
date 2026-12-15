@@ -907,6 +907,8 @@ export class ScenarioSerializer {
     if (account.reinvestDividends != null) d.reinvestDividends = account.reinvestDividends;
     // Hold only (never rebalanced). Emitted only when set, so other accounts round-trip unchanged.
     if (account.rebalanceExcluded === true) d.rebalanceExcluded = true;
+    // Design 147 Q4 — personal spending, no AU forex. Emitted only when set.
+    if (account.auForexPrivate === true) d.auForexPrivate = true;
     // Design 135 §3.3 — forward-fill ladder. Emitted only when set.
     if (account.forwardLadder != null) d.forwardLadder = structuredClone(account.forwardLadder);
     // Super draw date (design 119 §6.1) — a household choice, so it is saved, unlike
@@ -1481,6 +1483,7 @@ export class ScenarioSerializer {
     // the field existed.
     if (d.reinvestDividends !== undefined) opts.reinvestDividends = d.reinvestDividends;
     if (d.rebalanceExcluded === true) opts.rebalanceExcluded = true;
+    if (d.auForexPrivate === true) opts.auForexPrivate = true;
     if (d.forwardLadder != null) opts.forwardLadder = structuredClone(d.forwardLadder);
     if (d.drawStartDate !== undefined) opts.drawStartDate = d.drawStartDate;
     if (d.__type === 'MsbsAccount') {

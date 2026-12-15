@@ -735,6 +735,13 @@
           <label>Hold Only (never rebalance)</label>
           <input type="checkbox" data-id="rebalanceExcluded"/>
         </div>
+        <!-- Design 147 Q4: a foreign-currency deposit kept for personal spending, whose
+             Div 775 gain or loss is private or domestic (s775-15(2), s775-30(2)). Deposit
+             types only. -->
+        <div class="node-field" data-id="auForexPrivateRow" style="display:none">
+          <label>Personal Spending (no AU forex)</label>
+          <input type="checkbox" data-id="auForexPrivate"/>
+        </div>
         <!-- Dividend reinvestment election (design 106 §4). Shown only for the roles
              where a dividend is actually separated from price return and there is a
              cash branch to route it to (DIVIDEND_ELECTION_ROLES). Three states, not a

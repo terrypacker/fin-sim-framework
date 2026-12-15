@@ -12,6 +12,9 @@
  *
  *   AUFX-1..7   the ledger's mechanics (phase 1): lots, opening seed, transfers, IGNORE,
  *               the gross declaration, weighted average, and the scope gate.
+ *   AUFX-8..14  realisation and booking (phase 2): s775-45's gain and loss, the gates
+ *               (residency, personal spending, transfers), and the AU ordinary income.
+ *   AUFX-15..16 an account that stops, or starts, being a cash deposit mid-run.
  *
  * Run with: node --test tests/unit/evt-au-forex.test.mjs
  */
@@ -19,7 +22,8 @@
 import { test } from 'node:test';
 import assert   from 'node:assert/strict';
 
-import { createAuForexObserver, isAuForexPool } from '../../src/finance/account-rules/au/au-forex-observer.js';
+import { createAuForexObserver, isAuForexPool, AU_FOREX_REALISATION } from '../../src/finance/account-rules/au/au-forex-observer.js';
+import { UsTaxModule2026 } from '../../src/finance/tax/us/us-tax-module-2026.js';
 
 const D1 = new Date('2032-01-31');
 const D2 = new Date('2032-02-29');
@@ -115,4 +119,88 @@ test('AUFX-7: the ledger is off unless the plan is ever AU-resident, and covers 
   assert.equal(isAuForexPool(usd('a', 1, { currency: { code: 'AUD' } })), false);
   assert.equal(isAuForexPool(usd('a', 1, { type: 'ira' })), false, 'a retirement wrapper is not a deposit');
   assert.equal(isAuForexPool(usd('a', 1, { type: 'brokerage', holdings: [{ allocation: 'CASH' }, { allocation: 'EQUITY' }] })), false);
+});
+
+// ─── phase 2: realisation ──────────────────────────────────────────────────────────
+
+test('AUFX-8: a withdrawal realises units × (AUD rate now − AUD rate when deposited), oldest units first', () => {
+  const obs = createAuForexObserver();
+  const s = baseState();
+  step(obs, s, { usChecking: 500 });                  // 1000 @1.4, 500 @1.5
+  s.effectiveExchangeRates.USD_AUD = 1.6;
+  const out = step(obs, s, { usChecking: -1200 }, { type: 'EXPENSE_DEBIT' }, D2);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].type, AU_FOREX_REALISATION);
+  assert.equal(out[0].stateKey, 'usChecking');
+  close(out[0].units, 1200, 'units');
+  close(out[0].amount, 1000 * (1.6 - 1.4) + 200 * (1.6 - 1.5), 's775-45(3) gain');
+});
+
+test('AUFX-9: a fall in the AUD value is a loss (s775-45(4)), booked signed', () => {
+  const obs = createAuForexObserver();
+  const s = baseState({ rate: 1.2 });
+  const [a] = step(obs, s, { usChecking: -1000 });
+  close(a.amount, 1000 * (1.2 - 1.4), 'loss');
+});
+
+test('AUFX-10: a US resident realises nothing, but the lots still leave', () => {
+  const obs = createAuForexObserver();
+  const s = baseState({ residency: 'US', rate: 1.6 });
+  assert.deepEqual(step(obs, s, { usChecking: -400 }), []);
+  close(s.usChecking.auFxBasisAud, 600 * 1.4, 'consumed');
+});
+
+test('AUFX-11: an account flagged for personal spending realises nothing (Q4, s775-15(2))', () => {
+  const obs = createAuForexObserver();
+  const s = baseState({ rate: 1.6 });
+  s.usChecking.auForexPrivate = true;
+  assert.deepEqual(step(obs, s, { usChecking: -400 }), []);
+});
+
+test('AUFX-12: a transfer between two USD deposits realises nothing (Q5); an unmatched remainder does', () => {
+  const obs = createAuForexObserver();
+  const s = baseState({ rate: 1.6, extra: { usSavings: usd('usSavings', 0, { type: 'savings' }) } });
+  assert.deepEqual(step(obs, s, { usChecking: -400, usSavings: 400 }), []);
+  const [a] = step(obs, s, { usChecking: -500, usSavings: 100 });
+  close(a.units, 400, 'only what did not land in the other deposit');
+  close(a.amount, 400 * (1.6 - 1.4), 'gain on the remainder');
+});
+
+test('AUFX-13: the declared gross conversion realises the whole withdrawal, not the net', () => {
+  const obs = createAuForexObserver();
+  const s = baseState({ rate: 1.6 });
+  const [a] = step(obs, s, { usChecking: -200 },
+    { type: 'INTL_TRANSFER_APPLY', auForex: { accountKey: 'usChecking', units: 900 } });
+  close(a.units, 900, 'gross');
+  close(a.amount, 900 * (1.6 - 1.4), 'from the oldest lot; the top-up at 1.6 stays');
+});
+
+test('AUFX-14: the US tax module books it as AU ordinary income of the owner, outside the Art. 22(2) set', () => {
+  const fn = new Map(new UsTaxModule2026().getReducerFns()).get(AU_FOREX_REALISATION);
+  const state = { people: { primary: { residency: 'AU' } }, usChecking: { type: 'checking', ownerId: 'primary' } };
+  const next = fn(state, { type: AU_FOREX_REALISATION, stateKey: 'usChecking', currency: 'USD',
+    residency: 'AU', units: 1000, amount: -250 });
+  const ord = next.auPersonOrdinaryIncomeYTD?.primary ?? next.auOrdinaryIncomeYTD;
+  assert.equal(ord, -250, 'a loss is a deduction against ordinary income (s775-30)');
+  assert.equal(next.usSourceOrdinaryAudYTD, undefined);
+  assert.equal(fn(state, { residency: 'US', amount: 100 }), state, 'a non-resident books nothing');
+});
+
+test('AUFX-15: a deposit that buys into a non-cash sleeve leaves the ledger; its price moves are not withdrawals', () => {
+  const obs = createAuForexObserver();
+  const s = baseState({ rate: 1.6, extra: { usBroker: usd('usBroker', 1000, { type: 'brokerage' }) } });
+  step(obs, s, { usBroker: 0.0 });                    // first scan: both are pools
+  s.usBroker.holdings = [{ allocation: 'EQUITY' }];
+  assert.deepEqual(step(obs, s, { usBroker: -300 }, { type: 'STOCK_EARNINGS_APPLY' }), []);
+  assert.equal(s.usBroker.auFxBasisAud, undefined, 'its ledger is dropped');
+});
+
+test('AUFX-16: a pool first seen mid-run is priced at that day\'s rate, not the plan\'s opening rate', () => {
+  const obs = createAuForexObserver();
+  const s = baseState({ rate: 1.6 });
+  step(obs, s, { usChecking: 0 });                    // first scan: usChecking only
+  s.usLater = usd('usLater', 500, { type: 'savings' });
+  step(obs, s, {}, { type: 'PERIOD_ADVANCE' });        // the rescan finds it
+  step(obs, s, { usLater: 100 });
+  close(s.usLater.auFxBasisAud, 600 * 1.6, 'seeded at spot');
 });

@@ -70,6 +70,8 @@ export function accountToStatePlain(account) {
   // Hold only (never rebalanced): the rebalancer reads it from the STATE entry, for the same
   // reason. Projected only when set.
   if (account.rebalanceExcluded === true) plain.rebalanceExcluded = true;
+  // Design 147 Q4 — the Div 775 observer reads it from the STATE entry. Projected only when set.
+  if (account.auForexPrivate === true) plain.auForexPrivate = true;
   // Design 135 §3.3 — the forward-fill ladder, NORMALIZED here so a bad spec fails at compile
   // time. Read from the STATE entry by the purchase path, for the same reason. Projected only
   // when set.

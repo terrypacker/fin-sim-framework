@@ -62,7 +62,6 @@ export const AU_FOREX_METHOD = Object.freeze({ FIFO: 'fifo', WEIGHTED_AVERAGE: '
 const EPS = 1e-6;
 /** What a bracket with nothing to report returns; the registry only reads its length. */
 const NONE = Object.freeze([]);
-const PHASE1 = true;
 /** A realisation smaller than this (AUD) is rounding, not an event. */
 const MIN_GAIN = 1e-6;
 
@@ -103,13 +102,16 @@ const dayOf = (date) => (date instanceof Date ? date.toISOString().slice(0, 10) 
 
 /**
  * The pool as state holds it, before a movement: units, AUD basis and (FIFO) lots. A pool
- * seen for the first time with a balance is seeded at the plan's opening rate (Q3).
+ * seen for the first time with a balance is seeded at the plan's opening rate if it was a
+ * pool when the run began (`opening`), and at today's rate if not.
  */
-function readPool(state, account, units, fifo) {
+function readPool(state, account, units, fifo, opening) {
   units = Math.max(0, units);
   if (account.auFxBasisAud == null) {
     if (!(units > EPS)) return { units: 0, basis: 0, lots: fifo ? [] : null };
-    const rate  = state.auForexOpeningRate > 0 ? state.auForexOpeningRate : audRate(state, currencyOf(account));
+    // Only a pool the plan OPENED with is priced at the opening rate (Q3). One that becomes
+    // a pool later (a brokerage sold down to cash) got its cash that day.
+    const rate  = opening && state.auForexOpeningRate > 0 ? state.auForexOpeningRate : audRate(state, currencyOf(account));
     const basis = rate > 0 ? units * rate : 0;
     return { units, basis, lots: fifo ? [{ date: null, units, basis }] : null };
   }
@@ -188,6 +190,8 @@ const isAuResident = (state) => {
  */
 export function createAuForexObserver() {
   let keys = null;
+  // The pools the plan opened with: the only ones seeded at the opening rate.
+  let openingKeys = null;
   // The opening balances of one bracket. Reused rather than allocated per call: `before`
   // runs on every reducer of the run, and brackets never nest (a handler's bracket closes
   // before its actions' reducers run), so one buffer is enough.
@@ -197,6 +201,7 @@ export function createAuForexObserver() {
   const rescan = (state) => {
     keys = [];
     if (state?.auForexMethod != null) for (const k in state) if (isAuForexPool(state[k])) keys.push(k);
+    openingKeys ??= new Set(keys);
     opening = new Float64Array(keys.length);
     present = new Uint8Array(keys.length);
   };
@@ -232,13 +237,22 @@ export function createAuForexObserver() {
         if (!account) continue;
         const before = op[i];
         const delta = (account.balance ?? 0) - before;
+        if (delta <= EPS && delta >= -EPS) continue;
+        // Still a cash deposit? The list is refreshed only at a PERIOD_ADVANCE, and a
+        // brokerage can buy into a non-cash sleeve in between: from then on its balance moves
+        // with prices, which are not withdrawals. Its ledger goes; design 142 measures what it
+        // holds now.
+        if (!isAuForexPool(account)) {
+          if (account.auFxBasisAud != null) { delete account.auFxBasisAud; delete account.auFxLots; }
+          continue;
+        }
         if (delta > EPS) (credits ??= []).push({ key: k, account, units: delta, opening: before });
         else if (delta < -EPS) (debits ??= []).push({ key: k, account, units: -delta, opening: before });
       }
       if (action?.type === 'PERIOD_ADVANCE') rescan(state);
       const decl    = action?.auForex ?? null;
       const declIdx = decl?.accountKey != null && decl.units > EPS ? ks.indexOf(decl.accountKey) : -1;
-      const declKey = declIdx >= 0 && pr[declIdx] && state[decl.accountKey] ? decl.accountKey : null;
+      const declKey = declIdx >= 0 && pr[declIdx] && isAuForexPool(state[decl.accountKey]) ? decl.accountKey : null;
       if (!debits && !credits && declKey == null) return NONE;
 
       const fifo = methodOf(state) === AU_FOREX_METHOD.FIFO;
@@ -247,7 +261,7 @@ export function createAuForexObserver() {
       // ── no currency moved: a revaluation or correction ────────────────────────────
       if (action?.section988?.kind === 'IGNORE') {
         for (const m of [...(debits ?? []), ...(credits ?? [])]) {
-          const pool = readPool(state, m.account, m.opening, fifo);
+          const pool = readPool(state, m.account, m.opening, fifo, openingKeys.has(m.key));
           rescale(pool, m.account.balance ?? 0);
           write(m.account, pool);
         }
@@ -262,14 +276,13 @@ export function createAuForexObserver() {
         const account = state[declKey];
         const open    = op[declIdx];
         const implied = (account.balance ?? 0) - open + decl.units;
-        gross = { key: declKey, account, pool: readPool(state, account, open, fifo), units: decl.units };
+        gross = { key: declKey, account, pool: readPool(state, account, open, fifo, openingKeys.has(declKey)), units: decl.units };
         if (implied > EPS) (credits ??= []).push({ key: declKey, account, units: implied, opening: open, pool: gross.pool });
       }
 
       const resident = isAuResident(state);
       const emitted  = [];
       const realise  = (key, account, units, basis) => {
-        if (PHASE1) return;
         if (!resident || account.auForexPrivate === true || !(units > EPS)) return;
         const rate = audRate(state, currencyOf(account));
         if (!(rate > 0)) return;
@@ -286,7 +299,7 @@ export function createAuForexObserver() {
       let carriedUnits = 0;
       let carriedBasis = 0;
       for (const d of debits ?? []) {
-        const pool = readPool(state, d.account, d.opening, fifo);
+        const pool = readPool(state, d.account, d.opening, fifo, openingKeys.has(d.key));
         const out  = consume(pool, d.units);
         write(d.account, pool);
         carriedUnits += out.units * carryShare;
@@ -296,7 +309,7 @@ export function createAuForexObserver() {
 
       // ── 2. credits: carried basis first, then today's rate ───────────────────────
       for (const c of credits ?? []) {
-        const pool  = c.pool ?? readPool(state, c.account, c.opening, fifo);
+        const pool  = c.pool ?? readPool(state, c.account, c.opening, fifo, openingKeys.has(c.key));
         const share = creditUnits > EPS ? c.units / creditUnits : 0;
         const fromCarry = Math.min(c.units, carriedUnits * share);
         let basis = fromCarry > EPS && carriedUnits > EPS ? carriedBasis * (fromCarry / carriedUnits) : 0;

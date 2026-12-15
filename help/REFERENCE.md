@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-284 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 473 state field types · 95 topics · 155 design docs
+284 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 194 action types · 108 tools · 473 state field types · 95 topics · 155 design docs
 
 ---
 
@@ -863,7 +863,7 @@ menu files it under.
 
 ---
 
-## Node types (15 kinds · 240 fields)
+## Node types (15 kinds · 241 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -1010,7 +1010,7 @@ Explained in [`help/nodes`](nodes/residency-move.md). 0 field(s) described by a 
 - **`i1Electors`** — Defer I1 · `checkset` · topic
   For a move out of Australia, the people who defer the deemed sale (the s104-165 election). Each person's choice is also a sweep axis in Cross Border, so a study can compare deferring with not.
 
-### Accounts — `account` (55 fields)
+### Accounts — `account` (56 fields)
 
 Explained in [`help/nodes`](nodes/account.md). 8 field(s) described by a record parameter.
 
@@ -1036,6 +1036,8 @@ Explained in [`help/nodes`](nodes/account.md). 8 field(s) described by a record 
   When on, this is the cash account that expenses debit and cross-border transfers replenish for its country of residence. Flag exactly one account per country.
 - **`rebalanceExcluded`** — Hold Only (never rebalance) · `checkbox` · topic
   Keeps the rebalancer away from this account: it is left out of the book being balanced, and nothing in it is bought or sold to fix the mix. Its holdings still count toward any pool that claims them, and spending can still draw on it. The bond ladder leaves it alone too: bonds entered here are held as entered. Use it for money that cannot be traded at will, such as TreasuryDirect I bonds.
+- **`auForexPrivate`** — Personal Spending (no AU forex) · `checkbox` · topic
+  For an Australian resident, money leaving a USD deposit is taxed or deducted on how far the Australian dollar has moved since it went in, unless the money was held for private purposes. Tick this for a foreign-currency account kept for day-to-day personal spending, and its movements book nothing in Australia. Leave it off for cash held as an investment.
 - **`reinvestDividends`** — Reinvest Dividends · `select` · param
   When on, this account's dividends buy more of its holdings; when off, they are paid out as cash to the country's transaction account. Leave unset to follow the plan-wide Reinvest Dividends default.
 - **`forwardLadderOn`** — Forward Ladder · `checkbox` · topic
@@ -2178,7 +2180,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (193)
+## Journal action types (194)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2208,6 +2210,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `AU_DIVIDEND_UNFRANKED_RESIDENT_TAX` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_FIXED_INCOME_EARNINGS_APPLY` | amount: currency(AUD), residency: text, stateKey: text | AU_BANKING |
 | `AU_FIXED_INCOME_EARNINGS_TAX` | amount: currency(AUD), residency: text, stateKey: text | AU_BANKING |
+| `AU_FOREX_REALISATION` | stateKey: text, currency: text, residency: text, units: number, amount: number | US_AU_CROSS_BORDER |
 | `AU_HOUSE_SALE_APPLY` | salePrice: currency(AUD), costBasis: currency(AUD), stateKey: text, mortgageBalance: currency(AUD), residency: text, ownershipType: text, ownerId: text, owners: any, loanKeys: any, breakCost: currency(AUD), loanPayoffs: any, sellingCost: currency(AUD) | AU_REAL_PROPERTY |
 | `AU_HOUSE_SALE_TAX` | usShortTermGain: currency(AUD), usLongTermGain: currency(AUD), auShortTermGain: currency(AUD), auLongTermGain: currency(AUD), gain: currency(AUD), auIndexedGain: currency(AUD), auDeferredGain: currency(AUD), auDeferredDiscountableGain: currency(AUD), auDeemedSaleReason: text, auNewResidentialDwelling: boolean, depreciationGain: currency(AUD), residency: text, proceeds: currency(AUD), sellingCost: currency(AUD), costBasis: currency(AUD), description: text, ownershipType: text, ownerId: text, owners: any, auTaxableFraction: number, auExemptionReason: text, acquisitionMs: number, saleMs: number, mainResidenceFrom: text, mainResidenceUntil: text, isPrimaryResidence: boolean | AU_REAL_PROPERTY |
 | `AU_INVESTMENT_INTEREST_DEDUCTION` | loanKey: text, amount: number, residency: text, currency: text, ownerId: text, ownershipType: text, owners: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |

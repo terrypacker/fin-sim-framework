@@ -10,7 +10,7 @@ stamps:
   panel:config-graph: 82a0c7
   panel:holdings: 962055
   panel:pools: 78458e
-  node:account: 24b24e
+  node:account: f4f323
 ---
 
 Every pot of money in the plan, and every debt: cash, brokerage, the four retirement
@@ -51,6 +51,7 @@ fund tax; see [Superannuation Access](../concepts/superannuation.md) and
 - `cashDeductibleFraction` — The share of this pool put to an income-producing use, 0 to 1. It drives two tests at once: whether §988 applies to the expense at all, and whether a currency loss is deductible as a transaction entered into for profit. Blank means fully personal, which is the safe default — a personal currency loss is disallowed while the matching gain is still taxed. An offset backing a rental should be set explicitly.
 - `drawdownPriority` — Where this account sits in the liquidation order, 1 first. BLANK EXCLUDES IT from the drawdown chain entirely: the balance still earns and still counts in net worth, but no spending shortfall will ever reach it, and it is not counted as reserve. That is the right setting for money that is genuinely not available, and the wrong one for an account you expected to fund retirement.
 - `rebalanceExcluded` — Keeps the rebalancer away from this account: it is left out of the book being balanced, and nothing in it is bought or sold to fix the mix. Its holdings still count toward any pool that claims them, and spending can still draw on it. The bond ladder leaves it alone too: bonds entered here are held as entered. Use it for money that cannot be traded at will, such as TreasuryDirect I bonds.
+- `auForexPrivate` — For an Australian resident, money leaving a USD deposit is taxed or deducted on how far the Australian dollar has moved since it went in, unless the money was held for private purposes. Tick this for a foreign-currency account kept for day-to-day personal spending, and its movements book nothing in Australia. Leave it off for cash held as an investment.
 - `forwardLadderOn` — Makes this brokerage a forward ladder: money a pool flow buys into its BOND sleeve becomes dated bonds maturing on the payment dates of the years ahead, each sized to a fixed amount in today's money. Matured bonds become cash here and are spent; nothing rolls. Tick Hold Only too, so the rebalancer leaves the rungs alone. See [Forward Ladders](../concepts/forward-ladders.md) for the pools and flow that drive it.
 - `forwardLadderYears` — How many calendar years ahead the ladder keeps funded, counted from the year after each purchase. The current year is never bought, since its rungs were bought a year earlier.
 - `forwardLadderAnnualReal` — The spending each year of the ladder should cover, in start-of-run money. Each payment date gets an equal share, grown by the price index's CPI to the day of purchase.

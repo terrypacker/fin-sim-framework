@@ -162,6 +162,10 @@ export class Account extends Asset {
     // second knob would mean maintaining two independently-wrong ones. On a currency
     // pool it decides whether an exchange LOSS is deductible at all (§165(c)).
     this.deductibleFraction = opts.deductibleFraction ?? null;
+    // Design 147 Q4 — a foreign-currency deposit kept for personal spending: its Div 775
+    // gain or loss is private or domestic (s775-15(2)), so the ledger books none. Set
+    // only when true, so other accounts carry no field.
+    if (opts.auForexPrivate === true) this.auForexPrivate = true;
     // Transaction-account flag (design 55 §7). Default false → the debit/replenish
     // target resolver falls back to the SAVINGS role, so legacy scenarios are
     // unchanged. Serialized only when true (see ScenarioSerializer._serializeAccount).

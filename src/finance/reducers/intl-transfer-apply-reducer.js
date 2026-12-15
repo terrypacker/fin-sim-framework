@@ -60,7 +60,7 @@ export class IntlTransferApplyReducer extends Reducer {
     this.auSavingsKey           = auSavingsKey;
     this.earlyWithdrawalRulesFn = earlyWithdrawalRulesFn;
     this.reducedActionTypes     = ['INTL_TRANSFER_APPLY'];
-    this.generatedActionTypes   = ['OUT_OF_FUNDS', 'SECTION_988_GAIN'];   // #845: §988 observer
+    this.generatedActionTypes   = ['OUT_OF_FUNDS', 'SECTION_988_GAIN', 'AU_FOREX_REALISATION'];   // #845: §988 and Div 775 observers
   }
 
   static fromJSON(d, { accountService, stateRegistry } = {}) {

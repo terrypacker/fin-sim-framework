@@ -205,6 +205,8 @@ export class AccountsController {
     // Hold only (never rebalanced). Stored only when true, so an unticked account carries
     // no field and serializes as before.
     if (data.rebalanceExcluded === true) account.rebalanceExcluded = true;
+    // Personal spending, no AU forex (design 147 Q4). Stored only when true, like Hold only.
+    if (data.auForexPrivate === true) account.auForexPrivate = true;
     // Forward ladder (design 135 §3.3). Brokerage only, and stored only when set.
     if (data.forwardLadder != null) account.forwardLadder = JSON.parse(JSON.stringify(data.forwardLadder));
     // Dividend-reinvestment election (design 106 §4). Tri-state, so `!!` would be the
@@ -289,6 +291,7 @@ export class AccountsController {
     // Hold only: false must reach the record so unticking clears it; the serializer and the
     // state projection both write the field only when it is true.
     if ('rebalanceExcluded' in n) n.rebalanceExcluded = n.rebalanceExcluded === true;
+    if ('auForexPrivate' in n) n.auForexPrivate = n.auForexPrivate === true;
     // Forward ladder (design 135 §3.3): null clears it; the serializer writes it only when set.
     if ('forwardLadder' in n) n.forwardLadder = n.forwardLadder == null ? null : JSON.parse(JSON.stringify(n.forwardLadder));
     // Dividend-reinvestment election (design 106 §4) — null clears back to the

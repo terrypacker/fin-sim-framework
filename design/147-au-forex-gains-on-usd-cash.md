@@ -1,6 +1,6 @@
 # Design 147 — Div 775 forex gains and losses on an AU resident's USD cash (#835)
 
-**Status:** ACCEPTED 15 Dec 2026. The owner answered Q1–Q6 as recommended (§8) and asked for phases 1 and 2. Phase 1 BUILT 15 Dec (§9).
+**Status:** ACCEPTED 15 Dec 2026. The owner answered Q1–Q6 as recommended (§8) and asked for phases 1 and 2. Phases 1 and 2 BUILT 15 Dec (§9).
 **Closes:** #835. **Builds on:** design 87 (the §988 currency-lot ledger, `currency-lot-observer.js` and `currency-lots.js`), design 142 (the AUD cost base of an AU resident's USD assets; §9 named this gap).
 
 ## 1. The defect
@@ -121,3 +121,12 @@ The observer already runs on every reducer and diffs the cached pool keys. D1 ad
   | the benchmark plan | +1.8% one order, +4.2% the other |
 
   Instrumented on plan (40), the observer is bracketed 114,144 times. 2,243 of those brackets move a pool, and their ledger work takes 3.9 ms. The remainder, about 10 ms, is the bracket itself: two state lookups before each reducer and two after, the same shape the §988 observer already pays. The FIFO lot arrays stay short (20 lots and 1 lot at the end of plan (40)). A cached account reference would remove the lookups, but undo writes an older record back under its key (`undo-log.js` `_restore`), and a cached reference would read the wrong balance. Q3's option (b), arrival-gated, would not help this plan: it is AU-resident for 39 of its 44 years. Phase 2 went ahead on this cost. Whether it stands is the owner's call.
+
+### Phase 2 (15 Dec 2026)
+
+- **Realisation.** A debit from a pool emits `AU_FOREX_REALISATION` (`stateKey`, `units`, `amount` in AUD, signed) while the first person is AU-resident and the account is not flagged `auForexPrivate`. The part of a debit that a credit to another pool takes in the same move is a transfer (Q5); the rest realises. The US tax module books `amount` into `auOrdinaryIncomeYTD`, to the deposit's owners, outside the Art. 22(2) removal set (D3). A loss is booked negative, as a deduction (s775-30). Tests AUFX-8..14.
+- **Q4.** `auForexPrivate` is an account field (Accounts form: "Personal Spending (no AU forex)"), shown for checking, savings, brokerage and offset accounts. It is saved and projected only when ticked.
+- **A defect found while measuring, and fixed.** A brokerage that is cash-only at the start can buy into a non-cash sleeve during the run. Pools are re-listed only at a `PERIOD_ADVANCE`, so for up to a period the ledger read equity price moves as withdrawals: 192 spurious events per path on plan (40). The observer now re-checks that a moving account is still a pool, and drops the ledger of one that is not. A pool first seen after the run starts is seeded at that day's rate; only the pools the plan opened with take the opening rate. Tests AUFX-15..16. **Design 87's §988 observer has the same shape** (re-listed at `PERIOD_ADVANCE`, not re-checked on a move) for an AUD brokerage that starts cash-only. It is not reachable on plan (40) and is left for the owner.
+- **Goldens.** 16 moved by the realisations: AU ordinary income, then tax, instalment bases, FTC, and net worth by a few hundred dollars. The coverage manifest lists `AU_FOREX_REALISATION` as covered.
+- **Cost.** Against the tree before this design, telemetry off, both orders: plan (40) +3.7% and +4.4%; the benchmark plan +3.3% and +4.2%. About 2.5 points is phase 1's bracket. About 1 point is the ~490 realisations a path emits, each a reducer run of its own (68,593 against 68,106).
+- **T1 on plan (40)** (20 seeds, FX as saved; the numbers are in the study's `runs/`, not here). It is summarised for the owner's Q2 decision in the study's STUDY.md.

@@ -1192,6 +1192,9 @@ export const DRAWDOWN_TAX_ACTION_TYPES = Object.freeze([
   // A draw that sells foreign-currency cash or a foreign-currency bond realises a §988
   // exchange gain or loss (design 87), so the config graph needs this edge too (#845).
   'SECTION_988_GAIN',
+  // A draw that takes an AU resident's USD cash out of a deposit is Div 775 forex
+  // realisation event 2 (design 147).
+  'AU_FOREX_REALISATION',
 ]);
 
 class TaxPaymentDebitReducerBase extends Reducer {
