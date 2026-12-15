@@ -23,7 +23,9 @@ import { OneOffEvent } from '../../simulation-framework/events/one-off-event.js'
 import { ValueType } from '../../simulation-framework/type-registry.js';
 import { assertOnAnchor, saleDateToUtc } from '../year-date-migration.js';
 import { resolveResidencyMoves } from '../../finance/residency-moves.js';
-import { STATE_YEAR_YTD_FIELDS } from '../../finance/tax/state/state-part-year.js';
+import {
+  STATE_YEAR_YTD_FIELDS, STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET,
+} from '../../finance/tax/state/state-part-year.js';
 
 /**
  * US_STATE_TAX toolset — declarative shell around StateTaxService (design 34).
@@ -179,6 +181,11 @@ function _partYearPatches(context) {
   const out = { stateMoveYears };
   if (stateMoveYears.includes(new Date(context.startDate).getUTCFullYear())) {
     for (const f of STATE_YEAR_YTD_FIELDS) out[f] = 0;
+    // #861 — the business net per part, in a plan that can make a §461(l) excess.
+    if (context.businessIncome?.length > 0) {
+      out[STATE_BUSINESS_NET] = 0;
+      out[STATE_YEAR_BUSINESS_NET] = 0;
+    }
   }
   return out;
 }

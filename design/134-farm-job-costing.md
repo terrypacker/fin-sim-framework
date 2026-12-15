@@ -1517,7 +1517,10 @@ section's modifications (docs/ne-law/; the 2025 Form NOL in docs/us-tax/state/).
   loss-carryback.js`), so another jurisdiction can use it.
 - A part-year return (Schedule I) caps the arising loss at the Nebraska part's own loss, and
   caps the deduction at the part's Nebraska-source income. The deduction comes off both the
-  part and the whole-year column.
+  part and the whole-year column. The part adds back its share of the excess business loss:
+  the excess times the part's share of the year's business loss, never more than all of it
+  (#861). A move year of a plan with business-income rows tracks the business net per part
+  for this (`stateBusinessNetYTD`, and `stateYearBusinessNetYTD` for the whole year).
 
 Only `us-farm-operator` changed among the goldens: it gained the record and the history,
 with its tax unchanged.

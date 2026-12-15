@@ -11,7 +11,7 @@
 import { Reducer, PRIORITY } from '../../../simulation-framework/reducers.js';
 import { primaryResidencyState, primaryPersonKey, getResidency } from '../../residency-utils.js';
 import { toCcy } from '../tax-fx.js';
-import { STATE_YEAR_BUCKET } from './state-part-year.js';
+import { STATE_YEAR_BUCKET, STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET } from './state-part-year.js';
 
 /**
  * State income classification (design 34 §5).
@@ -44,7 +44,8 @@ export const STATE_INCOME_ROUTING = Object.freeze({
   STATE_COMMUNITY_COLLEGE_TAX_PAID: { bucket: 'stateCommunityCollegeTaxYTD', field: 'amount' },
   // ── Ordinary income (action.amount) ──
   WAGES_INCOME_TAX:            { bucket: 'stateOrdinaryIncomeYTD', field: 'amount' },
-  SE_INCOME_US_TAX:            { bucket: 'stateOrdinaryIncomeYTD', field: 'amount' },
+  // `business` (#861): also the part's business net, in a move year that tracks it.
+  SE_INCOME_US_TAX:            { bucket: 'stateOrdinaryIncomeYTD', field: 'amount', business: true },
   BONUS_TAX:                   { bucket: 'stateOrdinaryIncomeYTD', field: 'amount' },
   STOCK_DIVIDEND_TAX:          { bucket: 'stateOrdinaryIncomeYTD', field: 'amount' },
   FIXED_INCOME_EARNINGS_TAX:   { bucket: 'stateOrdinaryIncomeYTD', field: 'amount' },
@@ -129,6 +130,7 @@ export class StateIncomeClassificationReducer extends Reducer {
     this._fallbackField = route.fallbackField ?? null;  // used when the primary field is absent (design 59)
     this._ccy    = route.ccy ?? 'USD';   // native currency of the routed amount (design 51)
     this._yearBucket = STATE_YEAR_BUCKET[route.bucket] ?? null;   // design 145; none for a credit
+    this._business = route.business === true;                       // #861
   }
 
   static fromJSON(d) {
@@ -174,9 +176,12 @@ export class StateIncomeClassificationReducer extends Reducer {
     // every year, abroad included, where the untracked path returns early, so a whole-state
     // spread here made a plan with a move measurably slower.
     const patch = { [this._yearBucket]: state[this._yearBucket] + v };
+    const business = this._business && STATE_YEAR_BUSINESS_NET in state;   // #861
+    if (business) patch[STATE_YEAR_BUSINESS_NET] = state[STATE_YEAR_BUSINESS_NET] + v;
     if (primaryResidencyState(state)
         && (action.residency ?? getResidency(state, primaryPersonKey(state))) === 'US') {
       patch[this._bucket] = (state[this._bucket] ?? 0) + v;
+      if (business) patch[STATE_BUSINESS_NET] = (state[STATE_BUSINESS_NET] ?? 0) + v;
     }
     return this.newState(state, patch);
   }

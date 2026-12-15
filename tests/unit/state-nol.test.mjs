@@ -11,7 +11,8 @@
 /**
  * #795 — Nebraska's return sees the federal §461(l) add-back and has its own NOL, the federal
  * one adjusted by 77-2716's modifications (docs/ne-law/, and the 2025 Form NOL in
- * docs/us-tax/state/). EVT-SNOL-1…12; #859's interest, EVT-SNOL-13…14.
+ * docs/us-tax/state/). EVT-SNOL-1…12; #859's interest, EVT-SNOL-13…14; #861's part-year
+ * share of the excess, EVT-SNOL-15…16.
  */
 
 import { test, describe } from 'node:test';
@@ -211,6 +212,21 @@ describe('the state NOL figures (state-nol.js)', () => {
       { type: 'US_TAX_SETTLE_APPLY', tax: 0, taxDetail: { nol } }, new Date('2025-12-31'));
     assert.ok(!('stateExemptInterest' in none.usNolForState), 'a year without it gains no field');
   });
+
+  test('EVT-SNOL-15: a part adds back its share of the year\'s business loss (#861)', () => {
+    const s = at({ rec: { excessBusinessLoss: 100_000, allowedLoss: 300_000 } });
+    // 400,000 of business loss in the year, 300,000 of it in the Nebraska months, beside a
+    // 200,000 wage that hides most of it from the part's ordinary income.
+    const year = { stateOrdinaryIncomeYTD: -200_000, stateBusinessNetYTD: -400_000 };
+    const part = { stateOrdinaryIncomeYTD: -100_000, stateBusinessNetYTD: -300_000 };
+    close(stateNolFor(NE, s, year, part).addBackPart, 75_000);
+    // The old approximation, for a part without the business net: capped by the ordinary loss.
+    close(stateNolFor(NE, s, year, { stateOrdinaryIncomeYTD: -40_000 }).addBackPart, 40_000);
+    // A part whose loss exceeds the year's (the other months made a profit) takes all of it.
+    close(stateNolFor(NE, s, { ...year, stateBusinessNetYTD: -250_000 }, part).addBackPart, 100_000);
+    // A part with a business profit adds back nothing.
+    close(stateNolFor(NE, s, year, { ...part, stateBusinessNetYTD: 50_000 }).addBackPart, 0);
+  });
 });
 
 describe('a Nebraska farmer\'s loss years, in a household run', () => {
@@ -230,6 +246,37 @@ describe('a Nebraska farmer\'s loss years, in a household run', () => {
     }
     return { state, us, ne, refunds };
   };
+
+  test('EVT-SNOL-16: a move-year return takes the Nebraska months\' share of the excess (#861)', () => {
+    const { sim, state } = runGolden({
+      ...base, simEnd: new Date(Date.UTC(2029, 0, 1)),
+      mutateCfg: (cfg) => {
+        cfg.parameters.stateMoveDate = '2027-07-01';
+        cfg.parameters.stateMoveDestination = 'HI';
+        cfg.businessIncome = [
+          { id: 'ne', personId: 'primary', kind: 'SCHEDULE_F', startDate: '2027-01-01', endDate: '2027-12-31', net: -300_000, paymentDay: '03-15' },
+          { id: 'hi', personId: 'primary', kind: 'SCHEDULE_F', startDate: '2027-01-01', endDate: '2027-12-31', net: -100_000, paymentDay: '10-01' },
+        ];
+      },
+    });
+    let us = null;
+    const states = [];
+    for (const e of sim.journal.journal) {
+      const a = e.action?.data ?? e.action;
+      if (new Date(e.date).getUTCFullYear() !== 2027) continue;
+      if (e.action?.type === 'US_TAX_SETTLE_APPLY' && !us) us = a.taxDetail;
+      if (e.action?.type === 'STATE_TAX_SETTLE_APPLY' && a.taxDetail) states.push(a.taxDetail);
+    }
+    const ebl = us.nol.excessBusinessLoss;
+    assert.ok(ebl > 0, 'the year makes an excess');
+    const neNol = states.find(t => t.stateNol)?.stateNol;
+    assert.ok(neNol, 'the Nebraska part-year return carries the NOL figures');
+    // Three quarters of the year's business loss fell in the Nebraska months. The rows are
+    // indexed by CPI from their first payment, so the share is 300/400 to a cent or so.
+    close(neNol.addBackPart, ebl * 0.75, 1);
+    // The buckets are dropped with the whole-year column once the move year is settled.
+    assert.ok(!('stateYearBusinessNetYTD' in state) && !('stateBusinessNetYTD' in state));
+  });
 
   test('EVT-SNOL-10: a drought year adds back the excess; the next year deducts it, and the pool clears', () => {
     const { state, us, ne } = run([

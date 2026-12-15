@@ -435,7 +435,7 @@ import { NeStateTaxRates2027 } from './finance/tax/state/ne/ne-state-tax-rates-2
 import { SdStateTaxRates2024 } from './finance/tax/state/sd/sd-state-tax-rates-2024.js';
 import { STATE_INCOME_ROUTING, STATE_YTD_FIELDS, STATE_CREDIT_YTD_FIELDS, StateIncomeClassificationReducer, buildStateClassificationReducers } from './finance/tax/state/state-income-classification.js';
 import { STATE_RETURN_HISTORY_YEARS, federalNolRecord, stateNolFor, stateNolPatches, stateReturnRow } from './finance/tax/state/state-nol.js';
-import { STATE_YEAR_BUCKET, STATE_YEAR_YTD_FIELDS, tracksPartYear, tracksYear, isPartYear, closeStatePart, statePartsOfYear, stateYearBuckets } from './finance/tax/state/state-part-year.js';
+import { STATE_YEAR_BUCKET, STATE_YEAR_YTD_FIELDS, STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET, tracksBusinessNet, tracksPartYear, tracksYear, isPartYear, closeStatePart, statePartsOfYear, stateYearBuckets } from './finance/tax/state/state-part-year.js';
 import { StateTaxDocumentReporter } from './finance/tax/state/state-tax-document.js';
 import { StateTaxSettleHandler, StateTaxSettleApplyReducer, StateTaxPaymentDebitReducer, StateTaxRefundCreditReducer } from './finance/tax/state/state-tax-settle-classes.js';
 import { StateTaxSettleService } from './finance/tax/state/state-tax-settle-service.js';
@@ -2640,6 +2640,9 @@ export const Finance = {
   stateReturnRow,
   STATE_YEAR_BUCKET,
   STATE_YEAR_YTD_FIELDS,
+  STATE_BUSINESS_NET,
+  STATE_YEAR_BUSINESS_NET,
+  tracksBusinessNet,
   tracksPartYear,
   tracksYear,
   isPartYear,

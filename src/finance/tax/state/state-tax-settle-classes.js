@@ -13,7 +13,9 @@ import { HandlerEntry }        from '../../../simulation-framework/handlers.js';
 import { ACCOUNT_ROLES }       from '../../state/account-roles.js';
 import { StateTaxSettleService } from './state-tax-settle-service.js';
 import { STATE_YTD_FIELDS, STATE_CREDIT_YTD_FIELDS } from './state-income-classification.js';
-import { STATE_YEAR_YTD_FIELDS, tracksPartYear, tracksYear } from './state-part-year.js';
+import {
+  STATE_YEAR_YTD_FIELDS, STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET, tracksPartYear, tracksYear,
+} from './state-part-year.js';
 import { stateNolPatches } from './state-nol.js';
 import { TaxRefundCreditReducerBase } from '../tax-instalment-classes.js';
 import { taxFxRate }           from '../tax-fx.js';
@@ -137,6 +139,12 @@ function _rollPartYear(next) {
   const open = tracksYear(next, _settleYear(next) + 1);
   for (const f of STATE_YEAR_YTD_FIELDS) {
     if (open) next[f] = 0;
+    else if (f in next) delete next[f];
+  }
+  // #861 — the business net per part, only in a plan with business-income rows.
+  const business = open && Array.isArray(next.usReturnHistory);
+  for (const f of [STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET]) {
+    if (business) next[f] = 0;
     else if (f in next) delete next[f];
   }
 }

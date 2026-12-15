@@ -42,6 +42,27 @@ export const STATE_YEAR_YTD_FIELDS = Object.freeze(Object.values(STATE_YEAR_BUCK
 /** The part's own buckets, closed out at a residency change. */
 const PART_FIELDS = Object.freeze([...Object.keys(STATE_YEAR_BUCKET), 'stateCommunityCollegeTaxYTD']);
 
+/**
+ * #861 — the year's business net (`SE_INCOME_US_TAX`, signed), the part's and the whole
+ * year's, so a part-year return can take its own share of the §461(l) excess business loss.
+ * Only a move year of a plan with business-income rows has them (the plans that keep
+ * `usReturnHistory`, the only ones that can make an excess): they are opened and dropped with
+ * the whole-year column, and the year twin's presence is the switch. A part carries its
+ * bucket only when the plan has it, so no other plan's parts change.
+ */
+export const STATE_BUSINESS_NET = 'stateBusinessNetYTD';
+export const STATE_YEAR_BUSINESS_NET = 'stateYearBusinessNetYTD';
+
+/** True when this year tracks the business net per part (#861). */
+export function tracksBusinessNet(state) {
+  return STATE_YEAR_BUSINESS_NET in state;
+}
+
+/** The part buckets this state carries. @private */
+function partFields(state) {
+  return tracksBusinessNet(state) ? [...PART_FIELDS, STATE_BUSINESS_NET] : PART_FIELDS;
+}
+
 /** True when this year tracks part-year state residency (a move falls in it). */
 export function tracksPartYear(state) {
   return 'stateYearOrdinaryIncomeYTD' in state;
@@ -80,7 +101,7 @@ export function closeStatePart(state, moveMs) {
   const stateCode = primaryResidencyState(state);
   if (stateCode && getResidency(state, primaryPersonKey(state)) === 'US') {
     const buckets = {};
-    for (const f of PART_FIELDS) {
+    for (const f of partFields(state)) {
       buckets[f] = state[f] ?? 0;
       if (f in state) patch[f] = 0;
     }
@@ -102,7 +123,7 @@ export function statePartsOfYear(state, taxYear) {
   const stateCode = primaryResidencyState(state);
   if (stateCode && getResidency(state, primaryPersonKey(state)) === 'US') {
     const buckets = {};
-    for (const f of PART_FIELDS) buckets[f] = state[f] ?? 0;
+    for (const f of partFields(state)) buckets[f] = state[f] ?? 0;
     parts.push({ stateCode, fromMs: state.statePartFromMs ?? Date.UTC(taxYear, 0, 1),
       toMs: Date.UTC(taxYear, 11, 31), buckets });
   }
@@ -113,5 +134,6 @@ export function statePartsOfYear(state, taxYear) {
 export function stateYearBuckets(state) {
   const out = {};
   for (const [f, y] of Object.entries(STATE_YEAR_BUCKET)) out[f] = state[y] ?? 0;
+  if (tracksBusinessNet(state)) out[STATE_BUSINESS_NET] = state[STATE_YEAR_BUSINESS_NET];
   return out;
 }

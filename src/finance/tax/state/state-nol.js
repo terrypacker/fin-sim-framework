@@ -98,9 +98,7 @@ export function stateNolFor(module, state, year, part = null) {
   // adjustment can give back to the NOL in the loss year.
   const lossAbsorbed = Math.max(0, (rec?.allowedLoss ?? 0) - (rec?.arising ?? 0));
   const ebl = rec?.excessBusinessLoss ?? 0;
-  // A part holds only its own share of the year's business loss, so it adds back no more
-  // than the loss it holds.
-  const addBackPart = part ? Math.min(ebl, Math.max(0, -(part.stateOrdinaryIncomeYTD ?? 0))) : ebl;
+  const addBackPart = part ? partAddBack(ebl, part, year) : ebl;
   const sourceIncome = part ? module._agi(part) + addBackPart : null;
 
   // The year's Nebraska NOL (Form NOL line 41; Schedule I line 46 for a part-year return).
@@ -148,6 +146,32 @@ export function stateNolFor(module, state, year, part = null) {
     closing: opening - deduction + arising - back.carriedBack,
     keepsHistory: records,
   };
+}
+
+/**
+ * A part's share of the year's §461(l) excess (#861): the excess times the part's share of the
+ * year's business loss, never more than all of it. A part with a business profit, or none,
+ * adds back nothing. The excess comes from the year's aggregate business net, so a part whose
+ * loss exceeds the year's (the rest of the year made a business profit) takes all of it.
+ * Nebraska's instructions give no rule for the split; this is the issue's.
+ *
+ * Without the business net per part (a state saved before #861) it falls back to the old
+ * approximation: no more than the ordinary loss the part holds, which wages earned in the same
+ * part hide.
+ */
+function partAddBack(ebl, part, year) {
+  if (!(ebl > 0)) return 0;
+  const partNet = part.stateBusinessNetYTD;
+  const yearNet = year.stateBusinessNetYTD;
+  if (partNet == null || yearNet == null) {
+    return Math.min(ebl, Math.max(0, -(part.stateOrdinaryIncomeYTD ?? 0)));
+  }
+  const partLoss = Math.max(0, -partNet);
+  const yearLoss = Math.max(0, -yearNet);
+  if (!(partLoss > 0)) return 0;
+  // A year column with no loss beside a federal excess cannot happen when both see every
+  // business row; if it does, the part's own loss is the bound.
+  return yearLoss > 0 ? ebl * Math.min(1, partLoss / yearLoss) : Math.min(ebl, partLoss);
 }
 
 /**

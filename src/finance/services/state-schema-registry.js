@@ -555,6 +555,8 @@ export class StateSchemaRegistry {
     this.register('stateYearPensionIncomeYTD',   ParameterValueType.currency('USD'));
     this.register('stateYearSsIncomeYTD',        ParameterValueType.currency('USD'));
     this.register('stateYearCapitalGainsYTD',    ParameterValueType.currency('USD'));
+    this.register('stateBusinessNetYTD',         ParameterValueType.currency('USD'));   // #861
+    this.register('stateYearBusinessNetYTD',     ParameterValueType.currency('USD'));   // #861
     this.register('statePartFromMs',             ParameterValueType.date());
     this.registerPattern('stateMoveYears.*',     ParameterValueType.year());
     this.registerPattern('stateClosedParts.*.stateCode', ParameterValueType.text());
