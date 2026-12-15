@@ -3,7 +3,7 @@ id: fx
 kind: concept
 title: FX
 panels: [chart, watchlist]
-params: [exchangeRateUsdToAud, fxLongRunRateUsdAud, fxProcessModel, fxVolatility, fxReversionSpeed, fxBasisMethod, auForexMethod, fxPurchasingPowerParity]
+params: [exchangeRateUsdToAud, fxLongRunRateUsdAud, fxProcessModel, fxVolatility, fxReversionSpeed, fxBasisMethod, auForexMethod, auForexBalanceElection, fxPurchasingPowerParity]
 design: [47-time-varying-fx-rates.md, 87-foreign-currency-basis-pools.md, 147-au-forex-gains-on-usd-cash.md, 122-fx-purchasing-power-parity.md]
 stamps:
   param:exchangeRateUsdToAud: f845d5
@@ -13,6 +13,7 @@ stamps:
   param:fxReversionSpeed: 392818
   param:fxBasisMethod: 116d2c
   param:auForexMethod: 562bae
+  param:auForexBalanceElection: d164bd
   param:fxPurchasingPowerParity: 615154
   panel:chart: db45f8
   panel:watchlist: fb2d25
@@ -49,6 +50,7 @@ the money bought. The method must be applied consistently across *all* accounts 
 currency, so it is one setting, and a currency position is one pool across every
 account: a transfer between your own accounts is not a disposal.
 
-**Australia sees the mirror image.** For an Australian resident the foreign money is the
-US dollar, and it is taxed whenever it leaves a USD account, on the move since it went
-in. So the plan records each deposit from the start, even in American years.
+**Australia sees the mirror image.** For an Australian resident the US dollar is the
+foreign money, taxed whenever it leaves a USD account, on the move since it went in. So
+the plan records each deposit from the start. An election can excuse small everyday
+accounts.

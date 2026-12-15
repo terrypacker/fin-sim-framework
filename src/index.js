@@ -518,7 +518,7 @@ import { resolvePropertyRateKey, applySeverity, shockSpanMonths, ECONOMIC_REGIME
 import { INHERITANCE } from './scenarios/toolsets/inheritance-toolset.js';
 import { ScenarioCompiler, resolveRunSeed } from './scenarios/toolsets/scenario-compiler.js';
 import { ToolsetRegistry } from './scenarios/toolsets/toolset-registry.js';
-import { US_AU_CROSS_BORDER } from './scenarios/toolsets/us-au-cross-border-toolset.js';
+import { auForexElectionAccounts, US_AU_CROSS_BORDER } from './scenarios/toolsets/us-au-cross-border-toolset.js';
 import { US_BANKING } from './scenarios/toolsets/us-banking-toolset.js';
 import { US_BROKERAGE } from './scenarios/toolsets/us-brokerage-toolset.js';
 import { US_COLLECTIBLES } from './scenarios/toolsets/us-collectibles-toolset.js';
@@ -3058,6 +3058,7 @@ export const Scenarios = {
   ScenarioCompiler,
   resolveRunSeed,
   ToolsetRegistry,
+  auForexElectionAccounts,
   US_AU_CROSS_BORDER,
   US_BANKING,
   US_BROKERAGE,

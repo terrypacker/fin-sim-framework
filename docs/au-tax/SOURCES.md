@@ -176,3 +176,14 @@ trailing links removed, the reasons, Annexure A (facts) and footnotes kept. A si
 decision holding that a US IRA is not a superannuation fund (s305-80(1)) nor a scheme under
 s305-55(2). Cite it by the line numbers in this file.
 
+
+## `ITAA-1997/` — "qualifying forex account" has no paragraph (b), checked 15 Dec 2026 (design 147)
+
+The s995-1 definition of *qualifying forex account* in the volume 10 text extract runs (a), then
+(c), with no (b). The definition falls across a page break, so the gap looked like an extraction
+error. It is not. The authorised PDF and the Word rendition of C2026C00324 volume 10, fetched from
+`https://www.legislation.gov.au/C2004A05138/2026-07-01/2026-07-01/text/original/{pdf|word}/10`,
+both show only (a) "is denominated in a particular *foreign currency; and" and (c) "either: (i) has
+the primary purpose of facilitating transactions; or (ii) is a credit card account." The endnotes in
+volumes 11 and 12 record no repeal of a (b). Design 147 phase 3 reads the definition as (a) and (c).
+Neither rendition is kept: the text extract already on disk is verbatim apart from the page break.

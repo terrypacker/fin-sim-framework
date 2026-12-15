@@ -546,6 +546,17 @@ export class StateSchemaRegistry {
     // and the AUD-per-USD rate a balance with no history is seeded at.
     this.register('auForexMethod',               ParameterValueType.text());
     this.register('auForexOpeningRate',          ParameterValueType.fxRate());
+    // Phase 3 — the $250,000 balance election: its accounts, and its running record.
+    this.registerPattern('auForexElectionAccounts.*',  ParameterValueType.text());
+    this.register('auForexElectionState.fy',        ParameterValueType.year());
+    this.register('auForexElectionState.rate',      ParameterValueType.fxRate());
+    this.register('auForexElectionState.aprY',      ParameterValueType.year());
+    this.register('auForexElectionState.aprSum',    ParameterValueType.decimal(6));
+    this.register('auForexElectionState.aprN',      ParameterValueType.integer());
+    this.register('auForexElectionState.n',         ParameterValueType.integer());
+    this.register('auForexElectionState.start',     ParameterValueType.date());
+    this.register('auForexElectionState.from',      ParameterValueType.date());
+    this.register('auForexElectionState.level',     ParameterValueType.integer());
 
     // US state income tax YTD (design 34) — USD
     this.register('stateOrdinaryIncomeYTD',      ParameterValueType.currency('USD'));

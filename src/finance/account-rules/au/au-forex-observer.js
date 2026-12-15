@@ -184,6 +184,65 @@ const isAuResident = (state) => {
   return false;
 };
 
+// ─── the $250,000 balance election (Subdiv 775-D, design 147 phase 3) ─────────────────
+
+const DAY_MS    = 86_400_000;
+/** s775-245(1)(b): the limit, in AUD; s775-245(2): the buffer band runs to twice it. */
+const LIMIT_AUD = 250_000;
+/** s775-245(3): an increased balance period is relieved for its first 15 days. */
+const BUFFER_MS = 15 * DAY_MS;
+const LEVEL = Object.freeze({ UNDER: 0, BUFFER: 1, OVER: 2 });
+
+/** The start year of the Australian income year (1 July – 30 June) containing `ms`. */
+const fyOf = (ms) => { const d = new Date(ms); return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
+
+/** s775-245(1)-(2): where the elected accounts' combined credit balance sits. */
+function levelOf(totalUsd, rate) {
+  const limit = LIMIT_AUD / rate;
+  return totalUsd <= limit ? LEVEL.UNDER : totalUsd <= 2 * limit ? LEVEL.BUFFER : LEVEL.OVER;
+}
+
+/**
+ * s775-245(3)'s table, as one rule. The first increased balance period of an income year
+ * is relieved for its first 15 days (items 1, 3), counted from where it began if it ran
+ * on from the year before (items 2, 4). The second is relieved for its first 15 days only
+ * if the first lasted 15 days or less (items 5, 6). No later period is relieved.
+ */
+function passes(e, t) {
+  if (e.level === LEVEL.UNDER) return true;
+  if (e.level === LEVEL.OVER)  return false;
+  if (e.n === 1) return t - e.from <= BUFFER_MS;
+  if (e.n === 2) return e.firstShort === true && t - e.start <= BUFFER_MS;
+  return false;
+}
+
+/** Move the record to `level` at `t`: an increased balance period starts or ends. */
+function setLevel(e, level, t) {
+  if (level === e.level) return;
+  if (level === LEVEL.BUFFER) { e.n += 1; e.start = t; e.from = t; }
+  else if (e.level === LEVEL.BUFFER) {
+    if (e.n === 1) e.firstShort = t - e.from <= BUFFER_MS;
+    e.start = null; e.from = null;
+  }
+  e.level = level;
+}
+
+/**
+ * A new income year: the threshold's rate is the average for April, "the third month
+ * that preceded the income year" (s775-245(4): June, May, April), or the last rate known
+ * when the run did not see that April. An increased balance period still open at
+ * 30 June ends there and a new one begins on 1 July (s775-245(2) keeps a period inside an
+ * income year); items 2 and 4 count the two together, so `from` keeps the old start.
+ */
+function rollYear(e, fy, fallbackRate) {
+  const rate = e.aprY === fy && e.aprN > 0 ? e.aprSum / e.aprN : (e.rate ?? fallbackRate);
+  const carried = e.level === LEVEL.BUFFER;
+  e.fy = fy; e.rate = rate; e.firstShort = null;
+  e.n = carried ? 1 : 0;
+  e.start = carried ? Date.UTC(fy, 6, 1) : null;
+  if (!carried) e.from = null;
+}
+
 /**
  * Build the observer. It keeps no pool of its own: state is authoritative, so a restored
  * snapshot or a rewind cannot leave it describing a world the run has left.
@@ -197,6 +256,11 @@ export function createAuForexObserver() {
   // before its actions' reducers run), so one buffer is enough.
   let opening = null;
   let present = null;
+  // Design 147 phase 3: which of `keys` the $250,000 election covers, and the last day the
+  // election's clock was advanced (once a day is enough: the buffer counts days).
+  let elected = null;
+  let lastDay = null;
+  let lastResident = null;
 
   const rescan = (state) => {
     keys = [];
@@ -204,6 +268,80 @@ export function createAuForexObserver() {
     openingKeys ??= new Set(keys);
     opening = new Float64Array(keys.length);
     present = new Uint8Array(keys.length);
+    const list = state?.auForexElectionAccounts;
+    elected = new Uint8Array(keys.length);
+    if (Array.isArray(list)) for (let i = 0; i < keys.length; i++) elected[i] = list.includes(keys[i]) ? 1 : 0;
+  };
+
+  /** The combined balance of the elected pools, before (`useOpening`) or after the move. */
+  const electedTotal = (state, ks, op, pr, el, useOpening) => {
+    let t = 0;
+    for (let i = 0; i < ks.length; i++) {
+      if (!el[i] || !pr[i]) continue;
+      const v = useOpening ? op[i] : (state[ks[i]]?.balance ?? 0);
+      if (v > 0) t += v;
+    }
+    return t;
+  };
+
+  /**
+   * The election's status changed: every elected pool's basis restarts at today's rate.
+   * Starting to pass is a deemed cessation and reacquisition (s775-255) whose forex
+   * realisation event 2 happens while the account passes, so s775-250 disregards it (design
+   * 147 Q11, a reading the owner has still to confirm).
+   * Ceasing to pass moves each right's tax recognition time to that moment (s775-260).
+   * The account is replaced, not edited: it may be one this reducer never touched, which
+   * the undo log has not copied (design 139 §4.2).
+   */
+  const rebase = (state, ks, op, pr, el, useOpening, fifo, day) => {
+    for (let i = 0; i < ks.length; i++) {
+      if (!el[i] || !pr[i]) continue;
+      const a = state[ks[i]];
+      if (!a || !isAuForexPool(a)) continue;
+      const units = Math.max(0, useOpening ? op[i] : (a.balance ?? 0));
+      const rate  = audRate(state, currencyOf(a));
+      const basis = units > EPS && rate > 0 ? units * rate : 0;
+      const next  = { ...a, auFxBasisAud: basis };
+      if (fifo) next.auFxLots = units > EPS ? [{ date: day, units, basis }] : [];
+      state[ks[i]] = next;
+    }
+  };
+
+  /**
+   * Advance the election to `t` with the elected pools at `total`, and rebase when the
+   * status flips. Returns whether the elected accounts pass the limited balance test now.
+   * While no one is AU-resident the election has nothing to do and its status lapses.
+   */
+  const advanceElection = (state, t, total, ks, op, pr, el, useOpening, day, daily) => {
+    const prev = state.auForexElectionState;
+    if (!isAuResident(state)) {
+      if (prev?.passing != null) state.auForexElectionState = { ...prev, passing: null };
+      return false;
+    }
+    const e = prev ? { ...prev } : { fy: null, rate: null, aprY: null, aprSum: 0, aprN: 0,
+      n: 0, start: null, from: null, firstShort: null, level: LEVEL.UNDER, passing: null };
+    const spot = audRate(state, 'USD');
+    if (daily) {
+      const d = new Date(t);
+      if (d.getUTCMonth() === 3 && spot > 0) {
+        if (e.aprY !== d.getUTCFullYear()) { e.aprY = d.getUTCFullYear(); e.aprSum = 0; e.aprN = 0; }
+        e.aprSum += spot; e.aprN += 1;
+      }
+      const fy = fyOf(t);
+      if (e.fy !== fy) rollYear(e, fy, state.auForexOpeningRate > 0 ? state.auForexOpeningRate : spot);
+    }
+    if (!(e.rate > 0)) return false;
+    setLevel(e, levelOf(total, e.rate), t);
+    const pass = passes(e, t);
+    if (pass !== e.passing) {
+      // Lapsed to null on leaving Australia: coming back is the election starting to apply.
+      if (e.passing != null || pass) rebase(state, ks, op, pr, el, useOpening, methodOf(state) === AU_FOREX_METHOD.FIFO, day);
+      e.passing = pass;
+    }
+    let changed = !prev;
+    if (prev) for (const k in e) if (e[k] !== prev[k]) { changed = true; break; }
+    if (changed) state.auForexElectionState = e;
+    return pass;
   };
 
   return {
@@ -228,6 +366,23 @@ export function createAuForexObserver() {
       const ks = keys;
       const op = opening;
       const pr = present;
+      const el = elected;
+      const electing = state.auForexElectionAccounts != null;
+      // The election's clock: the April rate, the income year and the buffer's 15 days
+      // move with time, not only with money, so it advances once a day, before this move.
+      let passing = false;
+      if (electing) {
+        const t = date instanceof Date ? date.getTime() : Date.parse(date);
+        const dayNum = Math.floor(t / DAY_MS);
+        // A move mid-day also restarts the clock: the election starts (or lapses) at the move.
+        const resident = isAuResident(state);
+        const daily = dayNum !== lastDay || resident !== lastResident;
+        lastDay = dayNum;
+        lastResident = resident;
+        passing = daily
+          ? advanceElection(state, t, electedTotal(state, ks, op, pr, el, true), ks, op, pr, el, true, dayOf(date), true)
+          : state.auForexElectionState?.passing === true;
+      }
       let debits = null;
       let credits = null;
       for (let i = 0; i < ks.length; i++) {
@@ -265,7 +420,7 @@ export function createAuForexObserver() {
           rescale(pool, m.account.balance ?? 0);
           write(m.account, pool);
         }
-        return [];
+        return NONE;
       }
 
       // ── the declared gross withdrawal: its pool is a top-up credit, then a disposal ──
@@ -282,8 +437,11 @@ export function createAuForexObserver() {
 
       const resident = isAuResident(state);
       const emitted  = [];
+      const electedKey = (key) => { const i = ks.indexOf(key); return i >= 0 && el[i] === 1; };
       const realise  = (key, account, units, basis) => {
         if (!resident || account.auForexPrivate === true || !(units > EPS)) return;
+        // s775-250(1): disregarded while the elected accounts pass the limited balance test.
+        if (passing && electedKey(key)) return;
         const rate = audRate(state, currencyOf(account));
         if (!(rate > 0)) return;
         const amount = units * rate - basis;
@@ -326,6 +484,12 @@ export function createAuForexObserver() {
         const out = consume(gross.pool, gross.units);
         write(gross.account, gross.pool);
         realise(gross.key, gross.account, out.units, out.basis);
+      }
+
+      // ── 4. the election, on the balances this move left ───────────────────────────
+      if (electing) {
+        const t = date instanceof Date ? date.getTime() : Date.parse(date);
+        advanceElection(state, t, electedTotal(state, ks, op, pr, el, false), ks, op, pr, el, false, day, false);
       }
 
       return emitted;

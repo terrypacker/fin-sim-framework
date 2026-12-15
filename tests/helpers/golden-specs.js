@@ -175,6 +175,18 @@ export const GOLDEN_SPECS = [
     mutateCfg: (cfg) => { delete cfg.parameters.moveDate; },
   },
   {
+    name:        'au-forex-election',
+    description:
+      'Design 147 phase 3 — the $250,000 balance election (Subdiv 775-D) on the default '
+      + 'US→AU plan across the 2031 move. Pins the elected accounts (the US transaction '
+      + 'account), the election\'s record (April rate, income year, buffer periods), the '
+      + 'basis restart when it starts to apply on arrival (s775-255), and the event-2 '
+      + 'results it disregards. Short: the move year and three resident years.',
+    simStart: new Date(Date.UTC(2030, 0, 1)),
+    simEnd:   new Date(Date.UTC(2035, 0, 1)),
+    params:   { auForexBalanceElection: true },
+  },
+  {
     name:        'speculative-stake',
     description:
       'Design 88 phase 1 (recognition): the default plan with its private company '

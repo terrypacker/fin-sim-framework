@@ -110,6 +110,24 @@ function _residencyMoveEvents(context) {
 
 const DAY_MS = 86_400_000;
 
+/**
+ * Design 147 phase 3 — the accounts the $250,000 balance election covers: every
+ * *qualifying forex account* (s995-1: (a) denominated in a foreign currency, (c)(i) its
+ * primary purpose is to facilitate transactions). The model reads (c)(i) as a checking
+ * account, or the account each country's spending debits: the one flagged Transaction
+ * Account, or with none flagged, the savings fallback (design 55 §7). The observer still
+ * requires a cash-only deposit (`isAuForexPool`).
+ */
+export function auForexElectionAccounts(accounts) {
+  const ccy = (a) => a.currency?.code ?? a.currency ?? (a.country === 'AU' ? 'AUD' : 'USD');
+  const flagged = new Set(accounts.filter(a => a.isTransactionAccount === true).map(a => a.country));
+  return accounts
+    .filter(a => ccy(a) !== 'AUD' && a.stateKey != null)
+    .filter(a => a.type === 'checking' || a.isTransactionAccount === true
+      || (!flagged.has(a.country) && a.role === ACCOUNT_ROLES.US_SAVINGS))
+    .map(a => a.stateKey);
+}
+
 /** Design 147 Q3 — whether the plan starts in, or ever moves to, Australia. */
 function _everAuResident(context) {
   const p = context.parameters ?? {};
@@ -349,6 +367,18 @@ export const US_AU_CROSS_BORDER = {
           + 'in any plan that is ever AU-resident (design 147).',
       },
       {
+        key: 'auForexBalanceElection', label: 'AU $250k Forex Balance Election',
+        type: 'Boolean', group: 'FX', mc: false, opt: true,
+        defaultValue: false,
+        description: 'The election in Subdiv 775-D ITAA 1997 for an Australian resident\'s '
+          + 'foreign-currency transaction accounts. While their combined balance is at most the '
+          + 'USD equivalent of A$250,000 (at April\'s average rate before each 1 July), money '
+          + 'leaving them books no forex gain or loss. Up to A$500,000 is allowed for 15 days, '
+          + 'twice a year. Crossing in either direction restarts the accounts\' AUD cost at '
+          + 'that day\'s rate (s775-255, s775-260). Covers checking accounts and each '
+          + 'country\'s transaction account (design 147 phase 3).',
+      },
+      {
         key: 'auRmdTreatment', label: 'AU Treatment of US RMDs',
         type: 'Enum', group: 'Cross Border', mc: false, opt: false,
         options: ['ART18_FULL', 'ART18_EARNINGS_ONLY', 'ART21', 'NO_RELIEF'],
@@ -424,6 +454,10 @@ export const US_AU_CROSS_BORDER = {
       ...(_everAuResident(context) ? {
         auForexMethod:      p.auForexMethod ?? 'fifo',
         auForexOpeningRate: p.exchangeRateUsdToAud ?? DEFAULT_USD_AUD_RATE,
+        // Phase 3 — the $250,000 balance election (Subdiv 775-D): its accounts, only when
+        // the plan elects it.
+        ...(p.auForexBalanceElection === true
+          ? { auForexElectionAccounts: auForexElectionAccounts(context.accounts ?? []) } : {}),
       } : {}),
       // Design 142 Q1 — a plan that STARTS AU-resident opened with lots whose AU
       // acquisition rate is unknown; the plan's opening rate stands in for it. Absent for

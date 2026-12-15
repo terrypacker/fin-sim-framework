@@ -9,11 +9,11 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-284 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 194 action types · 108 tools · 473 state field types · 95 topics · 155 design docs
+285 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 194 action types · 108 tools · 483 state field types · 95 topics · 155 design docs
 
 ---
 
-## Parameters (284)
+## Parameters (285)
 
 Every configurable parameter, from `IntlRetirementScenario.buildFullParamSchema()`, then
 the other scenario classes' own params (`via SCENARIO (<scenarioId>)`).
@@ -333,8 +333,10 @@ scenario's own schema), which is where to go to change it.
 - **`farmDemoCropYear`** — Demo crop year · `Number` · default `2027` · range 1976…2027 · via SCENARIO (us-farm)
   Crop year of the US Farm demo. The demo farm, its season window and its dated records move to this year, so the Field P&L charts read that year's published prices; the demo's illustrative costs do not change. Ignored by a farm loaded from a file.
 
-### FX (10)
+### FX (11)
 
+- **`auForexBalanceElection`** — AU \$250k Forex Balance Election · `Boolean` · default `false` · sweep: opt · via US_AU_CROSS_BORDER
+  The election in Subdiv 775-D ITAA 1997 for an Australian resident's foreign-currency transaction accounts. While their combined balance is at most the USD equivalent of A\$250,000 (at April's average rate before each 1 July), money leaving them books no forex gain or loss. Up to A\$500,000 is allowed for 15 days, twice a year. Crossing in either direction restarts the accounts' AUD cost at that day's rate (s775-255, s775-260). Covers checking accounts and each country's transaction account (design 147 phase 3).
 - **`auForexMethod`** — AU Forex Method (USD cash) · `Enum` · default `fifo` · one of `fifo`, `weighted-average` · via US_AU_CROSS_BORDER
   The order in which an Australian resident's USD cash leaves its bank deposits for Div 775 ITAA 1997. Each withdrawal, conversion or payment out of a USD deposit is forex realisation event 2 (s775-45): the units withdrawn times the change in the AUD rate since they were deposited is ordinary income, or a deduction when the rate fell. FIFO is the Act's rule (s775-145(1)); weighted average is the written election ITAR 775-145.01 allows. Deposits are tracked from the plan start in any plan that is ever AU-resident (design 147).
 - **`fxBasisMethod`** — §988 Lot Consumption Method · `Enum` · default `pro-rata` · one of `pro-rata`, `fifo` · via US_AU_CROSS_BORDER
@@ -2386,7 +2388,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (473)
+## State field types (483)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2518,6 +2520,16 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `auDiscountableGainsYTD` | currency(AUD) |
 | `auDiscountAllowanceYTD` | currency(AUD) |
 | `auDiscountApportionedBaseYTD` | currency(AUD) |
+| `auForexElectionAccounts.*` | text |
+| `auForexElectionState.aprN` | integer |
+| `auForexElectionState.aprSum` | decimal |
+| `auForexElectionState.aprY` | year |
+| `auForexElectionState.from` | date |
+| `auForexElectionState.fy` | year |
+| `auForexElectionState.level` | integer |
+| `auForexElectionState.n` | integer |
+| `auForexElectionState.rate` | fxRate |
+| `auForexElectionState.start` | date |
 | `auForexMethod` | text |
 | `auForexOpeningRate` | fxRate |
 | `auFrankingCreditYTD` | currency(AUD) |
@@ -2921,7 +2933,7 @@ what the in-app panel keys on.
 | [Field P&L](panels/field-pnl.md) | panel | 229 | 1 panel · 1 param · design 134 |
 | [Forward Ladders](concepts/forward-ladders.md) | concept | 348 | 1 panel · 1 param · design 135, 97, 128 |
 | [Funding and Instalments](concepts/funding-and-instalments.md) | concept | 248 | 2 panels · 3 params · design 107 |
-| [FX](concepts/fx.md) | concept | 392 | 2 panels · 8 params · design 47, 87, 147, 122 |
+| [FX](concepts/fx.md) | concept | 392 | 2 panels · 9 params · design 47, 87, 147, 122 |
 | [Handler](nodes/handler.md) | node | 208 | 2 panels · design 2 |
 | [Help](panels/help.md) | panel | 223 | 1 panel · design 108 |
 | [Holdings](panels/holdings.md) | panel | 232 | 1 panel · design 82 |
