@@ -9,11 +9,11 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-282 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 440 state field types · 92 topics · 154 design docs
+283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 446 state field types · 93 topics · 154 design docs
 
 ---
 
-## Parameters (282)
+## Parameters (283)
 
 Every configurable parameter, from `IntlRetirementScenario.buildFullParamSchema()`, then
 the other scenario classes' own params (`via SCENARIO (<scenarioId>)`).
@@ -645,7 +645,7 @@ scenario's own schema), which is where to go to change it.
 - **`k401ToIraConversionEnabled`** — 401(k)→IRA Conversion Enabled · `Boolean` · default `true` · via US_RETIREMENT
   If true, each 401(k) is rolled into the owner's first IRA, on the date set on that person (blank = the day they stop work)
 
-### US Tax (8)
+### US Tax (9)
 
 - **`residencyState`** — US Residency State · `Enum` · default — · one of —, `NE`, `HI`, `SD` · sweep: opt · via SCENARIO
   US state of residency for state income tax (NE, HI, SD). Blank = none.
@@ -661,6 +661,8 @@ scenario's own schema), which is where to go to change it.
   Annual rate at which the Social Security contribution and benefit base (§3121(a)(1)) is projected to rise past the last SSA announcement, as a spread ADDED TO inflation. The real base tracks the SSA average wage index, which has run about 1% a year above CPI since 1992, hence the default 0.010; 0 = track CPI.
 - **`usFilingSingle`** — Filing Single · `Boolean` · default — · via US_TAX
   Override filing status auto-detection (true = no spouse in the plan, false = married filing jointly). A single filer with a dependent files as head of household.
+- **`usNraSpouseElection`** — Non-Citizen Spouse Election · `Enum` · default `NONE` · one of `NONE`, `ELECT` · via US_TAX
+  For a US citizen married to someone who is not one: whether the couple make the §6013(g) election to treat the spouse as a US resident. ELECT files jointly every year, with both incomes on the US return. NONE, the law's default, files married filing separately (head of household with a qualifying person) in each year the spouse is a nonresident alien, which is any year the household lives outside the US for even a day, and keeps the spouse's income and Australian tax off the US return. Has no effect unless exactly one of two people is a US citizen.
 - **`usStateBracketIndexSpread`** — US State Bracket Indexation Spread · `Number` · default `0` · sweep: mc · via US_STATE_TAX
   Annual rate at which US STATE tax brackets and standard deductions are projected to rise past each state's last published table, expressed as a spread ADDED TO inflation (0 = track CPI, -0.03 against 3% inflation = frozen brackets, which is what HI and NE law actually says). Published years are always used as legislated.
 
@@ -2379,7 +2381,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (440)
+## State field types (446)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2775,6 +2777,12 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usNegativeIncomeYTD` | currency(USD) |
 | `usNetInvestmentIncomeYTD` | currency(USD) |
 | `usNolCarryforward` | currency(USD) |
+| `usNraSpouse.citizenKey` | text |
+| `usNraSpouse.personKey` | text |
+| `usNraSpouse.startingResidency` | text |
+| `usNraSpouse.timeline.*.0` | date |
+| `usNraSpouse.timeline.*.1` | text |
+| `usOffReturnPersons.*` | text |
 | `usOrdinaryIncomeYTD` | currency(USD) |
 | `usPassiveActivityIncomeYTD` | currency(USD) |
 | `usPassiveLossCarryforward` | currency(USD) |
@@ -2831,7 +2839,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (92)
+## Topics (93)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2864,7 +2872,7 @@ what the in-app panel keys on.
 | [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
 | [Dependents](nodes/dependent.md) | node | 248 | design 144 |
-| [Dependent Care](concepts/dependent-care.md) | concept | 349 | design 144 |
+| [Dependent Care](concepts/dependent-care.md) | concept | 380 | design 144 |
 | [Decision Graph](panels/dg-config.md) | panel | 168 | 1 panel · design 30 |
 | [DG Results](panels/dg-results.md) | panel | 162 | 1 panel · design 30 |
 | [Drawdown Order](concepts/drawdown-order.md) | concept | 334 | 2 panels · 22 params · design 44, 65, 97 |
@@ -2897,6 +2905,7 @@ what the in-app panel keys on.
 | [MC Runs](panels/mc-runs.md) | panel | 234 | 1 panel · design 100 |
 | [Mortality and Survivorship](concepts/mortality.md) | concept | 263 | 2 panels · 5 params |
 | [MPC Cockpit](panels/mpc-cockpit.md) | panel | 244 | 1 panel · design 39, 80 |
+| [Non-Citizen Spouse](concepts/non-citizen-spouse.md) | concept | 298 | 1 param · design 146 |
 | [Optimize](panels/opt-config.md) | panel | 247 | 1 panel |
 | [OPT Results](panels/opt-results.md) | panel | 186 | 1 panel |
 | [OPT Runs](panels/opt-runs.md) | panel | 139 | 1 panel |
@@ -2931,7 +2940,7 @@ what the in-app panel keys on.
 | [Tax Harvesting and Asset Location](concepts/tax-harvesting.md) | concept | 235 | 2 panels · 3 params · design 29, 94 |
 | [Time Controls and Step Back](workflows/time-controls-and-step-back.md) | workflow | 427 | 2 panels · design 139 |
 | [Timeline](panels/timeline.md) | panel | 203 | 1 panel |
-| [US Tax](concepts/us-tax.md) | concept | 386 | 1 panel · 8 params · design 71 |
+| [US Tax](concepts/us-tax.md) | concept | 390 | 1 panel · 8 params · design 71 |
 | [Watchlist](panels/watchlist.md) | panel | 209 | 1 panel · design 101 |
 
 ---

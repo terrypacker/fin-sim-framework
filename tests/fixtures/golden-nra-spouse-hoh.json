@@ -1,0 +1,2131 @@
+{
+ "activeRegimes": [],
+ "auCapitalGainsYTD": 0,
+ "auCgtEffectiveRate": null,
+ "auDeductibleSuperYTD": 0,
+ "auDiscountAllowanceYTD": 0,
+ "auDiscountApportionedBaseYTD": 0,
+ "auDiscountableGainsYTD": 0,
+ "auFixedIncomeAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 1143.91,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "drawdownPriority": 1,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": {
+     "AU": 1069.06
+    },
+    "costBasis": 1000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld6",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 1143.91,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "FIXED_INCOME_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "au-fixed-income",
+  "stateKey": "auFixedIncomeAccount",
+  "type": "brokerage"
+ },
+ "auFrankingCreditYTD": 0,
+ "auGdpUplift": 0.05,
+ "auHouseProperty": {
+  "accumulatedDepreciation": 0,
+  "acquisitionDate": null,
+  "annualDepreciationOverride": null,
+  "annualRunningCost": 0,
+  "appreciationRate": 0.04,
+  "appreciationSchedule": null,
+  "auDeemedSale2027": {
+   "accumulatedDepreciation": 0,
+   "applied": false,
+   "capitalizedImprovements": 0,
+   "priceLevel": 0.908546847901,
+   "reason": "not-au-resident",
+   "value": 1000000,
+   "valueSource": "start-value"
+  },
+  "balanceAtResidencyChange": 1040000,
+  "capitalizeRepairs": 0,
+  "capitalizedImprovements": 0,
+  "claimDownsizerContribution": false,
+  "costBasis": 900000,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "isPrimaryResidence": true,
+  "kind": "real-property",
+  "landValueRatio": 0.2,
+  "mainResidenceFrom": null,
+  "mainResidenceUntil": null,
+  "market": null,
+  "monthlyMortgage": 0,
+  "monthlyRent": 0,
+  "mortgageBalance": 0,
+  "mortgageInterestRate": 0,
+  "occupancyRate": 0.95,
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "joint",
+  "plannedSaleDate": null,
+  "purchaseDate": null,
+  "purchaseFundFrom": null,
+  "purchasePrice": null,
+  "purchasePriceIsNominal": false,
+  "rentalEnabled": false,
+  "rentalExpenseRatio": 0.25,
+  "repairLambda": 0,
+  "repairMedian": 0,
+  "repairModel": "NONE",
+  "repairProb": 0,
+  "repairSigma": 0.6,
+  "repairValuePct": 0,
+  "runningCostGrowth": 0,
+  "runningCostValuePct": 0,
+  "stateKey": "auHouseProperty",
+  "value": 1124864
+ },
+ "auNonResidentWithholdingYTD": 0,
+ "auNotionalTaxRate": 0.25,
+ "auNrWithholdingInterestYTD": 0,
+ "auNrWithholdingUnfrankedDividendYTD": 0,
+ "auOrdinaryIncomeYTD": 0,
+ "auPersonCapitalGainsYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonCapitalLossPool": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonDeductibleSuperYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonDiscountAllowanceYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonDiscountApportionedBaseYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonDiscountableGainsYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonEarnedIncomeYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonFrankingCreditYTD": {
+  "primary": 520.294285714,
+  "spouse": 0
+ },
+ "auPersonNonResidentWithholdingYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonNrWithholdingInterestYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonNrWithholdingUnfrankedDividendYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonOrdinaryIncomeYTD": {
+  "primary": 87277.0646337,
+  "spouse": 25883.6588761
+ },
+ "auPersonRealCapitalGainsYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonSuperTaxYTD": {
+  "primary": -234.8725,
+  "spouse": -117.439
+ },
+ "auPersonTaxLossPool": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonUsSourceCapGainsAudYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonUsSourceOrdinaryAudYTD": {
+  "primary": 84968.5984516,
+  "spouse": 0
+ },
+ "auPersonUsSourceRealCapGainsAudYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auRealCapitalGainsYTD": 0,
+ "auSavingsAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 7329.16,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "drawdownPriority": 0,
+  "fxBasisRate": 1.49236438855,
+  "fxBasisUsd": 4911.10619916,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "CASH",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 7329.16211011,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld5",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 7329.16211011,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "SAVINGS_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 3000,
+  "ownerId": "primary",
+  "ownershipType": "joint",
+  "role": "au-savings",
+  "stateKey": "auSavingsAccount",
+  "type": "savings"
+ },
+ "auStockAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 72886.09,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "drawdownPriority": 2,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": {
+     "AU": 62867.8
+    },
+    "costBasis": 40000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld7",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 65872.63,
+    "maturityDate": null,
+    "pricePerUnit": 109.78771667,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 600,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": {
+     "AU": 1069.1
+    },
+    "costBasis": 1032.33,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2029",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested dividends",
+    "marketValue": 1120.19,
+    "maturityDate": null,
+    "pricePerUnit": 109.78751281,
+    "purchaseDate": "2029-07-01T00:00:00.000Z",
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 10.2032551,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": {
+     "AU": 2193.01
+    },
+    "costBasis": 2167.83,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2030",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested dividends",
+    "marketValue": 2297.86,
+    "maturityDate": null,
+    "pricePerUnit": 109.78840879,
+    "purchaseDate": "2030-07-01T00:00:00.000Z",
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 20.9298962,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 2313.11,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2031",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested dividends",
+    "marketValue": 2376.69,
+    "maturityDate": null,
+    "pricePerUnit": 109.78798467,
+    "purchaseDate": "2031-07-01T00:00:00.000Z",
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 21.64799734,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.1136018263,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1214.02,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2032",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested dividends",
+    "marketValue": 1218.72,
+    "maturityDate": null,
+    "pricePerUnit": 109.78713072,
+    "purchaseDate": "2032-07-01T00:00:00.000Z",
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 11.10075463,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "au-stock",
+  "stateKey": "auStockAccount",
+  "type": "brokerage"
+ },
+ "auSuperCapsByPerson": {
+  "primary": {
+   "bringForward": null,
+   "concessionalYTD": 0,
+   "nonConcessionalYTD": 0,
+   "qualifyingEarningsYTD": 0,
+   "sgYTD": 0,
+   "tsbAtFyStart": 300158.54,
+   "unusedByFy": {
+    "2029": 32500,
+    "2030": 32500,
+    "2031": 32500
+   }
+  },
+  "spouse": {
+   "bringForward": null,
+   "concessionalYTD": 0,
+   "nonConcessionalYTD": 0,
+   "qualifyingEarningsYTD": 0,
+   "sgYTD": 0,
+   "tsbAtFyStart": 150079.23,
+   "unusedByFy": {
+    "2029": 32500,
+    "2030": 32500,
+    "2031": 32500
+   }
+  }
+ },
+ "auSuperTaxYTD": 0,
+ "baseAppreciationRates": {},
+ "baseExchangeRates": {
+  "USD_AUD": 1.52
+ },
+ "baseFxFees": {
+  "USD_AUD": 15
+ },
+ "baseFxVol": {
+  "USD_AUD": 0
+ },
+ "baseGrowthRates": {
+  "EQUITY_AU": 0.067,
+  "EQUITY_INTL_EX_AU": 0.079,
+  "EQUITY_INTL_EX_US": 0.072,
+  "EQUITY_US": 0.072,
+  "GOLD": 0.05
+ },
+ "baseInflationRates": {
+  "AU": 0.027,
+  "US": 0.023
+ },
+ "baseInterestRates": {
+  "FIXED_INCOME_AU": 0.048,
+  "FIXED_INCOME_US": 0.042,
+  "PRIME_AU": 0.0365,
+  "PRIME_US": 0.03,
+  "SAVINGS_AU": 0.045,
+  "SAVINGS_AU::auSavingsAccount": 0.045,
+  "SAVINGS_US": 0.03,
+  "SAVINGS_US::usSavingsAccount": 0.03
+ },
+ "baseYieldCurve": {
+  "AU": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ],
+  "US": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ]
+ },
+ "bracketIndexAccumulator": {
+  "AU": 1.1136018263,
+  "US": 1.09578519295,
+  "US_FEIE": 1.09578519295,
+  "US_FICA": 1.13612841787,
+  "US_STATE": 1.10377614081
+ },
+ "bracketIndexAccumulatorByYear": {
+  "AU": {
+   "2029": 1,
+   "2030": 1.03832511462,
+   "2031": 1.07628196845,
+   "2032": 1.1136018263
+  },
+  "US": {
+   "2030": 1,
+   "2031": 1.03334142243,
+   "2032": 1.06512022201,
+   "2033": 1.09578519295
+  },
+  "US_FEIE": {
+   "2030": 1,
+   "2031": 1.03334142243,
+   "2032": 1.06512022201,
+   "2033": 1.09578519295
+  },
+  "US_FICA": {
+   "2030": 1,
+   "2031": 1.04584142243,
+   "2032": 1.09107765774,
+   "2033": 1.13612841787
+  },
+  "US_STATE": {
+   "2030": 1,
+   "2031": 1.03584142243,
+   "2032": 1.07028670915,
+   "2033": 1.10377614081
+  }
+ },
+ "bracketIndexSpreads": {
+  "AU": 0,
+  "US": -0.0025,
+  "US_FEIE": -0.0025,
+  "US_FICA": 0.01,
+  "US_STATE": 0
+ },
+ "collectibleAccount": {
+  "acquisitionDateByCountry": {
+   "AU": 1940630400000
+  },
+  "acquisitionPriceLevel": 1.07628196845,
+  "appreciationRate": 0.03,
+  "appreciationSchedule": null,
+  "auFxBasisRate": 1.50075038182,
+  "balanceAtResidencyChange": 103000,
+  "costBaseByCountry": {
+   "AU": 103000
+  },
+  "costBasis": 60000,
+  "country": "US",
+  "isGold": true,
+  "kind": "collectible",
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "sole",
+  "plannedSaleDate": null,
+  "stateKey": "collectibleAccount",
+  "value": 109272.7
+ },
+ "companyEquityAccount": {
+  "acquisitionDateByCountry": {
+   "AU": 1940630400000
+  },
+  "acquisitionPriceLevel": 1.07628196845,
+  "appreciationRate": 0.08,
+  "appreciationSchedule": null,
+  "auFxBasisRate": 1.50075038182,
+  "balanceAtResidencyChange": 540000,
+  "costBaseByCountry": {
+   "AU": 540000
+  },
+  "costBasis": 50000,
+  "country": "US",
+  "kind": "company",
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "sole",
+  "plannedSaleDate": "2033-01-15",
+  "stateKey": "companyEquityAccount",
+  "value": 629856
+ },
+ "cpiAccumulator": {
+  "AU": 1.1136018263,
+  "US": 1.10377614081
+ },
+ "cpiRates": {},
+ "crossBorderDrawdown": "LOCAL_FIRST",
+ "cumulativeConsumption": 240000,
+ "cumulativeConsumptionMarginalUtility": 0.0000661362230551,
+ "cumulativeConsumptionUtility": 71.1181836926,
+ "cumulativeConsumptionUtilityCount": 36,
+ "cumulativeDeficit": 0,
+ "cumulativeTaxesPaid": 76008.8015605,
+ "currentPeriods": {
+  "AU": {
+   "endMs": 2003788800000,
+   "id": "AU-2032-2033",
+   "name": "2032-2033",
+   "startMs": 1972252800000,
+   "type": "YEAR_AU"
+  },
+  "US": {
+   "endMs": 2019686400000,
+   "id": "US-2033",
+   "name": "2033",
+   "startMs": 1988150400000,
+   "type": "YEAR_US"
+  }
+ },
+ "deficitMonths": 0,
+ "dependents": [
+  {
+   "birthDate": "2024-04-10",
+   "careExpenseAnnual": 8000,
+   "id": "dep1",
+   "name": "Child",
+   "relationship": "CHILD"
+  }
+ ],
+ "discretionarySharePct": 0.3,
+ "drawdownLotStrategy": "FIFO",
+ "drawdownMode": "ORDERED",
+ "drawdownRebalanceWeight": 0,
+ "drawdownSleeveOrder": "FIFO",
+ "drawdownSleeveWeights": {
+  "BOND": 0.4,
+  "CASH": 0.2,
+  "EQUITY": 0.6,
+  "GOLD": 0.8
+ },
+ "earlyWithdrawalBeforeBrokerage": false,
+ "effectiveAppreciationRates": {},
+ "effectiveDividendAdjustments": {},
+ "effectiveExchangeRates": {
+  "USD_AUD": 1.48631924398
+ },
+ "effectiveFxFees": {
+  "USD_AUD": 15
+ },
+ "effectiveFxVol": {
+  "USD_AUD": 0
+ },
+ "effectiveGrowthRates": {
+  "EQUITY_AU": 0.067,
+  "EQUITY_INTL_EX_AU": 0.079,
+  "EQUITY_INTL_EX_US": 0.072,
+  "EQUITY_US": 0.072,
+  "GOLD": 0.05
+ },
+ "effectiveInflationRates": {
+  "AU": 0.0339084583214,
+  "US": 0.0312901499857
+ },
+ "effectiveInterestRates": {
+  "FIXED_INCOME_AU": 0.0471463790141,
+  "FIXED_INCOME_US": 0.0449267005232,
+  "PRIME_AU": 0.0413778342054,
+  "PRIME_US": 0.0335567541081,
+  "SAVINGS_AU": 0.045,
+  "SAVINGS_AU::auSavingsAccount": 0.0498778342054,
+  "SAVINGS_US": 0.03,
+  "SAVINGS_US::usSavingsAccount": 0.0335567541081
+ },
+ "equityAnchor": {
+  "glideYears": 4,
+  "long": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.076,
+   "EQUITY_INTL_EX_US": 0.085,
+   "EQUITY_US": 0.068
+  },
+  "near": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.079,
+   "EQUITY_INTL_EX_US": 0.072,
+   "EQUITY_US": 0.072
+  },
+  "nearYears": 10,
+  "startYear": 2030
+ },
+ "equityReturnDev": {},
+ "equityReturnDriftComp": {},
+ "equityReturnMarketDev": 0,
+ "expenseRebaseRates": {
+  "USD_AUD": 1.52364458502
+ },
+ "expenses": {
+  "discretionary": 1996.25789401,
+  "essential": 4657.93508602
+ },
+ "fixedIncomeAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 93640.51,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 1,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.50075038182,
+    "costBaseByCountry": {
+     "AU": 86684.27
+    },
+    "costBasis": 80000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld2",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 93640.51,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "fixed-income",
+  "stateKey": "fixedIncomeAccount",
+  "type": "brokerage"
+ },
+ "foreignGeneralIncomeYTD": 0,
+ "foreignPassiveIncomeYTD": 0,
+ "ftcCurrentForeignTax": 0,
+ "ftcCurrentGeneral": 0,
+ "ftcCurrentPassive": 0,
+ "ftcCurrentResourced": 0,
+ "ftcPoolGeneral": {
+  "2032": 21688.8179769
+ },
+ "ftcPoolPassive": {
+  "2032": 2568.727668
+ },
+ "ftcPoolResourced": {},
+ "fxAnchorRates": {
+  "USD_AUD": 1.5285143486
+ },
+ "fxBasisMethod": "pro-rata",
+ "fxDeviation": {
+  "USD_AUD": 0
+ },
+ "fxLongRun": {
+  "gap": {
+   "USD_AUD": -0.0966268356891
+  },
+  "speed": 0.114,
+  "startMs": 1893456000000
+ },
+ "fxLongRunShift": {
+  "USD_AUD": -0.0279934920134
+ },
+ "fxPppIndex": {
+  "USD_AUD": 1.00890188248
+ },
+ "inflationAccumulator": {
+  "AU": 1.1136018263,
+  "RESIDENCE": 1.10903216334,
+  "US": 1.10377614081
+ },
+ "inflationRates": {
+  "AU": 0.027,
+  "US": 0.023
+ },
+ "iraAccount": {
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.07628196845,
+   "auFxBasisRate": 1.50075038182,
+   "costBaseByCountry": {
+    "AU": 221984.24
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 246385.03,
+  "balanceAtResidencyChange": 221984.24,
+  "contributionBasis": 150000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 57280.9,
+  "drawdownPriority": 3,
+  "earningsBasis": 96385.03,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 200000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld3",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 246385.03,
+    "maturityDate": null,
+    "pricePerUnit": 123.192515,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 2000,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 60,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "ira",
+  "stateKey": "iraAccount",
+  "type": "ira"
+ },
+ "k401Account": {
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.07628196845,
+   "auFxBasisRate": 1.50075038182,
+   "costBaseByCountry": {
+    "AU": 328188.95
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 359270.69,
+  "balanceAtResidencyChange": 328188.95,
+  "contributionBasis": 200000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 121944.16,
+  "drawdownPriority": 4,
+  "earningsBasis": 159270.69,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 180000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "h-401k-equity",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "401(k) Equity",
+    "marketValue": 221746.55,
+    "maturityDate": null,
+    "pricePerUnit": 123.19252778,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 1800,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 120000,
+    "couponFrequency": 2,
+    "couponRate": 0.04,
+    "dividendYield": null,
+    "duration": 5,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "h-401k-bond",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "401(k) Bond",
+    "marketValue": 121980,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionPriceLevel": 1,
+    "allocation": "BOND",
+    "costBasis": 4859.04,
+    "couponFrequency": 2,
+    "couponRate": 0.048697,
+    "id": "reinvest-k401Account-none||FIXED_INCOME_US-2030",
+    "issuingState": null,
+    "label": "Reinvested coupons 2030",
+    "marketValue": 4939.21,
+    "purchaseDate": "2030-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "taxExemption": "none"
+   },
+   {
+    "acquisitionPriceLevel": 1.03832511462,
+    "allocation": "BOND",
+    "costBasis": 5127.94,
+    "couponFrequency": 2,
+    "couponRate": 0.046962,
+    "id": "reinvest-k401Account-none||FIXED_INCOME_US-2031",
+    "issuingState": null,
+    "label": "Reinvested coupons 2031",
+    "marketValue": 5180.31,
+    "purchaseDate": "2031-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "taxExemption": "none"
+   },
+   {
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "BOND",
+    "costBasis": 5404.38,
+    "couponFrequency": 2,
+    "couponRate": 0.045676,
+    "id": "reinvest-k401Account-none||FIXED_INCOME_US-2032",
+    "issuingState": null,
+    "label": "Reinvested coupons 2032",
+    "marketValue": 5424.62,
+    "purchaseDate": "2032-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "taxExemption": "none"
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "k401",
+  "stateKey": "k401Account",
+  "type": "401k"
+ },
+ "limitIndexAccumulator": {
+  "AU": 1.1136018263,
+  "US": 1.10377614081
+ },
+ "marketDividendYields": {
+  "EQUITY_AU": 0.0343,
+  "EQUITY_INTL_EX_AU": 0.0147,
+  "EQUITY_INTL_EX_US": 0.0253,
+  "EQUITY_US": 0.011
+ },
+ "marketIndex": {
+  "EQUITY_AU": {
+   "price": 109.787699319,
+   "total": 121.4767763
+  },
+  "EQUITY_INTL_EX_AU": {
+   "price": 120.240660416,
+   "total": 125.6216039
+  },
+  "EQUITY_INTL_EX_US": {
+   "price": 114.296119015,
+   "total": 123.1925248
+  },
+  "EQUITY_US": {
+   "price": 119.214996206,
+   "total": 123.1925248
+  },
+  "GOLD": {
+   "price": 115.7625,
+   "total": 115.7625
+  }
+ },
+ "marketIndexAsOfMs": 1988064000000,
+ "metrics": {
+  "netLiquidity": 1532385.24,
+  "netWorth": 4467394.14,
+  "offsetAppliedCapacity": 0,
+  "offsetIdleCapacity": 0
+ },
+ "monthlyExpenses": 6654.19298002,
+ "outOfFundsDate": null,
+ "people": {
+  "primary": {
+   "birthDate": "1978-04-15T00:00:00.000Z",
+   "citizen": [
+    "US"
+   ],
+   "id": "primary",
+   "incomeSupportRecipient": false,
+   "iraAnnualContribution": null,
+   "k401AnnualCap": null,
+   "k401DeferralPct": null,
+   "k401EmployerMatchPct": null,
+   "k401MatchTiers": null,
+   "k401NonElectivePct": null,
+   "lifeExpectancy": 90,
+   "monthlyWage": 8830.20912648,
+   "name": "Primary",
+   "residency": "AU",
+   "residencyHistory": [
+    {
+     "country": "US",
+     "fromMs": null
+    },
+    {
+     "country": "AU",
+     "fromMs": 1940630400000
+    }
+   ],
+   "residencySinceMs": 1940630400000,
+   "residencyState": null,
+   "retirementDate": "2040-01-01T00:00:00.000Z",
+   "rothAnnualContribution": null,
+   "selfEmployed": false,
+   "socialSecurityMonthly": 2207.55228162,
+   "ssClaimAge": null,
+   "ssEntitledMs": null,
+   "superAnnualCap": null,
+   "superGuaranteePct": null,
+   "superNonConcessionalContribution": null,
+   "superPersonalDeductibleContribution": null,
+   "superSalarySacrificePct": null,
+   "wageCurrency": "USD",
+   "wageSplits": null,
+   "workCountry": null
+  },
+  "spouse": {
+   "birthDate": "1983-09-22T00:00:00.000Z",
+   "citizen": [
+    "AU"
+   ],
+   "id": "spouse",
+   "incomeSupportRecipient": false,
+   "iraAnnualContribution": null,
+   "k401AnnualCap": null,
+   "k401DeferralPct": null,
+   "k401EmployerMatchPct": null,
+   "k401MatchTiers": null,
+   "k401NonElectivePct": null,
+   "lifeExpectancy": 90,
+   "monthlyWage": 4444.09333543,
+   "name": "Spouse",
+   "residency": "AU",
+   "residencyHistory": [
+    {
+     "country": "US",
+     "fromMs": null
+    },
+    {
+     "country": "AU",
+     "fromMs": 1940630400000
+    }
+   ],
+   "residencySinceMs": 1940630400000,
+   "residencyState": null,
+   "retirementDate": "2040-01-01T00:00:00.000Z",
+   "rothAnnualContribution": null,
+   "selfEmployed": false,
+   "socialSecurityMonthly": 1103.77614081,
+   "ssClaimAge": null,
+   "ssEntitledMs": null,
+   "superAnnualCap": null,
+   "superGuaranteePct": null,
+   "superNonConcessionalContribution": null,
+   "superPersonalDeductibleContribution": null,
+   "superSalarySacrificePct": null,
+   "wageCurrency": "AUD",
+   "wageSplits": null,
+   "workCountry": null
+  }
+ },
+ "personBirthDate": "1978-04-15T00:00:00.000Z",
+ "primeLinks": [
+  {
+   "primeKey": "PRIME_US",
+   "savKey": "SAVINGS_US",
+   "spread": 0,
+   "stateKey": "usSavingsAccount"
+  },
+  {
+   "primeKey": "PRIME_AU",
+   "savKey": "SAVINGS_AU",
+   "spread": 0.0085,
+   "stateKey": "auSavingsAccount"
+  }
+ ],
+ "priorMarkCurve": {
+  "AU": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ],
+  "US": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ]
+ },
+ "priorMarkMs": 1988150400000,
+ "priorMarkRates": {
+  "FIXED_INCOME_AU": 0.0471463790141,
+  "FIXED_INCOME_US": 0.0449267005232,
+  "PRIME_AU": 0.0413778342054,
+  "PRIME_US": 0.0335567541081,
+  "SAVINGS_AU": 0.045,
+  "SAVINGS_AU::auSavingsAccount": 0.0498778342054,
+  "SAVINGS_US": 0.03,
+  "SAVINGS_US::usSavingsAccount": 0.0335567541081
+ },
+ "propertyReturnDev": {},
+ "propertyReturnDriftComp": {},
+ "propertyReturnMarketDev": 0,
+ "rothAccount": {
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.07628196845,
+   "auFxBasisRate": 1.50075038182,
+   "costBaseByCountry": {
+    "AU": 88793.71
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 98554.05,
+  "balanceAtResidencyChange": 88793.71,
+  "contributionBasis": 60000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 22912.39,
+  "drawdownPriority": 5,
+  "earningsBasis": 38554.05,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 80000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld4",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 98554.05,
+    "maturityDate": null,
+    "pricePerUnit": 123.1925625,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 800,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "roth-ira",
+  "stateKey": "rothAccount",
+  "type": "roth"
+ },
+ "scenarioFailed": false,
+ "securities": {
+  "sec-auto-EQUITY_AU": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_AU",
+   "idioVol": 0,
+   "name": "Australian market index",
+   "rateKey": "EQUITY_AU",
+   "symbol": ""
+  },
+  "sec-auto-EQUITY_INTL_EX_AU": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_INTL_EX_AU",
+   "idioVol": 0,
+   "name": "International ex-AU market index",
+   "rateKey": "EQUITY_INTL_EX_AU",
+   "symbol": ""
+  },
+  "sec-auto-EQUITY_INTL_EX_US": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_INTL_EX_US",
+   "idioVol": 0,
+   "name": "International ex-US market index",
+   "rateKey": "EQUITY_INTL_EX_US",
+   "symbol": ""
+  },
+  "sec-auto-EQUITY_US": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_US",
+   "idioVol": 0,
+   "name": "US market index",
+   "rateKey": "EQUITY_US",
+   "symbol": ""
+  }
+ },
+ "securityIndex": {
+  "sec-auto-EQUITY_AU": {
+   "price": 109.787699319,
+   "total": 121.4767763
+  },
+  "sec-auto-EQUITY_INTL_EX_AU": {
+   "price": 120.240660416,
+   "total": 125.6216039
+  },
+  "sec-auto-EQUITY_INTL_EX_US": {
+   "price": 114.296119015,
+   "total": 123.1925248
+  },
+  "sec-auto-EQUITY_US": {
+   "price": 119.214996206,
+   "total": 123.1925248
+  }
+ },
+ "spouseIraAccount": {
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.07628196845,
+   "auFxBasisRate": 1.50075038182,
+   "costBaseByCountry": {
+    "AU": 110992.12
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 123192.49,
+  "balanceAtResidencyChange": 110992.12,
+  "contributionBasis": 75000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 28640.43,
+  "drawdownPriority": 103,
+  "earningsBasis": 48192.49,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 100000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld11",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 123192.49,
+    "maturityDate": null,
+    "pricePerUnit": 123.19249,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 1000,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 60,
+  "minimumBalance": 0,
+  "ownerId": "spouse",
+  "ownershipType": "sole",
+  "role": "ira",
+  "stateKey": "spouseIraAccount",
+  "type": "ira"
+ },
+ "spouseK401Account": {
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.07628196845,
+   "auFxBasisRate": 1.50075038182,
+   "costBaseByCountry": {
+    "AU": 166488.19
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 184788.8,
+  "balanceAtResidencyChange": 166488.19,
+  "contributionBasis": 100000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 55460.63,
+  "drawdownPriority": 104,
+  "earningsBasis": 84788.8,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 150000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld12",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 184788.8,
+    "maturityDate": null,
+    "pricePerUnit": 123.19253333,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 1500,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "spouse",
+  "ownershipType": "sole",
+  "role": "k401",
+  "stateKey": "spouseK401Account",
+  "type": "401k"
+ },
+ "spouseRothAccount": {
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.07628196845,
+   "auFxBasisRate": 1.50075038182,
+   "costBaseByCountry": {
+    "AU": 44396.87
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 49277.01,
+  "balanceAtResidencyChange": 44396.87,
+  "contributionBasis": 30000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 11456.18,
+  "drawdownPriority": 105,
+  "earningsBasis": 19277.01,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 40000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld10",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 49277.01,
+    "maturityDate": null,
+    "pricePerUnit": 123.192525,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 400,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "spouse",
+  "ownershipType": "sole",
+  "role": "roth-ira",
+  "stateKey": "spouseRothAccount",
+  "type": "roth"
+ },
+ "spouseSuperAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 155669.29,
+  "balanceAtResidencyChange": 139494.18,
+  "contributionBasis": 90000,
+  "costBaseStepUpByCountry": null,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "derivedIncomeBasis": 35000,
+  "drawdownPriority": 103,
+  "earningsBasis": 65669.29,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 56419.8,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld13",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 61598.32,
+    "maturityDate": null,
+    "pricePerUnit": 109.81652747,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 560.92030424,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 78507.11,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld14",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 94070.97,
+    "maturityDate": null,
+    "pricePerUnit": 120.26757149,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_INTL_EX_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_INTL_EX_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 782.18067294,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 60,
+  "minimumBalance": 0,
+  "ownerId": "spouse",
+  "ownershipType": "sole",
+  "role": "super",
+  "stateKey": "spouseSuperAccount",
+  "type": "super"
+ },
+ "startingRates": {
+  "dev": {
+   "FIXED_INCOME_AU": -0.0021,
+   "FIXED_INCOME_US": 0.0072,
+   "PRIME_AU": 0.012,
+   "PRIME_US": 0.00875
+  },
+  "inflation": {
+   "dev": {
+    "AU": 0.012,
+    "US": 0.0144
+   },
+   "k": {
+    "AU": 0.33,
+    "US": 0.33
+   },
+   "kg": 0.1,
+   "w": 0.4
+  },
+  "speed": 0.3,
+  "startMs": 1893456000000
+ },
+ "stateCapitalGainsYTD": 0,
+ "stateOrdinaryIncomeYTD": 0,
+ "statePensionIncomeYTD": 0,
+ "stateSsIncomeYTD": 0,
+ "superAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 311338.69,
+  "balanceAtResidencyChange": 278988.4,
+  "contributionBasis": 180000,
+  "costBaseStepUpByCountry": null,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "derivedIncomeBasis": 70000,
+  "drawdownPriority": 3,
+  "earningsBasis": 131338.69,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 112839.68,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld8",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 123196.68,
+    "maturityDate": null,
+    "pricePerUnit": 109.81648546,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 1121.84140193,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 157014.3,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld9",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 188142.01,
+    "maturityDate": null,
+    "pricePerUnit": 120.26756244,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_INTL_EX_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_INTL_EX_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 1564.3620456,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 60,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "super",
+  "stateKey": "superAccount",
+  "type": "super"
+ },
+ "superWithdrawalBlocked": false,
+ "taxBasis": {
+  "AU": {
+   "primary": {
+    "instalmentBase": 172242.85,
+    "year": 2031
+   },
+   "spouse": {
+    "instalmentBase": 53054.82,
+    "year": 2031
+   }
+  },
+  "US": {
+   "agi": 115137.19,
+   "tax": 16085.78,
+   "year": 2032
+  }
+ },
+ "taxInstalmentsPaid": {
+  "AU": 0,
+  "US": 0
+ },
+ "usBondInterestYTD": 0,
+ "usCapitalGainsYTD": 0,
+ "usCollectibleGainsYTD": 0,
+ "usDependentCareYTD": 0,
+ "usFeieElected": false,
+ "usFilingSingle": true,
+ "usFilingSingleBase": false,
+ "usFilingStatus": "HOH",
+ "usHouseProperty": {
+  "accumulatedDepreciation": 0,
+  "acquisitionDate": null,
+  "acquisitionDateByCountry": {
+   "AU": 1940630400000
+  },
+  "acquisitionPriceLevel": 1.07628196845,
+  "annualDepreciationOverride": null,
+  "annualRunningCost": 0,
+  "appreciationRate": 0.04,
+  "appreciationSchedule": null,
+  "auFxBasisRate": 1.50075038182,
+  "balanceAtResidencyChange": 1040000,
+  "capitalizeRepairs": 0,
+  "capitalizedImprovements": 0,
+  "claimDownsizerContribution": false,
+  "costBaseByCountry": {
+   "AU": 1040000
+  },
+  "costBasis": 800000,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "isPrimaryResidence": true,
+  "kind": "real-property",
+  "landValueRatio": 0.2,
+  "mainResidenceFrom": null,
+  "mainResidenceUntil": null,
+  "market": null,
+  "monthlyMortgage": 0,
+  "monthlyRent": 0,
+  "mortgageBalance": 0,
+  "mortgageInterestRate": 0,
+  "occupancyRate": 0.95,
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "joint",
+  "plannedSaleDate": null,
+  "purchaseDate": null,
+  "purchaseFundFrom": null,
+  "purchasePrice": null,
+  "purchasePriceIsNominal": false,
+  "rentalEnabled": false,
+  "rentalExpenseRatio": 0.25,
+  "repairLambda": 0,
+  "repairMedian": 0,
+  "repairModel": "NONE",
+  "repairProb": 0,
+  "repairSigma": 0.6,
+  "repairValuePct": 0,
+  "runningCostGrowth": 0,
+  "runningCostValuePct": 0,
+  "stateKey": "usHouseProperty",
+  "value": 1124864
+ },
+ "usInvestmentInterestCarryforward": 0,
+ "usLongTermCapitalLossCarryforward": 0,
+ "usNegativeIncomeYTD": 0,
+ "usNetInvestmentIncomeYTD": 0,
+ "usNraSpouse": {
+  "citizenKey": "primary",
+  "personKey": "spouse",
+  "startingResidency": "US",
+  "timeline": [
+   [
+    1940630400000,
+    "AU"
+   ]
+  ]
+ },
+ "usOffReturnPersons": [
+  "spouse"
+ ],
+ "usOrdinaryIncomeYTD": 0,
+ "usPassiveLossCarryforward": 0,
+ "usPenaltyYTD": 0,
+ "usPersonHousehold": true,
+ "usSavingsAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 156286.029721,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 0,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "CASH",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 156286.029721,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld1",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 156286.029721,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "SAVINGS_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 3000,
+  "ownerId": "primary",
+  "ownershipType": "joint",
+  "role": "us-savings",
+  "stateKey": "usSavingsAccount",
+  "type": "savings"
+ },
+ "usSeEarningsYTD": 0,
+ "usSection988DisallowedLossYTD": 0,
+ "usSection988GainYTD": 0,
+ "usShortTermCapitalGainsYTD": 0,
+ "usShortTermCapitalLossCarryforward": 0,
+ "usSourceCapGainsAudYTD": 0,
+ "usSourceCapGainsUsdYTD": 0,
+ "usSourceDividendsUsdYTD": 0,
+ "usSourceGeneralUsdYTD": 0,
+ "usSourceInterestUsdYTD": 0,
+ "usSourceOrdinaryAudYTD": 0,
+ "usSourceOrdinaryUsdYTD": 0,
+ "usSourcePassiveUsdYTD": 0,
+ "usSourceRealCapGainsAudYTD": 0,
+ "usSsWagesByPersonYTD": {
+  "primary": 0
+ },
+ "usSsWagesYTD": 0,
+ "usStockAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 166251.95,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 2,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.50075038182,
+    "costBaseByCountry": {
+     "AU": 58960.23
+    },
+    "costBasis": 65000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "h-us-equity",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "US Equity (Domestic)",
+    "marketValue": 64376.11,
+    "maturityDate": null,
+    "pricePerUnit": 119.21501852,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 540,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.50075038182,
+    "costBaseByCountry": {
+     "AU": 38487.38
+    },
+    "costBasis": 25000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "h-intl-equity",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "International Equity (ex-US)",
+    "marketValue": 41146.59,
+    "maturityDate": null,
+    "pricePerUnit": 114.29608333,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_INTL_EX_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_INTL_EX_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 360,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.50075038182,
+    "costBaseByCountry": {
+     "AU": 24119.49
+    },
+    "costBasis": 24000,
+    "couponFrequency": 2,
+    "couponRate": 0.04,
+    "dividendYield": null,
+    "duration": 5,
+    "faceValue": 24000,
+    "fxBasisRate": null,
+    "id": "h-us-treasury",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "US Treasury",
+    "marketValue": 24135.26,
+    "maturityDate": "2035-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100.56358333,
+    "purchaseDate": null,
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "units": 240,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.50075038182,
+    "costBaseByCountry": {
+     "AU": 21169.11
+    },
+    "costBasis": 21000,
+    "couponFrequency": 2,
+    "couponRate": 0.04,
+    "dividendYield": null,
+    "duration": 5,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "h-us-corp-bond",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Corporate Bond",
+    "marketValue": 21346.49,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.07628196845,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.50075038182,
+    "costBaseByCountry": {
+     "AU": 15120.79
+    },
+    "costBasis": 15000,
+    "couponFrequency": 2,
+    "couponRate": 0.04,
+    "dividendYield": null,
+    "duration": 5,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "h-ca-muni",
+    "inflationLinked": false,
+    "issuingState": "CA",
+    "label": "CA Municipal",
+    "marketValue": 15247.5,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "federal",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "us-stock",
+  "stateKey": "usStockAccount",
+  "type": "brokerage"
+ },
+ "usTaxPaidOnUsSourceAud": 12275.5557453,
+ "usWithheldYTD": 0,
+ "withinTierDraw": "SEQUENTIAL",
+ "yieldCurve": {
+  "AU": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ],
+  "US": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ]
+ },
+ "yieldCurveLevelDev": {
+  "AU": 0,
+  "US": 0
+ }
+}

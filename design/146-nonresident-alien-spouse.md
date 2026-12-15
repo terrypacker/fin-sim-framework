@@ -1,6 +1,6 @@
 # Design 146 — A nonresident-alien spouse: the §6013(g) election, MFS and HOH (#847)
 
-**Status:** PROPOSED 15 Dec 2026. Questions for the owner in §8.
+**Status:** BUILT 15 Dec 2026, phases 1–3. The owner answered §8 Q1–Q6 as proposed the same day. One decision changed while building: D4 uses option (b), not (a). §9 explains why.
 **Closes:** #847. **Builds on:** design 144 (filing status, `usFilingStatus`, HOH and QSS; §2.3, §9 Q2 split this out), design 76 (per-person attribution of AU income), design 52 §4.6 (the Art 22(2) FITO handoff).
 
 ## 1. The defect
@@ -146,9 +146,24 @@ The election is a whole-plan categorical. It is visible to a compare (two Copies
 
 ## 8. Questions for the owner
 
+**Decided 15 Dec 2026: every answer below as proposed.**
+
 1. **The default for `usNraSpouseElection`.** *Proposed: `NONE`, the law's default*, since no plan reaches it. A user who adds a non-citizen spouse then sees what an unelected couple files, and phase 3's advisory points at the choice.
 2. **Revocation.** Model a revocation year (elected through year R, MFS/HOH from R+1, never again)? *Proposed: no.* A whole-plan switch; revisit if a study needs "elect while working, revoke in retirement".
 3. **The move year.** A spouse who is a US resident for part of the year is a nonresident alien under §6013(a)(1) "at any time". Without the election, *proposed:* the spouse's income for the **whole** year is off the citizen's return (their US-period income belongs on their own dual-status return, which is not modelled), and the citizen files HOH/MFS. Alternatively, only the non-resident months could come off. That is closer to the spouse's tax, but not to the citizen's return, which the model computes.
 4. **Income whose ownership does not resolve.** *Proposed: on the return in full* (the citizen's), and counted in the advisory, so an unowned account overstates rather than hides US tax.
 5. **The spouse's US-source income.** *Proposed: out of scope, named in the advisory* ("the spouse's US-source income bears US tax the model does not compute"), as the household-level gate already does.
 6. **The optimizer.** Should it search the election? *Proposed: later.* A paired compare answers it for one plan now, and a whole-plan categorical is a new kind of optimizer dimension.
+
+## 9. As built (15 Dec 2026)
+
+- **D4 uses option (b), the wrapper, not (a).** The objection to (b) in §3 was that it would scale "by field name" and so could reach non-additive state. The settle already keeps the exact list of this year's US return inputs: the fields it resets (`YTD_FIELDS.US` and the per-person maps). The wrapper scales only those, so basis, pools, wash-sale lots, balances and every AU accumulator are out of its reach by construction. With that list it also covers every handler written later, which (a) could not.
+  - The list moved to a leaf module, `src/finance/tax/us/us-return-fields.js`, which both the settle and the dispatch import, so there is no import cycle.
+  - The wrapper is `reduceOnUsReturn` in `us-return-share.js`. It is called from the two dispatch points (`TaxEngine.registerDynamic`, `DynamicTaxReducer`) and the static `registerReducers`. The two reducers that book US interest themselves (`UsSavingsInterestCreditReducer`, `CashSleeveInterestApplyReducer`) call it too.
+  - EVT-NRA-9 is the guard §3 asked for: a handler that books to every return input loses all of it for a spouse-owned action, and keeps its AU and pool writes.
+- **The NRA test needs the year's moves in advance.** §6013(a)(1) says "at any time", so a spouse who leaves in July is an NRA from 1 January. US_TAX therefore seeds `usNraSpouse` with the household's starting residency and its resolved moves. The 1 January patch reads that record, not the live `people` residency.
+- **Unowned accounts.** `ownershipFractions` already treats an account with no owner as joint, so half of its income is on the return. Q4's "on the return in full" applies only when nothing resolves, an action with no personKey, stateKey or owners. The phase 3 advisory names the unowned accounts.
+- **§2(a)(2)(B).** A survivor whose nonresident-alien spouse died in such a year gets no QSS (`qssBarred`).
+- **Cost.** `perf-path --ab` on the reference plan, both trees in the scratchpad, 6 rounds each way: −0.5% and +0.4%, i.e. no slower. The fast-path check is inline at the two dispatch points.
+- **Goldens.** Every existing golden is byte-identical; the run with ELECT is byte-identical to main. New: `nra-spouse-mfs` and `nra-spouse-hoh`. Both start in 2030, so they also fire `AU_CGT_DEEMED_SALE_LATE` (#788), which moves from `KNOWN_GAPS` to `COVERED`.
+- **Help:** `help/concepts/non-citizen-spouse.md`. Tests: `tests/unit/evt-nra-spouse.test.mjs`, EVT-NRA-1…12.

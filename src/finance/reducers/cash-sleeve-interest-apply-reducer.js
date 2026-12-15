@@ -9,7 +9,8 @@
  */
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
-import { accumulateByOwnership } from '../ownership-utils.js';
+import { accumulateByOwnership, resolveAttributionFractions } from '../ownership-utils.js';
+import { reduceOnUsReturn } from '../tax/us/us-return-share.js';
 import { creditDerivedIncome } from '../assets/investment-account.js';
 
 /**
@@ -41,7 +42,15 @@ export class CashSleeveInterestApplyReducer extends Reducer {
     this.generatedActionTypes = ['AU_SAVINGS_EARNINGS_TAX'];
   }
 
-  reduce(state, action) {
+  reduce(state, action, date) {
+    // Design 146: this reducer books US interest itself, outside the tax dispatch, so it keeps
+    // a nonresident-alien spouse's share off the US return here.
+    if (state.usOffReturnPersons == null) return this._reduce(state, action);
+    return reduceOnUsReturn((s, a) => this._reduce(s, a), state, action, date,
+      resolveAttributionFractions(state, action, action.stateKey));
+  }
+
+  _reduce(state, action) {
     const { amount, taxMode = 'us', residency } = action;
     const key  = action.stateKey;
     const acct = state[key];

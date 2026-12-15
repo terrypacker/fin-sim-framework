@@ -18,6 +18,7 @@ import { retireBehavioralStrategies } from './retired-strategies.js';
 import { retireRothConversionDate } from './retired-roth-conversion-date.js';
 import { stockBondCorrelationWarnings } from '../finance/economic-regimes/stock-bond-correlation.js';
 import { pficExposureWarnings }  from './pfic-advisory.js';
+import { nraSpouseWarnings } from './nra-spouse-advisory.js';
 import { spendingStrategyConflicts } from '../finance/spending/spending-strategy-registry.js';
 import { StateRegistry }          from '../finance/services/state-registry.js';
 import { IntlRetirementScenario }  from './intl-retirement-scenario.js';
@@ -247,7 +248,8 @@ export class ScenarioLoader {
     this._warnAuJobsWithoutFund(cfg);
     this._warnOrphanRecordReferences(cfg);
     // Issue #780 — PFIC treatment is not modelled; a US citizen's AU funds are under-taxed.
-    for (const msg of pficExposureWarnings(cfg)) {
+    // Design 146 phase 3 — a citizen filing without a non-citizen spouse's income.
+    for (const msg of [...pficExposureWarnings(cfg), ...nraSpouseWarnings(cfg)]) {
       if (_warnedOnce.has(msg)) continue;
       _warnedOnce.add(msg);
       console.warn(msg);

@@ -84,6 +84,24 @@ export class UsTaxRates2026 extends UsTaxRatesBase {
     ];
     this._stdDeduction_hoh = 24_150;
 
+    // Married filing separately (design 146): Rev. Proc. 2025-32, Table 4 (§1(j)(2)(D)) for the brackets
+    // and the maximum zero and 15 percent rate amounts (§1(j)(5)(B)). The standard deduction is
+    // the single one (§63(c)(2)(C), "any other case"), so tablesFor() reads that.
+    this._brackets_mfs = [
+      [        0, 0.10],
+      [   12_400, 0.12],
+      [   50_400, 0.22],
+      [  105_700, 0.24],
+      [  201_775, 0.32],
+      [  256_225, 0.35],
+      [  384_350, 0.37],
+    ];
+    this._ltcg_mfs = [
+      [        0, 0.00],
+      [   49_450, 0.15],
+      [  306_850, 0.20],
+    ];
+
     // §199A (design 134 step 4e): Rev. Proc. 2025-32 §3.26 (docs/us-tax/IRS-Rev-Proc-2025-32-Inflation-Adjustments-2026.txt). Phase-in: P.L. 119-21 §70105(a) range; §199A(i) minimum $400 on $1,000 of active QBI, unindexed in 2026.
     this._qbiThresholdMfj    = 403_500;
     this._qbiThresholdSingle = 201_750;

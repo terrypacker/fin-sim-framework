@@ -151,6 +151,9 @@ export class InflationAdjustedUsTaxRates extends UsTaxRatesBase {
     this._brackets_hoh        = baseRates._brackets_hoh?.map(([t, r]) => [t * bracket, r]) ?? null;
     this._ltcg_hoh            = baseRates._ltcg_hoh?.map(([t, r]) => [t * bracket, r]) ?? null;
     this._stdDeduction_hoh    = baseRates._stdDeduction_hoh != null ? baseRates._stdDeduction_hoh * bracket : null;
+    // Married filing separately (design 146): the §1(j)(2)(D) table rides the same index.
+    this._brackets_mfs        = baseRates._brackets_mfs?.map(([t, r]) => [t * bracket, r]) ?? null;
+    this._ltcg_mfs            = baseRates._ltcg_mfs?.map(([t, r]) => [t * bracket, r]) ?? null;
     this._ficaWageBase        = baseRates._ficaWageBase * fica;
     this._feieCap             = baseRates._feieCap      * feie;
     // §199A (design 134 step 4e). The threshold is indexed like the brackets (§199A(e)(2)(B)),

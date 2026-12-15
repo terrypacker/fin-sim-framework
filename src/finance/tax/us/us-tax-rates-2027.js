@@ -85,6 +85,24 @@ export class UsTaxRates2027 extends UsTaxRatesBase {
     ];
     this._stdDeduction_hoh = 24_925;
 
+    // Married filing separately (design 146): Rev. Proc. 2026-35, Table 4 (§1(j)(2)(D)) for the brackets
+    // and the maximum zero and 15 percent rate amounts (§1(j)(5)(B)). The standard deduction is
+    // the single one (§63(c)(2)(C), "any other case"), so tablesFor() reads that.
+    this._brackets_mfs = [
+      [        0, 0.10],
+      [   12_800, 0.12],
+      [   52_025, 0.22],
+      [  109_125, 0.24],
+      [  208_325, 0.32],
+      [  264_550, 0.35],
+      [  396_825, 0.37],
+    ];
+    this._ltcg_mfs = [
+      [        0, 0.00],
+      [   51_050, 0.15],
+      [  316_800, 0.20],
+    ];
+
     // §199A (design 134 step 4e): Rev. Proc. 2026-35 §3.28 (docs/us-tax/IRS-Rev-Proc-2026-35-Inflation-Adjustments-2027.txt). Phase-in: §199A(i)(3) indexed minimum, §3.28(2).
     this._qbiThresholdMfj    = 416_600;
     this._qbiThresholdSingle = 208_300;

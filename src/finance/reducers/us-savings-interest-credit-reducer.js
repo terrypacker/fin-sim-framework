@@ -9,7 +9,8 @@
  */
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
-import { accumulateByOwnership } from '../ownership-utils.js';
+import { accumulateByOwnership, resolveAttributionFractions } from '../ownership-utils.js';
+import { reduceOnUsReturn } from '../tax/us/us-return-share.js';
 import { ACCOUNT_ROLES } from '../state/account-roles.js';
 
 /**
@@ -53,6 +54,15 @@ export class UsSavingsInterestCreditReducer extends Reducer {
   }
 
   reduce(state, action, date) {
+    // Design 146: this reducer books US interest itself, outside the tax dispatch, so it keeps
+    // a nonresident-alien spouse's share off the US return here.
+    if (state.usOffReturnPersons == null) return this._reduce(state, action, date);
+    const key = action.stateKey ?? this.stateRegistry.getStateKey(this.role, this.ownerId);
+    return reduceOnUsReturn((s, a, d) => this._reduce(s, a, d), state, action, date,
+      resolveAttributionFractions(state, { ...action, stateKey: key }, key));
+  }
+
+  _reduce(state, action, date) {
     // Per-account (design 55 §7): credit the account the handler stamped, so a
     // single reducer routes each account's interest correctly (a spouse's credit
     // no longer lands on the primary's account). Fall back to role+owner lookup

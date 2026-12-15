@@ -10,6 +10,7 @@
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { TaxService }        from '../tax-service.js';
+import { reduceOnUsReturn }  from './us/us-return-share.js';
 
 /**
  * DynamicTaxReducer — runtime-dispatched tax reducer for a single (countryCode, actionType) pair.
@@ -64,6 +65,8 @@ export class DynamicTaxReducer extends Reducer {
     const fn      = module.getReducerFns().get(action.type);
     // A future year's module may not handle every action type from an older module.
     if (!fn) return state;
-    return fn(state, action, date);
+    // Design 146: a nonresident-alien spouse's share stays off the US return.
+    // The check is inline so every other plan pays one property read and no extra call.
+    return state.usOffReturnPersons == null ? fn(state, action, date) : reduceOnUsReturn(fn, state, action, date);
   }
 }

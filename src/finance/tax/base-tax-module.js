@@ -9,6 +9,7 @@
  */
 
 import { PRIORITY } from '../../simulation-framework/reducers.js';
+import { reduceOnUsReturn } from './us/us-return-share.js';
 
 /**
  * BaseTaxModule — abstract base for country+year tax classification modules.
@@ -53,7 +54,8 @@ export class BaseTaxModule {
    */
   registerReducers(pipeline) {
     for (const [type, fn] of this.getReducerFns()) {
-      pipeline.register(type, fn, PRIORITY.TAX_CALC, `${type}@${this.countryCode}${this.year}`);
+      pipeline.register(type, (state, action, date) => reduceOnUsReturn(fn, state, action, date),
+        PRIORITY.TAX_CALC, `${type}@${this.countryCode}${this.year}`);
     }
   }
 }

@@ -20,7 +20,8 @@ import { UsTaxSettleHandler, UsTaxSettleApplyReducer, UsTaxPaymentDebitReducer }
   from '../../finance/tax/tax-settle-classes.js';
 import { ValueType } from '../../simulation-framework/type-registry.js';
 import { DEFAULT_BRACKET_INDEX_SPREADS } from '../../finance/tax/inflation-adjusted-tax-rates.js';
-import { usFilingStatusPatch } from '../../finance/tax/us/us-filing-status.js';
+import { usFilingStatusPatch, usNraSpouseRecord, US_NRA_SPOUSE_ELECTION } from '../../finance/tax/us/us-filing-status.js';
+import { resolveResidencyMoves } from '../../finance/residency-moves.js';
 
 /**
  * US_TAX toolset — declarative shell around TaxService.
@@ -110,6 +111,16 @@ export const US_TAX = {
         description: 'Override filing status auto-detection (true = no spouse in the plan, false = married filing jointly). A single filer with a dependent files as head of household.',
       },
       {
+        // Design 146. A whole-plan choice because §6013(g)(6) makes it one: a couple can elect
+        // once and revoke once, never yearly. `opt: false` until the optimizer takes a
+        // categorical (design 146 Q6).
+        key: 'usNraSpouseElection', label: 'Non-Citizen Spouse Election',
+        type: 'Enum', group: 'US Tax', mc: false, opt: false,
+        options: [US_NRA_SPOUSE_ELECTION.NONE, US_NRA_SPOUSE_ELECTION.ELECT],
+        defaultValue: US_NRA_SPOUSE_ELECTION.NONE,
+        description: 'For a US citizen married to someone who is not one: whether the couple make the §6013(g) election to treat the spouse as a US resident. ELECT files jointly every year, with both incomes on the US return. NONE, the law\'s default, files married filing separately (head of household with a qualifying person) in each year the spouse is a nonresident alien, which is any year the household lives outside the US for even a day, and keeps the spouse\'s income and Australian tax off the US return. Has no effect unless exactly one of two people is a US citizen.',
+      },
+      {
         // Past the newest published table this model has to ASSUME how the brackets
         // move. §1(f) indexes them to C-CPI-U, which runs below the CPI-U the model's
         // inflation stands for — measured 0.26 pp/yr (DEFAULT_BRACKET_INDEX_SPREADS has
@@ -165,6 +176,11 @@ export const US_TAX = {
     const filingSingle = context.parameters.usFilingSingle !== undefined
       ? Boolean(context.parameters.usFilingSingle)
       : context.people.length <= 1;
+    const params = context.parameters ?? {};
+    const nraSpouse = filingSingle ? null : usNraSpouseRecord(context.people, params.usNraSpouseElection, {
+      startingResidency: params.startingResidency ?? context.people.find(p => p?.residency)?.residency ?? 'US',
+      moves: resolveResidencyMoves(context.residencyMoves, params),
+    });
     return {
       ...capture.statePatches,
       // Tax-bracket projection series (see InflationAdjustReducer). Seeded here for
@@ -191,11 +207,16 @@ export const US_TAX = {
       // UsPeriodAdvanceReducer sets every later year's. Without them this adds nothing.
       ...(context.dependents?.length > 0 ? {
         dependents: context.dependents.map(d => ({ ...d })),
-        ...usFilingStatusPatch({
-          usFilingSingleBase: filingSingle, deceased: {}, dependents: context.dependents,
-          people: context.people,
-        }, context.startDate?.getUTCFullYear?.() ?? null),
       } : {}),
+      // Design 146 — a citizen married to a non-citizen, with no §6013(g) election. Only then,
+      // so every other plan gains no key and pays nothing (us-return-share.js).
+      ...(nraSpouse ? { usNraSpouse: nraSpouse } : {}),
+      // Phase 3 of design 144 — with dependents (or design 146's spouse), the first year's
+      // filing status too; UsPeriodAdvanceReducer sets every later year's.
+      ...(context.dependents?.length > 0 || nraSpouse ? usFilingStatusPatch({
+        usFilingSingleBase: filingSingle, deceased: {}, dependents: context.dependents,
+        people: context.people, usNraSpouse: nraSpouse,
+      }, context.startDate?.getUTCFullYear?.() ?? null) : {}),
       // Does anyone here file a US return at all? A US citizen (wherever resident)
       // or a US resident does. Stamped once, from the configured persons, so a death
       // mid-run cannot change the answer — see UsTaxSettleHandler for why that matters

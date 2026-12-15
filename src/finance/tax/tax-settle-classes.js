@@ -21,6 +21,7 @@ import { ageAt } from '../mpc/harvest.js';
 import { auFinancialYearOf } from '../payroll/au-super-caps.js';
 import { escalateShortfall } from '../account-rules/shortfall-escalation.js';
 import { withoutI1, AU_PERSON_I1_YTD } from './au/au-cgt-event-i1.js';
+import { US_YTD_FIELDS, PER_PERSON_US_FIELDS, PER_PERSON_US_SCALAR_FIELDS } from './us/us-return-fields.js';
 
 /** Sum the numeric values of a { key: number } map (per-person accumulators). */
 function _sumMap(map) {
@@ -36,63 +37,9 @@ function _sumMap(map) {
 // >10y at the US settle), and usTaxPaidOnUsSourceAud is overwritten each US settle
 // and consumed (excess lost) at the next AU settle.
 const YTD_FIELDS = {
-  US: ['usOrdinaryIncomeYTD', 'usNegativeIncomeYTD', 'usCapitalGainsYTD', 'usCollectibleGainsYTD',
-       // design 90 §4.3 — the year's short-term result. Its POOL
-       // (usShortTermCapitalLossCarryforward) and the long-term pool are deliberately
-       // NOT here: §1212(b) carries an unused capital loss forward indefinitely, and
-       // resetting either would destroy the carryover this design exists to create.
-       'usShortTermCapitalGainsYTD', 'usNetInvestmentIncomeYTD', 'usPenaltyYTD',
-       // design 83 G7 step 3b — the §1250 depreciation slice; per-year like every gain bucket
-       'usUnrecaptured1250GainYTD',
-       // design 86 G5 — the SIGNED per-year passive results. The suspended-loss POOL
-       // (usPassiveLossCarryforward) is deliberately NOT here: it must survive.
-       'usPassiveActivityIncomeYTD', 'usForeignPassiveActivityIncomeYTD',
-       'usSourcePassiveActivityUsdYTD',
-       // design 86 G3 error 1 — the year's §163(d) investment interest. Its POOL
-       // (usInvestmentInterestCarryforward) is deliberately not here either: §163(d)(2)
-       // carries the disallowed excess forward indefinitely.
-       'usInvestmentInterestYTD',
-       // design 69 — self-employment tax (SECA) accumulators
-       'usSeEarningsYTD', 'usSsWagesYTD',
-       // design 144 phase 4 — the year's dependent care paid (§21); written only with dependents
-       'usDependentCareYTD',
-       // design 134 step 4e — the year's §199A inputs. The qualified business LOSS carried
-       // forward (usQbiLossCarryforward) is deliberately not here: §199A(c)(2) carries it.
-       'usQbiYTD', 'usQbiW2WagesYTD', 'usQbiUbiaYTD',
-       // #796 — a self-employed job's QBI, qualified and specified-service.
-       'usQbiJobYTD', 'usQbiSstbYTD',
-       // Design 95 phase 5 — payroll withholding, credited against the liability
-       // below and then reset with the rest. It was written by the wages reducer and
-       // read by NOTHING before this phase, and was not even in this list, so it
-       // accumulated monotonically for the life of the run.
-       'usWithheldYTD',
-       'foreignGeneralIncomeYTD', 'foreignPassiveIncomeYTD', 'usSourceOrdinaryUsdYTD', 'usSourceCapGainsUsdYTD',
-       // design 90 §4.5 — the capital-gain component of each basket. Per-year like the
-       // baskets they slice; the §1212(b) POOLS above are the things that survive.
-       'foreignGeneralCapGainsYTD', 'foreignPassiveCapGainsYTD',
-       'usSourceGeneralCapGainsUsdYTD', 'usSourcePassiveCapGainsUsdYTD',
-       // design 83 G3 — re-sourced income, split by §904 category
-       'usSourceGeneralUsdYTD', 'usSourcePassiveUsdYTD',
-       // design 83 G10 part 2 — treaty-rate-capped subsets of usSourceOrdinaryUsdYTD
-       'usSourceDividendsUsdYTD', 'usSourceInterestUsdYTD',
-       // design 52 §4.4 — the AU liability staged for THIS US return, unapportioned.
-       // Resets with the rest: the US settle consumes it, splits it by full-year basket
-       // income, and banks whatever the limitation could not absorb into the vintages.
-       'ftcCurrentForeignTax',
-       // Pre-split staging fields, kept in the reset so a state saved before the split
-       // moved is drained rather than double-counted. `ftcCurrentPassive` is written again
-       // by design 143 phase 2c: the AU tax on CGT event I1, staged straight to passive.
-       'ftcCurrentGeneral', 'ftcCurrentPassive', 'ftcCurrentResourced',
-       // design 63 §6.5 — heir-paid NE inheritance tax (reporting bucket; debited at the inheritance date)
-       'neInheritanceTaxYTD',
-       // design 86 G7 / P8 — §988 exchange gain/loss on foreign-currency debt. All
-       // three are per-year: §988 gain and loss are ordinary and current, with no
-       // carryforward of their own (a loss that outruns income becomes an NOL, which
-       // this model does not have — stated in design 86 §3 "Out of scope").
-       'usSection988GainYTD', 'usSection988LossYTD', 'usSection988DisallowedLossYTD',
-       // #792 — the year's signed bond interest. Per-year: the regulation's carryforward
-       // of an unabsorbed deflation adjustment is not modelled (us-tax-rates-base.js).
-       'usBondInterestYTD'],
+  // The US list lives in a leaf module (us/us-return-fields.js) so the tax dispatch can read it
+  // without importing this file (design 146).
+  US: US_YTD_FIELDS,
   AU: ['auOrdinaryIncomeYTD', 'auCapitalGainsYTD', 'auDiscountableGainsYTD',
        // design 83 G7 step 3 — s115-115 apportionment
        'auDiscountApportionedBaseYTD', 'auDiscountAllowanceYTD', 'auRealCapitalGainsYTD', 'auNonResidentWithholdingYTD', 'auSuperTaxYTD', 'auFrankingCreditYTD',
@@ -113,31 +60,6 @@ const YTD_FIELDS = {
        // (reporting bucket, like the death-benefit tax above).
        'auSuperLumpSumTaxYTD'],
 };
-
-/**
- * Per-person US accumulator maps reset after each US settlement (design 95 §7.3).
- *
- * `k401ContributionsYTD` is `{ personKey: { deferral, additions } }` — §402(g) and
- * §414(v) measure the employee's own deferrals, §415(c) measures all annual
- * additions including the employer's. Both are per TAXABLE YEAR, so both die here.
- *
- * Without this reset the totals accumulate for the life of the run and §415(c)
- * silently strangles every contribution once the balance passes the annual-additions
- * limit — which is exactly what the golden caught on the first run of phase 3.
- */
-const PER_PERSON_US_FIELDS = ['k401ContributionsYTD'];
-
-/**
- * Per-person US accumulators that reset to a plain 0 rather than to an object.
- *
- * `auPersonEarnedIncomeYTD` is AU-named because the AU classifier books it, but its only
- * reader is the §911 cap in `_computeFeie`, which the US settle runs on the calendar year.
- * Reset by the AU settle it held only July–December at 31 December, and the exclusion was
- * about half what it should be (#851).
- */
-const PER_PERSON_US_SCALAR_FIELDS = ['usSsWagesByPersonYTD', 'auPersonEarnedIncomeYTD',
-  // Design 144 phase 4 — net SE earnings per person, for §21(d). Only in a plan with dependents.
-  'usSeEarningsByPersonYTD'];
 
 // Per-person AU accumulator maps reset to zero after each AU settlement.
 const PER_PERSON_AU_FIELDS = [
@@ -529,8 +451,11 @@ export class AuTaxSettleHandler extends TaxSettleHandlerBase {
     const without = new Map(this._settleService.computeAuTaxPerPerson(withoutI1(state))
       .map(p => [p.personKey, p.taxDetail.netLiability]));
     let total = 0;
+    const offUsReturn = state.usOffReturnPersons;
     for (const p of personTaxDetails) {
       if (!(p.personKey in ledger)) continue;
+      // Design 146 D5 — staged as the US return's foreign tax, so the people on it only.
+      if (offUsReturn?.includes(p.personKey)) continue;
       total += Math.max(0, p.taxDetail.netLiability - (without.get(p.personKey) ?? 0));
     }
     return +total.toFixed(2);
@@ -909,7 +834,14 @@ export class AuTaxSettleApplyReducer extends TaxSettleApplyReducerBase {
     // `action.tax` — the member genuinely pays it, so it must be debited and must
     // reach `cumulativeTaxesPaid` — which is exactly why it has to come out again
     // here rather than simply never being added.
-    const auCreditable = Math.max(0, (action.tax ?? 0) - _auDiv293Total(action));
+    // Design 146 D5 — a nonresident-alien spouse off the US return: only the AU tax of the
+    // people on it is a foreign tax of that return's taxpayer.
+    const offUsReturn = state.usOffReturnPersons;
+    const auCreditable = offUsReturn?.length > 0 && action.personTaxDetails?.length > 0
+      ? Math.max(0, action.personTaxDetails
+          .filter(p => !offUsReturn.includes(p.personKey))
+          .reduce((sum, p) => sum + (p.taxDetail?.netLiability ?? 0) - Math.max(0, p.taxDetail?.div293Tax ?? 0), 0))
+      : Math.max(0, (action.tax ?? 0) - _auDiv293Total(action));
     // Design 143 phase 2c (§3 Q1) — the AU tax on CGT event I1 goes to the PASSIVE basket
     // directly. I1 is a foreign law disposition (§1.861-20(b)(9)), and the category comes
     // from the property, as a US sale of it would fall (§1.861-20(d)(2)(ii)(C)), not from

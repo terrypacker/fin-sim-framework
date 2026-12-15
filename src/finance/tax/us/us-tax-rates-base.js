@@ -119,6 +119,13 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
   _stdDeduction_hoh = null;
 
   /**
+   * Married filing separately (§1(d), §1(j)(2)(D); design 146): brackets and §1(h) breakpoints.
+   * Null in a module that sets none, which then files MFS on the Single tables.
+   */
+  _brackets_mfs     = null;
+  _ltcg_mfs         = null;
+
+  /**
    * The rate tables for a filing status: the joint ones for MFJ and a qualifying surviving
    * spouse (§1(a), §1(j)(2)(A) "and surviving spouses"; the standard deduction and §1(h)
    * breakpoints are tabled the same way), the head-of-household ones for HOH, Single otherwise.
@@ -131,6 +138,11 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     }
     if (status === US_FILING_STATUS.HOH && this._brackets_hoh) {
       return { brackets: this._brackets_hoh, ltcgBrackets: this._ltcg_hoh, stdDeduction: this._stdDeduction_hoh };
+    }
+    // Design 146: §1(j)(2)(D) and its §1(h) amounts; the standard deduction is the single one
+    // (§63(c)(2)(C), "any other case").
+    if (status === US_FILING_STATUS.MFS && this._brackets_mfs) {
+      return { brackets: this._brackets_mfs, ltcgBrackets: this._ltcg_mfs, stdDeduction: this._stdDeduction_single };
     }
     return { brackets: this._brackets_single, ltcgBrackets: this._ltcg_single, stdDeduction: this._stdDeduction_single };
   }
@@ -348,7 +360,9 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // income (Medicare wages + net SE earnings) over the statutory threshold.
     // §1401(b)(2)(A) and §3101(b)(2): \$250,000 "in the case of a joint return", \$200,000
     // "in any other case", so a surviving spouse and a head of household take \$200,000.
-    const addlMedThreshold  = usFilingSingle ? this._addlMedicareThresholdSingle : this._addlMedicareThresholdMfj;
+    // §1401(b)(2)(A)(ii) and §3101(b)(2)(B): ½ of the joint figure on a separate return (design 146).
+    const addlMedThreshold  = status === US_FILING_STATUS.MFS ? this._addlMedicareThresholdMfj / 2
+      : usFilingSingle ? this._addlMedicareThresholdSingle : this._addlMedicareThresholdMfj;
     const earnedForAddlMed  = ssWages + seNet;
     const additionalMedicareTax = Math.max(0, earnedForAddlMed - addlMedThreshold) * this._addlMedicareRate;
 
@@ -559,7 +573,10 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // offset it (per the design decision for cross-border years).
     // §1411(b)(1): "a joint return under section 6013 or a surviving spouse (as defined in
     // section 2(a))" — the one "joint" threshold that takes in a surviving spouse.
-    const niitThreshold       = usJointRates(status) ? this._niitThresholdMfj : this._niitThresholdSingle;
+    // §1411(b)(2): "½ of the dollar amount determined under paragraph (1)" for a married
+    // taxpayer filing a separate return (design 146).
+    const niitThreshold       = usJointRates(status) ? this._niitThresholdMfj
+      : status === US_FILING_STATUS.MFS ? this._niitThresholdMfj / 2 : this._niitThresholdSingle;
     // Design 90 §4.4 — `26 CFR 1.1411-4` gives TWO rules where this line had one.
     // (d)(2): "The calculation of net gain may not be less than zero" — satisfied by
     // construction, since every gain figure here is post-§1211 netting and floored.
@@ -1243,6 +1260,14 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     const year = dependentsInYear(rows, taxYear, { usResident: householdUsResident(state) });
     const qualifying = year.careQualifying.length;
     if (qualifying === 0) return { ...NO_DEPENDENT_CARE_CREDIT, expensesPaid: paid };
+    // Design 146 — §21(e)(2): "If the taxpayer is married at the close of the taxable year, the
+    // credit shall be allowed … only if the taxpayer and his spouse file a joint return." A
+    // citizen whose spouse is a nonresident alien and who has not elected to file jointly is
+    // still married here: §2(b)(2)(B) makes them unmarried "for purposes of this subsection",
+    // the head-of-household test only. So MFS and that HOH both lose the credit.
+    if (status !== US_FILING_STATUS.MFJ && state.usOffReturnPersons?.length > 0) {
+      return { ...NO_DEPENDENT_CARE_CREDIT, qualifying, expensesPaid: paid, marriedNotJoint: true };
+    }
 
     const dollarLimit = qualifying >= 2 ? 6_000 : 3_000;
     const joint = status === US_FILING_STATUS.MFJ;
@@ -1948,10 +1973,12 @@ export function _computeInvestmentInterestLimitation(state) {
  * near-nothing, which is the correct behaviour and the whole reason the relief matters
  * less each year. Inflating it would invent relief Congress has not granted.
  *
- * MFS is not modelled (#847; every status the model files takes the \$3,000), so the \$1,500 branch has no reachable caller and is noted rather
- * than coded.
+ * The \$1,500 for "a married individual filing a separate return" is
+ * `MFS_ORDINARY_CAPITAL_LOSS_CAP` (design 146).
  */
 export const ORDINARY_CAPITAL_LOSS_CAP = 3_000;
+/** §1211(b)(1): "(\$1,500 in the case of a married individual filing a separate return)". */
+export const MFS_ORDINARY_CAPITAL_LOSS_CAP = 1_500;
 
 /**
  * IRC §1211(b) + §1212(b) — capital-loss netting, the ordinary-income allowance, and the
@@ -2034,7 +2061,9 @@ export function _computeCapitalLossLimitation(state) {
 
   // What survives on both sides is the net capital loss for the year.
   const netLoss   = stLoss + ltLoss;
-  const allowance = Math.min(ORDINARY_CAPITAL_LOSS_CAP, netLoss);
+  const cap       = usFilingStatusOf(state) === US_FILING_STATUS.MFS
+    ? MFS_ORDINARY_CAPITAL_LOSS_CAP : ORDINARY_CAPITAL_LOSS_CAP;
+  const allowance = Math.min(cap, netLoss);
 
   // §1212(b)(2): the amount allowed under §1211(b) is "treated as a short-term capital
   // gain" when sizing the carryover, so it consumes the SHORT-term loss first. That

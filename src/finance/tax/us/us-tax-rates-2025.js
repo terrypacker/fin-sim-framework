@@ -92,6 +92,24 @@ export class UsTaxRates2025 extends UsTaxRatesBase {
     ];
     this._stdDeduction_hoh = 23_625;
 
+    // Married filing separately (design 146): Rev. Proc. 2024-40, Table 4 (§1(j)(2)(D)) for the brackets
+    // and the maximum zero and 15 percent rate amounts (§1(j)(5)(B)). The standard deduction is
+    // the single one (§63(c)(2)(C), "any other case"), so tablesFor() reads that.
+    this._brackets_mfs = [
+      [        0, 0.10],
+      [   11_925, 0.12],
+      [   48_475, 0.22],
+      [  103_350, 0.24],
+      [  197_300, 0.32],
+      [  250_525, 0.35],
+      [  375_800, 0.37],
+    ];
+    this._ltcg_mfs = [
+      [        0, 0.00],
+      [   48_350, 0.15],
+      [  300_000, 0.20],
+    ];
+
     // §199A (design 134 step 4e): Form 8995 instructions 2025, Exceptions 1–2 (docs/us-tax/IRS-Form-8995-Instructions-2025.txt). Phase-in: P.L. 119-21 §70105 widens the range only from 2026.
     this._qbiThresholdMfj    = 394_600;
     this._qbiThresholdSingle = 197_300;

@@ -313,7 +313,11 @@ export class TaxSettleService {
     const usSourceFor = (k) =>
         (state.auPersonUsSourceOrdinaryAudYTD?.[k] ?? 0) + (state.usSourceOrdinaryAudYTD ?? 0) / numResidents
       + (state.auPersonUsSourceCapGainsAudYTD?.[k] ?? 0) + (state.usSourceCapGainsAudYTD ?? 0) / numResidents;
-    const usSourceTotal = residentKeys.reduce((sum, k) => sum + usSourceFor(k), 0);
+    // Design 146 D5 — the US tax was paid on the citizen's return only when a nonresident-alien
+    // spouse is off it, so only the people on that return share the handoff.
+    const offUsReturn = state.usOffReturnPersons;
+    const onUsReturn  = offUsReturn?.length > 0 ? residentKeys.filter(k => !offUsReturn.includes(k)) : residentKeys;
+    const usSourceTotal = onUsReturn.reduce((sum, k) => sum + usSourceFor(k), 0);
 
     return residentKeys.map((key) => {
       // Living person, else the death-captured record (name + Age Pension flag).
@@ -415,9 +419,10 @@ export class TaxSettleService {
         //
         // Zero US-source income across the household ⇒ nothing to apportion by; fall
         // back to the even split rather than dividing by zero.
-        usTaxPaidOnUsSourceAud: usSourceTotal > 0
-          ? (state.usTaxPaidOnUsSourceAud ?? 0) * (usSourceFor(key) / usSourceTotal)
-          : (state.usTaxPaidOnUsSourceAud ?? 0) / numResidents,
+        usTaxPaidOnUsSourceAud: !onUsReturn.includes(key) ? 0
+          : usSourceTotal > 0
+            ? (state.usTaxPaidOnUsSourceAud ?? 0) * (usSourceFor(key) / usSourceTotal)
+            : (state.usTaxPaidOnUsSourceAud ?? 0) / Math.max(1, onUsReturn.length),
         // AU CGT reform (design 57 §6.6): this person's Age Pension / JobSeeker
         // exemption from the 30% CGT minimum tax; read by AuTaxRates2027._cgtRelief.
         auMinTaxExempt:              person.incomeSupportRecipient === true,

@@ -82,6 +82,24 @@ export class UsTaxRates2024 extends UsTaxRatesBase {
     ];
     this._stdDeduction_hoh = 21_900;
 
+    // Married filing separately (design 146): Rev. Proc. 2023-34, Table 4 (§1(j)(2)(D)) for the brackets
+    // and the maximum zero and 15 percent rate amounts (§1(j)(5)(B)). The standard deduction is
+    // the single one (§63(c)(2)(C), "any other case"), so tablesFor() reads that.
+    this._brackets_mfs = [
+      [        0, 0.10],
+      [   11_600, 0.12],
+      [   47_150, 0.22],
+      [  100_525, 0.24],
+      [  191_950, 0.32],
+      [  243_725, 0.35],
+      [  365_600, 0.37],
+    ];
+    this._ltcg_mfs = [
+      [        0, 0.00],
+      [   47_025, 0.15],
+      [  291_850, 0.20],
+    ];
+
     // §199A (design 134 step 4e): Rev. Proc. 2023-34 §3.27 (docs/us-tax/IRS-Rev-Proc-2023-34-Inflation-Adjustments-2024.txt). Phase-in: the pre-P.L. 119-21 $50,000 / $100,000 range; no minimum deduction before 2026.
     this._qbiThresholdMfj    = 383_900;
     this._qbiThresholdSingle = 191_950;

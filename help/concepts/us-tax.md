@@ -50,7 +50,7 @@ climbs faster. Both figures were measured from published data; the trail is in
 Filing status changes the bracket widths and standard deduction, and survivorship
 changes it mid-plan — see [Mortality](mortality.md). With [dependents](../nodes/dependent.md)
 a single filer becomes head of household, and a survivor with a child keeps the joint
-rates for two years.
+rates for two years. See also [Non-citizen spouse](non-citizen-spouse.md).
 
 Each person's Social Security claim age decides when that income starts, and so the
 bracket room left for [Roth conversions](roth-conversions.md) in the years between

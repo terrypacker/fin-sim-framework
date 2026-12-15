@@ -414,7 +414,14 @@ export class StateSchemaRegistry {
     this.register('superWithdrawalBlocked',      ParameterValueType.boolean());
     this.register('usFilingSingle',              ParameterValueType.boolean());
     this.register('usFilingSingleBase',          ParameterValueType.boolean());
-    this.register('usFilingStatus',              ParameterValueType.text());   // design 144 phase 3, only with dependents
+    this.register('usFilingStatus',              ParameterValueType.text());   // design 144 phase 3, only with dependents (or design 146)
+    // Design 146 — a citizen married to a nonresident alien, no §6013(g) election. Present only then.
+    this.register('usNraSpouse.personKey',         ParameterValueType.text());
+    this.register('usNraSpouse.citizenKey',        ParameterValueType.text());
+    this.register('usNraSpouse.startingResidency', ParameterValueType.text());
+    this.registerPattern('usNraSpouse.timeline.*.0', ParameterValueType.date());
+    this.registerPattern('usNraSpouse.timeline.*.1', ParameterValueType.text());
+    this.registerPattern('usOffReturnPersons.*',     ParameterValueType.text());
     // Design 144 — the authored dependent rows, copied into state by US_TAX. `careExpenseAnnual`
     // is today's money in the expense figure's currency and is never indexed in place (the
     // handler grows it as it pays), so it is a plain amount, not an EXPENSE_FIGURE_PATHS figure

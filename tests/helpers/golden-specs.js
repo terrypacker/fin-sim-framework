@@ -724,6 +724,42 @@ export const GOLDEN_SPECS = [
     },
   },
   {
+    name:        'nra-spouse-mfs',
+    description:
+      'Design 146: the default couple with an Australian-citizen spouse and no §6013(g) election. '
+      + 'Joint while the household lives in the US (the spouse a resident alien), then married '
+      + 'filing separately from the 2031 move year (§6013(a)(1): a nonresident alien at any time '
+      + 'in the year). Pins the MFS tables and ½-joint NIIT and Additional Medicare thresholds, '
+      + 'the spouse\'s income off the US return (usOffReturnPersons), and only the citizen\'s AU '
+      + 'tax staged for the FTC. Short: the year before the move, the move year, the year after.',
+    simStart: new Date(Date.UTC(2030, 0, 1)),
+    simEnd:   new Date(Date.UTC(2033, 0, 1)),
+    params:   { usNraSpouseElection: 'NONE' },
+    mutateCfg: (cfg) => {
+      const spouse = cfg.persons.find(p => p.id === 'spouse');
+      spouse.citizen = ['AU'];
+      if (cfg.parameters.people?.spouse) cfg.parameters.people.spouse.citizen = ['AU'];
+    },
+  },
+  {
+    name:        'nra-spouse-hoh',
+    description:
+      'Design 146: as nra-spouse-mfs with a child. §2(b)(2)(B) makes the citizen "not married" '
+      + 'for the head-of-household test only, so the separate return is HOH, and §21(e)(2) still '
+      + 'denies the dependent care credit (married, no joint return). Short: as nra-spouse-mfs.',
+    simStart: new Date(Date.UTC(2030, 0, 1)),
+    simEnd:   new Date(Date.UTC(2033, 0, 1)),
+    params:   { usNraSpouseElection: 'NONE' },
+    mutateCfg: (cfg) => {
+      const spouse = cfg.persons.find(p => p.id === 'spouse');
+      spouse.citizen = ['AU'];
+      if (cfg.parameters.people?.spouse) cfg.parameters.people.spouse.citizen = ['AU'];
+      cfg.dependents = [
+        { id: 'dep1', name: 'Child', birthDate: '2024-04-10', relationship: 'CHILD', careExpenseAnnual: 8_000 },
+      ];
+    },
+  },
+  {
     name:        'farm-demo',
     cls:         FarmScenario,
     description:

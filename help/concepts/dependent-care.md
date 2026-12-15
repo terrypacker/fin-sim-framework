@@ -9,7 +9,7 @@ tools: []
 design: [144-dependents.md]
 sources: [src/finance/tax/us/us-tax-rates-base.js, src/finance/handlers/monthly-expenses-handler.js]
 stamps:
-  src/finance/tax/us/us-tax-rates-base.js: c9777f
+  src/finance/tax/us/us-tax-rates-base.js: c5ea61
   src/finance/handlers/monthly-expenses-handler.js: 623a43
 ---
 
@@ -34,6 +34,8 @@ apply, and the smallest wins:
 The share falls as income rises. Through 2025 it runs from 35% down to 20%. From 2026 it
 starts at 50% and reaches 20% at \$105,000 of income, or \$210,000 on a joint return. It is
 not indexed. A surviving spouse does not file jointly, so gets the single figures.
+A married citizen who does not file jointly with a spouse who is not a US citizen gets no
+credit at all, whether they file separately or as head of household.
 
 **Order on the return.** The foreign tax credit comes first, then this credit, then the
 child tax credit. So in a year Australian tax already cancels the US tax, this credit is

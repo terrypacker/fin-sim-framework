@@ -448,7 +448,9 @@ import { taxYearLabel, auFyLabel } from './finance/tax/tax-year-label.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE, FICA_WAGE_BASE_BY_YEAR, LAST_PUBLISHED_FICA_YEAR, ficaWageBase, ficaOnWage } from './finance/tax/us/fica-rates.js';
 import { UsTaxFileHandler, UsTaxFileApplyReducer } from './finance/tax/us/tax-file-classes.js';
 import { US_CONTRIBUTION_LIMITS_BY_YEAR, FIRST_PUBLISHED_YEAR, LAST_PUBLISHED_YEAR, usContributionLimits, catchUpAllowance } from './finance/tax/us/us-contribution-limits.js';
-import { US_FILING_STATUS, US_FILING_STATUS_LABEL, usFilingStatusOf, usJointRates, householdUsResident, usFilingStatusForYear, usFilingStatusPatch } from './finance/tax/us/us-filing-status.js';
+import { US_FILING_STATUS, US_FILING_STATUS_LABEL, US_NRA_SPOUSE_ELECTION, usNraSpouseRecord, usNraSpouseInYear, usFilingStatusOf, usJointRates, householdUsResident, usFilingStatusForYear, usFilingStatusPatch } from './finance/tax/us/us-filing-status.js';
+import { US_YTD_FIELDS, PER_PERSON_US_FIELDS, PER_PERSON_US_SCALAR_FIELDS } from './finance/tax/us/us-return-fields.js';
+import { usReturnShare, reduceOnUsReturn } from './finance/tax/us/us-return-share.js';
 import { UsTaxDocument2024 } from './finance/tax/us/us-tax-document-2024.js';
 import { UsTaxDocument2025 } from './finance/tax/us/us-tax-document-2025.js';
 import { UsTaxDocument2026 } from './finance/tax/us/us-tax-document-2026.js';
@@ -459,7 +461,7 @@ import { UsTaxRates2024 } from './finance/tax/us/us-tax-rates-2024.js';
 import { UsTaxRates2025 } from './finance/tax/us/us-tax-rates-2025.js';
 import { UsTaxRates2026 } from './finance/tax/us/us-tax-rates-2026.js';
 import { UsTaxRates2027 } from './finance/tax/us/us-tax-rates-2027.js';
-import { UsTaxRatesBase, _computeBusinessLossLimits, _regularTaxOn, _farmingLossCarryback, _computeFarmIncomeAveraging, _computeQbiDeduction, _computeInvestmentInterestLimitation, ORDINARY_CAPITAL_LOSS_CAP, _computeCapitalLossLimitation, _computeCapitalLossBasketAdjustment, _computeRateDifferentialAdjustment, _computePassiveLossLimitation, _drawDownBasket, dependentCareRate } from './finance/tax/us/us-tax-rates-base.js';
+import { UsTaxRatesBase, _computeBusinessLossLimits, _regularTaxOn, _farmingLossCarryback, _computeFarmIncomeAveraging, _computeQbiDeduction, _computeInvestmentInterestLimitation, ORDINARY_CAPITAL_LOSS_CAP, MFS_ORDINARY_CAPITAL_LOSS_CAP, _computeCapitalLossLimitation, _computeCapitalLossBasketAdjustment, _computeRateDifferentialAdjustment, _computePassiveLossLimitation, _drawDownBasket, dependentCareRate } from './finance/tax/us/us-tax-rates-base.js';
 import { resolveWashSales, washPendingEntriesForDisposal } from './finance/tax/us/wash-sale.js';
 import { PERIOD_ADVANCE_ORDER, TaxService } from './finance/tax-service.js';
 import { TaxSettleService, US_BRACKET_BASE_YEAR, usRatesForYear, usBracketGrossIncomeCeiling, usLtcgZeroBandGrossCeiling } from './finance/tax-settle-service.js';
@@ -473,6 +475,7 @@ import { BaseScenario } from './scenarios/base-scenario.js';
 import { BlankScenario } from './scenarios/blank-scenario.js';
 import { FarmScenario, demoFarm } from './scenarios/farm-scenario.js';
 import { buildDrawdownWeightSchema, DEFAULT_DRAWDOWN_WEIGHT_PARAMS, DEFAULT_SLEEVE_WEIGHTS, buildSleeveWeightSchema, DEFAULT_SLEEVE_WEIGHT_PARAMS, buildAllocWeightSchema, DEFAULT_ALLOC_WEIGHT_PARAMS, INTL_RETIREMENT_DEFAULTS, INTL_RETIREMENT_PARAM_SCHEMA, INTL_RETIREMENT_PARAM_ALIASES, IntlRetirementScenario } from './scenarios/intl-retirement-scenario.js';
+import { nraSpouseWarnings } from './scenarios/nra-spouse-advisory.js';
 import { GENERATED_KEY_PREFIXES, isGeneratedParamKey } from './scenarios/params/generated-param-keys.js';
 import { DRAWDOWN_STRATEGIES, DRAWDOWN_ROLES, DRAWDOWN_WEIGHT_MODE, DRAWDOWN_WEIGHT_PREFIX, DRAWDOWN_WEIGHT_SEP, drawdownWeightKey, DRAWDOWN_WEIGHT_ROLES, DRAWDOWN_CASH_ROLES, DRAWDOWN_ROLE_LABELS, presentDrawdownWeightRoles, drawdownWeightsFromStrategy, DEFAULT_DRAWDOWN_WEIGHTS, synthesizeWeightedPriorities, ALLOCATION_OPTIMIZED_MODE, ALLOC_WEIGHT_CLASSES, ALLOC_WEIGHT_PREFIX, ALLOC_WEIGHT_SEP, allocWeightKey, ALLOC_WEIGHT_CLASS_LABELS, ALLOCATION_PRESETS, DEFAULT_ALLOC_WEIGHTS, synthesizeTargetAllocation, allocWeightsFromMix, allocWeightsFromPreset, presentAllocations, DRAWDOWN_OWNER_MODES, DRAWDOWN_OWNER_DEFAULT, resolveOwnerBanding } from './scenarios/params/lever-weights.js';
 import { WHOLE_NUMBER_RECORD_FIELDS, DATE_RECORD_FIELDS, roundRecordField } from './scenarios/params/record-field-rounding.js';
@@ -2702,11 +2705,19 @@ export const Finance = {
   catchUpAllowance,
   US_FILING_STATUS,
   US_FILING_STATUS_LABEL,
+  US_NRA_SPOUSE_ELECTION,
+  usNraSpouseRecord,
+  usNraSpouseInYear,
   usFilingStatusOf,
   usJointRates,
   householdUsResident,
   usFilingStatusForYear,
   usFilingStatusPatch,
+  US_YTD_FIELDS,
+  PER_PERSON_US_FIELDS,
+  PER_PERSON_US_SCALAR_FIELDS,
+  usReturnShare,
+  reduceOnUsReturn,
   UsTaxDocument2024,
   UsTaxDocument2025,
   UsTaxDocument2026,
@@ -2726,6 +2737,7 @@ export const Finance = {
   _computeQbiDeduction,
   _computeInvestmentInterestLimitation,
   ORDINARY_CAPITAL_LOSS_CAP,
+  MFS_ORDINARY_CAPITAL_LOSS_CAP,
   _computeCapitalLossLimitation,
   _computeCapitalLossBasketAdjustment,
   _computeRateDifferentialAdjustment,
@@ -2925,6 +2937,7 @@ export const Scenarios = {
   INTL_RETIREMENT_PARAM_SCHEMA,
   INTL_RETIREMENT_PARAM_ALIASES,
   IntlRetirementScenario,
+  nraSpouseWarnings,
   GENERATED_KEY_PREFIXES,
   isGeneratedParamKey,
   WHOLE_NUMBER_RECORD_FIELDS,
