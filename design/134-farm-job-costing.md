@@ -1544,6 +1544,14 @@ Years before the run come from **`cfg.usPriorReturns`** (Q31): one flat row per 
 `{year, taxableIncome}`, at that year's published brackets. A year before 2024 uses 2024's
 table, the oldest registered.
 
+The same row carries the year's state return as columns (#860): `stateCode` and
+`stateTaxableIncome`, with `stateNolBase`, `stateRatio` and `stateCredits` optional. They
+seed `stateReturnHistory` for a state whose NOL follows the federal one, at that state's
+published table, so a Nebraska NOL in the run's first two years is carried back too. The
+table is one per country, with state columns, because a household files one state return a
+year. A later country's history would be a sibling table (`auPriorReturns`). A year with two
+state returns can give only one; the carryback needs only the state of the loss.
+
 **The carryback** (`_farmingLossCarryback`, inside the loss limits).
 
 - **What carries back.** The whole NOL that arises is a farming loss, since every row is a

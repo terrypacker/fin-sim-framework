@@ -135,6 +135,23 @@ export class StateTaxSettleService {
     return [...new Set(Object.keys(this._modules).map(k => k.split('_')[0]))];
   }
 
+  /**
+   * A state's table for a year before the run, as published (#860): the latest registered
+   * year at or before it, else the oldest. Never projected, since it is the past.
+   *
+   * @param {string} stateCode
+   * @param {number} year
+   * @returns {?BaseStateTaxRatesModule}
+   */
+  publishedModule(stateCode, year) {
+    const available = Object.keys(this._modules)
+      .filter(k => k.startsWith(stateCode + '_'))
+      .map(k => parseInt(k.split('_')[1], 10))
+      .sort((a, b) => a - b);
+    if (available.length === 0) return null;
+    return this._modules[`${stateCode}_${available.filter(y => y <= year).pop() ?? available[0]}`];
+  }
+
   // ─── Private ───────────────────────────────────────────────────────────────
 
   _getModule(stateCode, state) {

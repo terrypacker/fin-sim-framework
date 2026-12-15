@@ -14,7 +14,7 @@ stamps:
   param:usFarmingLossCarryback: a0bd40
   param:usFarmIncomeAveraging: 25e5dd
   src/finance/farm/farm-export.js: 20aad3
-  src/finance/payroll/business-income.js: 5d7870
+  src/finance/payroll/business-income.js: 6cb349
 ---
 
 A farm scenario and a household plan stay **separate scenarios**, joined by a file. The farm
@@ -63,10 +63,10 @@ over the year's excess-business-loss threshold (\$256,000 single, \$512,000 join
 waits a year, and a loss larger than everything else on the return is not wasted. By
 default that second part goes back two years first and refunds tax those returns paid;
 the rest, and the over-threshold part, comes off later years' income, at most 80% of each.
-Nebraska's return follows: the same add-back and the same carries, though none into years
-before the run.
+Nebraska's return follows: the same add-back and the same carries.
 
 **Income averaging** is an election, off by default. It taxes part of a good year's farm
 income at the three prior years' rates. Both it and the carryback need prior returns: the
 run's own, or `usPriorReturns` in the plan file (year and taxable income) for the years
-before it.
+before it. Its `stateCode` and `stateTaxableIncome` columns let Nebraska's carryback reach
+them.

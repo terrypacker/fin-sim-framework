@@ -26,6 +26,8 @@ import { resolveResidencyMoves } from '../../finance/residency-moves.js';
 import {
   STATE_YEAR_YTD_FIELDS, STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET,
 } from '../../finance/tax/state/state-part-year.js';
+import { priorStateReturnRows } from '../../finance/tax/state/state-nol.js';
+import { StateTaxSettleService } from '../../finance/tax/state/state-tax-settle-service.js';
 
 /**
  * US_STATE_TAX toolset — declarative shell around StateTaxService (design 34).
@@ -121,6 +123,7 @@ export const US_STATE_TAX = {
     return {
       ..._getStateContributions(context).statePatches,
       ..._partYearPatches(context),
+      ..._priorReturnPatches(context),
       // The US_STATE bracket-index series — see InflationAdjustReducer. Shallow-merged
       // with US_TAX's US entry and AU_TAX's AU entry by the compiler.
       bracketIndexSpreads:     { US_STATE: context.parameters.usStateBracketIndexSpread ?? 0 },
@@ -161,6 +164,21 @@ export const US_STATE_TAX = {
  * the column itself exists only during those years, and its presence is what the
  * classification reducers and the residency-change reducers test.
  */
+/**
+ * #860 — the state returns of the years before the run, from `usPriorReturns`' state
+ * columns, so a state NOL in the run's first two years is carried back into them as the
+ * federal one is. Only a plan with business-income rows can make an NOL (the plans that keep
+ * `usReturnHistory`), and only a state that follows the federal NOL keeps a history, so no
+ * other plan gains the key. The filing table is the one the federal rows use.
+ */
+function _priorReturnPatches(context) {
+  if (!(context?.businessIncome?.length > 0) || !(context.usPriorReturns?.length > 0)) return {};
+  const p = context.parameters ?? {};
+  const single = p.usFilingSingle !== undefined ? Boolean(p.usFilingSingle) : (context.people?.length ?? 1) <= 1;
+  const rows = priorStateReturnRows(context.usPriorReturns, { single, rates: new StateTaxSettleService() });
+  return Object.keys(rows).length ? { stateReturnHistory: rows } : {};
+}
+
 function _partYearPatches(context) {
   const p = context.parameters ?? {};
   // Country moves only schedule with the cross-border toolset; a state move schedules here.

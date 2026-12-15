@@ -53,8 +53,9 @@ import { carryLossBack, nolDeductionFor } from '../loss-carryback.js';
  *   must also be carried back." It follows the federal election (`usFarmingLossCarryback`). Only
  *   the farming part goes back, which is the loss less the §461(l) part ((l)(2) makes that a
  *   carryover only). Each past Nebraska return refunds the tax on the absorbed income, at its
- *   own brackets, times its part-year ratio. A year before the run has no Nebraska row, so
- *   nothing is carried into it.
+ *   own brackets, times its part-year ratio. A year before the run has a row only when the
+ *   plan file gives its state return (`usPriorReturns` state columns, #860;
+ *   `priorStateReturnRows`).
  *
  * A state opts in with `_nolFollowsFederal`. The federal settle leaves the year's figures in
  * `usNolForState`, since it has reset the US year-to-date fields by the time the state settle
@@ -222,6 +223,46 @@ export function stateNolPatches(state, nol) {
     patches.stateReturnHistory = { ...(state.stateReturnHistory ?? {}), [code]: next };
   }
   return patches;
+}
+
+/**
+ * The return history a run starts with (#860): one row per year before the run whose
+ * `usPriorReturns` row gives a state return, for each state whose NOL follows the federal one,
+ * the last `STATE_RETURN_HISTORY_YEARS` of them. Each row is the one that state's settle would
+ * have written, at that year's published brackets (`publishedModule`) and the filing table the
+ * federal rows use. A row that leaves out `stateCredits` takes the filers' personal exemption
+ * credit, which every such return claims; dependents' credits are not known, so that refund
+ * can run a little high.
+ *
+ * @param {object[]} priorReturns  `cfg.usPriorReturns`, validated
+ * @param {object}   opts
+ * @param {boolean}  opts.single   the filing table: single, else joint
+ * @param {{ publishedModule(code: string, year: number): ?object }} opts.rates
+ * @returns {Record<string, object[]>} rows by state code; empty when there are none
+ */
+export function priorStateReturnRows(priorReturns, { single, rates }) {
+  const out = {};
+  for (const r of priorReturns ?? []) {
+    if (!r?.stateCode) continue;
+    const m = rates.publishedModule(r.stateCode, r.year);
+    if (!m?._nolFollowsFederal) continue;
+    const round = (x) => +Number(x).toFixed(2);
+    const taxable = Math.max(0, Number(r.stateTaxableIncome));
+    const credits = r.stateCredits != null && r.stateCredits !== ''
+      ? Number(r.stateCredits) : (single ? 1 : 2) * (m._personalExemptionCredit ?? 0);
+    const nolBase = r.stateNolBase != null && r.stateNolBase !== '' ? Number(r.stateNolBase) : taxable;
+    const brackets = single ? m._brackets_single : m._brackets_mfj;
+    (out[r.stateCode] ??= []).push({
+      year: r.year, taxable: round(taxable), nolBase: round(Math.max(0, nolBase)), nolUsed: 0,
+      ratio: r.stateRatio != null && r.stateRatio !== '' ? Number(r.stateRatio) : 1,
+      brackets: brackets.map(([lo, x]) => [lo, x]),
+      ...(credits > 0 ? { credits: round(credits) } : {}),
+    });
+  }
+  for (const code of Object.keys(out)) {
+    out[code] = out[code].sort((a, b) => a.year - b.year).slice(-STATE_RETURN_HISTORY_YEARS);
+  }
+  return out;
 }
 
 /** This year's row of the return history: what a later carryback recomputes. */

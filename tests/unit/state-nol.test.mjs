@@ -12,13 +12,16 @@
  * #795 — Nebraska's return sees the federal §461(l) add-back and has its own NOL, the federal
  * one adjusted by 77-2716's modifications (docs/ne-law/, and the 2025 Form NOL in
  * docs/us-tax/state/). EVT-SNOL-1…12; #859's interest, EVT-SNOL-13…14; #861's part-year
- * share of the excess, EVT-SNOL-15…16.
+ * share of the excess, EVT-SNOL-15…16; #860's returns before the run, EVT-SNOL-17…19.
  */
 
 import { test, describe } from 'node:test';
 import assert             from 'node:assert/strict';
 
-import { stateNolFor, stateNolPatches } from '../../src/finance/tax/state/state-nol.js';
+import { stateNolFor, stateNolPatches, priorStateReturnRows } from '../../src/finance/tax/state/state-nol.js';
+import { StateTaxSettleService } from '../../src/finance/tax/state/state-tax-settle-service.js';
+import { validateUsPriorReturns } from '../../src/finance/payroll/business-income.js';
+import { NeStateTaxRates2024 } from '../../src/finance/tax/state/ne/ne-state-tax-rates-2024.js';
 import { carryLossBack } from '../../src/finance/tax/loss-carryback.js';
 import { applyBrackets } from '../../src/finance/tax/bracket-schedule.js';
 import { NeStateTaxRates2025 } from '../../src/finance/tax/state/ne/ne-state-tax-rates-2025.js';
@@ -227,6 +230,43 @@ describe('the state NOL figures (state-nol.js)', () => {
     // A part with a business profit adds back nothing.
     close(stateNolFor(NE, s, year, { ...part, stateBusinessNetYTD: 50_000 }).addBackPart, 0);
   });
+
+  test('EVT-SNOL-17: a prior return\'s state columns are validated (#860)', () => {
+    const ok = { year: 2025, taxableIncome: 50_000, stateCode: 'NE', stateTaxableIncome: 45_000 };
+    assert.deepStrictEqual(validateUsPriorReturns([ok]), []);
+    assert.deepStrictEqual(validateUsPriorReturns([{ ...ok, stateNolBase: 48_000, stateRatio: 0.5, stateCredits: 342 }]), []);
+    assert.match(validateUsPriorReturns([{ year: 2025, taxableIncome: 1, stateTaxableIncome: 1 }]).join(), /needs a stateCode/);
+    assert.match(validateUsPriorReturns([{ ...ok, stateCode: 'XX' }]).join(), /not a US state/);
+    assert.match(validateUsPriorReturns([{ ...ok, stateTaxableIncome: undefined }]).join(), /stateTaxableIncome must be a number/);
+    assert.match(validateUsPriorReturns([{ ...ok, stateRatio: 0 }]).join(), /stateRatio/);
+    assert.match(validateUsPriorReturns([{ ...ok, stateRatio: 1.2 }]).join(), /stateRatio/);
+    assert.match(validateUsPriorReturns([{ ...ok, stateCredits: -1 }]).join(), /negative/);
+    assert.match(validateUsPriorReturns([{ ...ok, stateNolBase: 'x' }]).join(), /stateNolBase must be a number/);
+  });
+
+  test('EVT-SNOL-18: the rows a run starts with, at each year\'s published table (#860)', () => {
+    const rates = new StateTaxSettleService();
+    const rows = priorStateReturnRows([
+      { year: 2022, taxableIncome: 1, stateCode: 'NE', stateTaxableIncome: 10 },
+      { year: 2024, taxableIncome: 1, stateCode: 'NE', stateTaxableIncome: 30_000, stateRatio: 0.4 },
+      { year: 2025, taxableIncome: 1, stateCode: 'NE', stateTaxableIncome: 40_000, stateNolBase: 44_000, stateCredits: 500 },
+      { year: 2023, taxableIncome: 1 },                                              // no state return
+      { year: 2021, taxableIncome: 1, stateCode: 'HI', stateTaxableIncome: 9 },      // HI keeps none
+    ], { single: false, rates });
+    assert.deepStrictEqual(Object.keys(rows), ['NE']);
+    // The last two, oldest first; 2022 falls off.
+    const [r24, r25] = rows.NE;
+    assert.deepStrictEqual([r24.year, r25.year], [2024, 2025]);
+    assert.deepStrictEqual(r24.brackets, new NeStateTaxRates2024()._brackets_mfj);
+    assert.deepStrictEqual(r25.brackets, NE._brackets_mfj);
+    assert.deepStrictEqual([r24.taxable, r24.nolBase, r24.ratio, r24.credits], [30_000, 30_000, 0.4, 2 * 166]);
+    assert.deepStrictEqual([r25.taxable, r25.nolBase, r25.ratio, r25.credits], [40_000, 44_000, 1, 500]);
+    // A year before the oldest table takes the oldest; single takes the single table.
+    const one = priorStateReturnRows([{ year: 2020, taxableIncome: 1, stateCode: 'NE', stateTaxableIncome: 5 }],
+      { single: true, rates });
+    assert.deepStrictEqual(one.NE[0].brackets, new NeStateTaxRates2024()._brackets_single);
+    assert.strictEqual(one.NE[0].credits, 166);
+  });
 });
 
 describe('a Nebraska farmer\'s loss years, in a household run', () => {
@@ -276,6 +316,40 @@ describe('a Nebraska farmer\'s loss years, in a household run', () => {
     close(neNol.addBackPart, ebl * 0.75, 1);
     // The buckets are dropped with the whole-year column once the move year is settled.
     assert.ok(!('stateYearBusinessNetYTD' in state) && !('stateBusinessNetYTD' in state));
+  });
+
+  test('EVT-SNOL-19: a first-year loss is carried back into the plan file\'s Nebraska returns (#860)', () => {
+    const drought = [{ id: 'wreck', personId: 'primary', kind: 'SCHEDULE_F', startDate: '2026-01-01', endDate: '2026-12-31', net: -250_000 }];
+    const prior = [
+      { year: 2024, taxableIncome: 60_000, stateCode: 'NE', stateTaxableIncome: 20_000 },
+      { year: 2025, taxableIncome: 70_000, stateCode: 'NE', stateTaxableIncome: 60_000 },
+    ];
+    const go = (p) => {
+      const { sim } = runGolden({ ...base, simEnd: new Date(Date.UTC(2027, 0, 1)),
+        mutateCfg: (cfg) => { cfg.businessIncome = drought; cfg.usPriorReturns = p; } });
+      let ne = null;
+      const refunds = [];
+      for (const e of sim.journal.journal) {
+        const a = e.action?.data ?? e.action;
+        if (e.action?.type === 'STATE_TAX_SETTLE_APPLY' && !ne) ne = a.taxDetail;
+        if (e.action?.type === 'STATE_TAX_REFUND_CREDIT' && a.carryback) refunds.push(a.amount);
+      }
+      return { nol: ne.stateNol, refunds: [...new Set(refunds)] };
+    };
+    const { nol, refunds } = go(prior);
+    assert.ok(nol.arising > 0, 'the drought makes a Nebraska NOL');
+    // 2024 first, up to 80% of its 20,000; then 2025.
+    assert.deepStrictEqual(nol.carryback.map(c => c.year), [2024, 2025]);
+    close(nol.carryback[0].absorbed, 16_000);
+    const B = new NeStateTaxRates2024()._brackets_single;
+    // Single, at 2024's table, after the 166 exemption credit (the default); the 4,000 left
+    // owes less than the credit, so its tax is 0.
+    close(nol.carryback[0].refund, (applyBrackets(20_000, B) - 166) - Math.max(0, applyBrackets(4_000, B) - 166), 1e-6);
+    close(refunds[0], +nol.carrybackRefund.toFixed(2), 0.006);
+    // Federal rows only: nothing is carried back on the Nebraska return.
+    const fed = go(prior.map(({ year, taxableIncome }) => ({ year, taxableIncome })));
+    assert.strictEqual(fed.nol.carriedBack, 0);
+    assert.strictEqual(fed.refunds.length, 0);
   });
 
   test('EVT-SNOL-10: a drought year adds back the excess; the next year deducts it, and the pool clears', () => {

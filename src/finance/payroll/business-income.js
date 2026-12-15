@@ -8,6 +8,8 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { US_STATE_CODES } from '../tax/state/us-states.js';
+
 /**
  * business-income.js — a person's sole-proprietor business income (design 134 §8.3, step 4b).
  *
@@ -133,6 +135,14 @@ export function validateBusinessIncomePaths(paths, rows) {
  * that year (Form 1040 line 15), which may be negative. The farming-loss carryback and
  * Schedule J read the last three.
  *
+ * The year's state return rides on the same row (#860), as columns, since a household files
+ * one in the state it lived in: `stateCode` and `stateTaxableIncome` (Nebraska Form 1040N
+ * line 14; for a part-year resident the whole-year figure of Schedule III), with
+ * `stateNolBase` (Nebraska modified taxable income, the NOL base; default the taxable
+ * income), `stateRatio` (a part-year resident's Schedule III ratio; default 1) and
+ * `stateCredits` (the nonrefundable credits that came off the tax; default the filers'
+ * personal exemption credit) optional. A state NOL is carried back into the last two.
+ *
  * @param {Array<object>} rows
  * @returns {string[]} empty when valid
  */
@@ -148,6 +158,29 @@ export function validateUsPriorReturns(rows) {
     if (r.taxableIncome == null || r.taxableIncome === '' || !Number.isFinite(Number(r.taxableIncome))) {
       errors.push(`Prior return ${r.year}: taxableIncome must be a number.`);
     }
+    errors.push(...priorStateReturnErrors(r));
+  }
+  return errors;
+}
+
+const STATE_COLUMNS = ['stateTaxableIncome', 'stateNolBase', 'stateRatio', 'stateCredits'];
+const isNumber = (v) => v != null && v !== '' && Number.isFinite(Number(v));
+
+/** The state columns of one prior-return row (#860). @private */
+function priorStateReturnErrors(r) {
+  const given = STATE_COLUMNS.filter(c => r[c] != null && r[c] !== '');
+  if (r.stateCode == null || r.stateCode === '') {
+    return given.length ? [`Prior return ${r.year}: ${given.join(', ')} needs a stateCode.`] : [];
+  }
+  const errors = [];
+  if (!US_STATE_CODES.includes(r.stateCode)) errors.push(`Prior return ${r.year}: stateCode "${r.stateCode}" is not a US state.`);
+  if (!isNumber(r.stateTaxableIncome)) errors.push(`Prior return ${r.year}: stateTaxableIncome must be a number.`);
+  for (const c of ['stateNolBase', 'stateCredits']) {
+    if (given.includes(c) && !isNumber(r[c])) errors.push(`Prior return ${r.year}: ${c} must be a number.`);
+  }
+  if (given.includes('stateCredits') && Number(r.stateCredits) < 0) errors.push(`Prior return ${r.year}: stateCredits cannot be negative.`);
+  if (given.includes('stateRatio') && !(Number(r.stateRatio) > 0 && Number(r.stateRatio) <= 1)) {
+    errors.push(`Prior return ${r.year}: stateRatio must be above 0 and at most 1.`);
   }
   return errors;
 }
