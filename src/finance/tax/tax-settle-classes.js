@@ -724,6 +724,18 @@ export class UsTaxSettleApplyReducer extends TaxSettleApplyReducerBase {
         base:               +nol.base.toFixed(2),
       };
     }
+    // Design 144 phase 5 — the year's §21 credit (Schedule 3 line 2) and federal AGI, for a
+    // state care credit figured from them (Nebraska Form 1040N line 23). Left for the state
+    // settle for the same reason as `usNolForState`. Written only from the first year with a
+    // credit, so a plan without paid care gains no key.
+    const dcc = action.taxDetail?.dependentCareCredit;
+    if (dcc && ((dcc.nonrefundable ?? 0) > 0.005 || state.usDependentCareForState != null)) {
+      patches.usDependentCareForState = {
+        year:   new Date(state.currentPeriods?.US?.startMs ?? 0).getUTCFullYear(),
+        credit: +(dcc.nonrefundable ?? 0).toFixed(2),
+        agi:    +(dcc.agi ?? 0).toFixed(2),
+      };
+    }
     // The return history carrybacks and Schedule J read (design 134 step 4g-3). Seeded only
     // for a plan with business income, so no other plan gains the key.
     if (Array.isArray(state.usReturnHistory)) {

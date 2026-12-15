@@ -23,9 +23,11 @@ import { BaseStateTaxRatesModule } from './base-state-tax-rates-module.js';
  * middle-bracket rates on in 2031 — a pure modelling artefact that showed up as a
  * rising state effective rate with no policy change behind it.
  *
- * ⚠️ This is a PROJECTION CONVENTION, not a transcription of law. Neither Hawaii
- * nor Nebraska indexes its brackets statutorily; under current law the bracket
- * creep above is what would really happen. The framework's convention — already
+ * ⚠️ This is a PROJECTION CONVENTION, not a transcription of law. Hawaii does not
+ * index its brackets; under current law the bracket creep above is what would really
+ * happen there. Nebraska's do move each year in the DOR schedules on disk (2024→2027,
+ * docs/us-tax/state/), but the bracket statute (77-2715.03) is not on disk, so its
+ * years past 2027 are projected by the same convention. The framework's convention — already
  * applied to the AU federal brackets, which are equally un-indexed in law — is that
  * beyond the published horizon a legislature keeps thresholds roughly constant in
  * REAL terms, because the alternative silently models 40 years of unlegislated tax
@@ -34,8 +36,12 @@ import { BaseStateTaxRatesModule } from './base-state-tax-rates-module.js';
  * (see `bracketIndexationFactor`), so Act 46's whole 2024→2031 phase-in runs on its
  * statutory figures and only 2032+ is projected.
  *
- * Scaled: bracket thresholds (MFJ + single) and the standard deductions.
- * NOT scaled: the rates themselves, `_capitalGainsAltRate`, `_communityCollegeCreditRate`, and the treatment
+ * Scaled: bracket thresholds (MFJ, single and head of household), the standard deductions and
+ * the personal exemption credit (Nebraska indexes both by CPI-U, 77-2716.01(1)(b) and (3)(b),
+ * but publishes the figures only a year ahead).
+ * NOT scaled: the rates themselves, `_capitalGainsAltRate`, `_communityCollegeCreditRate`,
+ * `_dependentCareCreditRate`, the care credit's \$29,000 AGI floor (a fixed figure on every
+ * Nebraska booklet on disk), and the treatment
  * flags (`_taxesSocialSecurity`, `_pensionExclusionFraction`, `_capitalGainsMode`, `_partYearMethod`, `_nolFollowsFederal`),
  * none of which are money amounts.
  *
@@ -53,6 +59,11 @@ export class InflationAdjustedStateTaxRates extends BaseStateTaxRatesModule {
     this._brackets_single     = baseRates._brackets_single.map(([t, r]) => [t * cumulativeFactor, r]);
     this._stdDeduction_mfj    = baseRates._stdDeduction_mfj    * cumulativeFactor;
     this._stdDeduction_single = baseRates._stdDeduction_single * cumulativeFactor;
+    this._brackets_hoh        = baseRates._brackets_hoh?.map(([t, r]) => [t * cumulativeFactor, r]) ?? null;
+    this._stdDeduction_hoh    = baseRates._stdDeduction_hoh != null ? baseRates._stdDeduction_hoh * cumulativeFactor : null;
+    this._personalExemptionCredit = baseRates._personalExemptionCredit * cumulativeFactor;
+    this._dependentCareCreditRate     = baseRates._dependentCareCreditRate;
+    this._dependentCareCreditAgiFloor = baseRates._dependentCareCreditAgiFloor;
 
     this._taxesSocialSecurity      = baseRates._taxesSocialSecurity;
     this._pensionExclusionFraction = baseRates._pensionExclusionFraction;

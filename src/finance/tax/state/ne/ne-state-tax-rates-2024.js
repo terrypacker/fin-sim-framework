@@ -13,16 +13,18 @@ import { BaseStateTaxRatesModule } from '../base-state-tax-rates-module.js';
 /**
  * NeStateTaxRates2024 — Nebraska individual income tax, tax year 2024.
  *
- * Source: Nebraska DOR 2024 rate schedules. Top rate 5.84% (LB 754 begins its
- * multi-year glide toward a flat 3.99% by 2027 — see NeStateTaxRates2025 for the
- * first step, which is exactly the year-over-year change the per-year modules exist for).
+ * Sources (docs/us-tax/state/): the 2024 Nebraska Tax Calculation Schedule (brackets, top
+ * rate 5.84%) and the 2024 booklet (standard deduction chart, line 6; personal exemption
+ * credit \$166, line 18; child/dependent care credit, line 23). LB 754 glides the top rate
+ * down to a flat 3.99% by 2027; each later year is its own module (2025, 2026, 2027).
  *
  * Social Security: fully exempt from Nebraska income tax beginning 2024
  * (LB 873, accelerated). Retirement/pension distributions: taxed (no general
  * exclusion). Capital gains: taxed as ordinary income.
  *
- * Bracket figures are starting values; refine against the official schedule
- * (design 34 §12 Q1).
+ * Not modelled: the additional standard deduction for age 65 or blindness (the chart's
+ * "boxes checked" rows), itemized deductions, and the refundable care credit for a federal
+ * AGI of \$29,000 or less (Form 2441N, not on disk).
  */
 export class NeStateTaxRates2024 extends BaseStateTaxRatesModule {
   get stateCode() { return 'NE'; }
@@ -30,27 +32,44 @@ export class NeStateTaxRates2024 extends BaseStateTaxRatesModule {
 
   constructor() {
     super();
+    // 2024 Tax Calculation Schedule. Married filing separately uses the Single table.
     this._brackets_mfj = [
       [      0, 0.0246],
-      [  7_390, 0.0351],
-      [ 44_310, 0.0501],
-      [ 71_360, 0.0584],
+      [  7_790, 0.0351],
+      [ 46_760, 0.0501],
+      [ 75_340, 0.0584],
     ];
     this._brackets_single = [
       [      0, 0.0246],
-      [  3_700, 0.0351],
-      [ 22_170, 0.0501],
-      [ 35_690, 0.0584],
+      [  3_900, 0.0351],
+      [ 23_370, 0.0501],
+      [ 37_670, 0.0584],
     ];
-    this._stdDeduction_mfj    = 15_000;
-    this._stdDeduction_single =  7_500;
+    this._brackets_hoh = [
+      [      0, 0.0246],
+      [  7_270, 0.0351],
+      [ 37_400, 0.0501],
+      [ 55_850, 0.0584],
+    ];
+    // 2024 booklet, line 6 chart, no boxes checked. A qualifying surviving spouse takes the
+    // joint figure.
+    this._stdDeduction_mfj    = 16_700;
+    this._stdDeduction_single =  8_350;
+    this._stdDeduction_hoh    = 12_250;
+    // Design 144 phase 5 — 77-2716.01(1)(b) (docs/ne-law/); the 2024 figure is the booklet's
+    // line 18. Residents take it on line 18, part-year residents on Schedule III line 7.
+    this._personalExemptionCredit = 166;
+    // Booklet line 23: 25% of the federal §21 credit (Schedule 3 line 2) when federal AGI is
+    // above \$29,000. Part-year residents take it on Schedule III line 6c.
+    this._dependentCareCreditRate     = 0.25;
+    this._dependentCareCreditAgiFloor = 29_000;
 
     this._taxesSocialSecurity      = false; // SS exempt 2024+
     this._pensionExclusionFraction = 0;     // pensions taxed
     this._capitalGainsMode         = 'ordinary';
     // Neb. Rev. Stat. 77-6706(4) (docs/ne-law/): for taxable years from 1 January 2024 a
     // refundable credit equal to 100% of the community college taxes paid in the year
-    // (design 134 step 4f). Inherited by 2025.
+    // (design 134 step 4f). Inherited by every later year.
     this._communityCollegeCreditRate = 1;
     // Design 145 D2 — Schedule III (2025 booklet, docs/us-tax/state/): a part-year resident
     // pays the tax on the whole year's income times Nebraska's share of it (lines 4, 6, 9).

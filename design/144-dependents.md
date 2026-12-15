@@ -3,7 +3,8 @@
 **Status:** ACCEPTED 10 Dec 2026. A plan for issue #797 (cluster #833, the US tax gaps from
 design 134). The owner accepted all twelve answers in §9 as proposed; the plan below stands
 as written. Phases 1–3 are the work of #797; phase 4 (§21) is later, phase 5 waits on #795. Phases 1,
-2 and 3 BUILT 10 Dec 2026.
+2 and 3 BUILT 10 Dec 2026; phase 4 BUILT 14 Dec 2026; phase 5 BUILT 15 Dec 2026. All five phases are
+built.
 
 ## 1. The problem
 
@@ -233,7 +234,7 @@ tables).
 
 The state settle reads the same status. Whether Nebraska treats a head of household or a
 surviving spouse differently is unknown until its law is on disk (#795's block), so the state
-module stays on its Single/MFJ pair for now (§9 Q8).
+module stays on its Single/MFJ pair for now (§9 Q8). (Phase 5 has since given Nebraska both: see the table below.)
 
 As built:
 
@@ -257,7 +258,7 @@ As built:
   | §199A, §461(l) | single | single | "200 percent … in the case of a joint return" |
   | §121 | \$250,000 | \$250,000 | §121(b)(2); (b)(4) is #854 |
   | Form 1116 adjustment exception | joint | HOH table's 32% floor | Form 1116 instructions (2025: \$197,300 for a head of household, which is that floor) |
-  | state return | Single | Single | §9 Q8 |
+  | state return (Nebraska; phase 5) | joint | own table | 2025 Tax Calculation Schedule headings |
 
   Only the first two rows needed code; the rest were already right, because each reads
   `usFilingSingle` and that now means "not a joint return".
@@ -332,8 +333,60 @@ Tests: `tests/unit/evt-dependent-care-credit.test.mjs` (EVT-DCC-1…11).
 
 ### Phase 5 — Nebraska dependent credits
 
-Blocked on the statute: `nebraskalegislature.gov` is unreachable from where the work is done
-(#795). Picked up with #795.
+Picked up with #795 once 77-2716.01 was on disk (12412ebb). BUILT 15 Dec 2026.
+
+**The law, from disk.** 77-2716.01(1)(b) (`docs/ne-law/`) gives the personal exemption credit:
+the credit amount "multiplied by the sum of the number of child credits and dependent credits
+taken on the federal return, plus two for a married filing jointly return or plus one for any
+other return". The DOR forms (`docs/us-tax/state/`, provenance in its `SOURCES.md`) give the
+rest: the head-of-household table and standard deduction (each year's Tax Calculation
+Schedule; the booklet's line 6 chart), the care credit (booklet line 23: 25% of Schedule 3
+line 2 when federal AGI is over \$29,000; part-year residents on Schedule III line 6c), and the
+order on a part-year return (Schedule III: line 6 = tax − care credit, line 8 = line 6 −
+exemption credit, never below zero, line 9 = line 8 × the ratio).
+
+**What reading the forms turned up.** The Nebraska modules were out of date: brackets a year
+old, a standard deduction of \$7,500 / \$15,000 where 2024 had \$8,350 / \$16,700, no
+head-of-household table, no exemption credit for anyone, and no table after 2025 (#858, which
+taxed every year from 2026 at 5.20%). All four years from 2024 to 2027 are now transcribed from
+the DOR documents, so phase 5 also fixes #858. That moves every Nebraska plan, not only the
+ones with dependents.
+
+**As built:**
+
+- **Filing status.** `_returnOf(state)` on `BaseStateTaxRatesModule` reads `usFilingStatusOf`:
+  MFJ and QSS use the joint table (the schedule's own heading: "Married Taxpayers, Filing
+  Jointly and Qualifying Surviving Spouses"), HOH its own table when the state has one
+  (`_brackets_hoh`, `_stdDeduction_hoh`; null falls back to Single, which Hawaii does), and
+  Single and MFS the Single table. The state-return row of the phase 3 table now reads this way.
+- **Exemption credit.** `_personalExemptionCredit` × (2 on MFJ, else 1, plus the dependents
+  `dependentsInYear` puts in `ctcChildren` or `otherDependents`, the rule §24 counts by). A
+  dependent counts whether or not the phase-out leaves any credit (line 4c: dependents "that
+  qualify"). \$166, \$171, \$176, \$181 for 2024-2027.
+- **Care credit.** The federal settle leaves `usDependentCareForState = { year, credit, agi }`,
+  written from the first year with a §21 credit taken, because the state settle runs after the
+  US year-to-date fields are reset (the `usNolForState` pattern). `_dependentCareCreditRate`
+  0.25 above `_dependentCareCreditAgiFloor` \$29,000.
+- **Nonrefundable.** The credits are taken in the form's order, exemption then care, up to the
+  tax; `credits[].taken` is what the return shows. The community-college credit stays
+  refundable after them.
+- **Part-year.** Both come off the whole year's tax before the ratio. The return document puts
+  them in the Tax Computation there, and in a Credits section on a full-year return, so both
+  foot (Gross Tax − credits = net).
+- **Carryback.** The return-history row keeps the year's credits, and the carryback refund is
+  the fall in tax after them.
+- **Indexing.** Past 2027 the inflation wrap scales the HOH table and the exemption credit too.
+  The \$29,000 floor is not indexed: it is the same on every booklet on disk.
+
+Tests: `tests/unit/evt-ne-dependent-credits.test.mjs` (EVT-NEX-1…12); the Nebraska figures in
+`state-tax-rates.test.mjs` are now each derived from a schedule row. Help: the
+`nebraska-return` concept topic. Five Nebraska goldens moved (the new tables and the credit);
+`single-parent-care` also files HOH in Nebraska and takes a quarter of its §21 credit.
+
+**Not modelled:** the refundable care credit at \$29,000 or less (Form 2441N and 77-2715.07 not on
+disk), the additional standard deduction at 65 or blind, itemized deductions, Nebraska's
+earned income credit (§32 is not modelled federally either), and a dependent claimed on another
+taxpayer's return (the household's own filers never are).
 
 ## 5. Out of scope, and why
 
@@ -430,7 +483,8 @@ filed as issues (§10).
 - **#848** — Australian rules that depend on dependants (Q5).
 - **#849** — the dependent care credit, §21: phase 4 (Q1). Built 14 Dec 2026.
 - **#850** — the earned income credit, §32: wishlist (Q6).
-- **#795** — Nebraska, which phase 5 waits on (Q8).
+- **#795** — Nebraska, which phase 5 waited on (Q8). Built 15 Dec 2026, and phase 5 with it.
+- **#858** — Nebraska's tables stopped at 2025. Fixed by phase 5, which transcribed 2024-2027.
 - **#853**, **#854** — found while building phase 3 (the 2025 standard deduction before
   P.L. 119-21; §121(b)(4) for a survivor's home sale).
 - **#851**, **#852** — found while building phase 2 (the FEIE's half-year earned income; NIIT's

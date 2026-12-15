@@ -90,14 +90,17 @@ test('SPY-5: Nebraska taxes the whole year, keeps its share, and credits the par
     ytd({ stateOrdinaryIncomeYTD: 100_000 }), {});
   assert.equal(r.partYear.ratio, 0.4);
   assert.equal(r.partYear.fullYearTax, full.ordinaryTax);
-  assert.ok(Math.abs(r.netLiability - (full.ordinaryTax * 0.4 - 300)) < 1e-9);
+  // Schedule III lines 7-9 (design 144 phase 5): the exemption credit (2 × \$171 on a joint
+  // return) comes off the whole year's tax BEFORE the ratio, so the part keeps 40% of it.
+  assert.ok(Math.abs(r.netLiability - ((full.ordinaryTax - 342) * 0.4 - 300)) < 1e-9);
   // The bracket base is the whole year's, so it is ABOVE what the part alone would pay.
   const alone = ne.computeTax(ytd({ stateOrdinaryIncomeYTD: 40_000 }));
-  assert.ok(r.netLiability + 300 > alone.ordinaryTax);
-  // Tax lines foot to the gross: full-year tax + the non-Nebraska share removed.
-  const at = l => r.lineItems.find(li => li.label === l).amount;
-  assert.ok(Math.abs(at('Tax on Ordinary Income') + at('Nonresident-Period Share of Tax')
-    - (r.ordinaryTax + r.capitalGainsTax)) < 1e-9);
+  assert.ok(r.netLiability + 300 > alone.ordinaryTax - 342);
+  // Tax lines foot to line 9: full-year tax, less the credit, less the non-Nebraska share.
+  const at = l => r.lineItems.find(li => li.label.startsWith(l)).amount;
+  assert.equal(at('Personal Exemption Credit (2 × $171)'), -342);
+  assert.ok(Math.abs(at('Tax on Ordinary Income') + at('Personal Exemption Credit')
+    + at('Nonresident-Period Share of Tax') - (r.netLiability + 300)) < 1e-9);
 });
 
 test('SPY-6: a no-income-tax state has a zero part-year return', () => {

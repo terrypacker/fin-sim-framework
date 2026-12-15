@@ -418,7 +418,7 @@ import { BRACKET_INDEX_SERIES, DEFAULT_BRACKET_INDEX_SPREADS, bracketIndexationF
 import { carryLossBack, nolDeductionFor } from './finance/tax/loss-carryback.js';
 import { UsPeriodAdvanceReducer, AuPeriodAdvanceReducer, UsPeriodAdvanceHandler, AuPeriodAdvanceHandler } from './finance/tax/period-advance-classes.js';
 import { RESIDENCY_COST_BASE_STEP_UP, stepsUpCostBaseOnResidency } from './finance/tax/residency-cost-base-policy.js';
-import { BaseStateTaxRatesModule, hawaiiRatio, nebraskaRatio } from './finance/tax/state/base-state-tax-rates-module.js';
+import { BaseStateTaxRatesModule, federalDependentCareRecord, hawaiiRatio, nebraskaRatio } from './finance/tax/state/base-state-tax-rates-module.js';
 import { HiStateTaxRates2024 } from './finance/tax/state/hi/hi-state-tax-rates-2024.js';
 import { HiStateTaxRates2025 } from './finance/tax/state/hi/hi-state-tax-rates-2025.js';
 import { HiStateTaxRates2026 } from './finance/tax/state/hi/hi-state-tax-rates-2026.js';
@@ -430,6 +430,8 @@ import { HiStateTaxRates2031 } from './finance/tax/state/hi/hi-state-tax-rates-2
 import { InflationAdjustedStateTaxRates } from './finance/tax/state/inflation-adjusted-state-tax-rates.js';
 import { NeStateTaxRates2024 } from './finance/tax/state/ne/ne-state-tax-rates-2024.js';
 import { NeStateTaxRates2025 } from './finance/tax/state/ne/ne-state-tax-rates-2025.js';
+import { NeStateTaxRates2026 } from './finance/tax/state/ne/ne-state-tax-rates-2026.js';
+import { NeStateTaxRates2027 } from './finance/tax/state/ne/ne-state-tax-rates-2027.js';
 import { SdStateTaxRates2024 } from './finance/tax/state/sd/sd-state-tax-rates-2024.js';
 import { STATE_INCOME_ROUTING, STATE_YTD_FIELDS, STATE_CREDIT_YTD_FIELDS, StateIncomeClassificationReducer, buildStateClassificationReducers } from './finance/tax/state/state-income-classification.js';
 import { STATE_RETURN_HISTORY_YEARS, federalNolRecord, stateNolFor, stateNolPatches, stateReturnRow } from './finance/tax/state/state-nol.js';
@@ -2609,6 +2611,7 @@ export const Finance = {
   RESIDENCY_COST_BASE_STEP_UP,
   stepsUpCostBaseOnResidency,
   BaseStateTaxRatesModule,
+  federalDependentCareRecord,
   hawaiiRatio,
   nebraskaRatio,
   HiStateTaxRates2024,
@@ -2622,6 +2625,8 @@ export const Finance = {
   InflationAdjustedStateTaxRates,
   NeStateTaxRates2024,
   NeStateTaxRates2025,
+  NeStateTaxRates2026,
+  NeStateTaxRates2027,
   SdStateTaxRates2024,
   STATE_INCOME_ROUTING,
   STATE_YTD_FIELDS,

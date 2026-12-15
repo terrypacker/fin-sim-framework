@@ -203,9 +203,9 @@ describe('a Nebraska farmer\'s loss years, in a household run', () => {
     assert.deepStrictEqual(n.carryback.map(c => c.year), [2026]);
     close(n.carriedBack, n.arising, 0.01);
     assert.strictEqual(n.closing, 0);
-    // Wholly inside 2026's top band, so the refund is the top rate on the loss (5.20%, the
-    // last registered Nebraska table's).
-    assert.ok(Math.abs(n.carrybackRefund / n.carriedBack - 0.052) < 1e-9);
+    // Wholly inside 2026's 4.55% bands (#858: 2026 has its own table), and 2026's tax stays
+    // above its exemption credit, so the refund is that rate on the loss.
+    assert.ok(Math.abs(n.carrybackRefund / n.carriedBack - 0.0455) < 1e-9);
     close(refunds.find(r => r.y === 2028).amount, +n.carrybackRefund.toFixed(2), 0.01);
     // Two years are kept: 2027 and the loss year, whose Nebraska taxable income is 0.
     assert.deepStrictEqual(state.stateReturnHistory.NE.map(r => [r.year, r.taxable]), [[2027, state.stateReturnHistory.NE[0].taxable], [2028, 0]]);

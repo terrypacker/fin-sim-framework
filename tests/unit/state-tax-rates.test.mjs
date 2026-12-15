@@ -31,12 +31,14 @@ const near = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} ≈ $
 
 // ── Nebraska ──────────────────────────────────────────────────────────────────
 
+// The expected figures are the DOR Tax Calculation Schedules' own rows (docs/us-tax/state/):
+// "base + rate × the excess over the bracket", less the personal exemption credit.
 test('NE 2024: MFJ ordinary income via marginal brackets, SS exempt', () => {
   const m = new NeStateTaxRates2024();
-  // taxable = 100k − 15k std = 85k.
-  // 7390·.0246 + 36920·.0351 + 27050·.0501 + 13640·.0584 = 3629.467
+  // taxable = 100k − 16,700 std = 83,300; schedule: 2,991.34 + 5.84% × (83,300 − 75,340)
+  // = 3,456.204; less 2 exemptions × \$166 = 3,124.204.
   const r = m.computeTax({ stateOrdinaryIncomeYTD: 100_000 });
-  near(r.netLiability, 3629.467);
+  near(r.netLiability, 3124.204);
 
   // Social Security is exempt → adding gross SS must not change the tax.
   const withSs = m.computeTax({ stateOrdinaryIncomeYTD: 100_000, stateSsIncomeYTD: 50_000 });
@@ -48,7 +50,7 @@ test('NE taxes capital gains as ordinary income', () => {
   const base = m.computeTax({ stateOrdinaryIncomeYTD: 100_000 }).netLiability;
   const withCg = m.computeTax({ stateOrdinaryIncomeYTD: 100_000, stateCapitalGainsYTD: 20_000 }).netLiability;
   assert.ok(withCg > base, 'CG should increase NE tax');
-  near(withCg, 4797.467); // top bracket extends to 105k taxable
+  near(withCg, 4292.204); // 2,991.34 + 5.84% × (103,300 − 75,340) − 332
 });
 
 test('NE 2025: LB 754 cuts the top rate 5.84% → 5.20% (lower tax, same income)', () => {
@@ -56,7 +58,7 @@ test('NE 2025: LB 754 cuts the top rate 5.84% → 5.20% (lower tax, same income)
   const t2024 = new NeStateTaxRates2024().computeTax(i).netLiability;
   const t2025 = new NeStateTaxRates2025().computeTax(i).netLiability;
   assert.ok(t2025 < t2024, `2025 (${t2025}) should be below 2024 (${t2024})`);
-  near(t2025, 3542.171);
+  near(t2025, 3007.74);   // 3,086.10 + 5.20% × (82,800 − 77,730) − 2 × \$171
 });
 
 // ── Hawaii ────────────────────────────────────────────────────────────────────
@@ -172,13 +174,17 @@ test('settle service resolves the active state from the primary person + US year
   const r = svc.computeStateTax(stateWith({ residencyState: 'NE', year: 2024, stateOrdinaryIncomeYTD: 100_000 }));
   assert.equal(r.stateCode, 'NE');
   assert.equal(r.taxYear, 2024);
-  near(r.netLiability, 3629.467);
+  near(r.netLiability, 3124.204);
 });
 
-test('settle service applies highest-year-≤ fallback (2026 → NE 2025 rates)', () => {
+test('settle service picks each NE year its own module (#858: 2026 and 2027 are LB 754 steps)', () => {
   const svc = new StateTaxSettleService();
-  const r = svc.computeStateTax(stateWith({ residencyState: 'NE', year: 2026, stateOrdinaryIncomeYTD: 100_000 }));
-  near(r.netLiability, 3542.171); // 2025 module (LB 754 cut) carried forward to 2026
+  const r26 = svc.computeStateTax(stateWith({ residencyState: 'NE', year: 2026, stateOrdinaryIncomeYTD: 100_000 }));
+  // 2026 Form 1040N-ES: 202.95 + 3.51% × 41,280 + 4.55% × (82,300 − 49,530) = 3,142.913; − 2 × \$176.
+  near(r26.netLiability, 2790.913);
+  const r27 = svc.computeStateTax(stateWith({ residencyState: 'NE', year: 2027, stateOrdinaryIncomeYTD: 100_000 }));
+  // 2027 Form 1040N-ES: 209.59 + 3.51% × 42,630 + 3.99% × (81,800 − 51,150) = 2,928.838; − 2 × \$181.
+  near(r27.netLiability, 2566.838);
 });
 
 // ── StateTaxDocumentReporter ──────────────────────────────────────────────────
@@ -196,7 +202,7 @@ test('document reporter renders a state return from the settlement taxDetail', (
   // unaffected: still `NE State Income Tax`.
   assert.equal(doc.title, 'NE State Income Tax — CY 2024');
   assert.ok(doc.sections[0].lineItems.length > 0);
-  near(doc.summary.netLiability, 3629.467);
+  near(doc.summary.netLiability, 3124.204);
 });
 
 test('document reporter returns null when there is no state taxDetail', () => {

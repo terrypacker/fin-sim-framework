@@ -214,7 +214,7 @@
  },
  "checkingAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 14393.4213878,
+  "balance": 16573.2718986,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -228,7 +228,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 14393.4213878,
+    "costBasis": 16573.2718986,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -239,7 +239,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 14393.4213878,
+    "marketValue": 16573.2718986,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -268,7 +268,7 @@
  "cumulativeConsumptionUtility": 94.852580535,
  "cumulativeConsumptionUtilityCount": 48,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 175515.489631,
+ "cumulativeTaxesPaid": 168258.333855,
  "currentPeriods": {
   "AU": {
    "endMs": 1909094400000,
@@ -658,8 +658,8 @@
  },
  "marketIndexAsOfMs": 1893369600000,
  "metrics": {
-  "netLiquidity": 905154.17,
-  "netWorth": 1363391.6,
+  "netLiquidity": 912908.29,
+  "netWorth": 1371145.72,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1000,22 +1000,23 @@
       0.0246
      ],
      [
-      4051.14222281,
+      4411.99217284,
       0.0351
      ],
      [
-      24274.0062378,
-      0.0501
+      26420.2903652,
+      0.0399
      ],
      [
-      39077.0989006,
-      0.052
+      42570.041574,
+      0.0399
      ]
     ],
-    "nolBase": 146717.04,
+    "credits": 187.02,
+    "nolBase": 145980.24,
     "nolUsed": 0,
     "ratio": 1,
-    "taxable": 175963.07,
+    "taxable": 174035.43,
     "year": 2028
    },
    {
@@ -1025,22 +1026,23 @@
       0.0246
      ],
      [
-      4177.90307058,
+      4550.04406967,
       0.0351
      ],
      [
-      25033.5435337,
-      0.0501
+      27246.9852134,
+      0.0399
      ],
      [
-      40299.8271862,
-      0.052
+      43902.0645598,
+      0.0399
      ]
     ],
-    "nolBase": 142759.4,
+    "credits": 192.87,
+    "nolBase": 141904.95,
     "nolUsed": 0,
     "ratio": 1,
-    "taxable": 172116.78,
+    "taxable": 170034.24,
     "year": 2029
    }
   ]
@@ -1054,8 +1056,8 @@
    }
   },
   "US": {
-   "agi": 157023.35,
-   "tax": 40066.81,
+   "agi": 157076.51,
+   "tax": 39943.42,
    "year": 2029
   }
  },
@@ -1153,7 +1155,7 @@
  "usNolForState": {
   "allowedLoss": 0,
   "arising": 0,
-  "base": 142759.4,
+  "base": 141904.95,
   "excessBusinessLoss": 0,
   "year": 2029
  },
@@ -1196,8 +1198,8 @@
      0.37
     ]
    ],
-   "gain": 5332.95,
-   "jBase": 129669.43,
+   "gain": 5067.13,
+   "jBase": 129683.03,
    "ltcgBrackets": [
     [
      0,
@@ -1212,9 +1214,9 @@
      0.2
     ]
    ],
-   "nolBase": 143924.16,
+   "nolBase": 143671.94,
    "nolUsed": 0,
-   "ordinary": 129669.43,
+   "ordinary": 129683.03,
    "year": 2027
   },
   {
@@ -1248,8 +1250,8 @@
      0.37
     ]
    ],
-   "gain": 3484.11,
-   "jBase": 134014.46,
+   "gain": 2718.45,
+   "jBase": 134043.32,
    "ltcgBrackets": [
     [
      0,
@@ -1264,9 +1266,9 @@
      0.2
     ]
    ],
-   "nolBase": 146717.04,
+   "nolBase": 145980.24,
    "nolUsed": 0,
-   "ordinary": 134014.46,
+   "ordinary": 134043.32,
    "year": 2028
   },
   {
@@ -1300,8 +1302,8 @@
      0.37
     ]
    ],
-   "gain": 3339.17,
-   "jBase": 131586.15,
+   "gain": 2431.56,
+   "jBase": 131639.31,
    "ltcgBrackets": [
     [
      0,
@@ -1316,9 +1318,9 @@
      0.2
     ]
    ],
-   "nolBase": 142759.4,
+   "nolBase": 141904.95,
    "nolUsed": 0,
-   "ordinary": 131586.15,
+   "ordinary": 131639.31,
    "year": 2029
   }
  ],
@@ -1384,7 +1386,7 @@
  "usSsWagesYTD": 0,
  "usStockAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 148781.48,
+  "balance": 154355.75,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -1398,7 +1400,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 44538.46,
+    "costBasis": 47772.29,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1409,9 +1411,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "VTV",
-    "marketValue": 76772.99,
+    "marketValue": 82347.26,
     "maturityDate": null,
-    "pricePerUnit": 126.40802483,
+    "pricePerUnit": 126.40797532,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -1419,7 +1421,7 @@
     "securityId": "sec-vtv",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 607.3426913,
+    "units": 651.44038414,
     "zeroCoupon": false
    },
    {

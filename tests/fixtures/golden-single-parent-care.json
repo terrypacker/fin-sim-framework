@@ -264,7 +264,7 @@
  "cumulativeConsumptionUtility": 94.9652807419,
  "cumulativeConsumptionUtilityCount": 48,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 97463.7534044,
+ "cumulativeTaxesPaid": 87547.8733368,
  "currentPeriods": {
   "AU": {
    "endMs": 1909094400000,
@@ -670,8 +670,8 @@
  },
  "marketIndexAsOfMs": 1893369600000,
  "metrics": {
-  "netLiquidity": 746510.11,
-  "netWorth": 1204747.54,
+  "netLiquidity": 757440.97,
+  "netWorth": 1215678.4,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -782,9 +782,9 @@
  "propertyReturnMarketDev": 0,
  "rothAccount": {
   "allowsEarlyWithdrawal": true,
-  "balance": 97192.7342731,
+  "balance": 97630.17,
   "balanceAtResidencyChange": null,
-  "contributionBasis": 60562.4042731,
+  "contributionBasis": 60999.84,
   "costBaseStepUpByCountry": null,
   "country": "US",
   "currency": {
@@ -801,7 +801,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 59731.1676953,
+    "costBasis": 60000,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -812,7 +812,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 78882.393696,
+    "marketValue": 79237.42,
     "maturityDate": null,
     "pricePerUnit": 132.06236667,
     "purchaseDate": null,
@@ -822,7 +822,7 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 597.311676953,
+    "units": 600,
     "zeroCoupon": false
    },
    {
@@ -831,7 +831,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 11946.1140767,
+    "costBasis": 11999.88,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -841,7 +841,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "Reinvested income",
-    "marketValue": 14198.5365897,
+    "marketValue": 14262.44,
     "maturityDate": null,
     "pricePerUnit": 132.06487852,
     "purchaseDate": "2026-01-01T00:00:00.000Z",
@@ -851,7 +851,7 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 107.511828644,
+    "units": 107.99570756,
     "zeroCoupon": false
    },
    {
@@ -860,7 +860,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 3982.03802557,
+    "costBasis": 3999.96,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -870,7 +870,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "Reinvested income",
-    "marketValue": 4111.80398739,
+    "marketValue": 4130.31,
     "maturityDate": null,
     "pricePerUnit": 132.06486196,
     "purchaseDate": "2029-01-01T00:00:00.000Z",
@@ -880,7 +880,7 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 31.1347312708,
+    "units": 31.27485948,
     "zeroCoupon": false
    }
   ],
@@ -999,7 +999,7 @@
   "speed": 0.3,
   "startMs": 1767225600000
  },
- "stateCapitalGainsYTD": 2533.62,
+ "stateCapitalGainsYTD": 1722.58,
  "stateOrdinaryIncomeYTD": 0,
  "statePensionIncomeYTD": 0,
  "stateSsIncomeYTD": 0,
@@ -1011,8 +1011,8 @@
    }
   },
   "US": {
-   "agi": 116268.35,
-   "tax": 19760.44,
+   "agi": 116472.48,
+   "tax": 19774.09,
    "year": 2029
   }
  },
@@ -1020,8 +1020,13 @@
   "AU": 0,
   "US": 0
  },
- "usCapitalGainsYTD": 3920.78,
+ "usCapitalGainsYTD": 3115.01,
  "usCollectibleGainsYTD": 0,
+ "usDependentCareForState": {
+  "agi": 134234.58,
+  "credit": 600,
+  "year": 2029
+ },
  "usDependentCareYTD": 0,
  "usFilingSingle": true,
  "usFilingSingleBase": true,
@@ -1173,14 +1178,45 @@
  "usSsWagesYTD": 0,
  "usStockAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 0,
+  "balance": 10493.4194517,
   "country": "US",
   "currency": {
    "code": "USD",
    "symbol": "$"
   },
   "drawdownPriority": 1,
-  "holdings": [],
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 6439.36,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "h-vxus",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "VXUS",
+    "marketValue": 10493.42,
+    "maturityDate": null,
+    "pricePerUnit": 119.5021088,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_INTL_EX_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-vxus",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 87.80948553,
+    "zeroCoupon": false
+   }
+  ],
   "minimumBalance": 0,
   "ownerId": "primary",
   "ownershipType": "sole",

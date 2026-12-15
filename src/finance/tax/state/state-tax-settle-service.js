@@ -11,6 +11,8 @@
 import { primaryResidencyState, primaryPersonKey, getResidency } from '../../residency-utils.js';
 import { NeStateTaxRates2024 } from './ne/ne-state-tax-rates-2024.js';
 import { NeStateTaxRates2025 } from './ne/ne-state-tax-rates-2025.js';
+import { NeStateTaxRates2026 } from './ne/ne-state-tax-rates-2026.js';
+import { NeStateTaxRates2027 } from './ne/ne-state-tax-rates-2027.js';
 import { HiStateTaxRates2024 } from './hi/hi-state-tax-rates-2024.js';
 import { HiStateTaxRates2025 } from './hi/hi-state-tax-rates-2025.js';
 import { HiStateTaxRates2026 } from './hi/hi-state-tax-rates-2026.js';
@@ -50,6 +52,8 @@ export class StateTaxSettleService {
     for (const m of [
       new NeStateTaxRates2024(),
       new NeStateTaxRates2025(),
+      new NeStateTaxRates2026(),
+      new NeStateTaxRates2027(),
       new HiStateTaxRates2024(),
       new HiStateTaxRates2025(),
       new HiStateTaxRates2026(),

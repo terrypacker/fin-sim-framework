@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 458 state field types · 93 topics · 154 design docs
+283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 462 state field types · 94 topics · 154 design docs
 
 ---
 
@@ -2381,7 +2381,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (458)
+## State field types (462)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2750,6 +2750,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `statePartFromMs` | date |
 | `statePensionIncomeYTD` | currency(USD) |
 | `stateReturnHistory.*.*.brackets.*.*` | decimal |
+| `stateReturnHistory.*.*.credits` | currency(USD) |
 | `stateReturnHistory.*.*.nolBase` | currency(USD) |
 | `stateReturnHistory.*.*.nolUsed` | currency(USD) |
 | `stateReturnHistory.*.*.ratio` | decimal |
@@ -2770,6 +2771,9 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usBondInterestYTD` | currency(USD) |
 | `usCapitalGainsYTD` | currency(USD) |
 | `usCollectibleGainsYTD` | currency(USD) |
+| `usDependentCareForState.agi` | currency(USD) |
+| `usDependentCareForState.credit` | currency(USD) |
+| `usDependentCareForState.year` | year |
 | `usDependentCareYTD` | currency(USD) |
 | `usFarmIncomeAveraging` | boolean |
 | `usFarmingLossCarryback` | boolean |
@@ -2851,7 +2855,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (93)
+## Topics (94)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2884,7 +2888,7 @@ what the in-app panel keys on.
 | [Currency Hedging](concepts/currency-hedging.md) | concept | 398 | 3 params · 1 action · design 120, 121 |
 | [Dashboard](panels/dashboard.md) | panel | 183 | 1 panel |
 | [Dependents](nodes/dependent.md) | node | 248 | design 144 |
-| [Dependent Care](concepts/dependent-care.md) | concept | 380 | design 144 |
+| [Dependent Care](concepts/dependent-care.md) | concept | 393 | design 144 |
 | [Decision Graph](panels/dg-config.md) | panel | 168 | 1 panel · design 30 |
 | [DG Results](panels/dg-results.md) | panel | 162 | 1 panel · design 30 |
 | [Drawdown Order](concepts/drawdown-order.md) | concept | 334 | 2 panels · 22 params · design 44, 65, 97 |
@@ -2917,6 +2921,7 @@ what the in-app panel keys on.
 | [MC Runs](panels/mc-runs.md) | panel | 234 | 1 panel · design 100 |
 | [Mortality and Survivorship](concepts/mortality.md) | concept | 263 | 2 panels · 5 params |
 | [MPC Cockpit](panels/mpc-cockpit.md) | panel | 244 | 1 panel · design 39, 80 |
+| [The Nebraska Return](concepts/nebraska-return.md) | concept | 284 | design 34, 144, 145 |
 | [Non-Citizen Spouse](concepts/non-citizen-spouse.md) | concept | 298 | 1 param · design 146 |
 | [Optimize](panels/opt-config.md) | panel | 247 | 1 panel |
 | [OPT Results](panels/opt-results.md) | panel | 186 | 1 panel |

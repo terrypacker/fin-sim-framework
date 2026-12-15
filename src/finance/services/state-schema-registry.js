@@ -565,7 +565,8 @@ export class StateSchemaRegistry {
     // and the last two returns a carryback amends, each keyed by state code.
     this.registerPattern('stateNolCarryforward.*',            ParameterValueType.currency('USD'));
     this.registerPattern('stateReturnHistory.*.*.year',       ParameterValueType.year());
-    for (const f of ['taxable', 'nolBase', 'nolUsed']) {
+    // `credits`: the year's nonrefundable credits, which the refund is figured after (design 144 ph5).
+    for (const f of ['taxable', 'nolBase', 'nolUsed', 'credits']) {
       this.registerPattern(`stateReturnHistory.*.*.${f}`,     ParameterValueType.currency('USD'));
     }
     this.registerPattern('stateReturnHistory.*.*.ratio',      ParameterValueType.decimal(5));
@@ -861,6 +862,11 @@ export class StateSchemaRegistry {
     this.register('usNolForState.year',            ParameterValueType.year());
     for (const f of ['excessBusinessLoss', 'arising', 'allowedLoss', 'base']) {
       this.register(`usNolForState.${f}`,          ParameterValueType.currency('USD'));
+    }
+    // Design 144 phase 5 — the year's §21 credit and federal AGI, left for the state settle.
+    this.register('usDependentCareForState.year',  ParameterValueType.year());
+    for (const f of ['credit', 'agi']) {
+      this.register(`usDependentCareForState.${f}`, ParameterValueType.currency('USD'));
     }
     // Design 134 step 4g-3: the elections, and the last three returns' figures.
     this.register('usFarmingLossCarryback',        ParameterValueType.boolean());

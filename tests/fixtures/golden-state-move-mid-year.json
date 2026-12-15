@@ -520,7 +520,7 @@
  "cumulativeConsumptionUtility": 71.0704839969,
  "cumulativeConsumptionUtilityCount": 36,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 104987.324142,
+ "cumulativeTaxesPaid": 102620.545528,
  "currentPeriods": {
   "AU": {
    "endMs": 1909094400000,
@@ -902,8 +902,8 @@
  },
  "marketIndexAsOfMs": 1893369600000,
  "metrics": {
-  "netLiquidity": 1581987.82,
-  "netWorth": 4516996.44,
+  "netLiquidity": 1584498.33,
+  "netWorth": 4519506.95,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1529,8 +1529,8 @@
    }
   },
   "US": {
-   "agi": 170749.32,
-   "tax": 29751.68,
+   "agi": 170835.08,
+   "tax": 29770.55,
    "year": 2029
   }
  },
@@ -1605,7 +1605,7 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 171695.541554,
+  "balance": 174206.050168,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -1619,7 +1619,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 171695.541554,
+    "costBasis": 174206.050168,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -1630,7 +1630,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 171695.541554,
+    "marketValue": 174206.050168,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",

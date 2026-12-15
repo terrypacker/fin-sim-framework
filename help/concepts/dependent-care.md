@@ -42,6 +42,8 @@ child tax credit. So in a year Australian tax already cancels the US tax, this c
 worth nothing, and it can shrink the part of the child tax credit taken against tax.
 Like the child credit, it lowers the US tax Australia credits back in proportion.
 
+A Nebraska return takes a quarter of it too: see [The Nebraska return](nebraska-return.md).
+
 **Not modelled:** a spouse treated as earning while a full-time student or disabled; a
 disabled spouse as the person in care; employer dependent care benefits, which would lower
 the cap; and care paid for one dependent in a year when only another qualifies, since the

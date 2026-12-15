@@ -115,8 +115,15 @@ export function stateNolFor(module, state, year, part = null) {
       loss: Math.max(0, arising - ebl),
       history: state.stateReturnHistory?.[code] ?? [],
       years: [taxYear - 2, taxYear - 1],
-      refundOf: (row, absorbed) => (applyBrackets(row.taxable, row.brackets)
-        - applyBrackets(Math.max(0, row.taxable - absorbed), row.brackets)) * (row.ratio ?? 1),
+      // The year's nonrefundable credits (design 144 phase 5: Nebraska's exemption and care
+      // credits) come off its tax before the ratio, never below zero, so the refund is the
+      // fall in the tax AFTER them.
+      refundOf: (row, absorbed) => {
+        const credits = row.credits ?? 0;
+        return (Math.max(0, applyBrackets(row.taxable, row.brackets) - credits)
+          - Math.max(0, applyBrackets(Math.max(0, row.taxable - absorbed), row.brackets) - credits))
+          * (row.ratio ?? 1);
+      },
     })
     : { carriedBack: 0, refund: 0, years: [] };
 
@@ -182,10 +189,11 @@ export function stateNolPatches(state, nol) {
 }
 
 /** This year's row of the return history: what a later carryback recomputes. */
-export function stateReturnRow(nol, { taxable, ratio, brackets }) {
+export function stateReturnRow(nol, { taxable, ratio, brackets, credits = 0 }) {
   const round = (x) => +x.toFixed(2);
   return {
     year: nol.year, taxable: round(taxable), nolBase: round(nol.modifiedTaxable), nolUsed: round(nol.deduction),
     ratio, brackets: brackets.map(([lo, r]) => [lo, r]),
+    ...(credits > 0 ? { credits: round(credits) } : {}),
   };
 }
