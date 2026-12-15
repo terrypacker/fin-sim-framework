@@ -14,6 +14,7 @@ import {EventBus} from "../simulation-framework/event-bus.js";
 import {DerivedMetricsRegistry} from "../simulation-framework/derived-metrics-registry.js";
 import {ReducerObserverRegistry} from "../simulation-framework/reducer-observer-registry.js";
 import {createCurrencyLotObserver} from "../finance/account-rules/currency-lot-observer.js";
+import {createAuForexObserver} from "../finance/account-rules/au/au-forex-observer.js";
 import {deriveHouseholdMetrics} from "../finance/derived-metrics/household-metrics.js";
 import {roundRecordField, DATE_RECORD_FIELDS} from "./params/record-field-rounding.js";
 import { migrateParamBag } from './year-date-migration.js';
@@ -358,6 +359,10 @@ export class BaseScenario extends SimGraphNode {
     reducerObservers.register(createCurrencyLotObserver({
       method: resolved?.fxBasisMethod ?? undefined,
     }));
+    // Design 147 — the Div 775 mirror: an AU resident's USD cash, with an AUD basis. Inert
+    // unless the plan is ever AU-resident (the cross-border toolset projects
+    // `auForexMethod` only then), so other plans skip it after one scan.
+    reducerObservers.register(createAuForexObserver());
 
     // Per-run execution bus. The Simulation publishes execution telemetry
     // (EXECUTION_*, BREAKPOINT_HIT) onto its own bus, NOT the persistent

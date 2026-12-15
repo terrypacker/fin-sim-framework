@@ -109,6 +109,13 @@ function _residencyMoveEvents(context) {
 
 const DAY_MS = 86_400_000;
 
+/** Design 147 Q3 — whether the plan starts in, or ever moves to, Australia. */
+function _everAuResident(context) {
+  const p = context.parameters ?? {};
+  if ((p.startingResidency ?? 'US') === 'AU') return true;
+  return resolveResidencyMoves(context.residencyMoves, p).some(m => m.country === 'AU');
+}
+
 /**
  * Design 143 phase 2 — one CGT event I1 per move out of Australia, on the departure's last
  * resident day (the day before the move), after that day's income and before any settle.
@@ -323,6 +330,19 @@ export const US_AU_CROSS_BORDER = {
           + 'The choice is locked at adoption and binds all future years (design 87 G6).',
       },
       {
+        key: 'auForexMethod', label: 'AU Forex Method (USD cash)',
+        type: 'Enum', group: 'FX', mc: false, opt: false,
+        options: ['fifo', 'weighted-average'],
+        defaultValue: 'fifo',
+        description: 'The order in which an Australian resident\'s USD cash leaves its bank '
+          + 'deposits for Div 775 ITAA 1997. Each withdrawal, conversion or payment out of a USD '
+          + 'deposit is forex realisation event 2 (s775-45): the units withdrawn times the change '
+          + 'in the AUD rate since they were deposited is ordinary income, or a deduction when '
+          + 'the rate fell. FIFO is the Act\'s rule (s775-145(1)); weighted average is the '
+          + 'written election ITAR 775-145.01 allows. Deposits are tracked from the plan start '
+          + 'in any plan that is ever AU-resident (design 147).',
+      },
+      {
         key: 'auRmdTreatment', label: 'AU Treatment of US RMDs',
         type: 'Enum', group: 'Cross Border', mc: false, opt: false,
         options: ['ART18_FULL', 'ART18_EARNINGS_ONLY', 'ART21', 'NO_RELIEF'],
@@ -392,6 +412,13 @@ export const US_AU_CROSS_BORDER = {
       // state is unchanged.
       ...(p.auI1RetirementAccounts === false ? { auI1RetirementAccounts: false } : {}),
       ...fxPatches,
+      // Design 147 — the Div 775 ledger on USD cash runs only in a plan that is ever
+      // AU-resident (Q3: from the start, so a deposit made before arrival keeps its own
+      // rate). Projected only then, so every other plan's state is unchanged.
+      ...(_everAuResident(context) ? {
+        auForexMethod:      p.auForexMethod ?? 'fifo',
+        auForexOpeningRate: p.exchangeRateUsdToAud ?? DEFAULT_USD_AUD_RATE,
+      } : {}),
       // Design 142 Q1 — a plan that STARTS AU-resident opened with lots whose AU
       // acquisition rate is unknown; the plan's opening rate stands in for it. Absent for
       // a plan starting in the US, whose lots get the move-date rate at the step-up.

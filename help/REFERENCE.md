@@ -9,11 +9,11 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 467 state field types · 95 topics · 154 design docs
+284 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 473 state field types · 95 topics · 155 design docs
 
 ---
 
-## Parameters (283)
+## Parameters (284)
 
 Every configurable parameter, from `IntlRetirementScenario.buildFullParamSchema()`, then
 the other scenario classes' own params (`via SCENARIO (<scenarioId>)`).
@@ -333,8 +333,10 @@ scenario's own schema), which is where to go to change it.
 - **`farmDemoCropYear`** — Demo crop year · `Number` · default `2027` · range 1976…2027 · via SCENARIO (us-farm)
   Crop year of the US Farm demo. The demo farm, its season window and its dated records move to this year, so the Field P&L charts read that year's published prices; the demo's illustrative costs do not change. Ignored by a farm loaded from a file.
 
-### FX (9)
+### FX (10)
 
+- **`auForexMethod`** — AU Forex Method (USD cash) · `Enum` · default `fifo` · one of `fifo`, `weighted-average` · via US_AU_CROSS_BORDER
+  The order in which an Australian resident's USD cash leaves its bank deposits for Div 775 ITAA 1997. Each withdrawal, conversion or payment out of a USD deposit is forex realisation event 2 (s775-45): the units withdrawn times the change in the AUD rate since they were deposited is ordinary income, or a deduction when the rate fell. FIFO is the Act's rule (s775-145(1)); weighted average is the written election ITAR 775-145.01 allows. Deposits are tracked from the plan start in any plan that is ever AU-resident (design 147).
 - **`fxBasisMethod`** — §988 Lot Consumption Method · `Enum` · default `pro-rata` · one of `pro-rata`, `fifo` · via US_AU_CROSS_BORDER
   Reg. §1.988-2(a)(2)(iii)(B)(1) lets a taxpayer use "any reasonable method consistently applied … to all accounts" and names FIFO, LIFO and pro rata. Pro-rata is the default because it is exactly what a single fxBasisRate scalar implements. FIFO additionally supplies a HOLDING PERIOD, which the personal capital branch needs and pro-rata cannot supply — at the cost of publishing a lot array on every pool. The choice is locked at adoption and binds all future years (design 87 G6).
 - **`fxEquityCorrelation`** — FX–Equity Correlation (annual) · `Number` · default `-0.54` · sweep: mc · conditional · via ECONOMIC_REGIMES
@@ -2381,7 +2383,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (467)
+## State field types (473)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2395,7 +2397,11 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `*.acquisitionPriceLevel` | decimal |
 | `*.appreciationRate` | rate |
 | `*.auElected.*` | date |
+| `*.auFxBasisAud` | currency(AUD) |
 | `*.auFxBasisRate` | fxRate |
+| `*.auFxLots.*.basis` | currency(AUD) |
+| `*.auFxLots.*.date` | text |
+| `*.auFxLots.*.units` | currency |
 | `*.auInterest.acquisitionDateByCountry.*` | date |
 | `*.auInterest.acquisitionPriceLevel` | decimal |
 | `*.auInterest.auElected.*` | date |
@@ -2509,6 +2515,8 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `auDiscountableGainsYTD` | currency(AUD) |
 | `auDiscountAllowanceYTD` | currency(AUD) |
 | `auDiscountApportionedBaseYTD` | currency(AUD) |
+| `auForexMethod` | text |
+| `auForexOpeningRate` | fxRate |
 | `auFrankingCreditYTD` | currency(AUD) |
 | `auFxOpeningRate` | fxRate |
 | `auGdpUplift` | decimal |
@@ -2910,7 +2918,7 @@ what the in-app panel keys on.
 | [Field P&L](panels/field-pnl.md) | panel | 229 | 1 panel · 1 param · design 134 |
 | [Forward Ladders](concepts/forward-ladders.md) | concept | 348 | 1 panel · 1 param · design 135, 97, 128 |
 | [Funding and Instalments](concepts/funding-and-instalments.md) | concept | 248 | 2 panels · 3 params · design 107 |
-| [FX](concepts/fx.md) | concept | 400 | 2 panels · 7 params · design 47, 87, 122 |
+| [FX](concepts/fx.md) | concept | 392 | 2 panels · 8 params · design 47, 87, 147, 122 |
 | [Handler](nodes/handler.md) | node | 208 | 2 panels · design 2 |
 | [Help](panels/help.md) | panel | 223 | 1 panel · design 108 |
 | [Holdings](panels/holdings.md) | panel | 232 | 1 panel · design 82 |
@@ -2968,7 +2976,7 @@ what the in-app panel keys on.
 
 ---
 
-## Design documents (154)
+## Design documents (155)
 
 Tier 3 — the full argument behind each mechanic, in `design/`. The title is each
 file's own H1, read out of it; there is no summary column, because a one-line precis
@@ -3128,6 +3136,7 @@ between 10 and 11.
 | [`144-dependents.md`](../design/144-dependents.md) | 144 — Dependents: the child tax credit, head of household, and the surviving-spouse years |
 | [`145-part-year-state-residency.md`](../design/145-part-year-state-residency.md) | Design 145 — Part-year US state residency (#839) |
 | [`146-nonresident-alien-spouse.md`](../design/146-nonresident-alien-spouse.md) | Design 146 — A nonresident-alien spouse: the §6013(g) election, MFS and HOH (#847) |
+| [`147-au-forex-gains-on-usd-cash.md`](../design/147-au-forex-gains-on-usd-cash.md) | Design 147 — Div 775 forex gains and losses on an AU resident's USD cash (#835) |
 | [`bus-unification-plan.md`](../design/bus-unification-plan.md) | Bus Unification Plan |
 | [`inconsistencies.md`](../design/inconsistencies.md) | Inconsistencies, Rework Candidates, and Open Questions |
 | [`requirements.md`](../design/requirements.md) | Requirements Tracker |

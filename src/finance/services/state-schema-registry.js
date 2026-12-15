@@ -542,6 +542,10 @@ export class StateSchemaRegistry {
     this.register('usFeieElected',               ParameterValueType.boolean());
     // Design 142 Q1 — the opening USD→AUD rate of a plan that starts AU-resident.
     this.register('auFxOpeningRate',             ParameterValueType.fxRate());
+    // Design 147 — the Div 775 ledger on USD cash: on in a plan that is ever AU-resident,
+    // and the AUD-per-USD rate a balance with no history is seeded at.
+    this.register('auForexMethod',               ParameterValueType.text());
+    this.register('auForexOpeningRate',          ParameterValueType.fxRate());
 
     // US state income tax YTD (design 34) — USD
     this.register('stateOrdinaryIncomeYTD',      ParameterValueType.currency('USD'));
@@ -732,6 +736,12 @@ export class StateSchemaRegistry {
     this.registerPattern('*.bondLadderIntent.inflationExpectation.process.*.*', ParameterValueType.decimal(4));
     this.registerPattern('*.fxBasisRate',           ParameterValueType.fxRate());
     this.registerPattern('*.fxBasisUsd',            ParameterValueType.currency('USD'));
+    // Design 147 — a USD deposit's AUD forex cost base (s775-85), and its FIFO lots: USD
+    // units, the AUD they cost, and the day they arrived.
+    this.registerPattern('*.auFxBasisAud',          ParameterValueType.currency('AUD'));
+    this.registerPattern('*.auFxLots.*.units',      ParameterValueType.currency());
+    this.registerPattern('*.auFxLots.*.basis',      ParameterValueType.currency('AUD'));
+    this.registerPattern('*.auFxLots.*.date',       ParameterValueType.text());
     this.registerPattern('*.bookingFxRate',         ParameterValueType.fxRate());
     this.registerPattern('*.interestRate',          ParameterValueType.rate());
     this.registerPattern('*.primeSpread',           ParameterValueType.rate());

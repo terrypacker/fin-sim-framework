@@ -172,6 +172,11 @@ export class IntlTransferApplyReducer extends Reducer {
       // basis itself, so the balance-before capture this used to need is gone with it.
       // Every other credit path in the model now gets the same treatment (G8), which is
       // what this one call site could never provide.
+      // Design 147 — for an AU resident this conversion is forex realisation event 2 on
+      // the USD deposit (s775-45). `topUpForDebit` above may have credited this same pool,
+      // so its net movement understates the withdrawal: name the gross for the Div 775
+      // observer, as `section988.units` does for the §988 one in the other direction.
+      if (usdActual > 0) action.auForex = { accountKey: usKey, units: usdActual };
       if (usdActual > 0) {
         this.accountService.transaction(usAcc, -usdActual,   date);
         this.accountService.transaction(auAcc, +audReceived, date);

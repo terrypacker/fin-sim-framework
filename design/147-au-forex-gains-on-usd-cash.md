@@ -1,6 +1,6 @@
 # Design 147 — Div 775 forex gains and losses on an AU resident's USD cash (#835)
 
-**Status:** PROPOSED 15 Dec 2026. Waiting on the owner's answers to §8 (Q1–Q6).
+**Status:** ACCEPTED 15 Dec 2026. The owner answered Q1–Q6 as recommended (§8) and asked for phases 1 and 2. Phase 1 BUILT 15 Dec (§9).
 **Closes:** #835. **Builds on:** design 87 (the §988 currency-lot ledger, `currency-lot-observer.js` and `currency-lots.js`), design 142 (the AUD cost base of an AU resident's USD assets; §9 named this gap).
 
 ## 1. The defect
@@ -103,3 +103,21 @@ The observer already runs on every reducer and diffs the cached pool keys. D1 ad
 - **Q4. Private or domestic.** Is USD cash that is later spent on living costs "private or domestic" (s775-15(2)(a)), so that its gain or loss is left out? Nothing on disk answers this, so the design does not guess. *Recommend: treat all USD pool withdrawals as assessable or deductible (the cash earns interest, and the model's USD pools are investment cash), add a per-account `auForexPrivate` flag for an account that is clearly for personal spending, and fetch an ATO ruling on the point before phase 2 if you know of one.*
 - **Q5. Transfers between your own USD accounts.** On the Act, a move from one USD bank to another is event 2 on the first. D2 treats it as basis carry-over instead, matching the US ledger and keeping two lot ledgers in step. *Recommend carry-over.* In the model, these transfers are mostly internal sweeps (replenishing savings, offset pools) that a real person would not make as separate bank transfers.
 - **Q6. Brokerage cash sleeves** (§7). File a separate issue, as proposed, or fold them into this design? *Recommend a separate issue*, because sleeves need design 142's per-holding machinery, not this account ledger.
+
+## 9. As built
+
+### Phase 1 (15 Dec 2026)
+
+- **D1 departs from the text.** The ledger is a sibling observer, `account-rules/au/au-forex-observer.js`, not a parameter of the §988 one. The two share only the bracket protocol. The FIFO and weighted-average consumption is a few lines over plain lot arrays, replaced rather than edited so the undo log's shallow copy stays valid. Parameterising design 87's observer would have threaded its USD-basis fields, its rate direction, its DISPOSE default and §988(e) through every branch. Those are what make it the US ledger. Design 87's file is unchanged.
+- **Scope.** A pool is a `checking`, `savings`, `brokerage` or `offset` account, in a currency other than AUD, holding only cash. Retirement wrappers are out (design 143: the person holds a trust interest, not the deposit).
+- **The gate (Q3).** The cross-border toolset projects `auForexMethod` and `auForexOpeningRate` only for a plan that starts in, or ever moves to, Australia. Other plans' state is unchanged and the observer has no keys. A balance the ledger first sees is seeded at `auForexOpeningRate`, the plan's opening rate.
+- **The gross declaration.** `IntlTransferApplyReducer` (US→AU) declares `auForex: { accountKey, units }`, because its `topUpForDebit` can credit the same pool in the same reducer. Every other path is observed net. A credit and a debit of one pool inside one reducer, other than this one, nets before FIFO sees it.
+- **Goldens.** 16 fixtures moved, by the four new fields only: `auForexMethod`, `auForexOpeningRate`, `auFxBasisAud`, `auFxLots`. Tests AUFX-1..7.
+- **Cost, measured as the owner asked under Q3.** `perf-path.mjs --ab`, both trees in the scratchpad, both orders, telemetry off:
+
+  | plan | this tree slower by |
+  |---|---|
+  | plan (40), the latest study config | +2.1%, +2.4%, +3.0% (three runs) |
+  | the benchmark plan | +1.8% one order, +4.2% the other |
+
+  Instrumented on plan (40), the observer is bracketed 114,144 times. 2,243 of those brackets move a pool, and their ledger work takes 3.9 ms. The remainder, about 10 ms, is the bracket itself: two state lookups before each reducer and two after, the same shape the §988 observer already pays. The FIFO lot arrays stay short (20 lots and 1 lot at the end of plan (40)). A cached account reference would remove the lookups, but undo writes an older record back under its key (`undo-log.js` `_restore`), and a cached reference would read the wrong balance. Q3's option (b), arrival-gated, would not help this plan: it is AU-resident for 39 of its 44 years. Phase 2 went ahead on this cost. Whether it stands is the owner's call.

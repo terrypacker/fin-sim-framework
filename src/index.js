@@ -11,6 +11,7 @@ import { AuAccountModule2025 } from './finance/account-rules/au/au-account-modul
 import { AuAccountModule2026 } from './finance/account-rules/au/au-account-module-2026.js';
 import { AuDividendFrankedResidentApplyReducer, AuDividendFrankedNonResidentApplyReducer, AuDividendFrankedResidentCashApplyReducer, AuDividendFrankedNonResidentCashApplyReducer, AuDividendUnfrankedResidentCashApplyReducer, AuDividendUnfrankedResidentApplyReducer, AuDividendUnfrankedNonResidentApplyReducer, AuStockEarningsApplyReducer, AuStockWithdrawalApplyReducer, AuDividendFrankedResidentHandler, AuDividendFrankedNonResidentHandler, AuDividendUnfrankedResidentHandler, AuDividendUnfrankedNonResidentHandler, AuStockEarningsHandler, AuStockWithdrawalHandler } from './finance/account-rules/au/au-brokerage-classes.js';
 import { AuFixedIncomeEarningsApplyReducer } from './finance/account-rules/au/au-fixed-income-classes.js';
+import { AU_FOREX_REALISATION, AU_FOREX_METHOD, isAuForexPool, createAuForexObserver } from './finance/account-rules/au/au-forex-observer.js';
 import { AuSeIncomeApplyReducer, AuWagesIncomeApplyReducer, AuSeIncomeHandler } from './finance/account-rules/au/au-income-classes.js';
 import { AuHouseSaleApplyReducer, AuHouseSaleHandler } from './finance/account-rules/au/au-real-property-classes.js';
 import { AuSavingsContributionApplyReducer, AuSavingsWithdrawalApplyReducer, AuSavingsEarningsApplyReducer, AuSavingsContributionHandler, AuSavingsWithdrawalHandler, AuSavingsEarningsHandler } from './finance/account-rules/au/au-savings-classes.js';
@@ -752,6 +753,10 @@ export const Finance = {
   AuStockEarningsHandler,
   AuStockWithdrawalHandler,
   AuFixedIncomeEarningsApplyReducer,
+  AU_FOREX_REALISATION,
+  AU_FOREX_METHOD,
+  isAuForexPool,
+  createAuForexObserver,
   AuSeIncomeApplyReducer,
   AuWagesIncomeApplyReducer,
   AuSeIncomeHandler,

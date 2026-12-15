@@ -3,8 +3,8 @@ id: fx
 kind: concept
 title: FX
 panels: [chart, watchlist]
-params: [exchangeRateUsdToAud, fxLongRunRateUsdAud, fxProcessModel, fxVolatility, fxReversionSpeed, fxBasisMethod, fxPurchasingPowerParity]
-design: [47-time-varying-fx-rates.md, 87-foreign-currency-basis-pools.md, 122-fx-purchasing-power-parity.md]
+params: [exchangeRateUsdToAud, fxLongRunRateUsdAud, fxProcessModel, fxVolatility, fxReversionSpeed, fxBasisMethod, auForexMethod, fxPurchasingPowerParity]
+design: [47-time-varying-fx-rates.md, 87-foreign-currency-basis-pools.md, 147-au-forex-gains-on-usd-cash.md, 122-fx-purchasing-power-parity.md]
 stamps:
   param:exchangeRateUsdToAud: f845d5
   param:fxLongRunRateUsdAud: e050d0
@@ -12,6 +12,7 @@ stamps:
   param:fxVolatility: ff6e43
   param:fxReversionSpeed: 392818
   param:fxBasisMethod: 116d2c
+  param:auForexMethod: 562bae
   param:fxPurchasingPowerParity: 615154
   panel:chart: db45f8
   panel:watchlist: fb2d25
@@ -43,13 +44,11 @@ it. The level then closes on a long-run rate, fast at first: forecasters judge t
 dollar dear today. Monte Carlo varies the long run, not today's rate, which is known.
 
 **The tax part is the half people miss.** Holding foreign currency is holding an
-asset, and disposing of it can realise a gain or loss in its own right, separately
-from whatever the money was spent on. The basis method decides how that is computed —
-the regulation permits any reasonable method applied consistently across *all*
-accounts in that currency, which is why this is one setting rather than a per-account
-one. Picking a method per account would not be the same thing and would not be
-allowed.
+asset, and disposing of it can realise a gain or loss of its own, apart from whatever
+the money bought. The method must be applied consistently across *all* accounts in that
+currency, so it is one setting, and a currency position is one pool across every
+account: a transfer between your own accounts is not a disposal.
 
-That consistency requirement also means a currency position has to be analysed as one
-pool across every account holding it. Analysing a single account cannot reconcile
-transfers between your own accounts, and a transfer is not a disposal.
+**Australia sees the mirror image.** For an Australian resident the foreign money is the
+US dollar, and it is taxed whenever it leaves a USD account, on the move since it went
+in. So the plan records each deposit from the start, even in American years.
