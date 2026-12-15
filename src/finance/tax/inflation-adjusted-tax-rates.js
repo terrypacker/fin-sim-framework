@@ -151,6 +151,10 @@ export class InflationAdjustedUsTaxRates extends UsTaxRatesBase {
     this._brackets_hoh        = baseRates._brackets_hoh?.map(([t, r]) => [t * bracket, r]) ?? null;
     this._ltcg_hoh            = baseRates._ltcg_hoh?.map(([t, r]) => [t * bracket, r]) ?? null;
     this._stdDeduction_hoh    = baseRates._stdDeduction_hoh != null ? baseRates._stdDeduction_hoh * bracket : null;
+    // §63(f) (#863): indexed like the standard deduction (§63(c)(4)). The §151(d)(5)(C) senior
+    // deduction is not indexed, so its figures keep the base class's statutory values.
+    this._agedAddition_married   = baseRates._agedAddition_married   * bracket;
+    this._agedAddition_unmarried = baseRates._agedAddition_unmarried * bracket;
     // Married filing separately (design 146): the §1(j)(2)(D) table rides the same index.
     this._brackets_mfs        = baseRates._brackets_mfs?.map(([t, r]) => [t * bracket, r]) ?? null;
     this._ltcg_mfs            = baseRates._ltcg_mfs?.map(([t, r]) => [t * bracket, r]) ?? null;

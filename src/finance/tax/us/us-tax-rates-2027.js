@@ -84,6 +84,11 @@ export class UsTaxRates2027 extends UsTaxRatesBase {
       [  598_400, 0.20],
     ];
     this._stdDeduction_hoh = 24_925;
+    // §63(f) additional amounts for the aged (#863): Rev. Proc. 2026-35, "Aged or blind"
+    // (docs/us-tax/IRS-Rev-Proc-2026-35-*.txt). The higher one is for an individual "unmarried and
+    // not a surviving spouse" (§63(f)(3)).
+    this._agedAddition_married   = 1_700;
+    this._agedAddition_unmarried = 2_100;
 
     // Married filing separately (design 146): Rev. Proc. 2026-35, Table 4 (§1(j)(2)(D)) for the brackets
     // and the maximum zero and 15 percent rate amounts (§1(j)(5)(B)). The standard deduction is

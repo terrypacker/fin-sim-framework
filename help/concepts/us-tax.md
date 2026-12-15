@@ -52,6 +52,8 @@ changes it mid-plan — see [Mortality](mortality.md). With [dependents](../node
 a single filer becomes head of household, and a survivor with a child keeps the joint
 rates for two years. See also [Non-citizen spouse](non-citizen-spouse.md).
 
+Turning 65 raises the deduction: see [Age 65](age-65.md).
+
 Each person's Social Security claim age decides when that income starts, and so the
 bracket room left for [Roth conversions](roth-conversions.md) in the years between
 stopping work and claiming. It is set on the [Person](../nodes/person.md).

@@ -15,6 +15,7 @@ import { carryLossBack, nolDeductionFor } from '../loss-carryback.js';
 import { dependentsInYear } from '../../dependents.js';
 import { US_FILING_STATUS, US_FILING_STATUS_LABEL, usFilingStatusOf, usJointRates, householdUsResident }
   from './us-filing-status.js';
+import { usAge65Count } from './us-age-65.js';
 import {
   applyBrackets as _applyBrackets,
   applyBracketsDetailed,
@@ -22,6 +23,12 @@ import {
   subtractBands,
   flatRateBand,
 } from '../bracket-schedule.js';
+
+/** The US tax year of `state`'s current period, or null when there is none. */
+function _usTaxYear(state) {
+  const startMs = state?.currentPeriods?.US?.startMs;
+  return startMs != null ? new Date(startMs).getUTCFullYear() : null;
+}
 
 /** The §24 result for a return with no dependents (design 144): every figure zero. */
 const NO_CHILD_TAX_CREDIT = Object.freeze({
@@ -147,6 +154,78 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     }
     return { brackets: this._brackets_single, ltcgBrackets: this._ltcg_single, stdDeduction: this._stdDeduction_single };
   }
+
+  /**
+   * §63(f) for the return in `state` (#863): one amount for each person on it who is 65 at
+   * the close of `taxYear` (us-age-65.js). The amount follows the filing status, as the
+   * Form 1040 standard deduction chart does: the §63(f)(3) higher one on a single or
+   * head-of-household return, the other on a joint, separate or surviving-spouse return.
+   *
+   * @param {object} state
+   * @param {string} status   `usFilingStatusOf(state)`
+   * @param {?number} taxYear
+   * @returns {{ persons: number, perPerson: number, amount: number }}
+   */
+  agedAddition(state, status, taxYear) {
+    const persons = usAge65Count(state, taxYear);
+    const unmarried = status === US_FILING_STATUS.SINGLE || status === US_FILING_STATUS.HOH;
+    const perPerson = unmarried ? this._agedAddition_unmarried : this._agedAddition_married;
+    return { persons, perPerson, amount: persons * perPerson };
+  }
+
+  /**
+   * The standard deduction the return in `state` takes: the status's basic amount (§63(c)(2))
+   * plus {@link agedAddition} (§63(c)(1)(B)). The tax year is the US period's.
+   * @param {object} state
+   * @param {string} [status]
+   * @returns {number}
+   */
+  standardDeductionFor(state, status = usFilingStatusOf(state)) {
+    return (this.tablesFor(status).stdDeduction ?? 0) + this.agedAddition(state, status, _usTaxYear(state)).amount;
+  }
+
+  /**
+   * §151(d)(5)(C) (#863): the senior deduction, a deduction from AGI that a non-itemizer
+   * takes too (Schedule 1-A Part V). The qualified individuals are the persons on the return
+   * who are 65, the same count as §63(f). (v): a married individual takes it only on a joint
+   * return, so a separate return takes none, and nor does a head of household married to a
+   * nonresident alien (design 146: the spouse is off the return, and §2(b)(2)(B) makes the
+   * citizen unmarried for the head-of-household test only). (iii): each \$6,000 is reduced by
+   * 6% of modified AGI over the threshold; `magi` is AGI with the §911 exclusion still in it.
+   *
+   * @returns {{ persons: number, perPerson: number, threshold: number, magi: number, amount: number }}
+   */
+  seniorDeduction(state, status, taxYear, magi) {
+    const none = { persons: 0, perPerson: 0, threshold: 0, magi, amount: 0 };
+    if (taxYear == null || taxYear < this._seniorFirstYear || taxYear > this._seniorLastYear) return none;
+    if (status === US_FILING_STATUS.MFS || state?.usOffReturnPersons?.length > 0) return none;
+    const persons = usAge65Count(state, taxYear);
+    if (persons === 0) return none;
+    const threshold = status === US_FILING_STATUS.MFJ ? this._seniorPhaseOutMfj : this._seniorPhaseOutOther;
+    const perPerson = Math.max(0, this._seniorDeduction - this._seniorPhaseOutRate * Math.max(0, magi - threshold));
+    return { persons, perPerson, threshold, magi, amount: persons * perPerson };
+  }
+
+  /**
+   * §63(f)(1) and (3) (#863): the additional standard deduction for each person on the return
+   * who is 65, the higher amount for a single or head-of-household return. Indexed like the
+   * standard deduction. 0 in a module that sets none.
+   */
+  _agedAddition_married   = 0;
+  _agedAddition_unmarried = 0;
+
+  /**
+   * §151(d)(5)(C), added by P.L. 119-21 §70103 (#863): \$6,000 for each qualified individual
+   * aged 65, for tax years beginning before 1 January 2029, less 6% of modified AGI over
+   * \$75,000 (\$150,000 on a joint return). None of these figures is indexed, so they live
+   * here rather than in a year module, and the inflation wrap leaves them alone.
+   */
+  _seniorDeduction          = 6_000;
+  _seniorFirstYear          = 2025;
+  _seniorLastYear           = 2028;
+  _seniorPhaseOutMfj        = 150_000;
+  _seniorPhaseOutOther      = 75_000;
+  _seniorPhaseOutRate       = 0.06;
 
   /** Social Security wage base (informational; not used in income tax calc) */
   _ficaWageBase     = 0;
@@ -316,8 +395,12 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // the status so the two cannot disagree; for a state without `usFilingStatus` it is the
     // stored flag.
     const usFilingSingle = status !== US_FILING_STATUS.MFJ;
-    const { brackets, ltcgBrackets, stdDeduction } = this.tablesFor(status);
+    const { brackets, ltcgBrackets, stdDeduction: basicStdDeduction } = this.tablesFor(status);
     const filingStatus = US_FILING_STATUS_LABEL[status];
+    const taxYear = _usTaxYear(state);
+    // §63(c)(1)(B) (#863): the standard deduction is the basic amount plus §63(f)'s.
+    const agedAddition = this.agedAddition(state, status, taxYear);
+    const stdDeduction = basicStdDeduction + agedAddition.amount;
 
     // Step 0: Self-employment tax (SECA, IRC §1401) — design 69. Computed first
     // because half the regular SE tax is an above-the-line deduction reducing AGI
@@ -383,23 +466,29 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // Step 1-: §461(l) and the §172 net operating loss (design 134 step 4g). A business loss
     // over the threshold is added back and carried as an NOL; a loss the rest of the return
     // cannot absorb is carried too; last years' NOL comes off here, above the line.
-    const taxYear = state.currentPeriods?.US?.startMs != null
-      ? new Date(state.currentPeriods.US.startMs).getUTCFullYear() : null;
     const nol = _computeBusinessLossLimits(state, {
       agi: agiBeforeLosses, stdDeduction, capitalLossAllowance: capLoss.allowance,
       netCapitalGain: capLoss.longTermGain + capLoss.collectibleGain + capLoss.unrecaptured1250Gain,
       taxYear,
     }, this, usFilingSingle);   // §461(l)(3)(A)(ii)(II): "200 percent … in the case of a joint return"
     const agi             = agiBeforeLosses + nol.excessBusinessLoss - nol.deduction;
+    // §151(d)(5)(C) (#863), from AGI like the standard deduction. Its MAGI is the `magi` the
+    // NIIT reads below: this model's `agi` is ordinary-only and keeps the §911 exclusion in it,
+    // so the gains are added back and the exclusion is not. It is left out of the NOL above:
+    // §172(d)(3) allows no §151 deduction in figuring an NOL.
+    const senior = this.seniorDeduction(state, status, taxYear,
+      agi + capLoss.longTermGain + capLoss.collectibleGain + capLoss.unrecaptured1250Gain);
     // Step 1a: §199A (design 134 step 4e), a deduction from taxable income, not from AGI.
     // It enters exactly where the standard deduction does, so every reader below that
     // stacks gains on taxable ordinary income, or keeps the Form 1116 identity, sees one
     // deduction figure.
+    // §199A(e)(1) taxable income is figured before the §199A deduction only, so the senior
+    // deduction is in it.
     const qbi = _computeQbiDeduction(state, {
-      agi, stdDeduction, seDeduction, usSeEarningsYTD,
+      agi, stdDeduction: stdDeduction + senior.amount, seDeduction, usSeEarningsYTD,
       netCapitalGain: capLoss.longTermGain + capLoss.collectibleGain + capLoss.unrecaptured1250Gain,
     }, this, usFilingSingle);   // §199A(e)(2)(A): "200 percent … in the case of a joint return"
-    const belowTheLine    = stdDeduction + qbi.deduction;
+    const belowTheLine    = stdDeduction + senior.amount + qbi.deduction;
     const taxableOrdinary = Math.max(0, agi - belowTheLine);
 
     // The part of the deduction ordinary income could not absorb. Form 1040 line 15 is
@@ -788,6 +877,9 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
         penalties:           usPenaltyYTD,
         foreignEarnedIncomeExclusion: feieExcluded,
         standardDeduction:   stdDeduction,
+        // #863: the §63(f) part of `standardDeduction`, and the §151(d)(5)(C) senior deduction.
+        agedAddition,
+        seniorDeduction:     senior.amount,
         qbiDeduction:        qbi.deduction,
         nolDeduction:        nol.deduction,
         excessBusinessLoss:  nol.excessBusinessLoss,
@@ -944,6 +1036,13 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
           : []),
         { label: 'Adjusted Gross Income',               amount:  agi },
         { label: 'Standard Deduction',                  amount: -stdDeduction },
+        ...(agedAddition.amount > 0
+          ? [{ label: `  incl. Age 65 Additional Amount (§63(f), ${agedAddition.persons} × \$${agedAddition.perPerson.toLocaleString('en-US', { maximumFractionDigits: 0 })})`,
+            amount: 0 }]
+          : []),
+        ...(senior.amount > 0
+          ? [{ label: 'Enhanced Deduction for Seniors (§151(d)(5)(C))', amount: -senior.amount }]
+          : []),
         ...(nol.excessBusinessLoss > 0
           ? [{ label: 'Excess Business Loss disallowed (§461(l))', amount: nol.excessBusinessLoss }]
           : []),

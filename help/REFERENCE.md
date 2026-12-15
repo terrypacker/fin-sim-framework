@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 467 state field types · 94 topics · 154 design docs
+283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 467 state field types · 95 topics · 154 design docs
 
 ---
 
@@ -2299,7 +2299,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `NE_INHERITANCE_TAX` | amount: currency(USD) | INHERITANCE |
 | `OPPORTUNISTIC_REBALANCE_APPLY` | stateKey: text, legs: any | ECONOMIC_REGIMES |
 | `OUT_OF_FUNDS` | deficit: number, currency: text | AU_RETIREMENT, US_RETIREMENT |
-| `PERSON_DIED_APPLY` | personId: text, personName: text, date: any, taxJurisdiction: text, deceasedSocialSecurityMonthly: number, incomeSupportRecipient: boolean | AU_RETIREMENT, US_RETIREMENT |
+| `PERSON_DIED_APPLY` | personId: text, personName: text, date: any, taxJurisdiction: text, deceasedSocialSecurityMonthly: number, incomeSupportRecipient: boolean, birthDate: any | AU_RETIREMENT, US_RETIREMENT |
 | `POOL_FLOW_APPLY` | flowId: text, from: text, to: text, amountBase: number, year: number | ECONOMIC_REGIMES |
 | `PROPERTY_PURCHASE_APPLY` | stateKey: text, price: number, cashDue: number, purchaseMs: number, section988: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |
 | `PROPERTY_RETURN_STEP_APPLY` | marketDev: number, deviation: any, driftComp: any | ECONOMIC_REGIMES |
@@ -2860,7 +2860,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (94)
+## Topics (95)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2873,6 +2873,7 @@ what the in-app panel keys on.
 | [Account](nodes/account.md) | node | 245 | 4 panels · design 54, 56, 86, 87, 113, 119, 135 |
 | [Action](nodes/action.md) | node | 200 | 3 panels · design 2, 91 |
 | [Action Detail](panels/action-detail.md) | panel | 172 | 1 panel · design 91 |
+| [Age 65](concepts/age-65.md) | concept | 280 | — |
 | [Allocation](panels/allocation.md) | panel | 185 | 1 panel · design 82 |
 | [Allocation and Rebalancing](concepts/allocation-and-rebalancing.md) | concept | 399 | 2 panels · 17 params · design 61, 82, 115 |
 | [AU Tax and PAYG Instalments](concepts/au-tax.md) | concept | 236 | 2 panels · 6 params · design 107 |
@@ -2926,7 +2927,7 @@ what the in-app panel keys on.
 | [MC Runs](panels/mc-runs.md) | panel | 234 | 1 panel · design 100 |
 | [Mortality and Survivorship](concepts/mortality.md) | concept | 263 | 2 panels · 5 params |
 | [MPC Cockpit](panels/mpc-cockpit.md) | panel | 244 | 1 panel · design 39, 80 |
-| [The Nebraska Return](concepts/nebraska-return.md) | concept | 320 | design 34, 144, 145 |
+| [The Nebraska Return](concepts/nebraska-return.md) | concept | 370 | design 34, 144, 145 |
 | [Non-Citizen Spouse](concepts/non-citizen-spouse.md) | concept | 298 | 1 param · design 146 |
 | [Optimize](panels/opt-config.md) | panel | 247 | 1 panel |
 | [OPT Results](panels/opt-results.md) | panel | 186 | 1 panel |
@@ -2962,7 +2963,7 @@ what the in-app panel keys on.
 | [Tax Harvesting and Asset Location](concepts/tax-harvesting.md) | concept | 235 | 2 panels · 3 params · design 29, 94 |
 | [Time Controls and Step Back](workflows/time-controls-and-step-back.md) | workflow | 427 | 2 panels · design 139 |
 | [Timeline](panels/timeline.md) | panel | 203 | 1 panel |
-| [US Tax](concepts/us-tax.md) | concept | 390 | 1 panel · 8 params · design 71 |
+| [US Tax](concepts/us-tax.md) | concept | 398 | 1 panel · 8 params · design 71 |
 | [Watchlist](panels/watchlist.md) | panel | 209 | 1 panel · design 101 |
 
 ---

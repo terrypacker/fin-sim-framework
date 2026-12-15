@@ -44,6 +44,9 @@ export class NeStateTaxRates2027 extends NeStateTaxRates2026 {
     this._stdDeduction_mfj    = 18_200;
     this._stdDeduction_single = 9_100;
     this._stdDeduction_hoh    = 13_400;
+    // #863 — the addition for each 65-or-older box on line 2a: the 2027 Form 1040N-ES, page 5 (docs/us-tax/state/).
+    this._agedAddition_married   = 1_750;
+    this._agedAddition_unmarried = 2_150;
     this._personalExemptionCredit = 181;
   }
 }

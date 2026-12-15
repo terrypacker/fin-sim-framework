@@ -561,15 +561,18 @@ export class TaxSettleService {
   /**
    * The US standard deduction the settle will apply for the tax year in `state`: the
    * same module and inflation indexing as `_getModule`, for the year's filing status
-   * (`usFilingStatusOf`: MFJ, Single, head of household or surviving spouse).
+   * (`usFilingStatusOf`: MFJ, Single, head of household or surviving spouse), with the
+   * §63(f) amount for each person on the return who is 65 (#863).
    * For handlers that must measure income in taxable-income space before the settle runs.
+   *
+   * The §151(d)(5)(C) senior deduction is not in it: it is not part of the standard deduction,
+   * and it moves with the year's MAGI, which a handler mid-year does not have.
    *
    * @param {object} state Simulation state snapshot
    * @returns {number}
    */
   usStandardDeduction(state) {
-    const m = this._getModule('US', state);
-    return m.tablesFor(usFilingStatusOf(state)).stdDeduction ?? 0;
+    return this._getModule('US', state).standardDeductionFor(state);
   }
 
   /**
@@ -640,10 +643,12 @@ export class TaxSettleService {
    * @returns {number} Infinity for the top bracket or a rate not on the table
    */
   usBracketGrossCeilingForState(state, rate) {
-    const { brackets, stdDeduction } = this._getModule('US', state).tablesFor(usFilingStatusOf(state));
+    const m = this._getModule('US', state);
+    const status = usFilingStatusOf(state);
+    const { brackets } = m.tablesFor(status);
     const idx = brackets.findIndex(([, r]) => r === rate);
     if (idx < 0 || idx + 1 >= brackets.length) return Infinity;
-    return brackets[idx + 1][0] + stdDeduction;
+    return brackets[idx + 1][0] + m.standardDeductionFor(state, status);
   }
 
   /**
@@ -653,10 +658,11 @@ export class TaxSettleService {
    * @returns {number}
    */
   usLtcgZeroBandGrossCeilingForState(state) {
-    const { ltcgBrackets, stdDeduction } = this._getModule('US', state).tablesFor(usFilingStatusOf(state));
-    const top = ltcgBrackets?.[1]?.[0];
+    const m = this._getModule('US', state);
+    const status = usFilingStatusOf(state);
+    const top = m.tablesFor(status).ltcgBrackets?.[1]?.[0];
     if (!Number.isFinite(top)) return Infinity;
-    return top + stdDeduction;
+    return top + m.standardDeductionFor(state, status);
   }
 }
 

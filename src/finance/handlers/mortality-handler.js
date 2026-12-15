@@ -95,6 +95,8 @@ export class MortalityHandler extends HandlerEntry {
       // deceased's final-year return once they're gone from state.people (design/68 Gap 1).
       personName:             person.name,
       incomeSupportRecipient: person.incomeSupportRecipient === true,
+      // #863: the year-of-death US return asks whether they had reached 65 when they died.
+      birthDate:              person.birthDate ?? null,
     });
 
     // 2. US estate basis step-up: overwrite costBasis with marketValue for each

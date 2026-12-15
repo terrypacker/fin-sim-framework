@@ -56,6 +56,9 @@ export class NeStateTaxRates2024 extends BaseStateTaxRatesModule {
     this._stdDeduction_mfj    = 16_700;
     this._stdDeduction_single =  8_350;
     this._stdDeduction_hoh    = 12_250;
+    // #863 — the addition for each 65-or-older box on line 2a: the 2024 booklet chart (line 6; 18,300 − 16,700 and 10,300 − 8,350) (docs/us-tax/state/).
+    this._agedAddition_married   = 1_600;
+    this._agedAddition_unmarried = 1_950;
     // Design 144 phase 5 — 77-2716.01(1)(b) (docs/ne-law/); the 2024 figure is the booklet's
     // line 18. Residents take it on line 18, part-year residents on Schedule III line 7.
     this._personalExemptionCredit = 166;

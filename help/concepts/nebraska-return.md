@@ -9,8 +9,8 @@ tools: []
 design: [34-us-state-income-tax.md, 144-dependents.md, 145-part-year-state-residency.md]
 sources: [src/finance/tax/state/base-state-tax-rates-module.js, src/finance/tax/state/ne/ne-state-tax-rates-2027.js]
 stamps:
-  src/finance/tax/state/base-state-tax-rates-module.js: 3c842d
-  src/finance/tax/state/ne/ne-state-tax-rates-2027.js: 108805
+  src/finance/tax/state/base-state-tax-rates-module.js: 79d18b
+  src/finance/tax/state/ne/ne-state-tax-rates-2027.js: 0e5688
 ---
 
 How a Nebraska plan's state return is figured, and where it stops being the real form.
@@ -24,6 +24,10 @@ grown with inflation.
 **Filing status follows the federal return.** A joint return and a surviving spouse use the
 joint table; a head of household has a table of its own; anyone else, a married person filing
 separately included, uses the single one.
+
+**The standard deduction grows at 65**, as the federal one does: one more amount for each
+person on the return who is 65 by the end of the year, or was when they died in it. It is
+larger on a single or head-of-household return (\$2,050 in 2026) than on the others (\$1,700).
 
 **Two credits come off the tax, and neither is ever refunded.**
 
@@ -43,6 +47,6 @@ its share (Schedule III). So a resident of a few months keeps only that share of
 **A loss carried back** refunds the fall in tax after the credits, so a past year the
 credits had already wiped out refunds nothing.
 
-**Not modelled:** the larger standard deduction at 65 or for blindness; itemized deductions;
+**Not modelled:** the larger standard deduction for blindness; itemized deductions;
 and Nebraska's other credits
 (earned income, elderly or disabled, and the rest).

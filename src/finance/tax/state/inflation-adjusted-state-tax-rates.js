@@ -62,6 +62,8 @@ export class InflationAdjustedStateTaxRates extends BaseStateTaxRatesModule {
     this._stdDeduction_single = baseRates._stdDeduction_single * cumulativeFactor;
     this._brackets_hoh        = baseRates._brackets_hoh?.map(([t, r]) => [t * cumulativeFactor, r]) ?? null;
     this._stdDeduction_hoh    = baseRates._stdDeduction_hoh != null ? baseRates._stdDeduction_hoh * cumulativeFactor : null;
+    this._agedAddition_married   = baseRates._agedAddition_married   * cumulativeFactor;   // #863
+    this._agedAddition_unmarried = baseRates._agedAddition_unmarried * cumulativeFactor;
     this._personalExemptionCredit = baseRates._personalExemptionCredit * cumulativeFactor;
     this._dependentCareCreditRate     = baseRates._dependentCareCreditRate;
     this._dependentCareCreditAgiFloor = baseRates._dependentCareCreditAgiFloor;

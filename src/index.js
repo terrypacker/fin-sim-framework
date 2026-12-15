@@ -451,6 +451,7 @@ import { WORKSHEET_COLUMNS, buildTaxWorksheetRows, worksheetRowsFromDocuments, v
 import { taxYearLabel, auFyLabel } from './finance/tax/tax-year-label.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE, FICA_WAGE_BASE_BY_YEAR, LAST_PUBLISHED_FICA_YEAR, ficaWageBase, ficaOnWage } from './finance/tax/us/fica-rates.js';
 import { UsTaxFileHandler, UsTaxFileApplyReducer } from './finance/tax/us/tax-file-classes.js';
+import { reached65By, usAge65Count } from './finance/tax/us/us-age-65.js';
 import { US_CONTRIBUTION_LIMITS_BY_YEAR, FIRST_PUBLISHED_YEAR, LAST_PUBLISHED_YEAR, usContributionLimits, catchUpAllowance } from './finance/tax/us/us-contribution-limits.js';
 import { US_FILING_STATUS, US_FILING_STATUS_LABEL, US_NRA_SPOUSE_ELECTION, usNraSpouseRecord, usNraSpouseInYear, usFilingStatusOf, usJointRates, householdUsResident, usFilingStatusForYear, usFilingStatusPatch } from './finance/tax/us/us-filing-status.js';
 import { US_YTD_FIELDS, PER_PERSON_US_FIELDS, PER_PERSON_US_SCALAR_FIELDS } from './finance/tax/us/us-return-fields.js';
@@ -2717,6 +2718,8 @@ export const Finance = {
   ficaOnWage,
   UsTaxFileHandler,
   UsTaxFileApplyReducer,
+  reached65By,
+  usAge65Count,
   US_CONTRIBUTION_LIMITS_BY_YEAR,
   FIRST_PUBLISHED_YEAR,
   LAST_PUBLISHED_YEAR,

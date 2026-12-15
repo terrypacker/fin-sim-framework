@@ -350,7 +350,8 @@ export class InternationalRetirementFinancialState extends SimulationState {
     this.deficitMonths = 0;
 
     // Mortality substrate (design/27).
-    // deceased: { [personId]: { date, taxJurisdiction } } — populated by PersonDiedApplyReducer.
+    // deceased: { [personId]: { date, taxJurisdiction, name, incomeSupportRecipient, birthDate } } —
+    // populated by PersonDiedApplyReducer.
     // scenarioComplete: true when no survivors remain — causes the run loop to halt.
     this.deceased         = {};
     this.scenarioComplete = false;

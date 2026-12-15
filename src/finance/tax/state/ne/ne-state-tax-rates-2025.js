@@ -44,6 +44,9 @@ export class NeStateTaxRates2025 extends NeStateTaxRates2024 {
     this._stdDeduction_mfj    = 17_200;
     this._stdDeduction_single = 8_600;
     this._stdDeduction_hoh    = 12_600;
+    // #863 — the addition for each 65-or-older box on line 2a: the 2025 booklet chart (line 6; 18,850 − 17,200 and 10,600 − 8,600) (docs/us-tax/state/).
+    this._agedAddition_married   = 1_650;
+    this._agedAddition_unmarried = 2_000;
     this._personalExemptionCredit = 171;
   }
 }

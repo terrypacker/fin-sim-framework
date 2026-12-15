@@ -80,6 +80,11 @@ export class UsTaxDocument2026 extends BaseTaxDocumentModule {
               : []),
             { label: 'Adjusted Gross Income',               amount:  taxDetail.adjustedGrossIncome },
             { label: 'Standard Deduction',                  amount: -inputs.standardDeduction },
+            // #863: §151(d)(5)(C), 2025–2028. It comes off AGI beside the standard deduction,
+            // so Taxable Ordinary Income does not follow from the lines above it without it.
+            ...(inputs.seniorDeduction > 0
+              ? [{ label: 'Enhanced Deduction for Seniors (\u00a7151(d)(5)(C))', amount: -inputs.seniorDeduction }]
+              : []),
             // The exclusion APPLIED (stacking-capped), not the uncapped qualifying
             // amount — design 71 §7.1. Reporting the uncapped figure overstated the
             // relief and broke the footing to Taxable Ordinary Income.

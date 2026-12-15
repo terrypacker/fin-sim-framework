@@ -15,6 +15,7 @@ import {
 } from '../bracket-schedule.js';
 import { stateNolFor, stateReturnRow } from './state-nol.js';
 import { dependentsInYear } from '../../dependents.js';
+import { usAge65Count } from '../us/us-age-65.js';
 import { US_FILING_STATUS, US_FILING_STATUS_LABEL, usFilingStatusOf, usJointRates, householdUsResident }
   from '../us/us-filing-status.js';
 
@@ -57,6 +58,12 @@ export class BaseStateTaxRatesModule {
   // and a head of household files on the Single table.
   _brackets_hoh     = null;
   _stdDeduction_hoh = null;
+  // #863 — the addition to the standard deduction for each person on the return who is 65 (the
+  // federal §63(f) count, us-age-65.js). Nebraska's standard deduction chart (Form 1040N line 6;
+  // the 1040N-ES "Additional Standard Deduction for Elderly and/or Blind"): the higher amount
+  // on a single or head-of-household return. 0 elsewhere.
+  _agedAddition_married   = 0;
+  _agedAddition_unmarried = 0;
 
   // Design 144 phase 5 — a nonrefundable credit per personal exemption: one for the filer, two
   // on a joint return, plus one per dependent the federal return claims a child or other
@@ -132,7 +139,13 @@ export class BaseStateTaxRatesModule {
         }
       }
     }
-    return { status, table, credits, refundableCareCredit };
+    // #863 — the line 2a boxes for age, as the federal return checks them.
+    const agedPersons = this._agedAddition_married > 0 || this._agedAddition_unmarried > 0
+      ? usAge65Count(state, _taxYear(state)) : 0;
+    const agedPerPerson = status === US_FILING_STATUS.SINGLE || status === US_FILING_STATUS.HOH
+      ? this._agedAddition_unmarried : this._agedAddition_married;
+    const aged = { persons: agedPersons, perPerson: agedPerPerson, amount: agedPersons * agedPerPerson };
+    return { status, table, credits, refundableCareCredit, aged };
   }
 
   /**
@@ -295,8 +308,8 @@ export class BaseStateTaxRatesModule {
     }
 
     const brackets     = this._bracketsFor(ret.table);
-    const fullStdDeduction = ret.table === 'mfj' ? this._stdDeduction_mfj
-      : ret.table === 'hoh' ? this._stdDeduction_hoh : this._stdDeduction_single;
+    const fullStdDeduction = (ret.table === 'mfj' ? this._stdDeduction_mfj
+      : ret.table === 'hoh' ? this._stdDeduction_hoh : this._stdDeduction_single) + (ret.aged?.amount ?? 0);
     const stdDeduction = stdDeductionScale === 1 ? fullStdDeduction : fullStdDeduction * stdDeductionScale;
 
     const pensionTaxable = Math.max(0, statePensionIncomeYTD) * (1 - this._pensionExclusionFraction);
@@ -348,6 +361,7 @@ export class BaseStateTaxRatesModule {
         socialSecurity:  stateSsIncomeYTD,
         capitalGains:    stateCapitalGainsYTD,
         standardDeduction: stdDeduction,
+        ...(ret.aged?.amount > 0 ? { agedAddition: ret.aged } : {}),
         pensionExclusionFraction: this._pensionExclusionFraction,
         taxesSocialSecurity:      this._taxesSocialSecurity,
       },

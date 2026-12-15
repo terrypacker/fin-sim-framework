@@ -81,6 +81,11 @@ export class UsTaxRates2024 extends UsTaxRatesBase {
       [  551_350, 0.20],
     ];
     this._stdDeduction_hoh = 21_900;
+    // §63(f) additional amounts for the aged (#863): Rev. Proc. 2023-34, "Aged or blind"
+    // (docs/us-tax/IRS-Rev-Proc-2023-34-*.txt). The higher one is for an individual "unmarried and
+    // not a surviving spouse" (§63(f)(3)).
+    this._agedAddition_married   = 1_550;
+    this._agedAddition_unmarried = 1_950;
 
     // Married filing separately (design 146): Rev. Proc. 2023-34, Table 4 (§1(j)(2)(D)) for the brackets
     // and the maximum zero and 15 percent rate amounts (§1(j)(5)(B)). The standard deduction is

@@ -325,7 +325,7 @@ export const US_RETIREMENT = {
       // wired — TypeRegistry._fallbackPayload THROWS under setStrict(true) — so a
       // strict run would have died on the first death rather than dropping a field.
       // Declared identically in AU_RETIREMENT, which owns the same reducers.
-      { type: 'PERSON_DIED_APPLY',          fields: { personId: ValueType.text(), personName: ValueType.text(), date: ValueType.any(), taxJurisdiction: ValueType.text(), deceasedSocialSecurityMonthly: ValueType.number(), incomeSupportRecipient: ValueType.boolean() } },
+      { type: 'PERSON_DIED_APPLY',          fields: { personId: ValueType.text(), personName: ValueType.text(), date: ValueType.any(), taxJurisdiction: ValueType.text(), deceasedSocialSecurityMonthly: ValueType.number(), incomeSupportRecipient: ValueType.boolean(), birthDate: ValueType.any() } },
       { type: 'ACCOUNT_RETITLE_APPLY',      fields: { deceasedId: ValueType.text(), survivorId: ValueType.text() } },
       // The deceased's record (design 118 phase 4): the reducer needs it after the
       // deceased has left state.people.

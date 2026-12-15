@@ -9,7 +9,7 @@ tools: []
 design: [144-dependents.md]
 sources: [src/finance/tax/us/us-tax-rates-base.js, src/finance/handlers/monthly-expenses-handler.js]
 stamps:
-  src/finance/tax/us/us-tax-rates-base.js: 3e1157
+  src/finance/tax/us/us-tax-rates-base.js: 5cbf9f
   src/finance/handlers/monthly-expenses-handler.js: 623a43
 ---
 
