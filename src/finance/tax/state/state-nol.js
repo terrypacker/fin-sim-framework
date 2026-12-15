@@ -24,18 +24,21 @@ import { carryLossBack, nolDeductionFor } from '../loss-carryback.js';
  * - **Line 1**, the federal NOL: Form 172's NOL plus the §461(l) excess business loss. With
  *   none there is no Nebraska NOL.
  * - **Lines 2-28** increase it by what Nebraska subtracts from federal AGI; **31-39** decrease
- *   it by what Nebraska adds. This model's state base already differs from federal AGI by two
- *   such items, and only those are counted: Social Security in federal AGI that the state does
- *   not tax (line 15) and a pension exclusion. The state-exempt Treasury interest (line 3) is
- *   not tracked separately, so it is left out. The Nebraska NOL is then a little smaller than
- *   in law, never larger.
+ *   it by what Nebraska adds. Only the items where this model's state base differs from
+ *   federal AGI are counted: Social Security in federal AGI that the state does not tax
+ *   (line 15), a pension exclusion, and interest (#859). The interest is Treasury interest,
+ *   which federal AGI holds and the state exempts (line 3, an increase), less out-of-state
+ *   municipal interest, which the state taxes and federal AGI leaves out (line 31, a
+ *   decrease). The federal settle keeps it as one signed total for the year, so a year with
+ *   both nets them before the cap below; only a positive net is an increase.
  *
  *   The form adds an item whole. The statute adjusts the federal NOL "by the modifications",
  *   and leaving an income out of the federal computation raises the NOL only by the loss that
- *   income absorbed. So in the loss year the adjustments are capped at the part of the year's
+ *   income absorbed. So in the loss year the increases are capped at the part of the year's
  *   allowed business loss that the federal return absorbed. Taken whole, $20,000 of Social
  *   Security beside a $100,000 loss and no other income would give a Nebraska NOL above the
- *   loss itself.
+ *   loss itself. A decrease is income the state taxes, so it comes off the NOL whole, to no
+ *   less than zero.
  * - **Schedule I line 46**, a part-year resident: the lesser of that loss and the Nebraska
  *   part's own loss (line 44, the part's income after adjustments).
  * - **The deduction.** Schedule I adds back the federal NOL deduction (line 7) and subtracts
@@ -44,7 +47,8 @@ import { carryLossBack, nolDeductionFor } from '../loss-carryback.js';
  *   federal NOL", so it is the lesser of the carry-in and 80% of Nebraska modified taxable
  *   income: the federal NOL base less the increasing adjustments. A part-year resident's is
  *   further limited to the part's Nebraska-source income (the instructions' first method), and
- *   comes off both the whole-year column and the part ("three adjustments").
+ *   comes off both the whole-year column and the part ("three adjustments"). Nebraska modified
+ *   taxable income is the federal NOL base less the increases plus the decreases.
  * - **The carryback.** "If the federal loss is carried back to past years, the Nebraska loss
  *   must also be carried back." It follows the federal election (`usFarmingLossCarryback`). Only
  *   the farming part goes back, which is the loss less the §461(l) part ((l)(2) makes that a
@@ -88,7 +92,8 @@ export function stateNolFor(module, state, year, part = null) {
   const records = Array.isArray(state.usReturnHistory);
   if (!rec && !(opening > 0) && !records) return null;
 
-  const adjustments = increasingAdjustments(module, year);
+  const { increases, decreases } = stateAdjustments(module, year, rec);
+  const adjustments = increases - decreases;
   // The part of the year's allowed business loss the federal return absorbed: all an
   // adjustment can give back to the NOL in the loss year.
   const lossAbsorbed = Math.max(0, (rec?.allowedLoss ?? 0) - (rec?.arising ?? 0));
@@ -102,7 +107,7 @@ export function stateNolFor(module, state, year, part = null) {
   const federalNol = (rec?.arising ?? 0) + ebl;
   let arising = 0;
   if (federalNol > 0) {
-    arising = federalNol + Math.min(adjustments, lossAbsorbed);
+    arising = Math.max(0, federalNol + Math.min(increases, lossAbsorbed) - decreases);
     if (part) arising = Math.min(arising, Math.max(0, -sourceIncome));
   }
 
@@ -146,15 +151,22 @@ export function stateNolFor(module, state, year, part = null) {
 }
 
 /**
- * Form NOL lines 2-28 that this model can see: what federal AGI holds and the state's base
- * does not. Federal AGI takes 85% of Social Security (the model's federal rule); the state
- * takes its own share. A pension exclusion is a subtraction too.
+ * The Form NOL adjustments this model can see. Increases (lines 2-28): what federal AGI holds
+ * and the state's base does not. Federal AGI takes 85% of Social Security (the model's
+ * federal rule); the state takes its own share. A pension exclusion is a subtraction too, and
+ * so is Treasury interest (line 3). The decrease (lines 31-39) is out-of-state municipal
+ * interest (line 31). The interest is the federal settle's signed whole-year total
+ * (`usNolForState.stateExemptInterest`, #859), so it is the same on a part-year return.
  */
-function increasingAdjustments(module, b) {
+function stateAdjustments(module, b, rec) {
   const ss = Math.max(0, b.stateSsIncomeYTD ?? 0);
   const ssState = module._taxesSocialSecurity ? ss * 0.85 : 0;
   const pension = Math.max(0, b.statePensionIncomeYTD ?? 0) * module._pensionExclusionFraction;
-  return ss * 0.85 - ssState + pension;
+  const interest = rec?.stateExemptInterest ?? 0;
+  return {
+    increases: ss * 0.85 - ssState + pension + Math.max(0, interest),
+    decreases: Math.max(0, -interest),
+  };
 }
 
 /**

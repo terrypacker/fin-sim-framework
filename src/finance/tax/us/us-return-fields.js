@@ -72,7 +72,11 @@ export const US_YTD_FIELDS = Object.freeze(['usOrdinaryIncomeYTD', 'usNegativeIn
        'usSection988GainYTD', 'usSection988LossYTD', 'usSection988DisallowedLossYTD',
        // #792 — the year's signed bond interest. Per-year: the regulation's carryforward
        // of an unabsorbed deflation adjustment is not modelled (us-tax-rates-base.js).
-       'usBondInterestYTD']);
+       'usBondInterestYTD',
+       // #859 — the year's interest in federal AGI that the state base leaves out (Treasury
+       // interest net of out-of-state muni interest), for the state NOL. Written only in a
+       // plan with business-income rows, and only when non-zero.
+       'usStateExemptInterestYTD']);
 
 /**
  * Per-person US accumulator maps reset after each US settlement (design 95 §7.3).

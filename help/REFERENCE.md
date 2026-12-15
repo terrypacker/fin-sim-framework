@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 462 state field types · 94 topics · 154 design docs
+283 parameters · 44 farm record parameters · 37 panels · 15 node types (240 fields) · 193 action types · 108 tools · 464 state field types · 94 topics · 154 design docs
 
 ---
 
@@ -2381,7 +2381,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (462)
+## State field types (464)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2792,6 +2792,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usNolForState.arising` | currency(USD) |
 | `usNolForState.base` | currency(USD) |
 | `usNolForState.excessBusinessLoss` | currency(USD) |
+| `usNolForState.stateExemptInterest` | currency(USD) |
 | `usNolForState.year` | year |
 | `usNraSpouse.citizenKey` | text |
 | `usNraSpouse.personKey` | text |
@@ -2839,6 +2840,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usSourceRealCapGainsAudYTD` | currency(AUD) |
 | `usSsWagesByPersonYTD.*` | currency(USD) |
 | `usSsWagesYTD` | currency(USD) |
+| `usStateExemptInterestYTD` | currency(USD) |
 | `usTaxPaidOnUsSourceAud` | currency(AUD) |
 | `usUnrecaptured1250GainYTD` | currency(USD) |
 | `usWithheldYTD` | currency(USD) |

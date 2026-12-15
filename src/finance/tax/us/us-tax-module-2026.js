@@ -511,6 +511,15 @@ export class UsTaxModule2026 extends BaseTaxModule {
             ? { usBondInterestYTD: (state.usBondInterestYTD ?? 0) + fedAmount }
             : {}),
         };
+        // #859 — what federal AGI takes of this coupon and the state base does not: the
+        // Treasury part (state-exempt, federally taxed) less any out-of-state muni part
+        // (federally exempt, state-taxed). The state NOL counts it (Nebraska Form NOL lines
+        // 3 and 31). Kept only in a plan that can make an NOL, the one with business-income
+        // rows (`usReturnHistory`), and only when non-zero, so no other plan gains the key.
+        const stateExempt = fedAmount - (action.stateTaxableAmount ?? amount);
+        if (stateExempt !== 0 && Array.isArray(state.usReturnHistory)) {
+          next.usStateExemptInterestYTD = (state.usStateExemptInterestYTD ?? 0) + stateExempt;
+        }
         if (isAuResident) {
           const audFull = toAUD(amount, 'USD', state);
           const audFed  = toAUD(fedAmount, 'USD', state);

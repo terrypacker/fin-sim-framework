@@ -722,6 +722,9 @@ export class UsTaxSettleApplyReducer extends TaxSettleApplyReducerBase {
         arising:            +nol.arising.toFixed(2),
         allowedLoss:        +nol.allowedLoss.toFixed(2),
         base:               +nol.base.toFixed(2),
+        // #859 — the year's federal-AGI interest the state base leaves out.
+        ...(state.usStateExemptInterestYTD
+          ? { stateExemptInterest: +state.usStateExemptInterestYTD.toFixed(2) } : {}),
       };
     }
     // Design 144 phase 5 — the year's §21 credit (Schedule 3 line 2) and federal AGI, for a

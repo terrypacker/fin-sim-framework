@@ -860,7 +860,7 @@ export class StateSchemaRegistry {
     this.register('usNolCarryforward',             ParameterValueType.currency('USD'));   // design 134 step 4g
     // #795 — the year's §461(l) and §172 figures, left for the state settle.
     this.register('usNolForState.year',            ParameterValueType.year());
-    for (const f of ['excessBusinessLoss', 'arising', 'allowedLoss', 'base']) {
+    for (const f of ['excessBusinessLoss', 'arising', 'allowedLoss', 'base', 'stateExemptInterest']) {
       this.register(`usNolForState.${f}`,          ParameterValueType.currency('USD'));
     }
     // Design 144 phase 5 — the year's §21 credit and federal AGI, left for the state settle.
@@ -886,6 +886,7 @@ export class StateSchemaRegistry {
     this.register('usSection988GainYTD',           ParameterValueType.currency('USD'));
     this.register('usSection988DisallowedLossYTD', ParameterValueType.currency('USD'));
     this.register('usBondInterestYTD',             ParameterValueType.currency('USD'));
+    this.register('usStateExemptInterestYTD',      ParameterValueType.currency('USD'));   // #859
     this.registerPattern('k401ContributionsYTD.*.*', ParameterValueType.currency('USD'));
     this.registerPattern('auPersonDiscountableGainsYTD.*', ParameterValueType.currency('AUD'));
     // The return held open for a pending wash-sale re-file (tax-file-classes.js) is a

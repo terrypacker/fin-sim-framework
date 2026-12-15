@@ -11,7 +11,7 @@
 /**
  * #795 — Nebraska's return sees the federal §461(l) add-back and has its own NOL, the federal
  * one adjusted by 77-2716's modifications (docs/ne-law/, and the 2025 Form NOL in
- * docs/us-tax/state/). EVT-SNOL-1…12.
+ * docs/us-tax/state/). EVT-SNOL-1…12; #859's interest, EVT-SNOL-13…14.
  */
 
 import { test, describe } from 'node:test';
@@ -23,6 +23,8 @@ import { applyBrackets } from '../../src/finance/tax/bracket-schedule.js';
 import { NeStateTaxRates2025 } from '../../src/finance/tax/state/ne/ne-state-tax-rates-2025.js';
 import { HiStateTaxRates2025 } from '../../src/finance/tax/state/hi/hi-state-tax-rates-2025.js';
 import { InflationAdjustedStateTaxRates } from '../../src/finance/tax/state/inflation-adjusted-state-tax-rates.js';
+import { UsTaxModule2026 } from '../../src/finance/tax/us/us-tax-module-2026.js';
+import { UsTaxSettleApplyReducer } from '../../src/finance/tax/tax-settle-classes.js';
 import { GOLDEN_SPECS } from '../helpers/golden-specs.js';
 import { runGolden } from '../helpers/golden-harness.js';
 
@@ -154,6 +156,60 @@ describe('the state NOL figures (state-nol.js)', () => {
     close(r.taxableIncome, plain.taxableIncome - 5_000);
     assert.strictEqual(r.stateNol.historyRow.nolUsed, 5_000);
     assert.strictEqual(r.stateNol.historyRow.taxable, +r.taxableIncome.toFixed(2));
+  });
+
+  test('EVT-SNOL-13: Treasury interest increases it (line 3); out-of-state muni interest decreases it (line 31)', () => {
+    // A 100,000 loss beside 8,000 of Treasury interest: federal AGI held it, the return
+    // absorbed 8,000 of the loss and carries 92,000. Nebraska never taxed the interest, so
+    // its NOL is the whole loss.
+    const t = at({ rec: { arising: 92_000, allowedLoss: 100_000, stateExemptInterest: 8_000 } });
+    const n = stateNolFor(NE, t, t);
+    close(n.adjustments, 8_000);
+    close(n.arising, 100_000);
+    // Capped like the other increases at the loss the federal return absorbed.
+    const big = at({ rec: { arising: 95_000, allowedLoss: 100_000, stateExemptInterest: 8_000 } });
+    close(stateNolFor(NE, big, big).arising, 100_000);
+    // Out-of-state muni interest is a negative total: Nebraska taxed it and federal AGI did
+    // not, so it comes off the NOL whole, to no less than zero.
+    const m = at({ rec: { arising: 50_000, allowedLoss: 50_000, stateExemptInterest: -3_000 } });
+    close(stateNolFor(NE, m, m).arising, 47_000);
+    const all = at({ rec: { arising: 2_000, allowedLoss: 2_000, stateExemptInterest: -3_000 } });
+    assert.strictEqual(stateNolFor(NE, all, all).arising, 0);
+    // In a later year it moves Nebraska modified taxable income, the 80% limit's base.
+    const later = at({ carry: 100_000, rec: { base: 50_000, stateExemptInterest: 10_000 } });
+    close(stateNolFor(NE, later, later).modifiedTaxable, 40_000);
+    close(stateNolFor(NE, later, later).deduction, 32_000);
+    const muni = at({ carry: 100_000, rec: { base: 50_000, stateExemptInterest: -10_000 } });
+    close(stateNolFor(NE, muni, muni).modifiedTaxable, 60_000);
+  });
+
+  test('EVT-SNOL-14: the federal return keeps the year\'s total, only in a plan that can make an NOL', () => {
+    const coupon = new UsTaxModule2026().getReducerFns().get('BOND_COUPON_TAX');
+    const base = { usOrdinaryIncomeYTD: 0, usNetInvestmentIncomeYTD: 0 };
+    // 10,000 coupon: 6,000 Treasury (state-exempt), 1,000 out-of-state muni (federal-exempt),
+    // 3,000 taxable everywhere. Federal 9,000, state 4,000: federal AGI holds 5,000 more.
+    const action = { amount: 10_000, federalTaxableAmount: 9_000, stateTaxableAmount: 4_000, residency: 'US' };
+    assert.ok(!('usStateExemptInterestYTD' in coupon(base, action)), 'no business rows, no key');
+    const farm = { ...base, usReturnHistory: [] };
+    const once = coupon(farm, action);
+    assert.strictEqual(once.usStateExemptInterestYTD, 5_000);
+    assert.strictEqual(coupon(once, action).usStateExemptInterestYTD, 10_000);
+    // A coupon with no exempt part writes nothing.
+    const plain = { amount: 1_000, federalTaxableAmount: 1_000, stateTaxableAmount: 1_000, residency: 'US' };
+    assert.ok(!('usStateExemptInterestYTD' in coupon(farm, plain)));
+    // An unsplit coupon: the state takes the whole amount, so nothing differs.
+    assert.ok(!('usStateExemptInterestYTD' in coupon(farm, { amount: 1_000, residency: 'US' })));
+
+    // The settle hands it to the state in usNolForState and resets it.
+    const r = new UsTaxSettleApplyReducer();
+    const nol = { excessBusinessLoss: 0, arising: 0, allowedLoss: 0, base: 0, closing: 0 };
+    const pre = { ...period, usReturnHistory: [], usStateExemptInterestYTD: 5_000 };
+    const out = r.reduce(pre, { type: 'US_TAX_SETTLE_APPLY', tax: 0, taxDetail: { nol } }, new Date('2025-12-31'));
+    assert.strictEqual(out.usNolForState.stateExemptInterest, 5_000);
+    assert.strictEqual(out.usStateExemptInterestYTD, 0);
+    const none = r.reduce({ ...pre, usStateExemptInterestYTD: 0 },
+      { type: 'US_TAX_SETTLE_APPLY', tax: 0, taxDetail: { nol } }, new Date('2025-12-31'));
+    assert.ok(!('stateExemptInterest' in none.usNolForState), 'a year without it gains no field');
   });
 });
 

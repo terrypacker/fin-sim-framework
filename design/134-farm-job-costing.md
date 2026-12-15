@@ -1504,7 +1504,10 @@ section's modifications (docs/ne-law/; the 2025 Form NOL in docs/us-tax/state/).
 - The state base adds the excess back in the loss year. The Nebraska NOL is Form NOL line 1
   (the federal NOL plus the excess) plus the line 15 Social Security that federal AGI held.
   That adjustment is capped at the allowed loss the federal return absorbed, so the NOL never
-  exceeds the loss. Treasury interest (line 3) is not tracked, so it is left out.
+  exceeds the loss. Interest is counted too (#859): Treasury interest (line 3) increases the
+  NOL under the same cap, and out-of-state municipal interest (line 31) decreases it. The
+  federal return keeps the year's net of the two (`usStateExemptInterestYTD`, only in a plan
+  with business-income rows) and hands it over in `usNolForState`.
 - The deduction is the lesser of the carry-in and 80% of Nebraska modified taxable income,
   "applied in the same manner as the federal NOL". The pool is `stateNolCarryforward`, keyed by
   state.
