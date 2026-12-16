@@ -255,6 +255,9 @@ export class StateSchemaRegistry {
     this.registerPattern('*.contributionBasis', ParameterValueType.currency());
     this.registerPattern('*.earningsBasis',     ParameterValueType.currency());
     this.registerPattern('*.derivedIncomeBasis', ParameterValueType.currency());
+    // Issue #304 — the year-end balance next year's RMD is figured on (RmdBasisRecordReducer).
+    this.registerPattern('*.rmdBasis.year',     ParameterValueType.year());
+    this.registerPattern('*.rmdBasis.balance',  ParameterValueType.currency());
     // Design 105 — a super fund's income-year CGT tally (SuperCapitalGainApplyReducer).
     this.registerPattern('*.capitalGainsYTD.fy',               ParameterValueType.year());
     this.registerPattern('*.capitalGainsYTD.discountableGain', ParameterValueType.currency());

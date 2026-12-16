@@ -187,6 +187,7 @@ import {
   IraRolloverWithdrawalHandler, IraRmdHandler, IraAnnualRmdHandler,
   IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer,
 } from '../finance/account-rules/us/ira-rollover-classes.js';
+import { RmdBasisRecordReducer } from '../finance/account-rules/us/rmd-basis.js';
 import {
   RothRolloverContributionHandler,
   RothRolloverWithdrawalContributionsHandler, RothRolloverWithdrawalEarningsHandler,
@@ -333,7 +334,7 @@ const _ALL_CLASSES = [
   SsIncomeApplyReducer, WagesIncomeApplyReducer, WagesWithheldApplyReducer,
   SeIncomeUsApplyReducer, BonusApplyReducer, CompanySaleApplyReducer, BusinessIncomeApplyReducer,
   CollectibleSaleApplyReducer, CollectibleValueChangeApplyReducer,
-  IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer,
+  IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer, RmdBasisRecordReducer,
   RothRolloverContributionApplyReducer,
   RothRolloverWithdrawalContribApplyReducer, RothRolloverWithdrawalEarningsApplyReducer,
   RothConversionApplyReducer,

@@ -12,6 +12,7 @@ import { Reducer, PRIORITY, AccountServiceReducer } from '../../../simulation-fr
 import { HandlerEntry }       from '../../../simulation-framework/handlers.js';
 import { FieldValueAction, RecordBalanceAction } from '../../../simulation-framework/actions.js';
 import { getUniformDistributionPeriod } from './us-rmd-uniform-table.js';
+import { rmdBasisBalance, rmdBasisAction } from './rmd-basis.js';
 import { getBirthDate } from '../../residency-utils.js';
 import { scaleHoldings, lotVintage } from '../../holdings/holding-utils.js';
 import { resolveCashKey } from '../cash-routing.js';
@@ -316,9 +317,9 @@ export class K401RmdApplyReducer extends AccountServiceReducer {
  * Applies the same SECURE 2.0 rules as IRA RMDs: starts at 73 (75 if born 1960+), uses the IRS
  * Uniform Lifetime Table.
  *
- * TODO: Support delayFirstRmd=true (April 1 grace period) — same caveat as IRA RMDs.
- * TODO: IRS basis is the prior December 31 balance; simplified here to current balance.
- * TODO: Enforce failure-to-withdraw 50% penalty if RMD is not taken.
+ * Figured on the prior December 31 balance (issue #304, `rmd-basis.js`). As for IRAs, the
+ * April 1 grace period is not modelled, and the full RMD is always taken. The
+ * still-working exception for a 401(k) is not modelled either.
  *
  * @param {object} opts
  * @param {import('../../../finance/services/state-registry.js').StateRegistry} opts.stateRegistry
@@ -339,7 +340,7 @@ export class K401AnnualRmdHandler extends HandlerEntry {
     this.ownerId            = ownerId;
     this._stateKeyFixed     = stateKey ?? null;
     this.accountRulesEngine = accountRulesEngine ?? null;
-    this.generatedActionTypes = ['K401_RMD_APPLY', 'RECORD_FIELD_VALUE', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['K401_RMD_APPLY', 'RMD_BASIS_RECORD', 'RECORD_FIELD_VALUE', 'RECORD_BALANCE'];
   }
 
   static fromJSON(d, services) {
@@ -362,18 +363,23 @@ export class K401AnnualRmdHandler extends HandlerEntry {
 
     const birthDate = person.birthDate instanceof Date ? person.birthDate : new Date(person.birthDate);
     const age = _getAge(birthDate, date);
-    if (age < rules.rmdAge) return [];
+    // Issue #304 — from the year before RMD age, stamp the year-end balance next year's RMD
+    // is figured on.
+    if (age < rules.rmdAge - 1) return [];
+    if (age < rules.rmdAge) return [rmdBasisAction(resolvedKey, year, k401.balance)];
 
     const distributionPeriod = getUniformDistributionPeriod(age);
     if (!distributionPeriod) return [];
 
-    const rmdAmount = Math.round(k401.balance / distributionPeriod * 100) / 100;
+    const rmdAmount = Math.min(k401.balance,
+      Math.round(rmdBasisBalance(k401, year) / distributionPeriod * 100) / 100);
     if (rmdAmount <= 0) return [];
 
     const cashKey = resolveCashKey(this.stateRegistry, 'US', state, this.ownerId);
     const label   = `${person.name ?? this.ownerId} 401(k) RMD`;
     return [
       { type: 'K401_RMD_APPLY', amount: rmdAmount, stateKey: resolvedKey, residency: person.residency ?? null },
+      rmdBasisAction(resolvedKey, year, k401.balance - rmdAmount),
       new FieldValueAction(`k401_annual_rmd_${this.ownerId}`, label, rmdAmount),
       new RecordBalanceAction(`${cashKey}.balance`, cashKey),
       new RecordBalanceAction(`${resolvedKey}.balance`, resolvedKey),

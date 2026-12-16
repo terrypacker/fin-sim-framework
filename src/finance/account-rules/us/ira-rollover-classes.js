@@ -12,6 +12,7 @@ import { Reducer, PRIORITY, AccountServiceReducer } from '../../../simulation-fr
 import { HandlerEntry }       from '../../../simulation-framework/handlers.js';
 import { FieldValueAction, RecordBalanceAction } from '../../../simulation-framework/actions.js';
 import { getUniformDistributionPeriod } from './us-rmd-uniform-table.js';
+import { rmdBasisBalance, rmdBasisAction } from './rmd-basis.js';
 import { resolveCashKey } from '../cash-routing.js';
 import { scaleHoldings } from '../../holdings/holding-utils.js';
 import { auInterestFlow } from '../../tax/au/au-retirement-interest.js';
@@ -214,18 +215,14 @@ export class IraRmdHandler extends HandlerEntry {
  * IRA_RMD_APPLY.
  *
  * Rules per SECURE 2.0 Act:
- *   - First RMD: due by December 31 of the year the owner turns 73 (default simulation
- *     behaviour — no delay).  IRS allows delay to April 1 of the following year, but
- *     that results in two RMDs in a single tax year.
- *   TODO: Support delayFirstRmd=true (April 1 grace period) and the resulting two-RMD year.
- *
- * RMD amount = current IRA balance / Uniform Lifetime distribution period for owner's age.
- *   TODO: IRS basis is the prior December 31 balance; simplified here to use the balance
- *         at the time the event fires.
+ *   - First RMD: taken by December 31 of the year the owner reaches RMD age. The April 1
+ *     grace period (and the two-RMD year it causes) is not modelled.
+ *   - RMD amount = the prior December 31 balance / Uniform Lifetime distribution period
+ *     for the owner's age (issue #304, `rmd-basis.js`). The full amount is always taken,
+ *     so the excise tax on a shortfall (Pub 590-B (2025), "Tax on excess accumulations")
+ *     never arises.
  *
  * Early withdrawal penalties do not apply to RMDs.
- *   TODO: Enforce failure-to-withdraw penalty (50% of shortfall) if the full RMD is
- *         not taken — not yet implemented.
  *
  * @param {object} opts
  * @param {import('../../../finance/services/state-registry.js').StateRegistry} opts.stateRegistry
@@ -246,7 +243,7 @@ export class IraAnnualRmdHandler extends HandlerEntry {
     this.ownerId            = ownerId;
     this._stateKeyFixed     = stateKey ?? null;
     this.accountRulesEngine = accountRulesEngine ?? null;
-    this.generatedActionTypes = ['IRA_RMD_APPLY', 'RECORD_FIELD_VALUE', 'RECORD_BALANCE'];
+    this.generatedActionTypes = ['IRA_RMD_APPLY', 'RMD_BASIS_RECORD', 'RECORD_FIELD_VALUE', 'RECORD_BALANCE'];
   }
 
   static fromJSON(d, services) {
@@ -269,18 +266,23 @@ export class IraAnnualRmdHandler extends HandlerEntry {
 
     const birthDate = person.birthDate instanceof Date ? person.birthDate : new Date(person.birthDate);
     const age = _getAge(birthDate, date);
-    if (age < rules.rmdAge) return [];
+    // Issue #304 — from the year before RMD age, stamp the year-end balance next year's RMD
+    // is figured on.
+    if (age < rules.rmdAge - 1) return [];
+    if (age < rules.rmdAge) return [rmdBasisAction(resolvedKey, year, ira.balance)];
 
     const distributionPeriod = getUniformDistributionPeriod(age);
     if (!distributionPeriod) return [];
 
-    const rmdAmount = Math.round(ira.balance / distributionPeriod * 100) / 100;
+    const rmdAmount = Math.min(ira.balance,
+      Math.round(rmdBasisBalance(ira, year) / distributionPeriod * 100) / 100);
     if (rmdAmount <= 0) return [];
 
     const cashKey  = state.usSavingsAccount != null ? 'usSavingsAccount' : 'checkingAccount';
     const label    = `${person.name ?? this.ownerId} IRA RMD`;
     return [
       { type: 'IRA_RMD_APPLY', amount: rmdAmount, stateKey: resolvedKey, residency: person.residency ?? null },
+      rmdBasisAction(resolvedKey, year, ira.balance - rmdAmount),
       new FieldValueAction(`ira_annual_rmd_${this.ownerId}`, label, rmdAmount),
       new RecordBalanceAction(`${cashKey}.balance`, cashKey),
       new RecordBalanceAction(`${resolvedKey}.balance`, resolvedKey),

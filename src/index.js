@@ -43,6 +43,7 @@ import { ScheduledEarlyWithdrawalApplyReducer, EarlyWithdrawalPolicyHandler } fr
 import { IraContributionApplyReducer, IraWithdrawalContribApplyReducer, IraWithdrawalEarningsApplyReducer, IraEarningsApplyReducer, IraContributionHandler, IraWithdrawalContributionsHandler, IraWithdrawalEarningsHandler, IraEarningsHandler } from './finance/account-rules/us/ira-classes.js';
 import { proRataIraSplit, debitIra, IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer, IraRolloverWithdrawalHandler, IraRmdHandler, IraAnnualRmdHandler } from './finance/account-rules/us/ira-rollover-classes.js';
 import { K401ContributionApplyReducer, K401EarningsApplyReducer, K401WithdrawalApplyReducer, K401ContributionHandler, K401EarningsHandler, K401WithdrawalHandler, K401RmdApplyReducer, K401AnnualRmdHandler, K401ToIraConversionApplyReducer, K401ToIraConversionHandler } from './finance/account-rules/us/k401-classes.js';
+import { rmdBasisBalance, rmdBasisAction, RmdBasisRecordReducer } from './finance/account-rules/us/rmd-basis.js';
 import { RothContributionApplyReducer, RothWithdrawalContribApplyReducer, RothWithdrawalEarningsApplyReducer, RothEarningsApplyReducer, RothContributionHandler, RothWithdrawalContributionsHandler, RothWithdrawalEarningsHandler, RothEarningsHandler } from './finance/account-rules/us/roth-classes.js';
 import { RothConversionApplyReducer, RothConversionHandler, usBracketFillIncome, ltcgBandRoom, resolveFillCeilings, RothConversionPolicyHandler } from './finance/account-rules/us/roth-conversion-classes.js';
 import { PENALTY_RATE, AGE_THRESHOLD, computeConversionRecapture } from './finance/account-rules/us/roth-conversion-lots.js';
@@ -974,6 +975,9 @@ export const Finance = {
   K401AnnualRmdHandler,
   K401ToIraConversionApplyReducer,
   K401ToIraConversionHandler,
+  rmdBasisBalance,
+  rmdBasisAction,
+  RmdBasisRecordReducer,
   RothContributionApplyReducer,
   RothWithdrawalContribApplyReducer,
   RothWithdrawalEarningsApplyReducer,

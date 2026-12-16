@@ -53,6 +53,7 @@ export const COVERED = [
   'ScheduledEarlyWithdrawalApplyReducer',   // tests/unit/early-withdrawal-decant.test.mjs (design 45)
   'RothRolloverContributionApplyReducer',
   'RothRolloverWithdrawalContribApplyReducer', 'RothRolloverWithdrawalEarningsApplyReducer',
+  'RmdBasisRecordReducer',                  // toolset-us-retirement.test.mjs (issue #304)
 
   // C — US brokerage + collectible (reducer-postconditions-us-brokerage.test.mjs)
   // Bond coupon reducers covered by evt-bond-coupon.test.mjs (design 59).

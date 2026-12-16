@@ -81,6 +81,7 @@ import {
   IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer,
   IraRolloverWithdrawalHandler, IraRmdHandler, IraAnnualRmdHandler,
 } from '../../finance/account-rules/us/ira-rollover-classes.js';
+import { RmdBasisRecordReducer } from '../../finance/account-rules/us/rmd-basis.js';
 import { ValueType } from '../../simulation-framework/type-registry.js';
 import { TaxService } from '../../finance/tax-service.js';
 import { MortalityHandler }                      from '../../finance/handlers/mortality-handler.js';
@@ -217,6 +218,7 @@ export const US_RETIREMENT = {
       IraRolloverWithdrawalApplyReducer, IraRmdApplyReducer,
       K401ContributionApplyReducer, K401EarningsApplyReducer,
       K401WithdrawalApplyReducer, K401RmdApplyReducer, K401ToIraConversionApplyReducer,
+      RmdBasisRecordReducer,
     ],
     actions: [
       // `section988` — design 87 §14.4 item 2, the §988 character declaration the currency
@@ -306,6 +308,7 @@ export const US_RETIREMENT = {
       { type: 'K401_WITHDRAWAL_TAX',            fields: { amount: ValueType.currency('USD'), penaltyAmount: ValueType.number() } },
       { type: 'K401_RMD_APPLY',                 family: 'WITHDRAWAL', cc: 'US', fields: { amount: ValueType.currency('USD'), residency: ValueType.text(), stateKey: ValueType.text() } },
       { type: 'K401_RMD_TAX',                   fields: { amount: ValueType.currency('USD'), residency: ValueType.text() , stateKey: ValueType.text()} },
+      { type: 'RMD_BASIS_RECORD',               fields: { stateKey: ValueType.text(), year: ValueType.number(), balance: ValueType.currency('USD') } },
       { type: 'K401_TO_IRA_CONVERSION_APPLY', family: 'WITHDRAWAL', cc: 'US', fields: { amount: ValueType.currency('USD') } },
       { type: 'GUARDRAIL_BASELINE_APPLY',   fields: { initialWithdrawalRate: ValueType.number(), portfolioValue: ValueType.number(), annualSpending: ValueType.number(), date: ValueType.any() } },
       { type: 'GUARDRAIL_ADJUST_APPLY',     fields: { multiplier: ValueType.number(), cause: ValueType.text(), date: ValueType.any() } },
@@ -1624,6 +1627,9 @@ export const US_RETIREMENT = {
       new K401WithdrawalApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
       new K401RmdApplyReducer({ accountService: accountSvc, stateRegistry: sr }),
     );
+
+    // Issue #304 — the prior-Dec-31 balance the annual RMD handlers figure on.
+    if (iraAccounts.length > 0 || k401Accounts.length > 0) reducers.push(new RmdBasisRecordReducer());
 
     // 401(k)→IRA conversion (no cash pool / tax — direct rollover)
     if (k401Accounts.length > 0 && iraAccounts.length > 0) {

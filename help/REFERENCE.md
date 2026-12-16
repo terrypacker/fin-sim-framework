@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-285 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 194 action types · 108 tools · 483 state field types · 95 topics · 155 design docs
+285 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 195 action types · 108 tools · 485 state field types · 95 topics · 155 design docs
 
 ---
 
@@ -2182,7 +2182,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (194)
+## Journal action types (195)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2317,6 +2317,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `REMOVE_REGIME_APPLY` | regimeId: text | ECONOMIC_REGIMES |
 | `REPLENISH_SAVINGS` | deficit: number, targetKey: text | AU_RETIREMENT, US_RETIREMENT |
 | `REVALUE_ASSET_APPLY` | rateKey: text, multiplier: number, targetStateKeys: any, holdingsStateKeys: any | ECONOMIC_REGIMES |
+| `RMD_BASIS_RECORD` | stateKey: text, year: number, balance: currency(USD) | US_RETIREMENT |
 | `ROTH_CONTRIBUTION_APPLY` | amount: currency(USD), stateKey: text | US_RETIREMENT |
 | `ROTH_CONVERSION_APPLY` | amount: currency(USD), residency: text | US_ROTH_CONVERSION |
 | `ROTH_CONVERSION_TAX` | amount: currency(USD), residency: text | US_ROTH_CONVERSION |
@@ -2388,7 +2389,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (483)
+## State field types (485)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2490,6 +2491,8 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `*.repairProb` | percentage |
 | `*.repairSigma` | decimal |
 | `*.repairValuePct` | percentage |
+| `*.rmdBasis.balance` | currency |
+| `*.rmdBasis.year` | year |
 | `*.rolloverConversions.*.conversionMs` | date |
 | `*.runningCostGrowth` | rate |
 | `*.runningCostValuePct` | percentage |

@@ -658,7 +658,7 @@ test('no duplicate reducers when US_RETIREMENT, US_INCOME, and US_BROKERAGE are 
  * iraBalance is the starting balance used for the RMD calculation.
  * We zero out all growth rates and expenses so the only moving part is the RMD.
  */
-function makeRmdConfig({ birthDate, iraBalance = 500_000, iraContribBasis = 500_000 }) {
+function makeRmdConfig({ birthDate, iraBalance = 500_000, iraContribBasis = 500_000, growth = 0 }) {
   return {
     toolsets: ['US_RETIREMENT'],
     simStart: '2026-01-01',
@@ -666,7 +666,7 @@ function makeRmdConfig({ birthDate, iraBalance = 500_000, iraContribBasis = 500_
     parameters: {
       inflationRate:          0,
       usSavingsInterestRate:  0,
-      usEquityGrowthRate:     0, usEquityDividendYield: 0,    // zero growth so RMD amount is predictable
+      usEquityGrowthRate:     growth, usEquityDividendYield: 0,    // zero growth so RMD amount is predictable
       monthlyExpenses:        0,
       inflationAdjust:        false,
     },
@@ -805,6 +805,29 @@ test('EVT-40: IRA RMD uses age-73 distribution period in first year and age-74 i
   const rmd74 = Math.round(balAfter73 / 25.5 * 100) / 100;
   assert.strictEqual(sim.state.iraAccount.balance, balAfter73 - rmd74,
     'second RMD should use age-74 distribution period');
+});
+
+test('#304: IRA RMD is figured on the prior December 31 balance, not the current one', () => {
+  // With growth, the year-end balance the RMD event sees is a year of growth past the
+  // Dec 31 balance the IRS divides (Treas. Reg. §1.401(a)(9)-5(b)).
+  const config = makeRmdConfig({ birthDate: '1959-01-01', iraBalance: 500_000, growth: 0.07 });
+  const { sim } = loadToolsetScenario(config);
+
+  sim.stepTo(new Date(Date.UTC(2030, 11, 31)));
+  assert.strictEqual(sim.state.iraAccount.rmdBasis, undefined,
+    'nothing is stamped before the year preceding RMD age');
+
+  sim.stepTo(new Date(Date.UTC(2031, 11, 31)));
+  const basis = sim.state.iraAccount.rmdBasis;
+  assert.strictEqual(basis?.year, 2031, 'the year before RMD age stamps its year-end balance');
+  assert.ok(basis.balance > 500_000, 'the stamp carries the growth to Dec 31 2031');
+
+  sim.stepTo(new Date(Date.UTC(2032, 11, 31)));
+  const rmds = sim.journal.journal.filter(e => e.action?.type === 'IRA_RMD_APPLY');
+  assert.strictEqual(rmds.length, 1);
+  assert.strictEqual(rmds[0].action.data.amount, Math.round(basis.balance / 26.5 * 100) / 100,
+    'the age-73 RMD divides the Dec 31 2031 balance by 26.5');
+  assert.strictEqual(sim.state.iraAccount.rmdBasis.year, 2032, 'each RMD year restamps');
 });
 
 // ─── 401(k) Annual RMD tests ──────────────────────────────────────────────────

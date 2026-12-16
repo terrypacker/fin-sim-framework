@@ -123,6 +123,8 @@ export const COVERED = [
   'IRA_EARNINGS_APPLY',
   'IRA_RMD_APPLY',
   'IRA_RMD_TAX',
+  // Issue #304 — the prior-Dec-31 balance stamp, from the year before RMD age.
+  'RMD_BASIS_RECORD',
   'IRA_WITHDRAWAL_CONTRIB_TAX',
   'IRA_WITHDRAWAL_EARNINGS_TAX',
   // Design 95 phase 4 made this reachable: employee FICA drains the taxable

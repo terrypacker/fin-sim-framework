@@ -391,7 +391,7 @@
  },
  "checkingAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 47373.8782304,
+  "balance": 46970.7450178,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -405,7 +405,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 47373.8782304,
+    "costBasis": 46970.7450178,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -416,7 +416,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 47373.8782304,
+    "marketValue": 46970.7450178,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -445,7 +445,7 @@
  "cumulativeConsumptionUtility": 948.52580535,
  "cumulativeConsumptionUtilityCount": 480,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 1536002.36525,
+ "cumulativeTaxesPaid": 1535878.59803,
  "currentPeriods": {
   "AU": {
    "endMs": 3045168000000,
@@ -571,7 +571,7 @@
  },
  "iraAccount": {
   "allowsEarlyWithdrawal": true,
-  "balance": 1294601.93,
+  "balance": 1295751.85,
   "balanceAtResidencyChange": null,
   "contributionBasis": 0,
   "costBaseStepUpByCountry": null,
@@ -580,9 +580,9 @@
    "code": "USD",
    "symbol": "$"
   },
-  "derivedIncomeBasis": 319403.96,
+  "derivedIncomeBasis": 317815.86,
   "drawdownPriority": 2,
-  "earningsBasis": 1294601.76383,
+  "earningsBasis": 1295751.69427,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -590,7 +590,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 62.25,
+    "costBasis": 62.32,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -601,9 +601,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 230.88,
+    "marketValue": 231.1,
     "maturityDate": null,
-    "pricePerUnit": 1411.20392339,
+    "pricePerUnit": 1411.26602645,
     "purchaseDate": null,
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -611,7 +611,7 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 0.1636062,
+    "units": 0.16375152,
     "zeroCoupon": false
    },
    {
@@ -678,7 +678,7 @@
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 358851.82,
+    "costBasis": 359170.57,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -688,9 +688,9 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "Reinvested income",
-    "marketValue": 1294371.05,
+    "marketValue": 1295520.75,
     "maturityDate": null,
-    "pricePerUnit": 1410.75574903,
+    "pricePerUnit": 1410.75573149,
     "purchaseDate": "2046-01-01T00:00:00.000Z",
     "rateKey": "EQUITY_US",
     "rollAtMaturity": false,
@@ -698,7 +698,7 @@
     "securityId": "sec-auto-EQUITY_US",
     "taxExemption": "none",
     "taxLossPartner": null,
-    "units": 917.5018779,
+    "units": 918.31684596,
     "zeroCoupon": false
    }
   ],
@@ -707,6 +707,10 @@
   "minimumBalance": 0,
   "ownerId": "primary",
   "ownershipType": "sole",
+  "rmdBasis": {
+   "balance": 1295751.85,
+   "year": 2065
+  },
   "role": "ira",
   "stateKey": "iraAccount",
   "type": "ira"
@@ -864,8 +868,8 @@
  },
  "marketIndexAsOfMs": 3029443200000,
  "metrics": {
-  "netLiquidity": 1977809.49,
-  "netWorth": 5257594.33,
+  "netLiquidity": 1978556.28,
+  "netWorth": 5258341.12,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1205,8 +1209,8 @@
    }
   },
   "US": {
-   "agi": 242587.76,
-   "tax": 31223.92,
+   "agi": 243146.91,
+   "tax": 31346.94,
    "year": 2065
   }
  },
