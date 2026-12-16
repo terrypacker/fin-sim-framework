@@ -722,8 +722,6 @@
    "symbol": "A$"
   },
   "drawdownPriority": 2,
-  "fxBasisRate": null,
-  "fxBasisUsd": 0,
   "holdings": [
    {
     "allocation": "EQUITY",

@@ -18,6 +18,7 @@
  *   CL-17..19  G11 — same-currency transfers carry basis instead of re-marking to market.
  *   CL-20..22  IGNORE — a revaluation must not eat basis.
  *   CL-23..25  the registry seam itself, including that absence changes nothing.
+ *   CL-32      an account that stops being a deposit between rescans (#866).
  *
  * Run with: node --test tests/unit/evt-currency-lots.test.mjs
  */
@@ -458,6 +459,28 @@ test('CL-28 two observers over the same state do not share pools', () => {
   assert.equal(round(s1.au.fxBasisUsd), 1000);
   assert.equal(round(s2.au.fxBasisUsd), 1000);
   assert.notEqual(round(s1.au.fxBasisRate), round(s2.au.fxBasisRate));
+});
+
+test('CL-32 a deposit that buys into a non-cash sleeve leaves the ledger; its price moves are not currency (#866)', () => {
+  // The pool list is refreshed only at PERIOD_ADVANCE. A cash-only AUD brokerage that
+  // buys equity in between would otherwise have every market move read as a debit or a
+  // credit of AUD, drifting its basis and, under DISPOSE, booking §988 on a price move.
+  const obs = createCurrencyLotObserver();
+  const state = stateWith({ broker: audAccount({ type: 'brokerage', balance: 0,
+    holdings: [{ allocation: ALLOCATION.CASH }] }) }, STRONG);
+  observe(obs, state, { type: 'X' }, (s) => { s.broker.balance = 1300; });
+  assert.equal(round(state.broker.fxBasisUsd), 1000, 'a pool while it holds cash');
+
+  state.broker.holdings = [{ allocation: ALLOCATION.EQUITY }];
+  state.effectiveExchangeRates.USD_AUD = WEAK;
+  const down = observe(obs, state, { type: 'X', section988: { kind: 'DISPOSE' } },
+    (s) => { s.broker.balance = 1000; });
+  assert.deepEqual(down.emitted, [], 'a price fall is not a disposition');
+  assert.equal(state.broker.fxBasisUsd, undefined, 'its ledger is dropped');
+  assert.equal(round(state.broker.fxBasisRate), STRONG, 'the rate the cash carried is kept');
+
+  observe(obs, state, { type: 'X' }, (s) => { s.broker.balance = 1400; });
+  assert.equal(state.broker.fxBasisUsd, undefined, 'a price rise acquires nothing');
 });
 
 function round(n) { return Math.round(n * 100) / 100; }

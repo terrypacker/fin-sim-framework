@@ -306,6 +306,17 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
         const beforeBal = token[k];
         if (beforeBal === undefined) continue;
         const delta = (account.balance ?? 0) - beforeBal;
+        if (delta <= EPS && delta >= -EPS) continue;
+        // Still a deposit? `keys` is refreshed only at a PERIOD_ADVANCE, and a cash-only
+        // brokerage can buy into a non-cash sleeve in between: from then on its balance
+        // moves with prices, and those are not currency debits or credits (#866). Its
+        // ledger goes, and a later rescan seeds it afresh if it is sold back to cash.
+        // `fxBasisRate` stays: `realizeCurrencyDisposition` reads it on any AUD account,
+        // and it is the rate the units carried when they were last currency.
+        if (!isCurrencyLotPool(account)) {
+          if (account.fxBasisUsd != null) { delete account.fxBasisUsd; delete account.fxLots; }
+          continue;
+        }
         if (delta > EPS) (credits ??= []).push({ key: k, account, delta, opening: beforeBal });
         else if (delta < -EPS) (debits ??= []).push({ key: k, account, delta: -delta, opening: beforeBal });
       }
