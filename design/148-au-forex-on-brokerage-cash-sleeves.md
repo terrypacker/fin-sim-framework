@@ -1,6 +1,6 @@
 # Design 148 — Div 775 on the USD cash sleeve of an AU resident's investment account (#865)
 
-**Status:** ACCEPTED 17 Dec 2026. The owner answered Q1–Q6 as recommended (§8) and asked for phase 1. Q3 is (a), but phase 2 waits for the ATO's *Capital assets and the 12 month rule* page to be on disk (§9). Q6 is filed as #869.
+**Status:** COMPLETE 17 Dec 2026. The owner accepted Q1–Q6 as recommended (§8). Phase 1 BUILT (§9). Q3 was later revised to (b) on the ATO's guidance, and phase 2 dropped (§9, Q3 revisited). Q6 is filed as #869; #870 was found and fixed on the way.
 **Closes:** #865. **Builds on:** design 147 (the Div 775 ledger on USD deposits, `au-forex-observer.js`; its Q6 sent this case here), design 142 (the per-lot AUD rate, `auFxBasisRate`), design 87 §11 (a CASH holding's basis is its value).
 
 ## 1. The defect
@@ -148,4 +148,4 @@ The ATO's *Foreign exchange gains and losses* topic is now on disk: `docs/au-tax
 
 So the kind-(iv) right is the receivable from the buyer, and it ends at settlement. Paying the USD received into an account acquires a new kind-(iii) right against the bank or broker. §2's argument that (b) leaves the deposit with no kind was wrong: it missed that depositing currency is paying it.
 
-**For the model:** trades settle the same day (design 147 §2, the 12-month rule), so the s775-70/75 amount on the receivable is always nil. Phases 1 and 2 of design 147 and phase 1 here already book every deposit result as ordinary. **Recommendation: Q3 becomes (b), and phase 2 is dropped.** This awaits the owner.
+**For the model:** trades settle the same day (design 147 §2, the 12-month rule), so the s775-70/75 amount on the receivable is always nil. Phases 1 and 2 of design 147 and phase 1 here already book every deposit result as ordinary. **Decided 17 Dec 2026 by the owner: Q3 is (b), and phase 2 is dropped.** Design 148 is complete with phase 1.
