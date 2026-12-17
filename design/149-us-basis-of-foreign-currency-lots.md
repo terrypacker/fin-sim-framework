@@ -162,5 +162,5 @@ Compaction merges stamped non-bond lots at the harmonic rate. It never merges a 
 **What phase 2 must do.** The study plan (a cross-border plan with an AUD brokerage) is unchanged on 20 seeds: its AUD equity is sold only by the rebalancer. Phase 2 (the rebalancer, harvester and corporate-action disposals) is therefore where this design first reaches a real plan.
 
 **Found on the way, not fixed:**
-- **An expense event's `fundFrom` naming a brokerage** debits it as cash (`EXPENSE_DEBIT`): no lot is sold and no gain is realised.
-- **The §904 basket.** On an AU-resident AUD sale, the AU module adds the AU-measured gain to the foreign passive basket, not the US-measured one (a note in that reducer already records the asymmetry for the s855-45 step-up). With this design, the two now also differ by the currency leg.
+- **An expense event's `fundFrom` naming a brokerage (#872)** debits it as cash (`EXPENSE_DEBIT`): no lot is sold and no gain is realised.
+- **The §904 basket (#873).** On an AU-resident AUD sale, the AU module adds the AU-measured gain to the foreign passive basket, not the US-measured one (a note in that reducer already records the asymmetry for the s855-45 step-up). With this design, the two now also differ by the currency leg.
