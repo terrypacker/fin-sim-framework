@@ -30,8 +30,9 @@ import {
   CurrencyLotPool, LEDGER_METHOD, allocateGain, LONG_TERM_DAYS, PERSONAL_DE_MINIMIS_USD,
 } from '../../src/finance/account-rules/currency-lots.js';
 import {
-  createCurrencyLotObserver, isCurrencyLotPool,
+  createCurrencyLotObserver, isCurrencyLotPool, isPeriodAdvance,
 } from '../../src/finance/account-rules/currency-lot-observer.js';
+import { UsPeriodAdvanceReducer, AuPeriodAdvanceReducer } from '../../src/finance/tax/period-advance-classes.js';
 import { ReducerObserverRegistry } from '../../src/simulation-framework/reducer-observer-registry.js';
 import { ALLOCATION } from '../../src/finance/holdings/allocation.js';
 
@@ -484,3 +485,22 @@ test('CL-32 a deposit that buys into a non-cash sleeve leaves the ledger; its pr
 });
 
 function round(n) { return Math.round(n * 100) / 100; }
+
+test('CL-33 a pool opened mid-run is listed at the next period advance (#870)', () => {
+  // The re-list once waited for a bare `PERIOD_ADVANCE` action, which nothing emits: the
+  // period advance is an event whose actions are US_ and AU_PERIOD_ADVANCE.
+  for (const R of [UsPeriodAdvanceReducer, AuPeriodAdvanceReducer]) {
+    assert.equal(isPeriodAdvance({ type: R.actionType }), true, R.actionType);
+  }
+  assert.equal(isPeriodAdvance({ type: 'PERIOD_ADVANCE' }), false);
+
+  const obs = createCurrencyLotObserver();
+  const state = stateWith({ au: audAccount({ balance: 0 }) }, STRONG);
+  observe(obs, state, { type: 'X' }, () => {});                 // first scan: `au` only
+  state.later = audAccount({ balance: 0 });
+  observe(obs, state, { type: 'X' }, (s) => { s.later.balance = 1300; });
+  assert.equal(state.later.fxBasisUsd, undefined, 'not listed yet');
+  observe(obs, state, { type: 'AU_PERIOD_ADVANCE' }, () => {});
+  observe(obs, state, { type: 'X' }, (s) => { s.later.balance = 2600; });
+  assert.equal(round(state.later.fxBasisUsd), 2000, 'tracked from the advance on');
+});

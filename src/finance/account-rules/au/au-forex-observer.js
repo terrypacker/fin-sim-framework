@@ -54,6 +54,8 @@
  * the undo log copies an account shallowly (design 139 §4.2).
  */
 
+import { isPeriodAdvance } from '../currency-lot-observer.js';
+
 export const AU_FOREX_REALISATION = 'AU_FOREX_REALISATION';
 
 /** s775-145(1), and the ITAR 775-145.01 election. */
@@ -358,10 +360,10 @@ export function createAuForexObserver() {
 
     after(state, token, action, date) {
       if (!token) {
-        if (action?.type === 'PERIOD_ADVANCE') rescan(state);
+        if (isPeriodAdvance(action)) rescan(state);
         return NONE;
       }
-      // Read the bracket against the keys and buffers it was opened with: a PERIOD_ADVANCE
+      // Read the bracket against the keys and buffers it was opened with: a period advance
       // rescan below replaces all three.
       const ks = keys;
       const op = opening;
@@ -393,7 +395,7 @@ export function createAuForexObserver() {
         const before = op[i];
         const delta = (account.balance ?? 0) - before;
         if (delta <= EPS && delta >= -EPS) continue;
-        // Still a cash deposit? The list is refreshed only at a PERIOD_ADVANCE, and a
+        // Still a cash deposit? The list is refreshed only at a period advance, and a
         // brokerage can buy into a non-cash sleeve in between: from then on its balance moves
         // with prices, which are not withdrawals. Its ledger goes; design 142 measures what it
         // holds now.
@@ -404,7 +406,7 @@ export function createAuForexObserver() {
         if (delta > EPS) (credits ??= []).push({ key: k, account, units: delta, opening: before });
         else if (delta < -EPS) (debits ??= []).push({ key: k, account, units: -delta, opening: before });
       }
-      if (action?.type === 'PERIOD_ADVANCE') rescan(state);
+      if (isPeriodAdvance(action)) rescan(state);
       const decl    = action?.auForex ?? null;
       const declIdx = decl?.accountKey != null && decl.units > EPS ? ks.indexOf(decl.accountKey) : -1;
       const declKey = declIdx >= 0 && pr[declIdx] && isAuForexPool(state[decl.accountKey]) ? decl.accountKey : null;

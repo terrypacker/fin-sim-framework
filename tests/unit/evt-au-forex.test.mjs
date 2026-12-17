@@ -202,7 +202,7 @@ test('AUFX-16: a pool first seen mid-run is priced at that day\'s rate, not the 
   const s = baseState({ rate: 1.6 });
   step(obs, s, { usChecking: 0 });                    // first scan: usChecking only
   s.usLater = usd('usLater', 500, { type: 'savings' });
-  step(obs, s, {}, { type: 'PERIOD_ADVANCE' });        // the rescan finds it
+  step(obs, s, {}, { type: 'AU_PERIOD_ADVANCE' });     // the rescan finds it (#870)
   step(obs, s, { usLater: 100 });
   close(s.usLater.auFxBasisAud, 600 * 1.6, 'seeded at spot');
 });

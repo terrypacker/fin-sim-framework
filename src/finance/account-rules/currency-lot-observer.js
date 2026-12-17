@@ -74,6 +74,18 @@ import { ALLOCATION } from '../holdings/allocation.js';
 
 const EPS = 1e-6;
 
+/**
+ * #870 — the actions a period advance runs, the moment the currency observers re-list their
+ * pools. The period advance is an EVENT (`PERIOD_ADVANCE_US` / `_AU`); no action is called
+ * plain `PERIOD_ADVANCE`.
+ * @param {object} action
+ * @returns {boolean}
+ */
+export function isPeriodAdvance(action) {
+  const t = action?.type;
+  return t === 'US_PERIOD_ADVANCE' || t === 'AU_PERIOD_ADVANCE';
+}
+
 /** Strict mode re-uses the existing env convention rather than inventing a second one. */
 const STRICT = typeof process !== 'undefined' && process.env?.JOURNAL_STRICT === 'on';
 
@@ -152,8 +164,10 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
    *
    * Re-deriving this per reducer would mean an `Object.entries(state)` scan order 10^5
    * times over a run — the quadratic shape [[sim-perf-telemetry-dominates]] records. It is
-   * built once and refreshed on PERIOD_ADVANCE, which is cheap (a few hundred scans) and
-   * bounds how long a mid-run account can stay untracked to a single period.
+   * built once and refreshed at each period advance (`US_PERIOD_ADVANCE`,
+   * `AU_PERIOD_ADVANCE`), which is cheap (a few hundred scans) and bounds how long a mid-run
+   * account can stay untracked to a single period. #870: this once waited for a bare
+   * `PERIOD_ADVANCE` action, which nothing emits, so the list was never refreshed.
    */
   let keys = null;
 
@@ -293,7 +307,7 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
     },
 
     after(state, token, action, date) {
-      if (action?.type === 'PERIOD_ADVANCE') rescan(state);
+      if (isPeriodAdvance(action)) rescan(state);
       if (!token) return [];
 
       // Collect what actually moved. Almost every reducer moves nothing here, so this
@@ -307,7 +321,7 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
         if (beforeBal === undefined) continue;
         const delta = (account.balance ?? 0) - beforeBal;
         if (delta <= EPS && delta >= -EPS) continue;
-        // Still a deposit? `keys` is refreshed only at a PERIOD_ADVANCE, and a cash-only
+        // Still a deposit? `keys` is refreshed only at a period advance, and a cash-only
         // brokerage can buy into a non-cash sleeve in between: from then on its balance
         // moves with prices, and those are not currency debits or credits (#866). Its
         // ledger goes, and a later rescan seeds it afresh if it is sold back to cash.
