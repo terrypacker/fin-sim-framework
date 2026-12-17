@@ -17,6 +17,7 @@ import { buildSecurityRegistry } from './security.js';
 import { auCpiLevel, auCpiRate } from './holding-period.js';
 import { toMs }              from '../account-rules/main-residence.js';
 import { auFxContext }       from './au-fx-basis.js';
+import { usFxContext }       from './us-fx-basis.js';
 import {
   CORPORATE_ACTION_KIND, applyCorporateAction, registryPatchFor,
 } from './corporate-action.js';
@@ -143,12 +144,16 @@ export class CorporateActionApplyReducer extends Reducer {
       // distribution (design 84 G2). The rebalancer accumulates that; this does not.
       // Both would want the same accumulator, which is why it is not re-inlined here.
       const sheltered = TAX_ADVANTAGED_ROLES.has(account.role);
+      // Design 149 phase 2 — a non-USD brokerage's US basis at each lot's purchase-date rate.
+      // Empty for a USD account or the measure off, so `acctCtx` is then `ctx` as before.
+      const usFx = usFxContext(state, account);
+      const acctCtx = usFx.usSpot > 0 ? { ...ctx, ...usFx } : ctx;
       let cash = 0;
       let touched = false;
       const next = [];
       for (const h of account.holdings) {
         if (!h || h.securityId !== spec.securityId) { next.push(h); continue; }
-        const r = applyCorporateAction(h, spec, ctx);
+        const r = applyCorporateAction(h, spec, acctCtx);
         touched = true;
         if (r.position) next.push(r.position);
         if (r.spun)     next.push(r.spun);

@@ -1,6 +1,6 @@
 # Design 149 — The USD basis of a US person's foreign-currency lots (#871)
 
-**Status:** ACCEPTED 17 Dec 2026. The owner took every recommendation in §8: Q1 (b), Q2 yes, Q3 yes, Q4 phase 4. Phase 1 BUILT (§9); phases 2–4 open.
+**Status:** ACCEPTED 17 Dec 2026. The owner took every recommendation in §8: Q1 (b), Q2 yes, Q3 yes, Q4 phase 4. Phase 1 BUILT (§9), phase 2 BUILT (§10); phases 3–4 open.
 **Closes:** #871. **Builds on:** design 87 (the §988 currency ledger; G9's `fxBasisRate` on foreign bonds; §14.6, the #869 cash sleeve), design 142 (the same gap on the AU side: the per-lot AUD rate `auFxBasisRate` and its multiplier inside `consumeHoldings`), design 146 (the NRA spouse wrapper).
 
 ## 1. The defect
@@ -159,8 +159,57 @@ Compaction merges stamped non-bond lots at the harmonic rate. It never merges a 
 
 **Cost.** Unmeasurable: the study and benchmark plans ran the same in both orders.
 
-**What phase 2 must do.** The study plan (a cross-border plan with an AUD brokerage) is unchanged on 20 seeds: its AUD equity is sold only by the rebalancer. Phase 2 (the rebalancer, harvester and corporate-action disposals) is therefore where this design first reaches a real plan.
+**What phase 2 must do.** The study plan (a cross-border plan with an AUD brokerage) is unchanged on 20 seeds. This paragraph first said that the plan's AUD equity is sold only by the rebalancer. That was wrong: §10 found its AUD brokerage holds nothing for the whole run, so no phase of this design can move it.
 
 **Found on the way, not fixed:**
 - **An expense event's `fundFrom` naming a brokerage (#872)** debits it as cash (`EXPENSE_DEBIT`): no lot is sold and no gain is realised.
-- **The §904 basket (#873).** On an AU-resident AUD sale, the AU module adds the AU-measured gain to the foreign passive basket, not the US-measured one (a note in that reducer already records the asymmetry for the s855-45 step-up). With this design, the two now also differ by the currency leg.
+- **The §904 basket (#873).** On an AU-resident AUD sale, the AU module adds the AU-measured gain to the foreign passive basket, not the US-measured one (a note in that reducer already records the asymmetry for the s855-45 step-up). With this design, the two now also differ by the currency leg. Fixed before phase 2 (§10).
+
+## 10. Phase 2 as built (17 Dec 2026)
+
+**First, #873.** `AU_STOCK_WITHDRAWAL_TAX` now adds the US-measured split (`char`) to the §904 passive basket, as `STOCK_WITHDRAWAL_TAX` already did. §865(a)(2) sources all of a nonresident's gain abroad, and §904(a)'s numerator is that foreign-source income (`docs/us-tax/…sec865.txt`, `…sec904.txt`). Design 36 §12.2's "FTC on `auGain`" still holds for the credit: the AU tax falls on `auGain` alone. It does not hold for the basket. The fix went in first because the rebalancer's AUD sales chain this reducer. No golden moved.
+
+**The rebalancer.** `consumeOptsFor` adds `usFxContext(state, account)`. `_sellTax` measures `gain` on `usDisposalBases(fifo).realized` and stamps `usCostBasis` on all three payloads:
+- `AU_STOCK_WITHDRAWAL_TAX`;
+- `STOCK_WITHDRAWAL_TAX`;
+- the GOLD leg's `COLLECTIBLE_SALE_TAX`, whose US basis is the whole leg's.
+
+`costBasis` stays the AUD figure.
+
+**The harvester, both halves.**
+- **The pickers.** `usHarvestView(state, account)` gives `basisOf` (the US basis at today's rate) and `toUsd`/`fromUsd`, which `TaxLossHarvestHandler` and `TaxGainHarvestHandler` use:
+  - a lot is a loss or a gain by the US measure;
+  - the policy cap and the 0% band are compared in USD;
+  - a partial sale is sized in the account's currency.
+
+  The view is the identity for a USD account. The old code compared an AUD loss with a USD cap directly, which this also fixes.
+- **The sale (`StockHarvestApplyReducer`).** It measures the signed US gain and the §1222 split on `basisShare × usBaseMul`, and stamps `usCostBasis`. When §1091 moves a disallowed loss into the replacement's basis, that loss is measured at today's rate, so the replacement's `fxBasisRate` is re-blended at today's rate as well.
+
+**Corporate actions.** `CorporateActionApplyReducer` gives `applyCorporateAction` a per-account context with the US spot.
+- **Spin-off.** The new lot keeps its parent's `fxBasisRate`, because §358(b)(2) allocates the parent's basis and does not buy a new one. Without the rate it would fall back to the opening rate.
+- **Merger.** §356's realised gain, the recognised boot and §358's carried basis are computed against the US basis at today's rate. The carried basis is stored back at the lot's own rate.
+- **Return of capital.** §301(c)(2) applies the payment against the US basis at today's rate, and the remainder is stored back at the lot's rate. The per-country map is now stamped whenever the US multiplier is in play, because the US and AU remainders differ. Without the map, Australia would read the US remainder through `costBaseByCountry?.AU ?? costBasis`.
+
+**Tests.** USFX-12 (#873) and USFX-13..19:
+- the rebalance sale;
+- a dollar loss that is an AUD gain picked for harvest, and the reverse left alone;
+- the capped partial harvest;
+- the harvest sale and its Form 8949 basis;
+- the spin-off rate;
+- return of capital above and below basis;
+- all-cash and half-cash mergers.
+
+Each fails with its change reverted. The older `evt-cgt-cost-base-reset` test that pinned the AU-measured basket now asserts the US gain.
+
+**Goldens.** `wash-sale-harvest` and `wash-sale-two-books` hold the same AUD book. Their 2030 harvest sells an opening lot (A\$40,000 at the A\$1.52 opening rate) when the rate is about A\$1.72. The dollar loss is about \$5,450 (A\$9,363 at today's rate), against an AUD loss of A\$4,126. §1091 disallows the dollar loss into the replacement, so that lot's end basis and rate move, and later harvests realise slightly different residues. `auGain` is identical in both runs.
+
+**The study plan: no effect, and none possible.** It is identical on 20 seeds through phase 1, #873 and phase 2. Its AUD brokerage holds one zero-value lot from start to finish: nothing is bought, rebalanced, harvested or sold there. §9's claim was wrong.
+
+**Cost.** `perf-path --ab` was run with both trees in the scratchpad, in both orders:
+- the study plan: −0.9% either way round;
+- the benchmark plan: ±6%, with the sign following run order.
+
+Both are noise.
+
+**Found on the way, not fixed:**
+- **The immediate wash leaks into the AU base.** `StockHarvestApplyReducer`'s §1091 branch adds the disallowed loss to the replacement's `costBasis`, and back-dates its `purchaseDate` for a lot born there. On a lot with no `costBaseByCountry.AU` or `acquisitionDateByCountry.AU`, Australia reads both through its fallbacks, though the code says AU is untouched. This predates design 149, which only changes the size of the leak on AUD lots. Filed separately.

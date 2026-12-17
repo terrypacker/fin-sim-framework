@@ -17,7 +17,7 @@ import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
 import { auScalarReform, scalarPost2027DiscountFields } from '../tax/au/au-residency-tests.js';
 import { ALLOCATION } from '../holdings/allocation.js';
 import { auBaseMul, auFxContext, auFxStampRate, withAuFxRate, isAuOrdinaryBond } from '../holdings/au-fx-basis.js';
-import { US_FX_BASIS_RATE, takesUsFxRate, usFxStamp } from '../holdings/us-fx-basis.js';
+import { US_FX_BASIS_RATE, takesUsFxRate, usFxStamp, usFxContext, usBaseMul, blendedUsFxRate } from '../holdings/us-fx-basis.js';
 
 /**
  * StockHarvestApplyReducer — dedicated sell+rebuy path for tax-loss and tax-gain
@@ -86,8 +86,13 @@ export class StockHarvestApplyReducer extends Reducer {
     const basisFrac   = source.marketValue > 0 ? consume / source.marketValue : 0;
     const basisShare  = +((source.costBasis ?? 0) * basisFrac).toFixed(2);
 
+    // Design 149 phase 2 — the US basis at the lot's purchase-date rate, re-expressed at
+    // today's (§1.988-2(a)(2)(iv)). Exactly `basisShare` for a USD account or the measure off.
+    const usMul = usBaseMul(source, usFxContext(state, account));
+    const usBasisShare = usMul === 1 ? basisShare : +((source.costBasis ?? 0) * basisFrac * usMul).toFixed(2);
+
     // Signed gain/loss — NO Math.max(0, …) floor (the whole point vs normal withdrawal)
-    const realizedGainLoss = +(consume - basisShare).toFixed(2);
+    const realizedGainLoss = +(consume - usBasisShare).toFixed(2);
 
     // AU assessment of the same disposal (design 36 §12.2, design 62 §4). The other
     // four STOCK_WITHDRAWAL_TAX emitters all stamp these; this one stamped none, and
@@ -138,7 +143,7 @@ export class StockHarvestApplyReducer extends Reducer {
     // harvest of a lot held exactly one year as US long-term when §1222(3) says short.
     const { usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain } =
       singleAssetTermFields({
-        proceeds: consume, usBasis: basisShare, auBasis: auBasisShare,
+        proceeds: consume, usBasis: usBasisShare, auBasis: auBasisShare,
         acquisitionMs:   purchasedMs,
         // The AU clock restarts at the residency deemed acquisition where one was
         // stamped (design 62 §4); falls back to the purchase date like every other path.
@@ -288,9 +293,13 @@ export class StockHarvestApplyReducer extends Reducer {
           // own, older, holding period and rewriting it would tack the period onto shares
           // that were never sold.
           const bornHere = replacementUnits > 0 && (h.units ?? 0) - replacementUnits < 1e-9;
+          // Design 149 — the disallowed loss is measured at today's rate, so in a non-USD
+          // brokerage it joins the replacement's US basis at today's rate too.
+          const rate = blendedUsFxRate(h, disallowed, usFx.usFxRate ?? null, usFx.usFxOpening ?? null);
           return {
             ...h,
             costBasis: +((h.costBasis ?? 0) + disallowed).toFixed(2),
+            ...(rate > 0 && rate !== h[US_FX_BASIS_RATE] ? { [US_FX_BASIS_RATE]: rate } : {}),
             ...(bornHere && source.purchaseDate != null ? { purchaseDate: source.purchaseDate } : {}),
           };
         });
@@ -375,6 +384,8 @@ export class StockHarvestApplyReducer extends Reducer {
         ...deferredFields,
         proceeds:    consume,
         costBasis:   basisShare,
+        // Design 149 — Form 8949's basis, at the lot's purchase-date rate.
+        ...(usMul !== 1 ? { usCostBasis: usBasisShare } : {}),
         description: `${purpose ?? 'HARVEST'} harvest on ${stateKey}`,
         // Design 76 Gap B — attribute the gain to the harvested account's owner.
         stateKey,

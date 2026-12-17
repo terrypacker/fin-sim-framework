@@ -29,7 +29,7 @@ import { toMs } from '../account-rules/main-residence.js';
 import { addValue, resize } from '../holdings/holding-utils.js';
 import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
 import { auFxStampRate, auFxContext } from '../holdings/au-fx-basis.js';
-import { usFxStampRate } from '../holdings/us-fx-basis.js';
+import { usFxStampRate, usFxContext, usDisposalBases } from '../holdings/us-fx-basis.js';
 
 /**
  * RebalanceToTargetApplyReducer — design 61 Lever C (Phase 2). Executes the
@@ -180,6 +180,7 @@ export class RebalanceToTargetApplyReducer extends Reducer {
       terms:      { asOfMs: auAsOfMs, countries: ['US', 'AU'] },
       securities,
       ...auFxContext(state, account),   // design 142
+      ...usFxContext(state, account),   // design 149 phase 2
     });
     // The taxable sell legs' lot order. Null for FIFO, which is exactly what
     // `consumeHoldings` treats as the historic oldest-first walk.
@@ -466,7 +467,12 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
   const realizedBasis        = fifo.realizedBasis;
   const realizedAuBasis      = fifo.realizedBasisByCountry?.AU ?? realizedBasis;
   const realizedIndexedAu    = fifo.realizedIndexedBasisByCountry?.AU ?? realizedAuBasis;
-  const gain          = Math.max(0, +(proceeds - realizedBasis).toFixed(2));
+  // Design 149 phase 2 — in a non-USD brokerage, the US basis at each lot's purchase-date
+  // rate (§1.988-2(a)(2)(iv)). A GOLD leg is all collectible, so its US basis is the whole
+  // leg's. Null for a USD account or the measure off, and then `realizedBasis` as before.
+  const us            = usDisposalBases(fifo);
+  const usBasis       = us ? us.realized : realizedBasis;
+  const gain          = Math.max(0, +(proceeds - usBasis).toFixed(2));
   const auGain        = Math.max(0, +(proceeds - realizedAuBasis).toFixed(2));
   const auIndexedGain = Math.max(0, +(proceeds - realizedIndexedAu).toFixed(2));
 
@@ -496,6 +502,7 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
       // two stock branches below have always stamped them; this branch is the one that
       // did not. All GOLD lots here, so the whole leg is the collectible slice.
       proceeds, costBasis: realizedBasis, description: 'rebalance',
+      ...(us ? { usCostBasis: usBasis } : {}),   // design 149: Form 8949's basis
       // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
       ...deferredGainFields(fifo, { collectible: true }),
       ...post2027DiscountFields(fifo, { collectible: true }),   // design 143 phase 5
@@ -525,6 +532,7 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
       usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain,
       // Design 76 Gap C — attribute the gain to the account that was rebalanced.
       residency, proceeds, costBasis: realizedBasis, description: 'rebalance', stateKey,
+      ...(us ? { usCostBasis: usBasis } : {}),   // design 149: Form 8949's basis
       ...deferredGainFields(fifo),
       ...post2027DiscountFields(fifo),
     };
@@ -534,6 +542,7 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
     auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain,
     usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain,
     residency, proceeds, costBasis: realizedBasis, description: 'rebalance', stateKey,
+    ...(us ? { usCostBasis: usBasis } : {}),   // design 149: Form 8949's basis
     ...deferredGainFields(fifo),
     ...post2027DiscountFields(fifo),
   };

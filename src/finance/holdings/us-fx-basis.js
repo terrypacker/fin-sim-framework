@@ -183,3 +183,33 @@ export function usDisposalBases(r) {
   if (realized == null) return null;
   return { realized, collectible: r.collectibleUsBasis ?? r.collectibleBasis ?? 0 };
 }
+
+/**
+ * Design 149 phase 2 — how a harvest picker sees a lot in `account` through US eyes.
+ *
+ * An AUD lot can be a loss in dollars while a gain in AUD, so the harvesters pick by the US
+ * measure: `basisOf(h)` is the lot's US basis in the account's currency at today's rate
+ * (base × `usBaseMul`), and `toUsd` / `fromUsd` move an amount between that currency and the
+ * USD the harvest caps are stated in. With no US context (a USD account, the measure off)
+ * `basisOf` is `costBasis` and both conversions are the identity, so a USD plan picks
+ * exactly as before.
+ * @param {object} state
+ * @param {object} account
+ * @returns {{ basisOf: (h: object) => number, toUsd: (x: number) => number, fromUsd: (x: number) => number }}
+ */
+export function usHarvestView(state, account) {
+  const ctx = usFxContext(state, account);
+  if (!(ctx.usSpot > 0)) return IDENTITY_VIEW;
+  const spot = ctx.usSpot;
+  return {
+    basisOf: (h) => (h?.costBasis ?? 0) * usBaseMul(h, ctx),
+    toUsd:   (x) => x / spot,
+    fromUsd: (x) => x * spot,
+  };
+}
+
+const IDENTITY_VIEW = Object.freeze({
+  basisOf: (h) => h?.costBasis ?? 0,
+  toUsd:   (x) => x,
+  fromUsd: (x) => x,
+});

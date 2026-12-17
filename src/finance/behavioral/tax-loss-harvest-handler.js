@@ -11,6 +11,7 @@
 import { HandlerEntry } from '../../simulation-framework/handlers.js';
 import { resolveSubstitute, resolveSubstituteSecurity } from './substitute-holding.js';
 import { ReducerBuilder } from '../../simulation-framework/builders/reducer-builder.js';
+import { usHarvestView } from '../holdings/us-fx-basis.js';
 
 /**
  * The reducer for TLH_NO_SUBSTITUTE: a no-op, because the action is journal-only (like
@@ -85,15 +86,19 @@ export class TaxLossHarvestHandler extends HandlerEntry {
       if (!account) continue;
 
       const holdings = account.holdings ?? [];
+      // Design 149 phase 2 — the loss the US return will see. An AUD lot's US basis is at its
+      // purchase-date rate, so it can be a dollar loss while an AUD gain, or the reverse; the
+      // cap is in USD. Identity for a USD account.
+      const us = usHarvestView(state, account);
 
       for (const holding of holdings) {
         if (capRemaining <= 0) break;
 
         const mv    = holding.marketValue ?? 0;
-        const basis = holding.costBasis  ?? 0;
+        const basis = us.basisOf(holding);
         if (mv >= basis || mv <= 0) continue;  // not a loss or empty
 
-        const fullLoss = basis - mv;
+        const fullLoss = us.toUsd(basis - mv);
 
         // Preference order (design 94 §8.1h), best first:
         //   1. a lot the account already holds in a DIFFERENT identity group — a legal
@@ -134,9 +139,9 @@ export class TaxLossHarvestHandler extends HandlerEntry {
         } else {
           // Partial harvest — sell only enough to realize capRemaining in losses
           // realizedLoss per $ sold = fullLoss / mv = (basis - mv) / mv
-          const lossRate = fullLoss / mv;  // (basis - mv) / mv
+          const lossRate = (basis - mv) / mv;
           if (lossRate > 0) {
-            const sellAmount = +Math.min(mv, capRemaining / lossRate).toFixed(2);
+            const sellAmount = +Math.min(mv, us.fromUsd(capRemaining) / lossRate).toFixed(2);
             actions.push({
               type:                'STOCK_HARVEST_APPLY',
               stateKey,

@@ -74,6 +74,7 @@
  */
 
 import { auBaseMul } from './au-fx-basis.js';
+import { usBaseMul, takesUsFxRate, US_FX_BASIS_RATE } from './us-fx-basis.js';
 import { split, reprice, isUnitised, syncHolding, instrumentOf } from './holding-utils.js';
 import { auIndexedCostBase, singleAssetTermFields } from './holding-period.js';
 
@@ -98,6 +99,12 @@ const basisFor = (h, cc) => +((h?.costBaseByCountry?.[cc] ?? h?.costBasis ?? 0))
 
 /** Design 142 — the lot's AU base re-expressed at today's rate (`auBaseMul`). */
 const auMulFor = (h, ctx) => auBaseMul(h, ctx ?? {});
+
+/**
+ * Design 149 phase 2 — the lot's US base re-expressed at today's rate (`usBaseMul`): 1 for a
+ * USD account or the measure off, which is every account the caller gives no `usSpot`.
+ */
+const usMulFor = (h, ctx) => usBaseMul(h, ctx ?? {});
 
 /** Scale every per-country cost base by the same factor; null stays null. */
 function scaleByCountry(byCountry, factor) {
@@ -248,6 +255,9 @@ function applySpinOff(h, spec, ctx) {
     // Design 142 — the AU cost base is APPORTIONED from the parent, not bought, so its
     // AUD rate is the parent's: the spun slice's AUD cost is that share of the parent's.
     ...(h.auFxBasisRate > 0 ? { auFxBasisRate: h.auFxBasisRate } : {}),
+    // Design 149 — and the US basis is §358(b)(2)'s allocation of the parent's, so it keeps
+    // the parent's USD rate. Unstamped, it would fall back to the plan's opening rate.
+    ...(takesUsFxRate(h) && h[US_FX_BASIS_RATE] > 0 ? { [US_FX_BASIS_RATE]: h[US_FX_BASIS_RATE] } : {}),
     ...(units == null ? {} : { units, pricePerUnit: spunValue / units }),
   });
 
@@ -267,7 +277,12 @@ function applyMerger(h, spec, ctx) {
   const c    = spec.cashFraction;
   const mv   = h.marketValue ?? 0;
   const cash = money(mv * c);
-  const bUs  = basisFor(h, 'US');
+  // Design 149 phase 2 — in a non-USD brokerage the cash is dollars at today's rate and the
+  // basis dollars at the lot's purchase-date rate, so §356 and §358 compare them with the
+  // basis re-expressed at today's rate. What §358 carries over is stored back at the lot's
+  // own rate, which the position keeps.
+  const usMul = usMulFor(h, ctx);
+  const bUs  = usMul === 1 ? basisFor(h, 'US') : money(basisFor(h, 'US') * usMul);
   const bAu  = basisFor(h, 'AU');
 
   // ── US: §356(a)(1) — "the gain … shall be recognized, but in an amount not in excess of
@@ -278,7 +293,8 @@ function applyMerger(h, spec, ctx) {
   const recognizedUs = c >= 1 ? realizedUs : money(Math.min(Math.max(realizedUs, 0), cash));
   // §358(a)(1): substitute the old basis, "decreased by … the amount of any money received"
   // and "increased by … the amount of gain … recognized". NOT an FMV apportionment.
-  const newBasisUs = money(bUs - cash + recognizedUs);
+  const newBasisUsToday = money(bUs - cash + recognizedUs);
+  const newBasisUs = usMul === 1 ? newBasisUsToday : money(newBasisUsToday / usMul);
 
   // ── AU: s124-790's ineligible part, on the Act's own worked example. The cost base of
   // the ineligible part is the proportion of the original cost base attributable to the
@@ -383,7 +399,10 @@ function applyReturnOfCapital(h, spec, ctx) {
   const cash = money(mv * spec.fmvFraction);
   if (cash <= 0) return { position: h, cash: 0, tax: null };
 
-  const bUs = basisFor(h, 'US');
+  // Design 149 phase 2 — §301(c)(2) applies the dollars received against the dollar basis:
+  // the basis at today's rate, and what remains stored back at the lot's own rate.
+  const usMul = usMulFor(h, ctx);
+  const bUs = usMul === 1 ? basisFor(h, 'US') : money(basisFor(h, 'US') * usMul);
   // Design 142 — s104-135 reduces the cost base by the payment, both in AUD: the AU base is
   // compared at today's rate, and what remains is stored back at the lot's own rate.
   const auMul = auMulFor(h, ctx);
@@ -391,14 +410,18 @@ function applyReturnOfCapital(h, spec, ctx) {
   const appliedUs = money(Math.min(cash, bUs));
   const appliedAu = money(Math.min(cash, bAu));
   const keptAu    = money((bAu - appliedAu) / auMul);
+  const keptUs    = usMul === 1 ? money(bUs - appliedUs) : money((bUs - appliedUs) / usMul);
 
   // The company paid the money out, so the shares are worth that much less. A PRICE change:
   // the holder's unit count did not move.
   const position = {
     ...reprice(h, money(mv - cash)),
-    costBasis:         money(bUs - appliedUs),
-    costBaseByCountry: (h.costBaseByCountry || auMul !== 1)
-      ? { ...(h.costBaseByCountry ?? {}), US: money(bUs - appliedUs), AU: keptAu }
+    costBasis:         keptUs,
+    // Stamped once the two figures can differ: with a US rate in play the US basis is
+    // reduced by dollars and the AU one by AUD, so a lot with no map would leave the AU
+    // return reading the US figure through `costBaseByCountry?.AU ?? costBasis`.
+    costBaseByCountry: (h.costBaseByCountry || auMul !== 1 || usMul !== 1)
+      ? { ...(h.costBaseByCountry ?? {}), US: keptUs, AU: keptAu }
       : null,
   };
 

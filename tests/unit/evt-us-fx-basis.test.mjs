@@ -32,6 +32,11 @@ import {
 import { hasNonUsdBrokerage } from '../../src/scenarios/toolsets/us-au-cross-border-toolset.js';
 import { ALLOCATION } from '../../src/finance/holdings/allocation.js';
 import { RATE_KEYS }  from '../../src/finance/economic-regimes/rate-keys.js';
+import { RebalanceToTargetApplyReducer } from '../../src/finance/behavioral/rebalance-to-target-apply-reducer.js';
+import { StockHarvestApplyReducer }      from '../../src/finance/behavioral/stock-harvest-apply-reducer.js';
+import { TaxLossHarvestHandler }         from '../../src/finance/behavioral/tax-loss-harvest-handler.js';
+import { applyCorporateAction }          from '../../src/finance/holdings/corporate-action.js';
+import { usHarvestView }                 from '../../src/finance/holdings/us-fx-basis.js';
 import { makeAccount, makeServices } from '../helpers/reducer-fixtures.js';
 import { AccountService }   from '../../src/finance/services/account-service.js';
 import { CheckingAccount, AUD } from '../../src/finance/assets/account.js';
@@ -214,4 +219,102 @@ test('USFX-12 (#873): an AU resident\'s §904 passive basket takes the US-measur
   close(s.foreignPassiveCapGainsYTD, 20_000, 'the basket\'s capital slice');
   const auBooked = (s.auCapitalGainsYTD ?? 0) + Object.values(s.auPersonCapitalGainsYTD ?? {}).reduce((t, v) => t + v, 0);
   close(auBooked, 50_000, 'the AU gain is still AUD minus AUD');
+});
+
+// ── Phase 2: the rebalancer, the harvester and corporate actions ────────────────────
+
+test('USFX-13: a rebalance sale from an AUD brokerage books the US gain at the lot\'s purchase rate', () => {
+  const s0 = { ...household([equityLot({ fxBasisRate: 1.25 })]),
+    activeRegimes: [], regimeActions: {} };
+  s0.auStockAccount = { ...s0.auStockAccount, role: ACCOUNT_ROLES.AU_STOCK, balance: 150_000 };
+  const r = new RebalanceToTargetApplyReducer().reduce(s0, {
+    type: 'REBALANCE_TO_TARGET_APPLY', stateKey: 'auStockAccount', role: ACCOUNT_ROLES.AU_STOCK,
+    taxable: true, country: 'AU',
+    legs: [{ allocation: ALLOCATION.EQUITY, delta: -75_000 }, { allocation: ALLOCATION.BOND, delta: 75_000 }],
+  }, SALE);
+  const tax = (r.next ?? []).find(a => a.type === 'AU_STOCK_WITHDRAWAL_TAX');
+  assert.ok(tax, `an AU_STOCK_WITHDRAWAL_TAX (got ${(r.next ?? []).map(a => a.type)})`);
+  // Half the lot: A$75,000 for A$50,000 of AUD basis = US$40,000 at 1.25; realised US$50,000.
+  close(tax.usCostBasis, 50_000 * SPOT / 1.25, 'US basis, in AUD at today\'s rate');
+  close(tax.gain, 75_000 - 60_000, 'gain on the US basis');
+  assert.equal(tax.costBasis, 50_000, 'the AUD basis the AU side reads');
+  const booked = new AuTaxModule2026().getReducerFns().get('AU_STOCK_WITHDRAWAL_TAX')(r, tax);
+  close(booked.usCapitalGainsYTD, 10_000, 'US$50,000 realised less US$40,000 basis');
+});
+
+test('USFX-14: the loss harvester picks a lot that is a dollar loss though an AUD gain', () => {
+  // A$100,000 → A$105,000 is an AUD gain, but bought at parity it cost US$100,000 and is
+  // worth US$70,000 at 1.5. The reverse lot (AUD loss, dollar gain) is left alone.
+  const dollarLoss = equityLot({ id: 'lot-dloss', marketValue: 105_000, fxBasisRate: 1.0 });
+  const dollarGain = equityLot({ id: 'lot-dgain', marketValue: 95_000, fxBasisRate: 2.0 });
+  const s0 = household([dollarLoss, dollarGain, equityLot({ id: 'lot-sub', marketValue: 1_000, costBasis: 1_000 })]);
+  const view = usHarvestView(s0, s0.auStockAccount);
+  close(view.basisOf(dollarLoss), 150_000, 'US basis of the dollar-loss lot, in today\'s AUD');
+  const acts = new TaxLossHarvestHandler({ taxableStateKeys: ['auStockAccount'] }).call({ state: s0 });
+  const picked = acts.filter(a => a.type === 'STOCK_HARVEST_APPLY').map(a => a.sourceHoldingId);
+  assert.ok(picked.includes('lot-dloss'), `the dollar loss is harvested (picked ${picked})`);
+  assert.ok(!picked.includes('lot-dgain'), 'the AUD loss that is a dollar gain is not');
+});
+
+test('USFX-15: a capped partial loss harvest sells the cap\'s worth in dollars', () => {
+  // US$30,000 dollar loss on A$105,000; a US$3,000 cap sells a tenth of it.
+  const s0 = household([equityLot({ id: 'lot-dloss', marketValue: 105_000, fxBasisRate: 1.0 }),
+    equityLot({ id: 'lot-sub', marketValue: 1_000, costBasis: 1_000 })]);
+  const acts = new TaxLossHarvestHandler({ taxableStateKeys: ['auStockAccount'], taxLossHarvestCap: 3_000 }).call({ state: s0 });
+  const a = acts.find(x => x.sourceHoldingId === 'lot-dloss');
+  close(a.sellAmount, 10_500, 'a tenth of the lot');
+});
+
+test('USFX-16: the harvest sale measures the US loss on the lot\'s purchase rate and stamps Form 8949', () => {
+  const s0 = household([equityLot({ id: 'lot-dloss', marketValue: 105_000, fxBasisRate: 1.0 })]);
+  const r = new StockHarvestApplyReducer().reduce(s0, {
+    type: 'STOCK_HARVEST_APPLY', stateKey: 'auStockAccount', sellAmount: 105_000,
+    sourceHoldingId: 'lot-dloss', substituteHoldingId: 'lot-dloss', purpose: 'LOSS', residency: 'US' }, SALE);
+  const tax = r.next.find(a => a.type === 'STOCK_WITHDRAWAL_TAX');
+  close(tax.gain, 105_000 - 150_000, 'the US loss, in today\'s AUD');
+  close(tax.usCostBasis, 150_000, 'Form 8949 basis');
+  assert.equal(tax.costBasis, 100_000, 'the AUD basis');
+  assert.ok(tax.auGain > 0, 'still an AUD gain for Australia');
+  const booked = new UsTaxModule2026().getReducerFns().get('STOCK_WITHDRAWAL_TAX')(r, tax);
+  close(booked.usCapitalGainsYTD, 70_000 - 100_000, 'US$30,000 loss');
+});
+
+test('USFX-17: a spin-off\'s new lot keeps its parent\'s USD rate', () => {
+  const h = equityLot({ securityId: 'sec-p', fxBasisRate: 1.25 });
+  const r = applyCorporateAction(h, { kind: 'SPIN_OFF', securityId: 'sec-p', fmvFraction: 0.2,
+    newSecurity: { id: 'sec-s' } }, { dateMs: SALE.getTime(), auPriceLevel: 1, usSpot: SPOT, usOpeningRate: 1.4 });
+  assert.equal(r.spun.fxBasisRate, 1.25, 'the spun lot');
+  assert.equal(r.position.fxBasisRate, 1.25, 'the parent');
+});
+
+test('USFX-18: a return of capital is applied against the dollar basis, the rest kept at the lot\'s rate', () => {
+  // Basis A$100,000 at 1.25 = US$80,000, A$120,000 at 1.5. A A$130,000 payment (US$86,667)
+  // exceeds it by A$10,000 (US$6,667); for Australia it exceeds the A$100,000 base by A$30,000.
+  const h = equityLot({ securityId: 'sec-p', marketValue: 150_000, fxBasisRate: 1.25 });
+  const ctx = { dateMs: SALE.getTime(), auPriceLevel: 1, usSpot: SPOT, usOpeningRate: 1.4 };
+  const r = applyCorporateAction(h, { kind: 'RETURN_OF_CAPITAL', securityId: 'sec-p', fmvFraction: 130_000 / 150_000 }, ctx);
+  close(r.tax.gain, 10_000, 'the US excess over basis, in today\'s AUD');
+  close(r.tax.auGain, 30_000, 'the AU excess over the AUD base');
+  assert.equal(r.position.costBasis, 0, 'US basis exhausted');
+  assert.equal(r.position.costBaseByCountry.AU, 0, 'AU base exhausted');
+  // A smaller payment leaves basis, stored back at the lot's rate.
+  const r2 = applyCorporateAction(h, { kind: 'RETURN_OF_CAPITAL', securityId: 'sec-p', fmvFraction: 0.2 }, ctx);
+  close(r2.position.costBasis, (120_000 - 30_000) / (SPOT / 1.25), 'US$60,000 left, at the lot\'s rate');
+  close(r2.position.costBaseByCountry.AU, 70_000, 'A$70,000 left for Australia');
+  assert.equal(r2.tax, null, 'no excess either side');
+});
+
+test('USFX-19: a merger\'s boot is measured against the dollar basis', () => {
+  // All-cash: A$150,000 for a lot that cost US$80,000 ⇒ US$20,000 gain, A$30,000 in today\'s AUD.
+  const h = equityLot({ securityId: 'sec-p', marketValue: 150_000, fxBasisRate: 1.25 });
+  const ctx = { dateMs: SALE.getTime(), auPriceLevel: 1, usSpot: SPOT, usOpeningRate: 1.4 };
+  const r = applyCorporateAction(h, { kind: 'MERGER', securityId: 'sec-p', cashFraction: 1 }, ctx);
+  close(r.tax.gain, 30_000, 'the US gain, in today\'s AUD');
+  close(r.tax.auGain, 50_000, 'the AU gain');
+  // Half cash: §356 recognises min(gain, boot) = A$30,000; §358 carries 120k − 75k + 30k = A$75,000
+  // in today\'s AUD, stored at the lot's rate.
+  const r2 = applyCorporateAction(h, { kind: 'MERGER', securityId: 'sec-p', cashFraction: 0.5 }, ctx);
+  close(r2.tax.gain, 30_000, 'recognised boot gain');
+  close(r2.position.costBasis, 75_000 / (SPOT / 1.25), 'carried US basis, at the lot\'s rate');
+  close(r2.position.costBaseByCountry.AU, 50_000, 'AU s124-785 base');
 });

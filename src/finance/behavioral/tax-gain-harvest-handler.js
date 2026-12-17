@@ -11,6 +11,7 @@
 import { HandlerEntry } from '../../simulation-framework/handlers.js';
 import { TaxSettleService } from '../tax-settle-service.js';
 import { isLongTerm } from '../holdings/holding-period.js';
+import { usHarvestView } from '../holdings/us-fx-basis.js';
 
 /**
  * TaxGainHarvestHandler — inverse of TaxLossHarvest (design/29 §3.8, Step 12).
@@ -99,17 +100,20 @@ export class TaxGainHarvestHandler extends HandlerEntry {
       if (!account) continue;
 
       const holdings = account.holdings ?? [];
+      // Design 149 phase 2 — the gain the US return will see, against a cap in USD (the
+      // 0% band). Identity for a USD account.
+      const us = usHarvestView(state, account);
 
       for (const holding of holdings) {
         if (gainCap <= 0) break;
 
         const mv    = holding.marketValue ?? 0;
-        const basis = holding.costBasis  ?? 0;
+        const basis = us.basisOf(holding);
         if (mv <= basis || mv <= 0) continue;  // not a gain
         const boughtMs = holding.purchaseDate != null ? new Date(holding.purchaseDate).getTime() : null;
         if (asOfMs != null && boughtMs != null && !isLongTerm('US', asOfMs - boughtMs)) continue;
 
-        const fullGain = mv - basis;
+        const fullGain = us.toUsd(mv - basis);
 
         if (fullGain <= gainCap) {
           gainCap -= fullGain;
@@ -127,7 +131,7 @@ export class TaxGainHarvestHandler extends HandlerEntry {
           // realizedGain = sellAmount * (1 - basis/mv) → sellAmount = gainCap / (1 - basis/mv)
           const gainRate = 1 - basis / mv;
           if (gainRate > 0) {
-            const sellAmount = +Math.min(mv, gainCap / gainRate).toFixed(2);
+            const sellAmount = +Math.min(mv, us.fromUsd(gainCap) / gainRate).toFixed(2);
             actions.push({
               type:                'STOCK_HARVEST_APPLY',
               stateKey,
