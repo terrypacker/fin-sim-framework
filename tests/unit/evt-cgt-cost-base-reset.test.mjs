@@ -248,5 +248,8 @@ test('AU AU_STOCK_WITHDRAWAL_TAX: AU resident routes auGain to AU CGT & FTC', ()
     { type: 'AU_STOCK_WITHDRAWAL_TAX', gain: 1000, auGain: 400, residency: 'AU' });
   assert.ok(near(next.usCapitalGainsYTD, 1000));
   assert.ok(near(next.auCapitalGainsYTD, 400));
-  assert.ok(near(next.foreignPassiveIncomeYTD, 400));
+  // #873 — the §904 basket takes the US gain, pre-move appreciation included: §865(a)(2)
+  // sources all of a nonresident's gain abroad, and §904(a)'s numerator is that foreign-source
+  // income. The credit itself is still only the AU tax, which falls on `auGain` alone.
+  assert.ok(near(next.foreignPassiveIncomeYTD, 1000));
 });

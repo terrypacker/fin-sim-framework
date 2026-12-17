@@ -694,9 +694,9 @@ export class AuTaxModule2026 extends BaseTaxModule {
       // EVT-31/32: AU stock withdrawal — always US capital gain;
       //   AU capital gain + FTC for residents only. AU measures the gain from its
       //   stepped-up (s855-45) cost base, so auGain ≤ gain (design 36 §12.2); the
-      //   pre-move appreciation is US-only and earns no FTC (only auGain feeds the
-      //   §904 Passive numerator).
-      // Design 52: AU-source capital gain → §904 Passive numerator (auGain, USD).
+      //   pre-move appreciation bears no AU tax, so it earns no credit.
+      // Design 52 / #873: the §904 Passive numerator takes the whole US gain (§865(a)(2)
+      //   sources it abroad), in USD; the AU tax on auGain is what it can credit.
       ['AU_STOCK_WITHDRAWAL_TAX', (state, action) => {
         const { gain, residency } = action;
         const auGain = action.auGain ?? gain;
@@ -724,6 +724,7 @@ export class AuTaxModule2026 extends BaseTaxModule {
             : {}),
         };
         if (isAuResident) {
+          const usBasketGain = toUSD(char.short, 'AUD', state) + toUSD(char.long, 'AUD', state);
           next = {
             ...next,
             // Design 90 §5 — SIGNED, so an AU capital LOSS survives to be netted under
@@ -741,11 +742,13 @@ export class AuTaxModule2026 extends BaseTaxModule {
             // Design 90 §4.5 — SIGNED, and the capital slice recorded beside it. `auGain`
             // is floored, so an AU capital LOSS added nothing to the basket while the
             // signed split above subtracted from `usCapitalGainsYTD`: the basket then
-            // carried gain the §904 denominator did not. The basket keeps taking the
-            // AU-measured figure, as it always has — that asymmetry with the US-measured
-            // `char` is design 62's s855-45 step-up and is not this design's to change.
-            foreignPassiveIncomeYTD: (state.foreignPassiveIncomeYTD ?? 0) + toUSD(auChar.short + auChar.long, 'AUD', state),
-            ...basketCapGainPatch(state, 'foreignPassiveCapGainsYTD', toUSD(auChar.short + auChar.long, 'AUD', state)),
+            // carried gain the §904 denominator did not.
+            // #873 — the basket is a US-return quantity, so it takes the US-measured gain
+            // (`char`), as STOCK_WITHDRAWAL_TAX's basket does. The AU-measured figure
+            // differed by design 62's s855-45 step-up and, since design 149, by the
+            // currency movement while the lot was held (§1.988-2(a)(2)(iv)).
+            foreignPassiveIncomeYTD: (state.foreignPassiveIncomeYTD ?? 0) + usBasketGain,
+            ...basketCapGainPatch(state, 'foreignPassiveCapGainsYTD', usBasketGain),
           };
         }
         // #806 — a nominal bond's gain or loss is ordinary for Australia (s26BB / s70B),

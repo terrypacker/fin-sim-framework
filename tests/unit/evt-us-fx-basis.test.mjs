@@ -199,3 +199,19 @@ test('USFX-11: a spending draw on an AUD brokerage books the US gain at the lot\
   const s = r.pendingTaxActions.reduce((st, x) => (fns.get(x.type) ? fns.get(x.type)(st, x) : st), state);
   close(s.usCapitalGainsYTD, a.proceeds / SPOT - a.costBasis / 1.25, '§1.988-2(a)(2)(iv)(A) less (B), in USD');
 });
+
+test('USFX-12 (#873): an AU resident\'s §904 passive basket takes the US-measured gain, not the AU one', () => {
+  // US gain US$20,000 (USFX-1). The AU gain is A$50,000, which at the sale rate is US$33,333:
+  // the figure the basket took before #873.
+  const s0 = { ...household([equityLot({ fxBasisRate: 1.25 })]), people: { primary: { residency: 'AU' } },
+    auCapitalGainsYTD: 0, auDiscountableGainsYTD: 0, foreignPassiveIncomeYTD: 0 };
+  const next = new AuStockWithdrawalApplyReducer(makeServices()).reduce(s0,
+    { type: 'AU_STOCK_WITHDRAWAL_APPLY', salePrice: 150_000, residency: 'AU' }, SALE);
+  const fns = new AuTaxModule2026().getReducerFns();
+  const s = (next.next ?? []).reduce((st, a) => (fns.get(a.type) ? fns.get(a.type)(st, a) : st), next);
+  close(s.usCapitalGainsYTD, 20_000, 'US gain');
+  close(s.foreignPassiveIncomeYTD, s.usCapitalGainsYTD + (s.usShortTermCapitalGainsYTD ?? 0), 'basket = the US gain');
+  close(s.foreignPassiveCapGainsYTD, 20_000, 'the basket\'s capital slice');
+  const auBooked = (s.auCapitalGainsYTD ?? 0) + Object.values(s.auPersonCapitalGainsYTD ?? {}).reduce((t, v) => t + v, 0);
+  close(auBooked, 50_000, 'the AU gain is still AUD minus AUD');
+});
