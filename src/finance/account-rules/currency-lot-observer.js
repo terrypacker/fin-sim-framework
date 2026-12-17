@@ -70,7 +70,7 @@
 import { accountCurrencyCode, currencyPoolBusinessFraction } from './currency-basis.js';
 import { section988Residence } from './loan-classes.js';
 import { CurrencyLotPool, LEDGER_METHOD, allocateGain } from './currency-lots.js';
-import { ALLOCATION } from '../holdings/allocation.js';
+import { cashUnitsOf, cashOfMixed, holdsCash, hasSleeves, nextMonthMs, RESCALE_ACTION_TYPES } from './cash-units.js';
 
 const EPS = 1e-6;
 
@@ -90,31 +90,38 @@ export function isPeriodAdvance(action) {
 const STRICT = typeof process !== 'undefined' && process.env?.JOURNAL_STRICT === 'on';
 
 /**
- * Is this state entry a currency **lot pool** — i.e. a bank deposit in nonfunctional
- * currency?
+ * Is this state entry a currency **lot pool** — an account that can hold nonfunctional
+ * currency, whose ledger measures its CASH?
  *
- * Deliberately NARROWER than `isForeignCurrencyPool`, which keys on currency alone and so
- * also catches an AU brokerage and an AU bond ladder. Those are not §988 currency:
- * design 87 §5's table maps the `ALLOCATION` enum onto `§988(c)(1)(B)`'s closed list, and
- * only CASH *is* nonfunctional currency. A BOND is a debt instrument tracked per-holding
- * by G9; EQUITY and GOLD are on none of the clauses and carry their FX movement inside
- * their §1001 capital gain. Applying an account-level pool to a brokerage would silently
- * claim the equity sleeves too, double-counting the movement AND recharacterising capital
- * gain as ordinary income.
+ * What the ledger measures is the account's cash (`cashUnitsOf`): its balance when it is a
+ * plain deposit, its CASH sleeves when it is an investment account (#869). The other
+ * sleeves are never units. Design 87 §5's table maps the `ALLOCATION` enum onto
+ * `§988(c)(1)(B)`'s closed list, and only CASH *is* nonfunctional currency. A BOND is a
+ * debt instrument tracked per-holding by G9; EQUITY and GOLD are on none of the clauses
+ * and carry their FX movement inside their §1001 capital gain. Pooling an investment
+ * account's whole balance would claim those sleeves too, double-counting the movement AND
+ * recharacterising capital gain as ordinary income, which is why the units are the cash
+ * alone.
  */
 export function isCurrencyLotPool(account) {
   if (!account || typeof account !== 'object') return false;
   if (account.type === 'super' || account.type === 'loan' || account.kind === 'real-property') return false;
   if (!('balance' in account)) return false;
   const ccy = accountCurrencyCode(account);
-  if (ccy == null || ccy === 'USD') return false;
-  // A pure deposit has no sleeves; a deposit modelled with a cash sleeve is still a
-  // deposit. Anything holding a non-CASH sleeve is an investment account.
-  const holdings = account.holdings;
-  if (Array.isArray(holdings) && holdings.length > 0) {
-    return holdings.every(h => h?.allocation === ALLOCATION.CASH);
-  }
-  return true;
+  return ccy != null && ccy !== 'USD';
+}
+
+/**
+ * Is this pool one the observer brackets: a pool that holds cash (no sleeves, or at least
+ * one CASH sleeve)? A brokerage holding only equity or bonds has no units to move, and
+ * reading it before and after every reducer would cost run time for nothing (design 148
+ * §9). Cash that arrives in it is picked up at the next monthly re-list, at that day's
+ * spot.
+ * @param {object} account
+ * @returns {boolean}
+ */
+export function isWatchedCurrencyLotPool(account) {
+  return isCurrencyLotPool(account) && holdsCash(account);
 }
 
 /** Foreign units per USD for `ccy`, matching `effectiveExchangeRates.USD_AUD`. */
@@ -164,16 +171,46 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
    *
    * Re-deriving this per reducer would mean an `Object.entries(state)` scan order 10^5
    * times over a run — the quadratic shape [[sim-perf-telemetry-dominates]] records. It is
-   * built once and refreshed at each period advance (`US_PERIOD_ADVANCE`,
-   * `AU_PERIOD_ADVANCE`), which is cheap (a few hundred scans) and bounds how long a mid-run
-   * account can stay untracked to a single period. #870: this once waited for a bare
-   * `PERIOD_ADVANCE` action, which nothing emits, so the list was never refreshed.
+   * built once and refreshed at the first reducer of each month and at each period advance
+   * (`US_PERIOD_ADVANCE`, `AU_PERIOD_ADVANCE`), which is cheap (a few hundred scans) and
+   * bounds how long a mid-run account, or cash arriving in an unwatched brokerage, can stay
+   * untracked to a month. #870: this once waited for a bare `PERIOD_ADVANCE` action, which
+   * nothing emits, so the list was never refreshed.
    */
   let keys = null;
+  let nextScanMs = -Infinity;
+  // One bracket's token, reused: `before` runs on every reducer of the run, and brackets
+  // never nest, so the buffers are allocated once per re-list, not once per reducer.
+  // `op` is each key's opening cash, `ot` the opening value of everything else it holds
+  // (NaN for a plain deposit), `pr` whether the key existed. `lastH`/`lastCash` cache each
+  // key's cash against its holdings array: holdings are copy-on-write, so the same array
+  // has the same sleeves (NaN cash = cash-only, the balance is the measure).
+  let tok = null;
+  let lastDate = null;
+  let lastMs = NaN;
 
-  const rescan = (state) => {
+  const rescan = (state, t) => {
+    if (t != null) nextScanMs = nextMonthMs(t);
     keys = [];
-    for (const k in state) if (isCurrencyLotPool(state[k])) keys.push(k);
+    for (const k in state) if (isWatchedCurrencyLotPool(state[k])) keys.push(k);
+    const n = keys.length;
+    const sl = new Uint8Array(n);
+    for (let i = 0; i < n; i++) sl[i] = hasSleeves(state[keys[i]]) ? 1 : 0;
+    tok = { ks: keys, op: new Float64Array(n), ot: new Float64Array(n), pr: new Uint8Array(n),
+            sl, lastH: new Array(n).fill(null), lastCash: new Float64Array(n).fill(NaN) };
+  };
+
+  /** The cash of the key at `i` (`cashUnitsOf`), through its per-key cache. */
+  const unitsAt = (t, i, a) => {
+    if (!t.sl[i]) return a.balance ?? 0;   // a plain deposit: its balance is its cash
+    const h = a.holdings;
+    if (h !== t.lastH[i]) {
+      const cash = h != null && h.length > 0 ? cashOfMixed(h) : null;
+      t.lastH[i] = h;
+      t.lastCash[i] = cash === null ? NaN : cash;
+    }
+    const c = t.lastCash[i];
+    return c === c ? c : (a.balance ?? 0);
   };
 
   /**
@@ -297,34 +334,51 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
       if (keys === null) rescan(state);
       if (keys.length === 0) return null;
       // BY VALUE. AccountService mutates state entries in place, so a token holding the
-      // entry object would be compared against itself and see nothing move.
-      const snap = {};
-      for (const k of keys) {
-        const a = state[k];
-        if (a) snap[k] = a.balance ?? 0;
+      // entry object would be compared against itself and see nothing move. An investment
+      // account also records the value of what is NOT cash, so a purchase (cash down, the
+      // other sleeves up) can be told from a withdrawal (#869).
+      const t = tok;
+      for (let i = 0; i < keys.length; i++) {
+        const a = state[keys[i]];
+        if (!a) { t.pr[i] = 0; continue; }
+        t.pr[i] = 1;
+        const u = unitsAt(t, i, a);
+        t.op[i] = u;
+        // NaN for a plain deposit: only an investment account can make a purchase.
+        const c = t.lastCash[i];
+        t.ot[i] = c === c ? (a.balance ?? 0) - u : NaN;
       }
-      return snap;
+      return t;
     },
 
     after(state, token, action, date) {
-      if (isPeriodAdvance(action)) rescan(state);
+      // The monthly re-list. The engine hands every reducer of an event the same Date, so
+      // the time is read once per event, not once per reducer.
+      if (date !== lastDate) {
+        lastDate = date;
+        lastMs = date instanceof Date ? date.getTime() : (date != null ? Date.parse(date) : NaN);
+      }
+      // Re-list after reading the bracket's own buffers: a rescan replaces them.
+      if (lastMs >= nextScanMs || isPeriodAdvance(action)) rescan(state, lastMs);
       if (!token) return [];
+      const { ks, op, ot, pr } = token;
 
       // Collect what actually moved. Almost every reducer moves nothing here, so this
       // loop is the hot path and stays allocation-free until something changes.
       let debits = null;
       let credits = null;
-      for (const k of keys) {
+      for (let i = 0; i < ks.length; i++) {
+        if (!pr[i]) continue;
+        const k = ks[i];
         const account = state[k];
         if (!account) continue;
-        const beforeBal = token[k];
-        if (beforeBal === undefined) continue;
-        const delta = (account.balance ?? 0) - beforeBal;
+        const beforeBal = op[i];
+        const units = unitsAt(token, i, account);
+        const delta = units - beforeBal;
         if (delta <= EPS && delta >= -EPS) continue;
-        // Still a deposit? `keys` is refreshed only at a period advance, and a cash-only
-        // brokerage can buy into a non-cash sleeve in between: from then on its balance
-        // moves with prices, and those are not currency debits or credits (#866). Its
-        // ledger goes, and a later rescan seeds it afresh if it is sold back to cash.
+        // Still a pool? A brokerage that buys a non-cash sleeve stays one: its units are its
+        // cash, so price moves on what it bought are not currency (#866, #869). An account
+        // can still change type or currency between re-lists, and then its ledger goes.
         // `fxBasisRate` stays: `realizeCurrencyDisposition` reads it on any AUD account,
         // and it is the rate the units carried when they were last currency.
         if (!isCurrencyLotPool(account)) {
@@ -332,12 +386,20 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
           continue;
         }
         if (delta > EPS) (credits ??= []).push({ key: k, account, delta, opening: beforeBal });
-        else if (delta < -EPS) (debits ??= []).push({ key: k, account, delta: -delta, opening: beforeBal });
+        else if (delta < -EPS) {
+          // #869 — cash that left while the account's other sleeves rose in the same move
+          // bought them. §1.988-2(a)(2)(ii)(B) treats that as an exchange of the currency at
+          // spot, a disposition (§1.988-2(a)(1)(i)), not the withdrawal (iii)(C) excludes.
+          const ob = ot[i];
+          const rise = ob === ob ? ((account.balance ?? 0) - units) - ob : 0;
+          (debits ??= []).push({ key: k, account, delta: -delta, opening: beforeBal,
+            bought: rise > EPS ? Math.min(-delta, rise) : 0 });
+        }
       }
       if (!debits && !credits) return [];
 
       const decl = action?.section988 ?? null;
-      const kind = decl?.kind ?? null;
+      const kind = decl?.kind ?? (RESCALE_ACTION_TYPES.has(action?.type) ? 'IGNORE' : null);
 
       // ── IGNORE: the balance moved but no currency did ────────────────────────────
       // A revaluation or shock marks a balance without any units changing hands. Consuming
@@ -349,7 +411,7 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
       if (kind === 'IGNORE') {
         for (const { key, account, opening } of [...(debits ?? []), ...(credits ?? [])]) {
           const pool = readPool(account, state, date, opening);
-          rescale(pool, Math.max(0, account.balance ?? 0));
+          rescale(pool, Math.max(0, cashUnitsOf(account)));
           syncToState(state, key, pool);
         }
         return [];
@@ -392,8 +454,21 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
       //      whatever funded it. Consuming before the funding credit lands would price the
       //      disposal at whatever rate the pool happened to carry before — the same silent
       //      defect the handler bracket fixed, one scope down.
-      const plainDebits    = (debits ?? []).filter(d => !isDisposal(d.key));
-      const disposalDebits = (debits ?? []).filter(d =>  isDisposal(d.key));
+      const plainDebits    = [];
+      const disposalDebits = [];
+      for (const d of debits ?? []) {
+        if (isDisposal(d.key)) { disposalDebits.push(d); continue; }
+        // #869 — an undeclared purchase out of an investment account's cash. Its expenses
+        // meet §212, so it is not a personal transaction (§988(e)(3); §1.988-1(a)(9)
+        // Example 1 is a bond bought with pounds) and the whole disposition is ordinary.
+        // What the account's other sleeves did not take is a withdrawal, consumed first.
+        const bought = kind == null ? d.bought : 0;
+        if (!(bought > EPS)) { plainDebits.push(d); continue; }
+        const plain = d.delta - bought;
+        if (plain > EPS) plainDebits.push({ ...d, delta: plain });
+        disposalDebits.push({ key: d.key, account: d.account, delta: bought,
+          opening: d.opening - Math.max(0, plain), frac: 1 });
+      }
 
       let carried = 0;
       let carriedUnits = 0;
@@ -426,8 +501,9 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
       // ── the declared gross disposal, if any: implied credit first, then dispose ──
       if (declUnits != null) {
         const account = state[disposesKey];
-        const opening = token[disposesKey] ?? 0;
-        const net     = (account?.balance ?? 0) - opening;
+        const di      = ks.indexOf(disposesKey);
+        const opening = di >= 0 && pr[di] ? op[di] : 0;
+        const net     = (account ? cashUnitsOf(account) : 0) - opening;
         const implied = net + declUnits;
         const pool    = readPool(account, state, date, opening);
         const rate    = spotFor(state, accountCurrencyCode(account));
@@ -446,7 +522,7 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
       }
 
       // ── Disposing debits, last ───────────────────────────────────────────────────
-      for (const { key, account, delta, opening, pool: prebuilt } of disposalDebits) {
+      for (const { key, account, delta, opening, pool: prebuilt, frac: ownFrac } of disposalDebits) {
         const pool = prebuilt ?? readPool(account, state, date, opening);
         const { basis, held, shortfall } = pool.consume(date, delta);
         if (shortfall > EPS && STRICT) {
@@ -463,7 +539,7 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
             // The account's own `deductibleFraction` is only the fallback: one account can
             // be simultaneously §212 (property expenses), personal (household) and
             // carved out (tax payments, §988(e)(3)(B)), and a scalar cannot say so.
-            const frac  = decl?.businessFraction ?? currencyPoolBusinessFraction(account);
+            const frac  = ownFrac ?? decl?.businessFraction ?? currencyPoolBusinessFraction(account);
             const alloc = allocateGain(gain, frac, held);
             if (Math.abs(alloc.ordinary) > 1e-9 || alloc.capitalGain > 1e-9
                 || alloc.disallowedPersonalLoss > 1e-9 || alloc.deMinimisExcluded > 1e-9) {
@@ -500,7 +576,7 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
           const tracked = methodFor(state) === LEDGER_METHOD.FIFO && Array.isArray(account.fxLots)
             ? account.fxLots.reduce((sum, l) => sum + l.units, 0)
             : (account.fxBasisRate > 0 ? account.fxBasisUsd * account.fxBasisRate : 0);
-          const drift = Math.abs((account.balance ?? 0) - tracked);
+          const drift = Math.abs(cashUnitsOf(account) - tracked);
           // The invariant that makes FIFO's failure mode loud. Without it a missed credit
           // leaves the pool under-supplied, the shortfall branch fires, and the run
           // OVERSTATES gain — silently, and in the taxpayer's disfavour.
@@ -528,7 +604,7 @@ export function createCurrencyLotObserver({ method: override = null } = {}) {
       if (!account) return undefined;
       const units = account.fxBasisRate > 0 && account.fxBasisUsd != null
         ? account.fxBasisUsd * account.fxBasisRate
-        : (account.balance ?? 0);
+        : cashUnitsOf(account);
       return readPool(account, state, null, units);
     },
   };

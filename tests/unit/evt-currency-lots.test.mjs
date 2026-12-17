@@ -30,8 +30,9 @@ import {
   CurrencyLotPool, LEDGER_METHOD, allocateGain, LONG_TERM_DAYS, PERSONAL_DE_MINIMIS_USD,
 } from '../../src/finance/account-rules/currency-lots.js';
 import {
-  createCurrencyLotObserver, isCurrencyLotPool, isPeriodAdvance,
+  createCurrencyLotObserver, isCurrencyLotPool, isWatchedCurrencyLotPool, isPeriodAdvance,
 } from '../../src/finance/account-rules/currency-lot-observer.js';
+import { cashUnitsOf } from '../../src/finance/account-rules/cash-units.js';
 import { UsPeriodAdvanceReducer, AuPeriodAdvanceReducer } from '../../src/finance/tax/period-advance-classes.js';
 import { ReducerObserverRegistry } from '../../src/simulation-framework/reducer-observer-registry.js';
 import { ALLOCATION } from '../../src/finance/holdings/allocation.js';
@@ -51,6 +52,18 @@ const audAccount = (over = {}) => ({
 });
 
 const D = (iso) => new Date(iso);
+
+/**
+ * An AUD brokerage with `cash` in a CASH sleeve and `other` in an equity sleeve: a new
+ * holdings array each time, as a reducer writes one, carrying `prev`'s ledger fields.
+ */
+function broker(cash, other, prev = null) {
+  const a = audAccount({ type: 'brokerage', balance: cash + other, holdings: [
+    { allocation: ALLOCATION.CASH, marketValue: cash, costBasis: cash },
+    { allocation: ALLOCATION.EQUITY, marketValue: other, costBasis: other }] });
+  for (const f of ['fxBasisUsd', 'fxBasisRate', 'fxLots']) if (prev?.[f] != null) a[f] = prev[f];
+  return a;
+}
 
 // ─── CL-1..6 · the shared pool ────────────────────────────────────────────────────────
 
@@ -139,15 +152,20 @@ test('CL-8 super, loans and real property are out of scope by shape', () => {
   assert.equal(isCurrencyLotPool(audAccount({ kind: 'real-property' })), false);
 });
 
-test('CL-9 an AU BROKERAGE is NOT a currency pool — design 87 §5 maps ALLOCATION to §988(c)(1)(B)', () => {
-  // The failure this guards: an account-level pool applied to a brokerage would claim the
-  // equity sleeves, double-counting FX already inside their §1001 capital gain AND
-  // recharacterising that gain as ordinary income.
+test('CL-9 an AU BROKERAGE pools only its CASH — design 87 §5 maps ALLOCATION to §988(c)(1)(B)', () => {
+  // The failure this guards: pooling a brokerage's whole balance would claim the equity
+  // sleeves, double-counting FX already inside their §1001 capital gain AND
+  // recharacterising that gain as ordinary income. #869: the account is a pool, but its
+  // units are its CASH sleeves alone, and with none it is not watched at all.
   const brokerage = audAccount({ balance: 1000, holdings: [{ allocation: ALLOCATION.EQUITY, marketValue: 1000 }] });
-  assert.equal(isCurrencyLotPool(brokerage), false);
+  assert.equal(isCurrencyLotPool(brokerage), true);
+  assert.equal(isWatchedCurrencyLotPool(brokerage), false, 'no cash, nothing to watch');
+  assert.equal(cashUnitsOf(brokerage), 0, 'the equity is never units');
 
-  const ladder = audAccount({ balance: 1000, holdings: [{ allocation: ALLOCATION.BOND, marketValue: 1000 }] });
-  assert.equal(isCurrencyLotPool(ladder), false, 'a bond is per-holding G9, not an account pool');
+  const ladder = audAccount({ balance: 1000, holdings: [{ allocation: ALLOCATION.BOND, marketValue: 900 },
+    { allocation: ALLOCATION.CASH, marketValue: 100 }] });
+  assert.equal(isWatchedCurrencyLotPool(ladder), true);
+  assert.equal(cashUnitsOf(ladder), 100, 'a bond is per-holding G9; only the cash is pooled');
 });
 
 test('CL-10 a deposit modelled with a CASH sleeve is still a deposit', () => {
@@ -462,26 +480,22 @@ test('CL-28 two observers over the same state do not share pools', () => {
   assert.notEqual(round(s1.au.fxBasisRate), round(s2.au.fxBasisRate));
 });
 
-test('CL-32 a deposit that buys into a non-cash sleeve leaves the ledger; its price moves are not currency (#866)', () => {
-  // The pool list is refreshed only at PERIOD_ADVANCE. A cash-only AUD brokerage that
-  // buys equity in between would otherwise have every market move read as a debit or a
-  // credit of AUD, drifting its basis and, under DISPOSE, booking §988 on a price move.
+test('CL-32 a cash brokerage that buys equity keeps its ledger on the cash; price moves are not currency (#866, #869)', () => {
+  // #866 dropped the ledger when a cash brokerage bought equity, because its balance then
+  // moved with prices. #869 measures the CASH sleeves instead, so the ledger stays and a
+  // price move, which leaves the cash alone, is not seen at all.
   const obs = createCurrencyLotObserver();
-  const state = stateWith({ broker: audAccount({ type: 'brokerage', balance: 0,
-    holdings: [{ allocation: ALLOCATION.CASH }] }) }, STRONG);
-  observe(obs, state, { type: 'X' }, (s) => { s.broker.balance = 1300; });
+  const state = stateWith({ broker: broker(0, 0) }, STRONG);
+  observe(obs, state, { type: 'X' }, (s) => { s.broker = broker(1300, 0, s.broker); });
   assert.equal(round(state.broker.fxBasisUsd), 1000, 'a pool while it holds cash');
 
-  state.broker.holdings = [{ allocation: ALLOCATION.EQUITY }];
   state.effectiveExchangeRates.USD_AUD = WEAK;
+  const buy = observe(obs, state, { type: 'X' }, (s) => { s.broker = broker(300, 1000, s.broker); });
+  assert.equal(buy.emitted.length, 1, 'the purchase is a disposition');
   const down = observe(obs, state, { type: 'X', section988: { kind: 'DISPOSE' } },
-    (s) => { s.broker.balance = 1000; });
+    (s) => { s.broker = broker(300, 700, s.broker); });
   assert.deepEqual(down.emitted, [], 'a price fall is not a disposition');
-  assert.equal(state.broker.fxBasisUsd, undefined, 'its ledger is dropped');
-  assert.equal(round(state.broker.fxBasisRate), STRONG, 'the rate the cash carried is kept');
-
-  observe(obs, state, { type: 'X' }, (s) => { s.broker.balance = 1400; });
-  assert.equal(state.broker.fxBasisUsd, undefined, 'a price rise acquires nothing');
+  assert.equal(round(state.broker.fxBasisUsd), round(300 / STRONG), 'the ledger stays, on the cash');
 });
 
 function round(n) { return Math.round(n * 100) / 100; }
@@ -503,4 +517,62 @@ test('CL-33 a pool opened mid-run is listed at the next period advance (#870)', 
   observe(obs, state, { type: 'AU_PERIOD_ADVANCE' }, () => {});
   observe(obs, state, { type: 'X' }, (s) => { s.later.balance = 2600; });
   assert.equal(round(state.later.fxBasisUsd), 2000, 'tracked from the advance on');
+});
+
+// ─── #869 · the cash sleeve of a brokerage that holds more than cash ─────────────────
+
+test('CL-34 a purchase out of the AUD sleeve is a §988 disposition, ordinary under §212 (#869)', () => {
+  // §1.988-2(a)(2)(ii)(B): exchanging the currency for property is an exchange at spot;
+  // §1.988-1(a)(9) Example 1: a bond bought with pounds is a §988 transaction, not personal.
+  const obs = createCurrencyLotObserver();
+  const state = stateWith({ broker: { ...broker(1300, 5000), fxBasisRate: STRONG } }, STRONG);   // 1300 at 1.30
+  state.effectiveExchangeRates.USD_AUD = WEAK;
+  const { emitted } = observe(obs, state, { type: 'X' }, (s) => { s.broker = broker(500, 5800, s.broker); });
+  assert.equal(emitted.length, 1);
+  assert.equal(emitted[0].type, 'SECTION_988_GAIN');
+  assert.equal(round(emitted[0].gross), round(800 / WEAK - 800 / STRONG), 'a loss: the AUD fell');
+  assert.equal(round(emitted[0].amount), round(emitted[0].gross), 'all ordinary (business fraction 1)');
+  assert.equal(round(state.broker.fxBasisUsd), round(500 / STRONG));
+});
+
+test('CL-35 a sale into the sleeve acquires at spot; a sweep to an AUD bank carries basis and realises nothing (#869)', () => {
+  const obs = createCurrencyLotObserver();
+  const state = stateWith({ broker: broker(0, 5000), au: audAccount({ balance: 0 }) }, STRONG);
+  observe(obs, state, { type: 'X' }, () => {});
+  const sale = observe(obs, state, { type: 'X' }, (s) => { s.broker = broker(1300, 3700, s.broker); });
+  assert.deepEqual(sale.emitted, []);
+  assert.equal(round(state.broker.fxBasisUsd), 1000, 'proceeds at 1.30');
+
+  state.effectiveExchangeRates.USD_AUD = WEAK;
+  const sweep = observe(obs, state, { type: 'X' }, (s) => { s.broker = broker(0, 3700, s.broker); s.au.balance = 1300; });
+  assert.deepEqual(sweep.emitted, [], '§1.988-2(a)(1)(iii)(E): same-currency transfer');
+  assert.equal(round(state.au.fxBasisUsd), 1000, 'the basis went with the units');
+});
+
+test('CL-36 a withdrawal larger than the purchase: the rest is a bare withdrawal, consumed first (#869)', () => {
+  const obs = createCurrencyLotObserver();
+  const state = stateWith({ broker: { ...broker(2600, 0), fxBasisRate: STRONG } }, STRONG);
+  state.effectiveExchangeRates.USD_AUD = WEAK;
+  const { emitted } = observe(obs, state, { type: 'X' }, (s) => { s.broker = broker(0, 1000, s.broker); });
+  assert.equal(emitted.length, 1);
+  assert.equal(round(emitted[0].gross), round(1000 / WEAK - 1000 / STRONG), 'only the 1000 that bought equity');
+});
+
+test('CL-37 a HOLDING_REVALUE of the sleeve rescales; an equity-only brokerage is listed when cash arrives (#869)', () => {
+  const obs = createCurrencyLotObserver();
+  const state = stateWith({ broker: broker(1300, 1000) }, STRONG);
+  observe(obs, state, { type: 'X' }, () => {});
+  const rv = observe(obs, state, { type: 'HOLDING_REVALUE' }, (s) => { s.broker = broker(650, 1000, s.broker); });
+  assert.deepEqual(rv.emitted, []);
+  assert.equal(round(state.broker.fxBasisUsd), 500, 'ratio held');
+
+  const eq = audAccount({ type: 'brokerage', balance: 900, holdings: [{ allocation: ALLOCATION.EQUITY, marketValue: 900 }] });
+  state.eq = eq;
+  observe(obs, state, { type: 'X' }, () => {}, D('2030-07-01'));       // the month's re-list: not watched
+  observe(obs, state, { type: 'X' }, (s) => { s.eq = broker(160, 900); }, D('2030-07-02'));
+  assert.equal(state.eq.fxBasisUsd, undefined, 'not listed yet');
+  state.effectiveExchangeRates.USD_AUD = WEAK;
+  observe(obs, state, { type: 'X' }, () => {}, D('2030-08-01'));       // next month's re-list finds it
+  observe(obs, state, { type: 'X' }, (s) => { s.eq = broker(320, 900, s.eq); }, D('2030-08-02'));
+  assert.equal(round(state.eq.fxBasisUsd), round(320 / WEAK), 'seeded at the day it was first seen, then a credit at spot');
 });

@@ -63,6 +63,7 @@
  */
 
 import { isPeriodAdvance } from '../currency-lot-observer.js';
+import { cashUnitsOf, cashOfMixed, holdsCash, hasSleeves, nextMonthMs, RESCALE_ACTION_TYPES } from '../cash-units.js';
 
 export const AU_FOREX_REALISATION = 'AU_FOREX_REALISATION';
 
@@ -97,42 +98,12 @@ export function isAuForexPool(account) {
 }
 
 /**
- * Units of foreign currency in a sleeve list that holds something other than CASH: the sum
- * of its CASH sleeves' market value, or null when every sleeve is CASH (the balance is the
- * cash then). Keyed by the array itself: holdings are never edited in place (a reducer that
- * changes one writes a new array, which the undo log relies on, design 139 §4.2), so the
- * same array always has the same sleeves, and a bracket whose reducer did not write this
- * account's holdings costs one lookup.
- */
-const sleeveCash = new WeakMap();
-function cashOfMixed(holdings) {
-  let v = sleeveCash.get(holdings);
-  if (v !== undefined) return v;
-  let cash = 0;
-  let mixed = false;
-  for (const h of holdings) {
-    if (h?.allocation === 'CASH') cash += h.marketValue ?? 0;
-    else if (h) mixed = true;
-  }
-  v = mixed ? cash : null;
-  sleeveCash.set(holdings, v);
-  return v;
-}
-
-/**
  * The units of foreign currency the pool holds (design 148 D1): its balance when it holds
- * only cash, else its CASH sleeves.
+ * only cash, else its CASH sleeves (`cash-units.js`, shared with the §988 ledger).
  * @param {object} account
  * @returns {number}
  */
-export function auForexUnits(account) {
-  const holdings = account?.holdings;
-  if (Array.isArray(holdings) && holdings.length > 0) {
-    const cash = cashOfMixed(holdings);
-    if (cash !== null) return cash;
-  }
-  return account?.balance ?? 0;
-}
+export const auForexUnits = cashUnitsOf;
 
 /**
  * Is this pool one the observer brackets? A cash-only account, or one holding at least one
@@ -145,18 +116,8 @@ export function auForexUnits(account) {
  * @returns {boolean}
  */
 export function isWatchedAuForexPool(account) {
-  if (!isAuForexPool(account)) return false;
-  const h = account.holdings;
-  if (!Array.isArray(h) || h.length === 0) return true;
-  for (const x of h) if (x?.allocation === 'CASH') return true;
-  return false;
+  return isAuForexPool(account) && holdsCash(account);
 }
-
-/** The first instant of the UTC month after `t`: when the pool list is next re-listed. */
-const nextMonthMs = (t) => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };
-
-/** Actions that move value between sleeves, or reprice one, with no currency moving (D4). */
-const RESCALE_TYPES = new Set(['HOLDING_REVALUE', 'HOLDING_RETITLE']);
 
 /** AUD per unit of `ccy` today. Only USD and AUD exist in the model. */
 function audRate(state, ccy) {
@@ -338,7 +299,11 @@ export function createAuForexObserver() {
   // When the list is next re-listed: the first bracket of each month, and every period
   // advance. A rescan is one pass over state's keys (a few hundred), so monthly is cheap.
   let nextScanMs = -Infinity;
+  let lastDate = null;
+  let lastMs = NaN;
   let lastCash = null;
+  // Per key: does it read its cash from sleeves (`hasSleeves`, decided at each re-list)?
+  let sleeved = null;
   // Design 147 phase 3: which of `keys` the $250,000 election covers, and the last day the
   // election's clock was advanced (once a day is enough: the buffer counts days).
   let elected = null;
@@ -353,7 +318,9 @@ export function createAuForexObserver() {
     opening = new Float64Array(keys.length);
     present = new Uint8Array(keys.length);
     lastHoldings = new Array(keys.length).fill(null);
-    lastCash = new Float64Array(keys.length);
+    lastCash = new Float64Array(keys.length).fill(NaN);
+    sleeved = new Uint8Array(keys.length);
+    for (let i = 0; i < keys.length; i++) sleeved[i] = hasSleeves(state[keys[i]]) ? 1 : 0;
     const list = state?.auForexElectionAccounts;
     elected = new Uint8Array(keys.length);
     if (Array.isArray(list)) for (let i = 0; i < keys.length; i++) elected[i] = list.includes(keys[i]) ? 1 : 0;
@@ -361,10 +328,10 @@ export function createAuForexObserver() {
 
   /** `auForexUnits` for the pool at index `i`, through its per-key cache. */
   const unitsAt = (i, a) => {
+    if (!sleeved[i]) return a.balance ?? 0;   // a plain deposit: its balance is its cash
     const h = a.holdings;
-    if (h == null || h.length === 0) return a.balance ?? 0;
     if (h !== lastHoldings[i]) {
-      const cash = cashOfMixed(h);
+      const cash = h != null && h.length > 0 ? cashOfMixed(h) : null;
       lastHoldings[i] = h;
       lastCash[i] = cash === null ? NaN : cash;
     }
@@ -457,8 +424,13 @@ export function createAuForexObserver() {
     },
 
     after(state, token, action, date) {
-      const tNow = date instanceof Date ? date.getTime() : (date != null ? Date.parse(date) : NaN);
-      const relist = isPeriodAdvance(action) || tNow >= nextScanMs;
+      // The engine hands every reducer of an event the same Date: read its time once.
+      if (date !== lastDate) {
+        lastDate = date;
+        lastMs = date instanceof Date ? date.getTime() : (date != null ? Date.parse(date) : NaN);
+      }
+      const tNow = lastMs;
+      const relist = tNow >= nextScanMs || isPeriodAdvance(action);
       if (!token) {
         if (relist) rescan(state, tNow);
         return NONE;
@@ -515,7 +487,7 @@ export function createAuForexObserver() {
       const day  = dayOf(date);
 
       // ── no currency moved: a revaluation or correction ────────────────────────────
-      if (action?.section988?.kind === 'IGNORE' || RESCALE_TYPES.has(action?.type)) {
+      if (action?.section988?.kind === 'IGNORE' || RESCALE_ACTION_TYPES.has(action?.type)) {
         for (const m of [...(debits ?? []), ...(credits ?? [])]) {
           const pool = readPool(state, m.account, m.opening, fifo, openingKeys.has(m.key));
           rescale(pool, auForexUnits(m.account));

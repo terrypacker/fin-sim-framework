@@ -11,7 +11,7 @@ import { AuAccountModule2025 } from './finance/account-rules/au/au-account-modul
 import { AuAccountModule2026 } from './finance/account-rules/au/au-account-module-2026.js';
 import { AuDividendFrankedResidentApplyReducer, AuDividendFrankedNonResidentApplyReducer, AuDividendFrankedResidentCashApplyReducer, AuDividendFrankedNonResidentCashApplyReducer, AuDividendUnfrankedResidentCashApplyReducer, AuDividendUnfrankedResidentApplyReducer, AuDividendUnfrankedNonResidentApplyReducer, AuStockEarningsApplyReducer, AuStockWithdrawalApplyReducer, AuDividendFrankedResidentHandler, AuDividendFrankedNonResidentHandler, AuDividendUnfrankedResidentHandler, AuDividendUnfrankedNonResidentHandler, AuStockEarningsHandler, AuStockWithdrawalHandler } from './finance/account-rules/au/au-brokerage-classes.js';
 import { AuFixedIncomeEarningsApplyReducer } from './finance/account-rules/au/au-fixed-income-classes.js';
-import { AU_FOREX_REALISATION, AU_FOREX_METHOD, isAuForexPool, createAuForexObserver } from './finance/account-rules/au/au-forex-observer.js';
+import { AU_FOREX_REALISATION, AU_FOREX_METHOD, isAuForexPool, auForexUnits, isWatchedAuForexPool, createAuForexObserver } from './finance/account-rules/au/au-forex-observer.js';
 import { AuSeIncomeApplyReducer, AuWagesIncomeApplyReducer, AuSeIncomeHandler } from './finance/account-rules/au/au-income-classes.js';
 import { AuHouseSaleApplyReducer, AuHouseSaleHandler } from './finance/account-rules/au/au-real-property-classes.js';
 import { AuSavingsContributionApplyReducer, AuSavingsWithdrawalApplyReducer, AuSavingsEarningsApplyReducer, AuSavingsContributionHandler, AuSavingsWithdrawalHandler, AuSavingsEarningsHandler } from './finance/account-rules/au/au-savings-classes.js';
@@ -27,8 +27,9 @@ import { BaseAccountModule } from './finance/account-rules/base-account-module.j
 import { bondPrincipalUnits, isForeignBondAccount, section988ForBondPrincipal, section988ForRedemption } from './finance/account-rules/bond-currency-basis.js';
 import { hasCashFloor, cashFloorOf, floorTopUp, restoreFloorActions } from './finance/account-rules/cash-floor.js';
 import { resolveCashKey, resolveDestinationCashKey, resolveSaleDestinationKey, resolvePresentCash, creditSaleProceeds } from './finance/account-rules/cash-routing.js';
+import { cashOfMixed, cashUnitsOf, holdsCash, hasSleeves, nextMonthMs, RESCALE_ACTION_TYPES } from './finance/account-rules/cash-units.js';
 import { accountCurrencyCode, isForeignCurrencyPool, computeCurrencyDisposition, blendCurrencyBasisRate, currencyPoolBusinessFraction, propertyExpenseBusinessFraction, blendExpenseBusinessFraction, realizeCurrencyDisposition, acquireCurrencyBasis } from './finance/account-rules/currency-basis.js';
-import { isCurrencyLotPool, createCurrencyLotObserver } from './finance/account-rules/currency-lot-observer.js';
+import { isPeriodAdvance, isCurrencyLotPool, isWatchedCurrencyLotPool, createCurrencyLotObserver } from './finance/account-rules/currency-lot-observer.js';
 import { LEDGER_METHOD, POOLING, LONG_TERM_DAYS, PERSONAL_DE_MINIMIS_USD, PERSONAL_CHARACTER, CurrencyLotPool, allocateGain } from './finance/account-rules/currency-lots.js';
 import { InheritHandler, InheritApplyReducer, InheritanceNeTaxApplyReducer, InheritedRaDistributionHandler, InheritedRaDistributionApplyReducer } from './finance/account-rules/inheritance-classes.js';
 import { INHERITED_RA_WINDOW, INHERITED_RA_DISTRIBUTION_STRATEGY, inheritedRaStrategy } from './finance/account-rules/inherited-ra-distribution-strategy.js';
@@ -757,6 +758,8 @@ export const Finance = {
   AU_FOREX_REALISATION,
   AU_FOREX_METHOD,
   isAuForexPool,
+  auForexUnits,
+  isWatchedAuForexPool,
   createAuForexObserver,
   AuSeIncomeApplyReducer,
   AuWagesIncomeApplyReducer,
@@ -850,6 +853,12 @@ export const Finance = {
   resolveSaleDestinationKey,
   resolvePresentCash,
   creditSaleProceeds,
+  cashOfMixed,
+  cashUnitsOf,
+  holdsCash,
+  hasSleeves,
+  nextMonthMs,
+  RESCALE_ACTION_TYPES,
   accountCurrencyCode,
   isForeignCurrencyPool,
   computeCurrencyDisposition,
@@ -859,7 +868,9 @@ export const Finance = {
   blendExpenseBusinessFraction,
   realizeCurrencyDisposition,
   acquireCurrencyBasis,
+  isPeriodAdvance,
   isCurrencyLotPool,
+  isWatchedCurrencyLotPool,
   createCurrencyLotObserver,
   LEDGER_METHOD,
   POOLING,
