@@ -29,6 +29,7 @@ import { toMs } from '../account-rules/main-residence.js';
 import { addValue, resize } from '../holdings/holding-utils.js';
 import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
 import { auFxStampRate, auFxContext } from '../holdings/au-fx-basis.js';
+import { usFxStampRate } from '../holdings/us-fx-basis.js';
 
 /**
  * RebalanceToTargetApplyReducer — design 61 Lever C (Phase 2). Executes the
@@ -840,6 +841,9 @@ function _mergeConsumed(a, b) {
 /** Establish a fresh sleeve of `allocation` at cost = market (design 61 §6 buy primitive). */
 function _newSleeve({ allocation, amount, country, role, purchaseMs, holdings = [], state = null, stateKey = null, traits = {}, priceLevel = null, siblings = [] }) {
   const auFx = state && stateKey ? auFxStampRate(state, state[stateKey]) : null;
+  // Design 149 — the USD rate of this purchase, in a non-USD brokerage, on a lot that takes one.
+  const usFx = state && stateKey && allocation !== ALLOCATION.BOND && allocation !== ALLOCATION.CASH
+    ? usFxStampRate(state, state[stateKey]) : null;
   // The role is safe to pass now: resolveRateKey only lets it refine WITHIN the
   // allocation's own class, so a BOND sleeve in an equity-role account still
   // resolves to the bond rate. (This used to force role=null to work around the
@@ -897,6 +901,7 @@ function _newSleeve({ allocation, amount, country, role, purchaseMs, holdings = 
     acquisitionDateByCountry: null,
     // Design 142 — the AUD rate of this purchase, only when one is due.
     ...(auFx > 0 ? { auFxBasisRate: auFx } : {}),
+    ...(usFx > 0 ? { fxBasisRate: usFx } : {}),
     rateKey,
     label:         '',
     dividendYield: traits.dividendYield ?? null,

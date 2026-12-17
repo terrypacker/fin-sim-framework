@@ -17,6 +17,7 @@ import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
 import { auScalarReform, scalarPost2027DiscountFields } from '../tax/au/au-residency-tests.js';
 import { ALLOCATION } from '../holdings/allocation.js';
 import { auBaseMul, auFxContext, auFxStampRate, withAuFxRate, isAuOrdinaryBond } from '../holdings/au-fx-basis.js';
+import { US_FX_BASIS_RATE, takesUsFxRate, usFxStamp } from '../holdings/us-fx-basis.js';
 
 /**
  * StockHarvestApplyReducer — dedicated sell+rebuy path for tax-loss and tax-gain
@@ -171,11 +172,14 @@ export class StockHarvestApplyReducer extends Reducer {
     let replacementUnits = 0;      // how many SHARES it acquired, which is what §1091(b) matches
     // Design 142 — the rebuy is a purchase today, at today's AUD rate (when one is due).
     const auFx = auFxStampRate(state, account);
+    // Design 149 — and at today's USD rate, in a non-USD brokerage.
+    const usFx = usFxStamp(state, account);
+    const withUsFx = (lot) => (usFx.usFxRate > 0 && takesUsFxRate(lot) ? { ...lot, [US_FX_BASIS_RATE]: usFx.usFxRate } : lot);
     let afterRebuy = substituteHoldingId == null ? afterSell : afterSell.map(h => {
       if (h.id !== substituteHoldingId) return h;
       substituteFound = true;
       // New money into an existing lot: basis rises by the full amount (design 93 §4).
-      const grown = addValue(h, consume, { auFxRate: auFx });
+      const grown = addValue(h, consume, { auFxRate: auFx, ...usFx });
       replacementId    = h.id;
       replacementUnits = Math.max(0, (grown.units ?? 0) - (h.units ?? 0));
       return grown;
@@ -191,7 +195,7 @@ export class StockHarvestApplyReducer extends Reducer {
       // par-reviewed: CREATES a lot. `source` is a TEMPLATE for allocation and the
       // position-level fields a fresh buy inherits; every instrument field comes from the
       // security it names, so nothing about the sold instrument rides along.
-      const fresh = withAuFxRate(promoteToUnitised({
+      const fresh = withUsFx(withAuFxRate(promoteToUnitised({
         // Disambiguated against the account's own lots, exactly as the rebalancer's
         // `_freshHoldingId` is. A harvest can fire more than once on one account on one day
         // — several source lots, one policy — and `tlh-<security>-<ms>` is the SAME id each
@@ -210,7 +214,7 @@ export class StockHarvestApplyReducer extends Reducer {
         purchaseDate:  date instanceof Date ? new Date(date) : new Date(toMs(date) ?? 0),
         acquisitionPriceLevel:    source.acquisitionPriceLevel ?? null,
         acquisitionDateByCountry: null,
-      }, { price: prevailingPrice(siblings, substituteSecurityId) }), auFx);
+      }, { price: prevailingPrice(siblings, substituteSecurityId) }), auFx));
       afterRebuy       = [...afterSell, fresh];
       substituteFound  = true;
       replacementId    = fresh.id;
@@ -224,11 +228,11 @@ export class StockHarvestApplyReducer extends Reducer {
           ...afterSell,
           // par-reviewed: CREATES a new lot using an existing one as a template. A fresh lot has no
           // par to fall out of step with; the spread copies traits, it does not mutate a position.
-          {
+          withUsFx({
             ...source,
             marketValue: consume,
             costBasis:   consume,
-          },
+          }),
         ];
       } else {
         console.warn(`[StockHarvestApplyReducer] substitute holding '${substituteHoldingId}' not found in ${stateKey}; harvest skipped`);

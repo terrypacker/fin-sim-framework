@@ -227,9 +227,14 @@ export class Holding {
    *                                                  (§988(c)(1)(B)(i)) and its HOLDER realizes ordinary
    *                                                  exchange gain or loss on principal when it is redeemed
    *                                                  or disposed of (Reg. §1.988-2(b)(5) — the mirror of the
-   *                                                  (b)(6) obligor rule the mortgage leg uses). Ignored for
-   *                                                  EQUITY/GOLD, which are NOT §988 property: their currency
-   *                                                  movement rides inside the capital gain via §1001.
+   *                                                  (b)(6) obligor rule the mortgage leg uses). On
+   *                                                  EQUITY/GOLD, which are NOT §988 property, the same rate
+   *                                                  is the lot's §1001 basis rate (design 149): its US basis
+   *                                                  is the currency paid at the purchase-date rate
+   *                                                  (Reg. §1.988-2(a)(2)(iv)(B)), so its currency movement
+   *                                                  rides inside the capital gain. Read in a plan with a
+   *                                                  non-USD brokerage; an authored one is the rate the lot
+   *                                                  was bought at (design 149 Q1).
    * @param {boolean}     [opts.inflationLinked=false] - BOND holdings only (design 66 §G5): a TIPS / inflation-linked
    *                                                  bond. Its principal indexes to CPI each year (via
    *                                                  `state.cpiAccumulator`), so its cash coupon (marketValue × couponRate)

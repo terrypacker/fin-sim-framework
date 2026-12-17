@@ -763,7 +763,8 @@ function _extractUsSaleRecords(currentEntry, journal, settleRate = null, typeReg
     const usd      = v => convertAtRate(v, currency, 'USD', rate);
 
     const proceeds  = usd(d.proceeds);
-    const costBasis = usd(d.costBasis ?? (d.proceeds - (d.gain ?? 0)));
+    // Design 149 — a non-USD lot's US basis, re-expressed at this rate, where the emitter measured one.
+    const costBasis = usd(d.usCostBasis ?? d.costBasis ?? (d.proceeds - (d.gain ?? 0)));
     // Σ of EVERY US gain accumulator this disposal touched — long, short, collectible
     // and the §1250 slice. Schedule D column (h) is the whole taxable gain of the row;
     // the rate groups inside it are restated on lines 18 and 19, not netted out of it.

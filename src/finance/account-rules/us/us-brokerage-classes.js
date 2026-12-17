@@ -24,6 +24,7 @@ import { section988ForBondPrincipal } from '../bond-currency-basis.js';
 import { toMs } from '../main-residence.js';
 import { withoutTraditionalSecurity } from '../../tax/au/au-traditional-security.js';
 import { auFxStampRate, auFxContext } from '../../holdings/au-fx-basis.js';
+import { usFxContext, usDisposalBases } from '../../holdings/us-fx-basis.js';
 import { washPendingEntriesForDisposal } from '../../tax/us/wash-sale.js';
 
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
@@ -324,8 +325,11 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
     // Design 142 — the AU base is translated only when the lots ARE the basis; an
     // action-supplied `costBasis` (the bare-event API) names no lots and so no rate.
     const auFx = action.costBasis == null ? auFxContext(state, sa) : {};
-    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state), auSpells: auSpellsForDisposal(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null, ...auFx });
+    // Design 149 — likewise the US basis at each lot's purchase-date rate (non-USD only).
+    const usFx = action.costBasis == null ? usFxContext(state, sa) : {};
+    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state), auSpells: auSpellsForDisposal(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null, ...auFx, ...usFx });
     const realizedBasis = action.costBasis != null ? action.costBasis : r.realizedBasis;
+    const us = usDisposalBases(r);
     const newHoldings   = r.newHoldings;
     // #800 — a loss this sale realizes enters the §1091 ledger. Only when the lots are the
     // basis: an action-supplied `costBasis` names no lots, so there is nothing to match.
@@ -345,7 +349,8 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
     // API) has no per-lot allocation, so it can't be split — treat it as all-equity.
     const collectibleProceeds = action.costBasis != null ? 0 : r.collectibleProceeds;
     const collectibleBasis    = action.costBasis != null ? 0 : r.collectibleBasis;
-    const collectibleGain     = Math.max(0, collectibleProceeds - collectibleBasis);
+    const collectibleUsBasis  = action.costBasis != null ? 0 : (us?.collectible ?? collectibleBasis);
+    const collectibleGain     = Math.max(0, collectibleProceeds - collectibleUsBasis);
     // Gold (collectible) AU cost base — stepped-up and CPI-indexed (design 57 §6.3).
     // A bullion sleeve is an ordinary AU CGT asset, so it indexes like equity; a
     // sale with no per-country override falls back to the US collectible basis.
@@ -359,7 +364,8 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
     const equityBasis           = +(realizedBasis - collectibleBasis).toFixed(2);
     const equityAuBasis         = +(realizedAuBasis - collectibleAuBasis).toFixed(2);
     const equityIndexedAuBasis  = +(realizedIndexedAuBasis - collectibleIndexedAuBasis).toFixed(2);
-    const gain          = Math.max(0, equityProceeds - equityBasis);
+    const equityUsBasis         = us ? +(us.realized - collectibleUsBasis).toFixed(2) : equityBasis;
+    const gain          = Math.max(0, equityProceeds - equityUsBasis);
     const auGain        = Math.max(0, equityProceeds - equityAuBasis);
     const auIndexedGain = Math.max(0, equityProceeds - equityIndexedAuBasis);
     // CGT 50%-discount-eligible slice (design 62 §4): the equity gain from lots held
@@ -391,6 +397,7 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
       // rather than left to the consumer's assumption, because the service drawdown
       // path emits the same action type for an AU-domiciled account.
       { type: 'STOCK_WITHDRAWAL_TAX', currency: 'USD', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain, auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain, residency, usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain, proceeds: equityProceeds, costBasis: equityBasis, description: sa.name || key, stateKey: key,
+        ...(us ? { usCostBasis: equityUsBasis } : {}),   // design 149
         // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
         ...(action.costBasis != null ? {} : deferredGainFields(r)),
         // Design 143 phase 5 — Case A's s115-115 discount.
@@ -412,6 +419,7 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
       // standalone collectible (design 91 §8.9): without them this disposal is assessed
       // but never disclosed on the AU CGT worksheet.
       taxActions.push({ type: 'COLLECTIBLE_SALE_TAX', currency: 'USD', gain: collectibleGain, auGain: collectibleAuGain, auIndexedGain: collectibleIndexedAuGain, isGold: true, residency, usShortTermGain: cUsShort, usLongTermGain: cUsLong, auShortTermGain: cAuShort, auLongTermGain: cAuLong, proceeds: collectibleProceeds, costBasis: collectibleBasis, stateKey: key,
+        ...(us ? { usCostBasis: collectibleUsBasis } : {}),
         ...(action.costBasis != null ? {} : deferredGainFields(r, { collectible: true })),
         ...(action.costBasis != null ? {} : post2027DiscountFields(r, { collectible: true })) });
     }

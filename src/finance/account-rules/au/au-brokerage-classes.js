@@ -14,6 +14,7 @@ import { Reducer, PRIORITY, AccountServiceReducer } from '../../../simulation-fr
 import { HandlerEntry }       from '../../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../../simulation-framework/actions.js';
 import { consumeHoldings } from '../../holdings/holdings-fifo.js';
+import { usFxContext, usDisposalBases } from '../../holdings/us-fx-basis.js';
 import { disposalTermFields, auCpiRate } from '../../holdings/holding-period.js';
 import { resolveDrawdownSelection, withRebalanceCoupling } from '../../holdings/holdings-selection.js';
 import { resolveCashKey } from '../cash-routing.js';
@@ -407,8 +408,12 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
     // Design 90 §9 step 2 — the signed, §1222-charactered split. Requested for BOTH
     // countries even though this is an AU account: a US person is taxed on worldwide
     // gains, so the US character of an AU disposal is not optional.
-    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state), auSpells: auSpellsForDisposal(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null });
+    // Design 149 — the US basis at each lot's purchase-date rate (§1.988-2(a)(2)(iv)), only
+    // when the lots ARE the basis; a bare-event `costBasis` names no lots and so no rate.
+    const usFx = action.costBasis == null ? usFxContext(state, sa) : {};
+    const r = consumeHoldings(sa.holdings ?? [], salePrice, { indexation: { level: auLevel, asOfMs, country: 'AU', cpiRate: auCpiRate(state), auSpells: auSpellsForDisposal(state) }, selection, terms: { asOfMs, countries: ['US', 'AU'] }, securities: state.securities ?? null, ...usFx });
     const realizedBasis = action.costBasis != null ? action.costBasis : r.realizedBasis;
+    const us = usDisposalBases(r);
     const newHoldings   = r.newHoldings;
     // AU cost-base reset (design 36 §12.2): realized AU basis from each lot's
     // stepped-up cost base; no step-up ⇒ falls back to realizedBasis (auGain === gain).
@@ -424,14 +429,16 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
     // per-lot allocation to split, so it is treated as all-equity, as in the US reducer.
     const collectibleProceeds = action.costBasis != null ? 0 : (r.collectibleProceeds ?? 0);
     const collectibleBasis    = action.costBasis != null ? 0 : (r.collectibleBasis    ?? 0);
-    const collectibleGain     = Math.max(0, collectibleProceeds - collectibleBasis);
+    const collectibleUsBasis  = action.costBasis != null ? 0 : (us?.collectible ?? collectibleBasis);
+    const collectibleGain     = Math.max(0, collectibleProceeds - collectibleUsBasis);
     const collectibleAuBasis        = r.collectibleBasisByCountry?.AU        ?? collectibleBasis;
     const collectibleIndexedAuBasis = r.collectibleIndexedBasisByCountry?.AU ?? collectibleAuBasis;
 
     // The equity (non-collectible) portion is the total less the collectible slice.
     const equityProceeds = +(salePrice - collectibleProceeds).toFixed(2);
     const equityBasis    = +(realizedBasis - collectibleBasis).toFixed(2);
-    const gain        = Math.max(0, equityProceeds - equityBasis);
+    const equityUsBasis  = us ? +(us.realized - collectibleUsBasis).toFixed(2) : equityBasis;
+    const gain        = Math.max(0, equityProceeds - equityUsBasis);
     const auGain      = Math.max(0, equityProceeds - (realizedAuBasis - collectibleAuBasis));
     const auIndexedGain = Math.max(0, equityProceeds - (realizedIndexedAuBasis - collectibleIndexedAuBasis));
     // CGT 50%-discount-eligible slice (design 62 §4): gain from lots held ≥12 months
@@ -457,6 +464,7 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
            usShortTermGain: collTerms.usShortTermGain, usLongTermGain: collTerms.usLongTermGain,
            auShortTermGain: collTerms.auShortTermGain, auLongTermGain: collTerms.auLongTermGain,
            proceeds: collectibleProceeds, costBasis: collectibleBasis,
+           ...(us ? { usCostBasis: collectibleUsBasis } : {}),
            // Design 132 — the gold slice's s112-160 deferred gain, if any.
            ...(action.costBasis != null ? {} : deferredGainFields(r, { collectible: true })),
            // Design 143 phase 5 — Case A's s115-115 discount.
@@ -479,6 +487,8 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
         },
       },
       [{ type: 'AU_STOCK_WITHDRAWAL_TAX', gain, auGain: tsec.auGain, auIndexedGain: tsec.auIndexedGain, auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain, residency, usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain, proceeds: equityProceeds, costBasis: equityBasis, description: sa.name || key, stateKey: key,
+         // Design 149 — Form 8949's basis, at each lot's purchase-date rate.
+         ...(us ? { usCostBasis: equityUsBasis } : {}),
          // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
          ...(action.costBasis != null ? {} : deferredGainFields(r)),
          ...(action.costBasis != null ? {} : post2027DiscountFields(r)) },

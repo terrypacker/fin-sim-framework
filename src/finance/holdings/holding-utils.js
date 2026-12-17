@@ -14,6 +14,7 @@ import { resolveEquityMarketMix }      from './default-allocations.js';
 import { ALLOCATION }                  from './allocation.js';
 import { AU_PRE2027_KEY }              from '../tax/au/au-cgt-2027-constants.js';
 import { AU_FX_BASIS_RATE, auFxStampRate, blendedAuFxRate, mergedAuFxRate } from './au-fx-basis.js';
+import { US_FX_BASIS_RATE, takesUsFxRate, usFxStamp, blendedUsFxRate, mergedUsFxRate } from './us-fx-basis.js';
 
 /**
  * ─── THE VALUE-CHANGE PRIMITIVES (design 93 §4) ───────────────────────────────
@@ -506,15 +507,23 @@ export function resize(h, factor) {
  * @param {number|null} [opts.auFxRate=null] - design 142: the AUD rate the added basis is
  *   acquired at (`lotVintage().auFxRate`). A lot carrying `auFxBasisRate` blends to the
  *   AU-base-weighted rate; absent, the lot keeps its rate.
+ * @param {number|null} [opts.usFxRate=null] - design 149: the USD rate the added basis is
+ *   acquired at (`usFxStamp`); the lot's `fxBasisRate` blends to the harmonic, basis-weighted
+ *   rate, an unstamped lot standing at `usFxOpening`.
+ * @param {number|null} [opts.usFxOpening=null]
  * @returns {object} a new holding
  */
-export function addValue(h, amount, { basisDelta = amount, auFxRate = null } = {}) {
+export function addValue(h, amount, { basisDelta = amount, auFxRate = null, usFxRate = null, usFxOpening = null } = {}) {
   if (!h || !Number.isFinite(amount) || amount === 0) return h;
   const out = _addValueMoney(h, amount, basisDelta);
   if (h.costBaseByCountry != null && basisDelta !== 0) {
     out.costBaseByCountry = addToCountryBases(h.costBaseByCountry, basisDelta);
   }
   if (h[AU_FX_BASIS_RATE] > 0) out[AU_FX_BASIS_RATE] = blendedAuFxRate(h, basisDelta, auFxRate);
+  if (usFxRate > 0) {
+    const us = blendedUsFxRate(h, basisDelta, usFxRate, usFxOpening);
+    if (us !== undefined) out[US_FX_BASIS_RATE] = us;
+  }
   return out;
 }
 
@@ -645,10 +654,13 @@ export function split(h, ratio) {
  * @param {number|null} [auFxRate] - design 142: the lot is re-acquired in full, so its AUD
  *   rate is the new acquisition's. A rate stamps it; null removes a stale one; omitted
  *   (a caller with no clock) leaves the lot as it was.
+ * @param {number|null} [usFxRate=null] - design 149: likewise the lot's USD rate, stamped
+ *   when given on a lot that takes one.
  * @returns {object} a new holding
  */
-export function establish(h, value, auFxRate) {
+export function establish(h, value, auFxRate, usFxRate = null) {
   if (!h) return h;
+  if (usFxRate > 0 && takesUsFxRate(h)) h = { ...h, [US_FX_BASIS_RATE]: usFxRate };
   if (auFxRate !== undefined) {
     const had = h[AU_FX_BASIS_RATE] !== undefined;
     if (auFxRate > 0) h = { ...h, [AU_FX_BASIS_RATE]: auFxRate };
@@ -692,8 +704,9 @@ export function scaleHoldings(holdings, oldBalance, newBalance, vintage = null) 
   if (oldBalance <= 0) {
     if (newBalance <= 0) return holdings;
     const auFx = vintage == null ? undefined : (vintage.auFxRate ?? null);
-    return _establishByMix(holdings, holdings, newBalance, vintage?.openingMix, auFx)
-      ?? holdings.map((h, i) => i === 0 ? establish(h, newBalance, auFx) : h);
+    const usFx = vintage?.usFxRate ?? null;
+    return _establishByMix(holdings, holdings, newBalance, vintage?.openingMix, auFx, usFx)
+      ?? holdings.map((h, i) => i === 0 ? establish(h, newBalance, auFx, usFx) : h);
   }
   // design 93 §5.0a item 2 — the two DIRECTIONS are different operations, and treating
   // them alike was the last blending path design 62 §9 never reached.
@@ -830,6 +843,8 @@ export function lotVintage(state, account) {
     ...(openingMix ? { openingMix } : {}),
     // Design 142 — present only for a non-AUD account while the household is AU-resident.
     ...(auFxRate != null ? { auFxRate } : {}),
+    // Design 149 — present only for a non-USD brokerage in a plan with the measure on.
+    ...usFxStamp(state, account),
   };
 }
 
@@ -885,9 +900,9 @@ export function openingMixShares(eligible, amount, mix, round = true) {
 }
 
 /** `establish` each lot `openingMixShares` names; null when it names none. */
-function _establishByMix(holdings, eligible, amount, mix, auFxRate) {
+function _establishByMix(holdings, eligible, amount, mix, auFxRate, usFxRate = null) {
   const shares = openingMixShares(eligible, amount, mix);
-  return shares && holdings.map(h => shares.has(h?.id) ? establish(h, (h.marketValue ?? 0) + shares.get(h.id), auFxRate) : h);
+  return shares && holdings.map(h => shares.has(h?.id) ? establish(h, (h.marketValue ?? 0) + shares.get(h.id), auFxRate, usFxRate) : h);
 }
 
 /**
@@ -978,6 +993,7 @@ export function vintageLotId(holdings, baseId) {
 export function distributeHoldingsCredit(holdings, amount, {
   stateKey = 'acct', year = null, purchaseMs = null, priceLevel = null,
   label = 'Reinvested income', only = null, openingMix = null, auFxRate = null,
+  usFxRate = null, usFxOpening = null,
 } = {}) {
   if (!Array.isArray(holdings) || holdings.length === 0 || amount === 0) return holdings;
   // `only` restricts which lots the credit may be weighted across and land in (design 106
@@ -991,10 +1007,10 @@ export function distributeHoldingsCredit(holdings, amount, {
   if (total <= 0) {
     // No market value to weight against — the credit is split by the account's market mix
     // when it has one, and otherwise BECOMES the first ELIGIBLE position.
-    const byMix = _establishByMix(holdings, eligible, amount, openingMix, auFxRate);
+    const byMix = _establishByMix(holdings, eligible, amount, openingMix, auFxRate, usFxRate);
     if (byMix) return byMix;
     const firstId = eligible[0]?.id;
-    return holdings.map(h => h?.id === firstId ? establish(h, (h.marketValue ?? 0) + amount, auFxRate) : h);
+    return holdings.map(h => h?.id === firstId ? establish(h, (h.marketValue ?? 0) + amount, auFxRate, usFxRate) : h);
   }
 
   if (year == null) {
@@ -1031,7 +1047,7 @@ export function distributeHoldingsCredit(holdings, amount, {
   }
   if (buckets.size === 0) {
     const firstId = eligible[0]?.id;
-    return holdings.map(h => h?.id === firstId ? establish(h, (h.marketValue ?? 0) + amount, auFxRate) : h);
+    return holdings.map(h => h?.id === firstId ? establish(h, (h.marketValue ?? 0) + amount, auFxRate, usFxRate) : h);
   }
 
   let next    = holdings.slice();
@@ -1051,7 +1067,7 @@ export function distributeHoldingsCredit(holdings, amount, {
       // Same bucket, same year — the vintage lot this year's earlier payments opened.
       // Merging within a vintage is not the blend the rule forbids: no holding-period
       // test can distinguish two payments made in the same year into the same sleeve.
-      next[idx] = addValue(next[idx], share, { auFxRate });
+      next[idx] = addValue(next[idx], share, { auFxRate, usFxRate, usFxOpening });
       return;
     }
     // `promoteToUnitised` is the BIRTH stamp, not just the boundary one (design 94 §9.5c).
@@ -1099,6 +1115,8 @@ export function distributeHoldingsCredit(holdings, amount, {
       inflationLinked:       template.inflationLinked === true,
       // Design 142 — the AUD rate of this acquisition, only when one is due.
       ...(auFxRate > 0 ? { [AU_FX_BASIS_RATE]: auFxRate } : {}),
+      // Design 149 — the USD rate of this acquisition, on a lot that takes one.
+      ...(usFxRate > 0 && takesUsFxRate(template) ? { [US_FX_BASIS_RATE]: usFxRate } : {}),
     }, { price: prevailingPrice(bucketLots.get(key)) }));
   });
   // design 93 §5.5 — compaction is the other half of the lot rule. This path opens one lot
@@ -1323,7 +1341,11 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
     if (!h || typeof h.id !== 'string' || !h.id.startsWith(policy.prefix)) return null;
     if ((h.marketValue ?? 0) <= 0) return null;
     if (asOfMs - _purchaseTs(h) < SEASONED_MS) return null;
-    const fields = Object.keys(h).filter(k => !mergeable.has(k)).sort();
+    // Design 149 — a non-debt lot's positive `fxBasisRate` is a §1001 basis rate, merged
+    // harmonically, so only its presence keys (below). Every other `fxBasisRate` (a BOND's G9
+    // rate, an explicit null) stays an ordinary keyed field, exactly as before.
+    const usRated = h.fxBasisRate > 0 && h.allocation !== ALLOCATION.BOND;
+    const fields = Object.keys(h).filter(k => !mergeable.has(k) && !(usRated && k === 'fxBasisRate')).sort();
     return JSON.stringify([
       ...fields.map(k => [k, h[k] instanceof Date ? h[k].getTime() : h[k]]),
       // A blended field's NULL-ness is not blendable: a lot whose coupon floats is a
@@ -1333,6 +1355,8 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
       // spread the stamped lots' rate over basis that was never acquired in Australia. Only
       // a stamped lot adds the marker, so an unstamped lot's key is exactly what it was.
       ...(h[AU_FX_BASIS_RATE] != null ? [['auFxBasisRate:set', true]] : []),
+      // Design 149 — see `usRated`.
+      ...(usRated ? [['fxBasisRate:set', true]] : []),
     ]);
   };
 
@@ -1400,6 +1424,12 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
     // Design 142 — AU-base-weighted, so the merged lot's AUD cost is the sum of its parts'.
     const auFx = mergedAuFxRate(idxs.map(i => holdings[i]));
     if (auFx !== undefined) merged[AU_FX_BASIS_RATE] = auFx;
+    // Design 149 — a non-debt lot's USD rate, harmonic and basis-weighted. A BOND's G9 rate
+    // is keyed below, so bonds that merge share it.
+    if (!(base.allocation === ALLOCATION.BOND)) {
+      const usFx = mergedUsFxRate(idxs.map(i => holdings[i]));
+      if (usFx !== undefined) merged[US_FX_BASIS_RATE] = usFx;
+    }
     if (isUnitised(base)) {
       // Value flows from the count; `syncHolding` re-derives marketValue and faceValue.
       // The price comes with it: Σvalue / Σunits is the only price at which the merged

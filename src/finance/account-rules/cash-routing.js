@@ -12,6 +12,7 @@ import { ACCOUNT_ROLES } from '../state/account-roles.js';
 import { convertNetOfFee, fxFeeIn } from '../fx/fx-conversion.js';
 import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 import { auFxStampRate } from '../holdings/au-fx-basis.js';
+import { usFxStamp } from '../holdings/us-fx-basis.js';
 
 /**
  * Resolve the state key of the cash pool a country's debits/credits should hit
@@ -189,6 +190,7 @@ export function creditSaleProceeds(accountService, state, destKey, amount, fromC
     date, label: 'Sale proceeds',
     priceLevel: state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1,
     auFxRate: auFxStampRate(state, dest),   // design 142
+    ...usFxStamp(state, dest),              // design 149
   });
   if (toCcy === fromCcy || !(amount > 0)) {
     credit(amount);

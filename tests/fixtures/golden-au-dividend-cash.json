@@ -1718,6 +1718,7 @@
  "usFeieElected": false,
  "usFilingSingle": false,
  "usFilingSingleBase": false,
+ "usFxOpeningRate": 1.52,
  "usHouseProperty": {
   "accumulatedDepreciation": 0,
   "acquisitionDate": null,

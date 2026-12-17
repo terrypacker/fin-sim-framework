@@ -545,6 +545,9 @@ export class StateSchemaRegistry {
     this.register('usFeieElected',               ParameterValueType.boolean());
     // Design 142 Q1 — the opening USD→AUD rate of a plan that starts AU-resident.
     this.register('auFxOpeningRate',             ParameterValueType.fxRate());
+    // Design 149 — the AUD-per-USD opening rate of a plan with a non-USD brokerage: its
+    // presence turns on the US basis measure, and lots held at the start stand at it.
+    this.register('usFxOpeningRate',             ParameterValueType.fxRate());
     // Design 147 — the Div 775 ledger on USD cash: on in a plan that is ever AU-resident,
     // and the AUD-per-USD rate a balance with no history is seeded at.
     this.register('auForexMethod',               ParameterValueType.text());
@@ -731,6 +734,9 @@ export class StateSchemaRegistry {
     this.registerPattern('*.holdings.*.acquisitionPriceLevel', ParameterValueType.decimal(4));
     // Design 142 — the AUD rate of a foreign-currency lot's AU acquisition.
     this.registerPattern('*.holdings.*.auFxBasisRate', ParameterValueType.fxRate());
+    // Design 149 (and 87 G9 on a bond) — units of the account's currency per USD at the lot's
+    // US acquisition.
+    this.registerPattern('*.holdings.*.fxBasisRate',   ParameterValueType.fxRate());
 
     // Account / asset settings that are not money.
     this.registerPattern('*.drawdownPriority',      ParameterValueType.integer());

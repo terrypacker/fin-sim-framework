@@ -366,6 +366,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
+    "fxBasisRate": 1.4722004454,
     "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2031",
     "inflationLinked": false,
     "issuingState": null,
@@ -395,6 +396,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
+    "fxBasisRate": 1.4706741144,
     "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2032",
     "inflationLinked": false,
     "issuingState": null,
@@ -2402,6 +2404,7 @@
  "usFeieElected": false,
  "usFilingSingle": false,
  "usFilingSingleBase": false,
+ "usFxOpeningRate": 1.52,
  "usHouseProperty": {
   "accumulatedDepreciation": 0,
   "acquisitionDate": null,

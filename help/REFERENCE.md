@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-285 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 195 action types · 108 tools · 485 state field types · 95 topics · 157 design docs
+285 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 195 action types · 108 tools · 487 state field types · 95 topics · 157 design docs
 
 ---
 
@@ -2389,7 +2389,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (485)
+## State field types (487)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2458,6 +2458,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `*.holdings.*.dividendYield` | rate |
 | `*.holdings.*.duration` | decimal |
 | `*.holdings.*.faceValue` | currency |
+| `*.holdings.*.fxBasisRate` | fxRate |
 | `*.holdings.*.label` | text |
 | `*.holdings.*.marketValue` | currency |
 | `*.holdings.*.parPerUnit` | currency |
@@ -2811,6 +2812,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usFilingSingleBase` | boolean |
 | `usFilingStatus` | text |
 | `usForeignPassiveActivityIncomeYTD` | currency(USD) |
+| `usFxOpeningRate` | fxRate |
 | `usInvestmentInterestCarryforward` | currency(USD) |
 | `usInvestmentInterestYTD` | currency(USD) |
 | `usLongTermCapitalLossCarryforward` | currency(USD) |

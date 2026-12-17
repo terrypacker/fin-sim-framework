@@ -35,6 +35,7 @@ import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
 import { withoutTraditionalSecurity } from '../tax/au/au-traditional-security.js';
 import { washPendingEntriesForDisposal } from '../tax/us/wash-sale.js';
 import { AU_FX_BASIS_RATE, auFxStampRate, auFxContext } from '../holdings/au-fx-basis.js';
+import { usFxStamp, usFxContext, usDisposalBases } from '../holdings/us-fx-basis.js';
 import { drawSuperTaxFree } from '../account-rules/au/super-components.js';
 import { AU_INTEREST, applyFlow, isUsRetirementAccount, stepUpAuInterest } from '../tax/au/au-retirement-interest.js';
 
@@ -439,6 +440,8 @@ export class AccountService extends AssetService {
     if (!allocation) { this.transaction(targetAccount, amount, date); return; }
     // Design 142 — the AUD rate of this purchase; null unless it is due.
     const auFxRate = state ? auFxStampRate(state, targetAccount) : null;
+    // Design 149 — and the USD rate, in a non-USD brokerage.
+    const usFx = state ? usFxStamp(state, targetAccount) : {};
 
     if (allocation === ALLOCATION.BOND && targetAccount.forwardLadder) {
       const ms = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : new Date(date).getTime());
@@ -475,6 +478,9 @@ export class AccountService extends AssetService {
         acquisitionPriceLevel: auCpiLevel,
         label:        'Pool flow purchase',
         auFxBasisRate: auFxRate,
+        // Design 149 — the USD rate, on a lot that takes one (null is the constructor's default).
+        fxBasisRate:  usFx.usFxRate > 0 && allocation !== ALLOCATION.BOND && allocation !== ALLOCATION.CASH
+          ? usFx.usFxRate : null,
       })];
       return;
     }
@@ -486,6 +492,7 @@ export class AccountService extends AssetService {
       priceLevel: auCpiLevel,
       label:      'Pool flow purchase',
       auFxRate,
+      ...usFx,
     });
     let placed = false;
     const next = [];
@@ -517,7 +524,7 @@ export class AccountService extends AssetService {
    * @param {number} amount - positive, in the account's own currency
    * @param {{ date?: Date|number|null, priceLevel?: number, label?: string }} [opts]
    */
-  creditPurchase(account, amount, { date = null, priceLevel = 1, label = 'Purchase', auFxRate = null } = {}) {
+  creditPurchase(account, amount, { date = null, priceLevel = 1, label = 'Purchase', auFxRate = null, usFxRate = null, usFxOpening = null } = {}) {
     const holdings = account?.holdings;
     const ms = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : null);
     const invested = Array.isArray(holdings)
@@ -533,6 +540,7 @@ export class AccountService extends AssetService {
       label,
       ...(openingMix ? { openingMix } : {}),
       ...(auFxRate != null ? { auFxRate } : {}),
+      ...(usFxRate != null ? { usFxRate, usFxOpening } : {}),   // design 149
     });
   }
 
@@ -1881,7 +1889,7 @@ export class AccountService extends AssetService {
       // a stamped design-61 target, bias the sleeve order toward its over-weight class.
       const acctSelection = withRebalanceCoupling(selection, account);
       const brokerageFifo = account.type === ACCOUNT_TYPE.BROKERAGE
-        ? consumeHoldings(account.holdings ?? [], withdraw, { indexation: auCtx, selection: acctSelection, terms: termCtx, securities: state?.securities ?? null, ...auFxContext(state, account) })
+        ? consumeHoldings(account.holdings ?? [], withdraw, { indexation: auCtx, selection: acctSelection, terms: termCtx, securities: state?.securities ?? null, ...auFxContext(state, account), ...usFxContext(state, account) })
         : null;
       // #800 — a loss this sale realizes enters the §1091 ledger, as a rebalance leg's does.
       // Read here, before transaction() below touches the lots. US-domiciled only (§1091 is
@@ -1914,7 +1922,10 @@ export class AccountService extends AssetService {
         // reducer so the engine and event-driven disposal paths agree.
         const collProceeds = brokerageFifo.collectibleProceeds ?? 0;
         const collBasis    = brokerageFifo.collectibleBasis    ?? 0;
-        const collGain     = Math.max(0, collProceeds - collBasis);
+        // Design 149 — the US bases at each lot's purchase-date rate, for a non-USD brokerage.
+        const us           = usDisposalBases(brokerageFifo);
+        const collUsBasis  = us?.collectible ?? collBasis;
+        const collGain     = Math.max(0, collProceeds - collUsBasis);
         // Per-country AU bases for the gold slice — bullion is an ordinary AU CGT asset,
         // so it takes both the residency step-up and CPI indexation.
         const collAuBasis        = brokerageFifo.collectibleBasisByCountry?.AU        ?? collBasis;
@@ -1922,7 +1933,8 @@ export class AccountService extends AssetService {
         const collAuGain         = Math.max(0, collProceeds - collAuBasis);
         const collIndexedAuGain  = Math.max(0, collProceeds - collIndexedAuBasis);
         const equityProceeds = +(withdraw - collProceeds).toFixed(2);
-        const gain   = Math.max(0, equityProceeds - (realizedBasis   - collBasis));
+        const usEquityBasis = us ? +(us.realized - collUsBasis).toFixed(2) : null;
+        const gain   = Math.max(0, equityProceeds - (usEquityBasis ?? (realizedBasis - collBasis)));
         const auGain = Math.max(0, equityProceeds - (realizedAuBasis - collAuBasis));
         const auIndexedGain = Math.max(0, equityProceeds - (realizedIndexedAuBasis - collIndexedAuBasis));
         // CGT 50%-discount-eligible slice (design 62 §4): equity gain from lots held
@@ -1951,6 +1963,7 @@ export class AccountService extends AssetService {
           auDiscountableGain: tsec.auDiscountableGain, auTraditionalGain: tsec.auTraditionalGain, residency,
           usShortTermGain, usLongTermGain, auShortTermGain: tsec.auShortTermGain, auLongTermGain: tsec.auLongTermGain,
           proceeds: equityProceeds, costBasis: +(realizedBasis - collBasis).toFixed(2), description: account.name || key,
+          ...(us ? { usCostBasis: usEquityBasis } : {}),   // design 149: Form 8949's basis
           // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
           ...deferredGainFields(brokerageFifo),
           ...post2027DiscountFields(brokerageFifo),   // design 143 phase 5
@@ -1988,6 +2001,7 @@ export class AccountService extends AssetService {
             // Schedule D, Form 8949 or AU CGT worksheet row. The equity leg above has
             // carried them all along, off the same FIFO tally.
             proceeds: collProceeds, costBasis: collBasis,
+            ...(us ? { usCostBasis: collUsBasis } : {}),
             ...deferredGainFields(brokerageFifo, { collectible: true }),
             ...post2027DiscountFields(brokerageFifo, { collectible: true }),
             description: account.name || key,

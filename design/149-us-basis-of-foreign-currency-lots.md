@@ -1,6 +1,6 @@
 # Design 149 — The USD basis of a US person's foreign-currency lots (#871)
 
-**Status:** PROPOSED 17 Dec 2026. Awaiting the owner on §8.
+**Status:** ACCEPTED 17 Dec 2026. The owner took every recommendation in §8: Q1 (b), Q2 yes, Q3 yes, Q4 phase 4. Phase 1 BUILT (§9); phases 2–4 open.
 **Closes:** #871. **Builds on:** design 87 (the §988 currency ledger; G9's `fxBasisRate` on foreign bonds; §14.6, the #869 cash sleeve), design 142 (the same gap on the AU side: the per-lot AUD rate `auFxBasisRate` and its multiplier inside `consumeHoldings`), design 146 (the NRA spouse wrapper).
 
 ## 1. The defect
@@ -110,3 +110,57 @@ The measure is one multiply per consumed lot, only on non-USD brokerages. The st
 - **Q2 — bonds the run buys:** stamp them in phase 3, which turns on G9's §988 principal leg for in-sim AUD bond purchases? Recommended yes. Without it, an AUD bond bought during the run has no currency measure on either the §988 or the capital side.
 - **Q3 (D1) — one field:** reuse `fxBasisRate` for every allocation, read by allocation, instead of a new US-only field? Recommended yes.
 - **Q4 — assets outside a brokerage:** an AU house, AU collectibles and AU company stakes have the same gap (`AU_HOUSE_SALE_TAX` converts the AUD gain at the sale-date rate). Bring them in as phase 4, mirroring design 142's Q3 asset stamp, or file them separately? Recommended phase 4. The §1.988-2(a)(2)(ii)(B) machine example is exactly the scalar-asset case.
+
+## 9. Phase 1 as built (17 Dec 2026)
+
+**Helpers: `holdings/us-fx-basis.js`.**
+- `usFxStampRate` and `usFxStamp` give the rate to stamp: a non-USD brokerage, in a plan with the measure on, gets today's `USD_AUD`.
+- `usFxContext` gives the disposal context.
+- `usBaseMul` is the multiplier: spot ÷ lot rate, or ÷ the opening rate for a lot with none.
+- `blendedUsFxRate` and `mergedUsFxRate` are harmonic and basis-weighted, because a lot's USD cost is base ÷ rate.
+- `usDisposalBases` reads the US bases off a `consumeHoldings` result.
+- `takesUsFxRate` excludes BOND and CASH everywhere.
+
+**The switch: `state.usFxOpeningRate`.** The cross-border toolset projects it as the plan's opening rate, and only for a plan with a non-USD brokerage (`hasNonUsdBrokerage`). Its presence turns stamping and measuring on. Its value is the rate of an opening lot with no authored `fxBasisRate` (Q1 (b)). Every other plan's state is unchanged. A plan without the cross-border toolset has no exchange rate in state and never reaches the measure.
+
+**The measure: `consumeHoldings`.** It takes `usSpot` and `usOpeningRate`, tallies `realizedBasisByCountry.US` and the US term buckets with `usMul`, and returns `collectibleUsBasis` for the gold slice.
+
+**The emitters:**
+- the drawdown (account-service);
+- the AU brokerage sale reducer;
+- the US brokerage sale reducer, whose context is empty for a USD account.
+
+Each one:
+- measures the US `gain` on the US basis;
+- carries `usCostBasis` on the action, which the Form 8949 row now reads before `costBasis`;
+- leaves `costBasis` as the AUD figure the AU worksheet reads.
+
+The US gain on an AUD brokerage sale is booked by the AU module's `AU_STOCK_WITHDRAWAL_TAX`, which reads `gain` and the US term fields, so it needed no change.
+
+**The stamps (D6):**
+- `lotVintage`, which covers reinvestment and every wrapper deposit through `distributeHoldingsCredit`, `addValue`, `establish` and `scaleHoldings`;
+- `creditPurchase` (sale proceeds) and `_creditTarget` (pool purchases);
+- the rebalancer's `_newSleeve`;
+- the harvester's three rebuy branches.
+
+Compaction merges stamped non-bond lots at the harmonic rate. It never merges a stamped lot with an unstamped one, and keeps every other `fxBasisRate` (a BOND's, an explicit null) as an exact key, as before. An earlier version listed `fxBasisRate` as mergeable outright, and USD ladder rungs carrying `fxBasisRate: null` then merged with rungs carrying no such key. The goldens caught it.
+
+**State schema.** `usFxOpeningRate` and `*.holdings.*.fxBasisRate` are registered as fxRate.
+
+**Tests.** `tests/unit/evt-us-fx-basis.test.mjs`, USFX-1..11:
+- the measure on the AU sale reducer, including a currency loss that turns an AUD gain into a US loss;
+- the opening-rate fallback, and measure off ⇒ unchanged;
+- the gold slice;
+- bond and cash exclusion, and a partial sale keeping the rate;
+- the stamp gate, the reinvest stamp, the harmonic blend and merge, and compaction;
+- the drawdown path end to end through the US module.
+
+**Goldens.** Additions only: stamped rates on in-run lots in the eighteen goldens with an AUD brokerage, and `usFxOpeningRate`. No golden sells AUD equity under the measure, so no tax figure moved. A golden was tried for it and dropped: the default plan's income covers its spending, so even with its AUD accounts emptied it draws across the border from US savings.
+
+**Cost.** Unmeasurable: the study and benchmark plans ran the same in both orders.
+
+**What phase 2 must do.** The study plan (a cross-border plan with an AUD brokerage) is unchanged on 20 seeds: its AUD equity is sold only by the rebalancer. Phase 2 (the rebalancer, harvester and corporate-action disposals) is therefore where this design first reaches a real plan.
+
+**Found on the way, not fixed:**
+- **An expense event's `fundFrom` naming a brokerage** debits it as cash (`EXPENSE_DEBIT`): no lot is sold and no gain is realised.
+- **The §904 basket.** On an AU-resident AUD sale, the AU module adds the AU-measured gain to the foreign passive basket, not the US-measured one (a note in that reducer already records the asymmetry for the s855-45 step-up). With this design, the two now also differ by the currency leg.

@@ -128,6 +128,16 @@ export function auForexElectionAccounts(accounts) {
     .map(a => a.stateKey);
 }
 
+/**
+ * Design 149 — whether the plan holds a brokerage in a currency other than USD.
+ * @param {object[]} accounts
+ * @returns {boolean}
+ */
+export function hasNonUsdBrokerage(accounts) {
+  const ccy = (a) => a.currency?.code ?? a.currency ?? (a.country === 'AU' ? 'AUD' : 'USD');
+  return accounts.some(a => a.type === 'brokerage' && ccy(a) !== 'USD');
+}
+
 /** Design 147 Q3 — whether the plan starts in, or ever moves to, Australia. */
 function _everAuResident(context) {
   const p = context.parameters ?? {};
@@ -464,6 +474,12 @@ export const US_AU_CROSS_BORDER = {
       // a plan starting in the US, whose lots get the move-date rate at the step-up.
       ...(startingResidency === 'AU'
         ? { auFxOpeningRate: p.exchangeRateUsdToAud ?? DEFAULT_USD_AUD_RATE } : {}),
+      // Design 149 — the US basis of a lot in a non-USD brokerage is at its purchase-date rate
+      // (§1.988-2(a)(2)(iv)(B)). Its presence turns the measure on; its value is the rate of
+      // a lot held at the start with no authored `fxBasisRate` (Q1). Projected only for a plan
+      // with such a brokerage, so every other plan's state is unchanged.
+      ...(hasNonUsdBrokerage(context.accounts ?? [])
+        ? { usFxOpeningRate: p.exchangeRateUsdToAud ?? DEFAULT_USD_AUD_RATE } : {}),
     };
 
     if (Object.keys(people).length > 0) patches.people = people;

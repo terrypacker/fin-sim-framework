@@ -9,6 +9,7 @@
  */
 
 import { auBaseMul, isAuOrdinaryBond } from './au-fx-basis.js';
+import { takesUsFxRate, usBaseMul } from './us-fx-basis.js';
 import { AU_PRE2027_KEY, AU_DEEMED_SALE_MS } from '../tax/au/au-cgt-2027-constants.js';
 import { auResidencyTest, withoutDeemedSale } from '../tax/au/au-residency-tests.js';
 import { ALLOCATION, isCollectibleAllocation } from './allocation.js';
@@ -121,6 +122,13 @@ import { instrumentOf, instrumentFieldOf, securityOf } from './holding-utils.js'
  *   Design 142: today's AUD per unit of the account's currency. A lot carrying
  *   `auFxBasisRate` then has every AU figure measured from base × (rate ÷ spot), the
  *   s960-50(4) translation. Absent ⇒ every AU figure as before.
+ * @param {number|null} [opts.usSpot=null]
+ *   Design 149: today's units of the account's currency per USD, for a non-USD brokerage. A
+ *   non-BOND, non-CASH lot then has its US basis (`realizedBasisByCountry.US`, the US term
+ *   tally, `collectibleUsBasis`) measured as base × (spot ÷ `fxBasisRate`), so converting the
+ *   gain at today's rate gives §1.988-2(a)(2)(iv)(A) less (iv)(B). Absent ⇒ as before.
+ * @param {number|null} [opts.usOpeningRate=null]
+ *   Design 149 Q1: the plan's opening rate, for lots with no rate of their own.
  * @param {number|null} [opts.auOpeningRate=null]
  *   Design 142 Q1: the opening rate of a plan that started AU-resident, for lots with no
  *   rate of their own (`auFxContext` supplies both).
@@ -191,7 +199,7 @@ function _emptyTermTally(countries) {
   return out;
 }
 
-export function consumeHoldings(holdings, amount, { indexation = null, selection = null, terms = null, securities = null, auSpot = null, auOpeningRate = null } = {}) {
+export function consumeHoldings(holdings, amount, { indexation = null, selection = null, terms = null, securities = null, auSpot = null, auOpeningRate = null, usSpot = null, usOpeningRate = null } = {}) {
   if (!Array.isArray(holdings) || holdings.length === 0 || amount <= 0) {
     return { realizedBasis: 0, realizedBasisByCountry: {}, realizedIndexedBasisByCountry: {}, realizedDiscountableGainByCountry: {}, realizedGainByCountryAndTerm: {}, collectibleGainByCountryAndTerm: {}, collectibleProceeds: 0, collectibleBasis: 0, collectibleBasisByCountry: {}, collectibleIndexedBasisByCountry: {}, section988: null, newHoldings: holdings ?? [], consumed: 0 };
   }
@@ -203,7 +211,11 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     // Design 142 — a lot bought after the move has a rate but no stepped-up AU base, and its
     // AU basis still differs from the US one once translated, so AU must be tallied.
     if (auSpot > 0 && (h?.auFxBasisRate > 0 || auOpeningRate > 0)) countries.add('AU');
+    // Design 149 — a lot in a non-USD brokerage whose US basis is at its own rate.
+    if (usSpot > 0 && takesUsFxRate(h) && (h.fxBasisRate > 0 || usOpeningRate > 0)) countries.add('US');
   }
+  const usOn = countries.has('US') && usSpot > 0;
+  let collectibleUsBasis = 0;
   // Design 132 — the pre-2027 AU base is a deferred-gain input, not a country: it gets its
   // own tally below rather than a `realizedBasisByCountry` entry that would fall back to
   // the US basis for every lot that does not carry it.
@@ -319,6 +331,9 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     // today's rate: base × (lot rate ÷ spot). Exactly 1 for a lot with no rate, a caller
     // that passes no spot, or a rate equal to spot, so all three are today's arithmetic.
     const auMul = auBaseMul(h, { auSpot, auOpeningRate });
+    // Design 149 — the US mirror: §1.988-2(a)(2)(iv)(B) puts the basis in at the purchase-date
+    // rate, so it is re-expressed at today's: base × (spot ÷ lot rate). 1 unless `usOn`.
+    const usMul = usOn ? usBaseMul(h, { usSpot, usOpeningRate }) : 1;
     // Design 143 phase 5 (#779) — `reform` is non-null when s115-105 applies to this lot.
     // After 2027 the lot is then measured as `hm`, its deemed sale undone; the real lot
     // `h` still carries the remainder. A nominal or Div 230 bond is not a CGT asset.
@@ -332,10 +347,11 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     if (isCollectibleAllocation(h.allocation)) {
       collectibleProceeds += take;
       collectibleBasis    += basisShare;
+      if (usOn) collectibleUsBasis += basisShare * usMul;
     }
     for (const c of countries) {
       const cb = hm.costBaseByCountry?.[c] ?? (h.costBasis ?? 0);
-      realizedBasisByCountry[c] += isCash ? take : cb * fraction * (c === 'AU' ? auMul : 1);
+      realizedBasisByCountry[c] += isCash ? take : cb * fraction * (c === 'AU' ? auMul : c === 'US' ? usMul : 1);
     }
     if (idxCountry) {
       const cb        = hm.costBaseByCountry?.[idxCountry] ?? (h.costBasis ?? 0);
@@ -410,7 +426,7 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
       const bucket = isColl ? collectibleGainByCountryAndTerm : realizedGainByCountryAndTerm;
       for (const c of termCountries) {
         const cb       = hm.costBaseByCountry?.[c] ?? (h.costBasis ?? 0);
-        const cbShare  = isCash ? take : cb * fraction * (c === 'AU' ? auMul : 1);
+        const cbShare  = isCash ? take : cb * fraction * (c === 'AU' ? auMul : c === 'US' ? usMul : 1);
         // The country's own acquisition date: the deemed one where a residency step-up
         // stamped it (AU, s855-45), else the real purchase date. Only AU steps up
         // (`residency-cost-base-policy.js`), so the US arm of this reads the true
@@ -542,6 +558,8 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     collectibleGainByCountryAndTerm,
     collectibleProceeds: +collectibleProceeds.toFixed(2),
     collectibleBasis:    +collectibleBasis.toFixed(2),
+    // Design 149 — the gold slice's US basis at today's rate; present only when US was tallied.
+    ...(usOn ? { collectibleUsBasis: +collectibleUsBasis.toFixed(2) } : {}),
     collectibleBasisByCountry,
     collectibleIndexedBasisByCountry,
     // Null — not a zeroed object — when nothing §988 was consumed, so a caller cannot

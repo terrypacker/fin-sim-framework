@@ -1,0 +1,185 @@
+/*
+ * Copyright (c) 2026 Terry Packer.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+/**
+ * us-fx-basis.js — design 149: the dollar basis of a US person's foreign-currency lot.
+ *
+ * §1.988-2(a)(2)(iv)(B): stock bought for nonfunctional currency takes as its basis the
+ * currency paid, translated "at the spot rate on the settlement date of the purchase";
+ * (iv)(A) translates the amount realised at the sale's. (a)(2)(ii)(B) does the same for any
+ * other property. So a lot's US basis belongs at its purchase-date rate, and the model's old
+ * measure (the foreign-currency gain converted at the sale-date rate) re-marked it to the
+ * sale date.
+ *
+ * The rate is the lot's `fxBasisRate`: units of the account's currency per USD when the US
+ * person acquired it, the field design 87 G9 already gives a foreign BOND. Read by allocation:
+ *
+ *   - an EQUITY, gold or other non-debt lot takes the basis multiplier here (§1001 capital);
+ *   - a BOND lot keeps G9's §988 principal leg and takes no multiplier (phase 3 will stamp
+ *     the bonds a run buys);
+ *   - a CASH lot takes neither: the #869 ledger is its currency measure.
+ *
+ * Unlike design 142's AUD rate this is not gated on residency (the US measures a citizen's
+ * gain wherever they live). It is gated on the plan: `state.usFxOpeningRate` is projected by
+ * the cross-border toolset only for a plan with a non-USD brokerage, so every other plan
+ * carries no new field and stays byte-identical.
+ *
+ * The rate is in currency per USD, so a lot's USD cost is base ÷ rate. Blends and merges are
+ * therefore HARMONIC means weighted by basis, where design 142's (AUD per unit, cost =
+ * base × rate) are arithmetic.
+ */
+
+import { assetCurrency } from './au-fx-basis.js';
+
+/** Lot field: units of the account's currency per USD at the lot's US acquisition. */
+export const US_FX_BASIS_RATE = 'fxBasisRate';
+
+const NONE = Object.freeze({});
+
+/** Does a lot of this allocation take the §1001 basis rate? Not CASH (#869), not BOND (G9). */
+export function takesUsFxRate(h) {
+  return h != null && h.allocation !== 'CASH' && h.allocation !== 'BOND';
+}
+
+/**
+ * Today's units of `ccy` per USD, or null. Only USD and AUD exist in the model.
+ * @param {object} state
+ * @param {string} ccy
+ * @returns {number|null}
+ */
+export function usSpotRate(state, ccy) {
+  if (ccy === 'USD') return 1;
+  if (ccy !== 'AUD') return null;
+  const r = state?.effectiveExchangeRates?.USD_AUD;
+  return Number.isFinite(r) && r > 0 ? r : null;
+}
+
+/** The plan's opening rate, present only when the US measure is on (see the module doc). */
+function _opening(state) {
+  const o = state?.usFxOpeningRate;
+  return o > 0 ? o : null;
+}
+
+/**
+ * The rate to stamp on a lot opened now in `account`, or null: the account is not a
+ * brokerage, is USD (or names no currency), the plan has the measure off, or there is no
+ * rate in state.
+ * @param {object} state
+ * @param {object} account
+ * @returns {number|null}
+ */
+export function usFxStampRate(state, account) {
+  if (account?.type !== 'brokerage') return null;
+  if (_opening(state) == null) return null;
+  const ccy = assetCurrency(account);
+  if (ccy == null || ccy === 'USD') return null;
+  return usSpotRate(state, ccy);
+}
+
+/**
+ * The stamp options a lot-opening helper takes (`addValue`, `distributeHoldingsCredit`,
+ * `establish` via `lotVintage`): today's rate, and the opening rate that an unstamped lot
+ * being topped up stands at. Empty when no stamp is due.
+ * @param {object} state
+ * @param {object} account
+ * @returns {{ usFxRate?: number, usFxOpening?: number }}
+ */
+export function usFxStamp(state, account) {
+  const r = usFxStampRate(state, account);
+  return r == null ? NONE : { usFxRate: r, usFxOpening: _opening(state) };
+}
+
+/**
+ * The translation context a disposal from `account` needs, as `consumeHoldings` options:
+ * today's rate and the opening rate. Empty for a USD account or a plan with the measure off.
+ * @param {object} state
+ * @param {object} account
+ * @returns {{ usSpot?: number, usOpeningRate?: number }}
+ */
+export function usFxContext(state, account) {
+  const s = usFxStampRate(state, account);
+  return s == null ? NONE : { usSpot: s, usOpeningRate: _opening(state) };
+}
+
+/**
+ * The factor that re-expresses a lot's basis at today's rate for the US: spot ÷ lot rate, so
+ * toUSD(proceeds − base × factor) = proceeds ÷ spot − base ÷ lot rate, which is
+ * §1.988-2(a)(2)(iv)(A) less (iv)(B).
+ *
+ * The lot's rate is its own `fxBasisRate`, else the plan's opening rate (design 149 Q1).
+ * Exactly 1 for a lot that takes no rate, with no rate, with no spot, or at spot.
+ * @param {object} h
+ * @param {{ usSpot?: number|null, usOpeningRate?: number|null }} [ctx]
+ * @returns {number}
+ */
+export function usBaseMul(h, { usSpot = null, usOpeningRate = null } = {}) {
+  if (!(usSpot > 0) || !takesUsFxRate(h)) return 1;
+  const r = h[US_FX_BASIS_RATE] > 0 ? h[US_FX_BASIS_RATE] : usOpeningRate;
+  return (r > 0 && r !== usSpot) ? usSpot / r : 1;
+}
+
+/**
+ * The rate of a lot after `basisDelta` of basis is added to it at `rate`: the harmonic,
+ * basis-weighted blend, so the lot's USD cost is old base ÷ old rate + delta ÷ rate.
+ *
+ * - No rate offered, a non-positive delta, or a lot that takes no rate ⇒ unchanged.
+ * - An unstamped lot stands at `opening` (it was held at the start); with no opening rate
+ *   either it stays unstamped.
+ *
+ * @param {object} lot        - the lot BEFORE the addition
+ * @param {number} basisDelta - basis being added (account currency)
+ * @param {number|null} rate  - the rate the addition is acquired at
+ * @param {number|null} [opening=null]
+ * @returns {number|undefined} the blended rate, or the lot's current one
+ */
+export function blendedUsFxRate(lot, basisDelta, rate, opening = null) {
+  const own = lot?.[US_FX_BASIS_RATE];
+  if (!takesUsFxRate(lot) || !(rate > 0) || !(basisDelta > 0)) return own;
+  const base = lot.costBasis ?? 0;
+  if (!(base > 0)) return rate;
+  const cur = own > 0 ? own : opening;
+  if (!(cur > 0)) return own;
+  if (cur === rate) return cur;
+  return +((base + basisDelta) / (base / cur + basisDelta / rate)).toFixed(10);
+}
+
+/**
+ * The rate of a lot formed by merging `lots`: harmonic and basis-weighted over the lots that
+ * carry one. Undefined when none does. (Compaction never merges a stamped lot with an
+ * unstamped one, so the mix does not arise there.)
+ * @param {object[]} lots
+ * @returns {number|undefined}
+ */
+export function mergedUsFxRate(lots) {
+  let base = 0, usd = 0, any;
+  for (const h of lots) {
+    const r = h?.[US_FX_BASIS_RATE];
+    if (!(r > 0)) continue;
+    any ??= r;
+    const b = h.costBasis ?? 0;
+    base += b;
+    usd  += b / r;
+  }
+  if (base > 0 && usd > 0) return +(base / usd).toFixed(10);
+  return any;
+}
+
+/**
+ * The US bases of a `consumeHoldings` result measured with a US context, or null when it was
+ * not (a USD account, the measure off, or no lot that takes a rate). `realized` replaces the
+ * generic `realizedBasis` in the US gain, and `collectible` the gold slice's basis.
+ * @param {object} r - the `consumeHoldings` result
+ * @returns {{ realized: number, collectible: number }|null}
+ */
+export function usDisposalBases(r) {
+  const realized = r?.realizedBasisByCountry?.US;
+  if (realized == null) return null;
+  return { realized, collectible: r.collectibleUsBasis ?? r.collectibleBasis ?? 0 };
+}
