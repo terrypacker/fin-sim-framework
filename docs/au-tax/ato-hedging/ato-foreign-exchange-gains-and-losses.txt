@@ -1,0 +1,1675 @@
+
+
+
+Foreign exchange gains and losses
+The tax rules for gains and losses on the disposal of, or
+rights or obligations to receive or pay, foreign currency.
+
+Last updated 28 October 2024
+
+
+
+
+Legislation
+The foreign exchange (forex) measures are contained in Division 775
+and Subdivisions 960-C and 960-D of the Income Tax Assessment
+Act 1997 (ITAA 1997).
+
+These provisions were inserted into the ITAA 1997 by the New
+Business Tax System (Taxation of Financial Arrangements) Act (No.
+1) 2003.
+
+
+Foreign currency gains and losses
+Division 775 of the ITAA 1997 contains rules under which foreign
+currency gains and losses are brought to account when they have
+been ‘realised’. This is the case even if the monetary elements of the
+transaction are not converted to Australian dollars.
+
+These rules apply when one of the following forex realisation events
+happens:
+
+  Forex realisation event 1 – Disposal of foreign currency
+
+  Forex realisation event 2 – Ceasing to have a right to receive foreign
+  currency
+
+  Forex realisation event 3 – Ceasing to have an obligation to receive
+  foreign currency
+
+  Forex realisation event 4 – Ceasing to have an obligation to pay
+  foreign currency
+
+  Forex realisation event 5 – Ceasing to have a right to pay foreign
+  currency.
+
+These rules apply to gains or losses that are attributable to
+fluctuations in a currency exchange rate, or to an agreed exchange
+rate differing from an actual exchange rate.
+
+If a gain or loss is brought to tax both under Division 775 and under
+another provision of the tax law, it is respectively assessable or
+deductible only under these measures.
+
+Special rules apply to some short-term transactions if capital gains tax
+(CGT) and depreciating assets are acquired or disposed of, unless an
+election is made that these rules not apply – Capital assets and the 12
+month rule.
+
+Common forex transactions include those made through foreign
+currency denominated accounts, shares and hedging transactions.
+Division 775 does not apply to financial arrangements that are subject
+to Division 230 of the ITAA 1997 – refer to Taxation of financial
+arrangements (TOFA).
+
+
+Translation rules
+Subdivision 960-C of the ITAA 1997 provides for a general translation
+(conversion) rule which, broadly, expresses all tax relevant amounts in
+Australian currency. There is a regulation-making power under which,
+for example, a particular translation method could be prescribed.
+
+Subdivision 960-D of the ITAA 1997 allows certain entities to make an
+election to use a foreign currency (applicable functional currency) to
+account for its transactions.
+
+
+When the forex measures started
+The measures generally apply prospectively to the realisation of
+assets, rights and obligations acquired or assumed on or after the
+applicable commencement date. This is most commonly the first day
+of the 2003-04 income year (that is, for most taxpayers, 1 July 2003).
+
+If, however, you have an early substituted accounting period, and the
+first day of your 2003-04 income year is earlier than 1 July 2003, the
+applicable commencement date is the first day of the 2004-05 income
+year.
+
+Generally, tax consequences of gains or losses on existing forex
+assets, rights and obligations that were acquired or assumed before
+the applicable commencement date are to be determined under the
+law as it was before these measures.
+
+
+  Example scenario
+
+  ABC Pty Ltd is an early balancer that has a substituted
+  accounting period (SAP) that operates from 1 January to
+  31 December. It sells trading stock to overseas buyers in a
+  foreign currency. As the beginning of its 2003-2004 income year
+  is 1 January 2003, the new forex measures will not apply to its
+  foreign currency dealings until 1 January 2004. As an early
+  balancer, this is the first day of ABC Pty Ltd's 2004-2005 income
+  year. Therefore, the applicable commencement date of the new
+  forex measures for ABC Pty Ltd will be 1 January 2004.
+
+  This applies equally to conversion of its foreign sourced income
+  to Australian dollars. The new conversion rules will not apply to
+  ABC Pty Ltd until 1 January 2004.
+
+
+Two exceptions to the prospective application of the measures are:
+
+  Transitional election
+
+  Extension of an existing loan contract measure
+
+Transitional election
+You could choose to have the measures apply to the realisation of
+existing foreign currency, rights and obligations. For most taxpayers,
+this election had to be made by 16 January 2004. A specific anti-
+avoidance rule can be applied if you used this election to take undue
+advantage of differences in treatment between the current and
+previous laws.
+
+
+Extension of an existing loan contract measure
+If you have an existing loan that is extended by either a new contract,
+or a variation of the existing contract, the measures will apply after the
+extension.
+
+
+
+  Forex realisation events
+  Details of the 5 specified forex events where disposal between
+  entities brings about forex gains or losses.
+
+
+
+
+  Capital assets and the 12 month rule
+  Allows short-term foreign exchange gains and losses to be
+  treated consistently with an underlying asset. NAT 9391
+
+
+
+
+  Translation (conversion) rules
+   The forex general translation rule used to translate all tax-
+   relevant amounts into Australian currency.
+
+
+   Common forex transactions
+   Common forex transactions are those made through foreign
+   currency denominated accounts, shares and hedging
+   transactions.
+
+
+
+
+   In detail
+   Detailed information about foreign exchange gains and losses.
+
+
+
+
+QC 16867
+
+
+
+Forex realisation events
+Details of the 5 specified forex events where disposal
+between entities brings about forex gains or losses.
+
+Last updated 1 March 2016
+
+
+
+
+Forex realisation event 1
+Forex realisation event 1 occurs when there is a disposal from one
+entity to another (that is, a change in the beneficial ownership
+happens - capital gains tax (CGT event) A1 – of foreign currency, or a
+right or part of a right to receive foreign currency.
+
+The time of the event is when the foreign currency, or the right or part
+of the right is disposed of.
+
+You make a foreign exchange (forex) realisation gain if you dispose of
+foreign currency, or a right or part of a right to receive foreign currency
+for more than you paid for it, to the extent that the gain is due to
+fluctuations in the value of the foreign currency. This will usually be
+when the proceeds on disposal of the foreign currency, measured in
+Australian dollars, are more than the cost of acquiring the foreign
+currency, measured in Australian dollars.
+You make a forex realisation loss if you dispose of foreign currency, or
+rights or parts of rights to foreign currency for less than you paid for
+them. This is to the extent that a loss is due to fluctuations in the value
+of the foreign currency.
+
+
+Forex realisation event 2
+Forex realisation event 2 occurs when you cease to have a right, or
+part of a right, to receive foreign currency. A right to receive foreign
+currency includes a right to receive an amount of Australian currency
+that is calculated by reference to an exchange rate. The term 'right'
+includes a right that is contingent upon something happening.
+
+The right, or part of a right, must cease, and be one of the following:
+
+  a right to receive income, or a right that represents ordinary income
+  or statutory income – other than under the capital gains tax (CGT)
+  provisions
+
+  a right created in return for ceasing to hold a depreciating asset
+
+  a right created or acquired for paying or agreeing to pay Australian
+  or foreign currency
+
+  a right created in return for a realisation event happening for a CGT
+  asset.
+
+If you cease to hold a right to receive foreign currency because you
+have disposed of that right to another entity, forex realisation event 2
+does not apply, but forex realisation event 1 does.
+
+The event happens when you cease to have the right - commonly
+when a right to receive foreign currency is satisfied by the actual
+receipt of that currency.
+
+You make a forex realisation gain if the value of the foreign currency
+received when the event happens exceeds the amount you were
+entitled to receive, measured at the tax recognition time. This is to the
+extent that the gain is due to a currency exchange rate effect. The
+amount you are entitled to receive is called the 'forex cost base'.
+
+The values of the foreign exchange at the relevant times will, for most
+taxpayers, be measured in Australian dollars.
+
+The measures specify when the forex cost base is to be measured.
+The specified time when the forex cost base of a right is measured
+depends on the particular type of right. The classes of right used to
+specify the tax recognition time correspond to the classes of right to
+which forex realisation event 2 applies. For example, in the case of a
+right received which represents ordinary or statutory income, the tax
+recognition time is the time when the income first becomes
+assessable. In the case of ordinary income, that time is the time of
+derivation. For statutory income, that time is when the requirement
+first arises to include the statutory income in assessable income.
+
+You make a forex realisation loss to the extent that the value of the
+foreign currency you receive when the event happens is less than the
+amount you were entitled to receive, measured at the tax recognition
+time, because of a currency exchange rate effect. You can also make a
+loss if you have paid for an option entitling you to receive foreign
+currency, and that option is not exercised. The amount of the loss is
+the amount paid for the option.
+
+A currency exchange rate effect occurs when either currency
+exchange rates fluctuate, or when an agreed exchange rate differs
+from an actual exchange rate.
+
+
+Forex realisation event 3
+Forex realisation event 3 occurs when you cease to have an obligation,
+or part of an obligation, to receive foreign currency if the obligation
+was assumed in return for the creation or acquisition of a right to pay
+either foreign currency or Australian currency, or is an obligation under
+an option to sell foreign currency.
+
+An obligation to receive foreign currency includes an obligation to
+receive an amount of Australian currency that is calculated by
+reference to an exchange rate. The term 'obligation' includes an
+obligation that is contingent upon something happening.
+
+The event happens when you cease to have the obligation - commonly
+when an obligation to receive foreign currency is satisfied by the
+actual receipt of that currency.
+
+Broadly, you make a forex realisation gain to the extent that the value
+of the foreign currency bought exceeds the amounts expended to
+acquire it because of a currency exchange rate effect. Generally, the
+amounts expended to acquire the foreign currency are referred to as
+the net costs of assuming the obligation. In the case of an option
+issued by you that is not ultimately exercised, the gain is the amount
+you received for issuing the option.
+
+For most taxpayers, the values of the foreign exchange at the relevant
+times will be measured in Australian dollars.
+
+The net costs of assuming the obligation are, broadly speaking, any
+consideration you must provide to fulfil the obligation, less any
+consideration received for assuming the obligation that has not already
+been brought to account as assessable income.
+
+The value of the consideration to be provided by you to fulfil the
+obligation is measured at the time you receive an amount in
+satisfaction of the obligation.
+
+Broadly, you make a forex realisation loss to the extent that the value
+of the foreign currency bought is less than the amount expended to
+acquire it because of a currency exchange rate effect. The amounts
+expended (the net costs of assuming the obligation) are calculated as
+for forex realisation gains.
+
+A currency exchange rate effect occurs when either currency
+exchange rates fluctuate, or when an agreed exchange rate differs
+from an actual exchange rate.
+
+
+Forex realisation event 4
+Forex realisation event 4 occurs when you cease to have an obligation,
+or part of an obligation, to pay foreign currency. An obligation to pay
+foreign currency includes an obligation to pay an amount of Australian
+currency that is calculated by reference to an exchange rate. The term
+'obligation' includes an obligation that is contingent upon something
+happening.
+
+The obligation, or part of the obligation, must cease and be one of the
+following:
+
+  an obligation that is an expense or outgoing you can deduct
+
+  an obligation that is an element in the calculation of a net
+  assessable or deductible amount
+
+  an obligation that is (broadly speaking) an element of the cost base
+  of a capital gains tax (CGT) asset
+  an obligation incurred for certain depreciating assets, or a project
+  amount, under the capital allowances regime
+
+  an obligation incurred in return for receiving Australian or foreign
+  currency, or the right to receive such currency
+
+  an obligation under an option to buy foreign currency.
+
+The event happens when you cease to have the obligation, or part of
+the obligation - commonly when you actually make the payment of
+foreign currency.
+
+You make a forex realisation gain if the amount paid to meet the
+obligation is less than the proceeds of assuming the obligation,
+measured at the tax recognition time. This is to the extent that the
+gain is due to a currency exchange rate effect. You also make a forex
+realisation gain if you receive a payment in return for granting another
+party an option obliging them to sell foreign currency, and that option
+is not exercised.
+
+The proceeds of assuming the obligation are, broadly, the
+consideration you are entitled to receive in return for incurring the
+obligation, less any amounts already brought to account as assessable
+income.
+
+The measures specify when the proceeds of assuming the obligation
+are to be measured. The specified time when the proceeds of
+assuming the obligation are to be measured depends on the particular
+type of obligation. For example, if the obligation relates to an expense
+that is deductible, the tax recognition time is when the expense is
+incurred.
+
+For most taxpayers, the values of the foreign exchange at the relevant
+times will be measured in Australian dollars.
+
+You make a forex realisation loss if the amount paid to satisfy the
+obligation is more than the proceeds of assuming the obligation,
+measured at the tax recognition time. This is to the extent that the loss
+is due to a currency exchange rate effect.
+
+A currency exchange rate effect occurs either when currency
+exchange rates fluctuate, or when an agreed exchange rate differs
+from an actual exchange rate.
+
+
+Forex realisation event 5
+Forex realisation event 5 occurs when you cease to have a right or part
+of a right to pay foreign currency, and the right is created or acquired
+in return for assuming specified types of obligations for either foreign
+currency or Australian currency, or is a right under an option to sell
+foreign currency.
+
+A right to pay foreign currency includes a right to pay an amount of
+Australian currency that is calculated by reference to an exchange
+rate. The term 'right' includes a right that is contingent upon something
+happening.
+
+The event happens when you cease to have the right, or part of the
+right - commonly when the right is exercised by paying the foreign
+currency.
+
+Broadly, you will make a forex realisation gain to the extent that the
+value of the foreign currency paid under the right is less than the value
+of the amount you are entitled to receive in satisfaction of the right
+because of a 'currency exchange rate effect'. Generally, the amount
+you are entitled to receive in satisfaction of the right is called the 'forex
+entitlement base'.
+
+For most taxpayers, the values of the foreign exchange at the relevant
+times will be measured in Australian dollars.
+
+The forex entitlement base is, broadly, any consideration you are
+entitled to receive in satisfaction of the right, less any consideration
+provided to acquire the right that has not already given rise to an
+allowable deduction.
+
+The value of the consideration you are entitled to receive in
+satisfaction of the right is measured at the time you pay an amount in
+satisfaction of the right.
+
+Broadly, you will make a forex realisation loss to the extent that the
+value of the foreign currency paid under the right is greater than the
+value of the amount you are entitled to receive in satisfaction of the
+right because of a currency exchange rate effect. In the case of an
+option bought by you that is not exercised, the loss is the amount paid
+to acquire the option.
+
+A currency exchange rate effect occurs either when currency
+exchange rates fluctuate, or when an agreed exchange rate differs
+from an actual exchange rate.
+Forex realisation event ordering rules
+The following foreign exchange (forex) information deals with the
+ordering rules which may apply where transactions denominated in a
+foreign currency give rise to multiple forex realisation events.
+
+Under section 775-65 of the Income Tax Assessment Act 1997
+(ITAA 1997), generally, only one of the five main forex realisation
+events is to be counted if multiple forex realisation events occur
+simultaneously.
+
+
+Multiple forex realisation events
+The most common situations in which multiple forex realisation events
+occur is in relation to:
+
+  options to buy or sell foreign currency for another foreign currency
+
+  forward exchange contracts involving two foreign currencies.
+
+Specific rules for particular forex events which occur in the case of
+options and forward contracts are outlined in subsections 775-65(1),
+(2) and (3) of the ITAA 1997.
+
+When more than one of the five main forex realisation events occur
+simultaneously in respect of the same rights or obligations, but none of
+the specific rules for options and forward contracts apply, the 'residual
+rule' contained in subsection 775-65(4) of the ITAA 1997 applies. This
+residual rule prescribes that you are to apply the forex realisation event
+that is most appropriate and ignore any remaining events.
+
+The following examples illustrate the application of the specific rules
+to:
+
+  the holder of an option to buy a foreign currency for another foreign
+  currency
+
+  a taxpayer with a forward contract to purchase a foreign currency
+  using another foreign currency.
+
+
+
+  Example 1: holder of an option to buy a foreign
+  currency for another foreign currency
+  AustCo, a resident company of Australia, purchases a call option
+  over 1,000 US dollars (US$). This call option gives the holder a
+  right to buy US$1,000 in three months time for 1,500 New
+  Zealand dollars (NZ$).
+
+  At the end of the three months, AustCo decides to exercise the
+  option.
+
+  When AustCo exercises the option, it disposes of NZ$1,500 for
+  US$1,000 under the terms of the option.
+
+  At the time the option is exercised, the NZ$1,500 AustCo pays is
+  equivalent to 1,000 Australian dollars (A$) (at that
+  time, A$1.00 = NZ$1.50), and the US$1,000 it receives is
+  equivalent to A$1,250 (A$1.00 = US$0.80).
+
+  The NZ$1,500 AustCo disposed of was acquired for A$1,200
+  some time earlier (when A$1.00 = NZ$1.25).
+
+
+The following forex realisation events occur when AustCo exercises
+the option:
+
+  Forex realisation event 1 occurs when AustCo disposes of
+  NZ$1,500.
+
+  The option held by AustCo is a right to receive foreign currency
+  (namely US$), and when AustCo exercises this option and receives
+  US$1,000 this right ceases and a forex realisation event 2 occurs.
+
+  The option held by AustCo is also an obligation to pay foreign
+  currency (namely NZ$) - contingent on it exercising the option - and
+  when AustCo exercises this option and pays NZ$1,500 to the option
+  writer, its obligation to do so ceases and a forex realisation event 4
+  occurs.
+
+The forex realisation gain or loss made on each of these forex
+realisation events is summarised below.
+
+Forex realisation event 1 (disposal of NZ$1,500 cash)
+
+
+                                    Exchange               A$
+                                    rate                   value
+
+
+  Cost base of NZ$1,500             A$1.00 = NZ$1.25       $1,200.00
+
+  Capital proceeds - deemed         A$1.00 = NZ$1.50       $1,000.00
+  to be the market value of the
+  NZ$1,500 when disposed of
+  under subsection 775-40(9)
+  of the ITAA 1997
+
+  Forex realisation loss                                 $ 200.00
+
+
+Forex realisation event 2 (ending of right to receive US$1,000 under
+the option contract)
+
+
+                    Foreign
+                                  Exchange               A$
+                    currency
+                                  rate                   value
+                    amount
+
+
+  Forex cost        NZ$1,500      A$1.00 = NZ$1.50       $1,000.00
+  base
+
+  Amount            US$1,000      A$1.00 = US$0.80       $1,250.00
+  received
+  upon right
+  ending
+
+  Forex                                                  $ 250.00
+  realisation
+  gain
+
+
+Forex realisation event 4 (ending of obligation to pay US$1,000
+under the option contract)
+
+
+                    Foreign
+                                  Exchange               A$
+                    currency
+                                  rate                   value
+                    amount
+
+
+  Proceeds of       US$1,000      A$1.00 = US$0.80       $1,250.00
+  assuming
+  the
+  obligation
+
+  Amount            NZ$1,500      A$1.00 = NZ$1.50       $1,000.00
+  paid when
+  obligation
+  ceases
+
+  Forex                                                  $ 250.00
+  realisation
+  gain
+
+Under subsection 775-65(1) of the ITAA 1997, AustCo will ignore forex
+realisation event 4 in this transaction. It will, therefore, make a forex
+realisation loss of A$200 under forex realisation event 1 through the
+disposal of its NZ$1,500, and a forex realisation gain of A$250 under
+forex realisation event 2 through the exercise of its option.
+
+The residual rule in subsection 775-65(4) of the ITAA 1997 has no
+operation as the specific rule in subsection 775-65(1) of the ITAA 1997
+(relating to options to buy foreign currency) applies, and because the
+forex realisation event 1 happens to a right and/or obligation separate
+to that under the option contract to which the forex realisation event 2
+happens.
+
+
+
+  Example 2: forward contract to purchase a foreign
+  currency using another foreign currency
+  AustCo, a resident company of Australia, acquires US$1,000 for
+  A$2,000 (when A$1.00 = US$0.50).
+
+  AustCo then enters into a forward contract to sell the US$1,000
+  for 850 Euros in three months time (the settlement date).
+
+  Under the contract, AustCo sells its US$1,000 for 850 Euros on
+  the settlement date. On this day, US$1,000 is equivalent to
+  A$2,500 (A$1.00 = US$0.40), and 850 Euros is equivalent to
+  $1,062.50 (A$1.00 = 0.80 Euro).
+
+
+The following forex realisation events occur upon settlement of the
+forward contract:
+
+  Forex realisation event 1 occurs when AustCo disposes of
+  US$1,000.
+
+  The forward contract held by AustCo is a right to receive foreign
+  currency (namely Euros), and when AustCo receives 850 Euros
+  under that contract, this right ceases and a forex realisation event 2
+  occurs.
+
+  The forward contract held by AustCo is also an obligation to pay
+  foreign currency (namely US$), and when AustCo pays US$1,000
+  under that contract this obligation ceases and a forex realisation
+  event 4 occurs.
+The forex realisation gain or loss made on each of these forex
+realisation events is summarised below.
+
+Forex realisation event 1 (disposal of the US$1,000 cash)
+
+
+                                      Exchange               A$
+                                      rate                   value
+
+
+  Cost base of US$1,000               A$1.00 = US$0.50       $2,000
+
+  Capital proceeds - deemed to        A$1.00 = US$0.40       $2,500
+  be the market value of the
+  US$1,000 when disposed of
+  under subsection 775-40(9) of
+  the ITAA 1997
+
+  Forex realisation gain                                     $ 500
+
+
+Forex realisation event 2 (ending of right to receive 850 Euros under
+the forward contract)
+
+
+                    Foreign
+                                     Exchange             A$
+                    currency
+                                     rate                 value
+                    amount
+
+
+  Forex cost        US$1,000         A$1 = US$0.40        $2,500.00
+  base
+
+  Amount            850 Euros        A$1 = 0.80 Euros     $1,062.50
+  received
+  upon right
+  ending
+
+  Forex                                                   $1,437.50
+  realisation
+  loss
+
+
+Forex realisation event 4 (ending of obligation to pay US$1,000
+under the forward contract)
+
+
+                   Foreign         Exchange               A$
+                   currency        rate                   value
+                      amount
+
+
+  Proceeds of         850 Euros     A$1 = 0.80 Euros        $1,062.50
+  assuming
+  the
+  obligation
+
+  Amount              US$1,000      A$1.00 = US$0.40        $2,500.00
+  paid when
+  obligation
+  ceases
+
+  Forex                                                     $1,437.50
+  realisation
+  loss
+
+
+Under subsection 775-65(3) of the ITAA 1997, AustCo will ignore forex
+realisation event 4 in this transaction. It will, therefore, make a forex
+realisation gain of A$500 under forex realisation event 1 through the
+disposal of its US$1,000, and a forex realisation loss of A$1,437.50
+under forex realisation event 2 through the settlement of the forward
+contract.
+
+The residual rule in subsection 775-65(4) of the ITAA 1997 has no
+operation as the specific rule in subsection 775-65(3) of the ITAA 1997
+(relating to options to buy foreign currency) applies, and because the
+forex realisation event 1 happens to a right and/or obligation separate
+to that under the forward contract to which the forex realisation
+event 2 happens.
+
+
+
+
+QC 17064
+
+
+
+Capital assets and the 12 month
+rule
+Allows short-term foreign exchange gains and losses to be
+treated consistently with an underlying asset. NAT 9391
+
+Last updated 1 March 2016
+Find out about Capital assets and the 12
+month rule
+Special rules apply to some short-term transactions if capital gains tax
+(CGT) and depreciating assets are acquired or disposed of, unless an
+election is made that these rules not apply. These special rules are an
+exception to the operation of the general rules that apply when foreign
+exchange (forex) realisation events 1 to 5 occur. Broadly, they provide
+that if these sort of assets are acquired or disposed of, and the time
+between the acquisition or disposal and the due date for payment is
+not more than 12 months, any forex realisation gains and losses
+realised in the course of acquiring or disposing of the relevant asset
+are integrated into the tax treatment of the underlying asset, instead
+of being treated as a separate revenue item.
+
+For depreciating assets, if the time between the asset beginning to be
+held and the due date for payment is not more than 12 months, forex
+realisation gains and losses on payments made not more than
+12 months before or 12 months after the date the asset began to be
+held are integrated into the tax treatment of the depreciating asset.
+
+If you choose the Election out of the 12 month rule, this exception
+does not apply and the general rules will apply.
+
+If you make a forex realisation gain and the 12 month rule applies, the
+effects will most commonly be as follows:
+
+  If you dispose of a CGT asset (other than a depreciating asset), the
+  forex gain is not assessable as revenue under the forex measures,
+  but is assessed as a non-discountable capital gain.
+
+  If you have acquired a CGT asset (other than a depreciating asset),
+  the forex gain is not generally assessable under these measures,
+  but reduces the cost base or reduced cost base of the asset.
+
+  If you have acquired a depreciating asset, the forex gain is not
+  assessable under these measures, but reduces the cost of the
+  asset. If the asset has begun to depreciate under the capital
+  allowance provisions, the gain will reduce the adjustable value of
+  the asset, or the opening value of the pool in which the asset
+  resides.
+
+In general, if the forex realisation gain on acquisition is more than the
+cost or opening adjustable value or the relevant opening pool balance,
+the excess is included in your assessable income under these
+measures.
+
+If you make a forex realisation loss and the 12 month rule applies, the
+effects will most commonly be as follows:
+
+  If you dispose of a CGT asset (other than a depreciating asset), the
+  forex loss is not deductible under these measures, but is treated as
+  a capital loss.
+
+  If you have acquired a CGT asset (other than a depreciating asset),
+  the forex loss is not deductible under these measures, but
+  increases the cost base of the asset.
+
+  If you have acquired a depreciating asset, the forex loss is not
+  deductible under these measures, but will increase the cost of the
+  asset. If the asset has begun to depreciate pursuant to the capital
+  allowance provisions, the loss will increase the adjustable value of
+  the asset, or the opening value of the pool in which the asset
+  resides.
+
+The 12 month rule does not apply if you have disposed of a
+depreciating asset.
+
+For more information, see Election out of the 12 month rule.
+
+
+Forex acquisition of a CGT asset
+
+
+  Example: An investor acquires a capital gains
+  tax (CGT) asset.
+  On 1 August 2003, Art Ltd purchases a painting for US$500,000.
+  The exchange rate on this date is A$1.00 = US$0.50.
+
+  Art Ltd pays for the painting on 1 June 2004. The exchange rate
+  at this time is A$1.00 = US$0.80.
+
+  Art Ltd does not make an election out of the 12 month rule;
+  therefore, the 12 month rule will apply.
+
+  When will the foreign exchange realisation gain or loss arise?
+
+  Art Ltd will make a foreign exchange (forex) realisation gain of
+  A$375,000 when it pays for the painting on 1 June 2004.
+  For the calculation of Art Ltd’s forex realisation gain, refer to
+  Acquisition of a CGT asset (election out of 12 month rule).
+
+
+
+How should the forex realisation gain or loss be
+assessed?
+As Art Ltd pays for the painting within 12 months of acquiring it, the
+forex realisation gain reduces the cost base of the painting by an
+amount equal to the gain.
+
+The 12 month rule generally requires that forex realisation gains and
+losses on the acquisition or disposal of capital assets be folded into
+the CGT treatment of the underlying assets, if the time between that
+acquisition or disposal and the due time for payment is not more than
+12 months.
+
+Most taxpayers had a choice to elect out of the 12 month rule by
+16 January 2004. The effect of such an election is that forex realisation
+gains will be included in assessable income and forex realisation losses
+will be allowable as a deduction.
+
+Art Ltd has not made an election out of the 12 month rule.
+
+If Art Ltd pays for the painting within 12 months of acquiring the
+painting, any forex realisation gain or loss is not treated as assessable
+income or an allowable deduction. Rather, it is effectively captured
+under the CGT provisions.
+
+Art Ltd acquires the painting on 1 August 2003. It pays for the painting
+on 1 June 2004. As the period between acquisition of the painting and
+payment is less than 12 months, the forex realisation gain of
+A$375,000 is not assessable income for Art Ltd.
+
+Instead, the cost base of the painting is reduced by this amount –
+subsection 775–70(1) Item 2. Any capital gain or loss on a subsequent
+disposal of the painting will then be calculated from this reduced cost
+base.
+
+
+Disposal price of CGT asset denominated
+in foreign currency
+This example does not discuss the capital gains tax (CGT)
+consequences of the disposal of the shares.
+  Example: An investor disposes of foreign
+  shares.
+  Eleanor acquired shares in January 2003. She disposes of her US
+  shares for US$1,200 on 1 July 2005 when the exchange rate is
+  A$1.00 = US$0.50.
+
+  Eleanor receives payment on settlement on 1 August 2005 when
+  the exchange rate is A$1.00 = US$0.60.
+
+  Eleanor has not previously made an election out of the 12 month
+  rule; therefore, the 12 month rule will apply.
+
+
+
+When will the foreign exchange realisation gain or
+loss arise?
+Eleanor will make a forex realisation loss of A$400 when she receives
+payment on 1 August 2005.
+
+
+What are the consequences of any forex realisation
+gain or loss?
+As Eleanor receives payment within 12 months of disposal of the
+shares, the forex realisation loss will be a capital loss for the purposes
+of the CGT provisions.
+
+The 12 month rule, as it applies to the above facts, requires that any
+forex realisation gain or loss on the disposal of the capital assets be
+dealt with under the CGT provisions because the time between that
+disposal and the due time for payment is not more than 12 months.
+
+Most taxpayers had a choice to elect out of the 12 month rule by
+16 January 2004. The effect of this election is that forex realisation
+gains will be included in assessable income and forex realisation losses
+will be allowable as a deduction. Eleanor has not previously made an
+election out of the 12 month rule.
+
+If the disposal proceeds became due for payment within 12 months of
+the disposal of the shares, any forex realisation gain or loss is not
+treated as assessable income or an allowable deduction. Rather, it is
+dealt with under the CGT provisions.
+Eleanor disposes of the shares on 1 July 2005. She receives the
+disposal proceeds on 1 August 2005. As the period between disposal
+of the shares and receipt of the payment is less than 12 months, the
+forex realisation loss of A$400 is not an allowable deduction. Rather, it
+is a capital loss – subsection 775-75(1) Item 1 and section 104-265
+CGT event K11.
+
+
+
+
+QC 17062
+
+
+
+Translation (conversion) rules
+The forex general translation rule used to translate all tax-
+relevant amounts into Australian currency.
+
+Last updated 1 March 2016
+
+
+
+Find out about Translation (conversion)
+rules
+Translation is often referred to as 'conversion'. In this fact sheet, we
+use the term translation.
+
+The general translation rule applies to the translation of amounts of
+foreign income, expenses and other tax-relevant amounts to Australian
+dollars. Generally speaking, this applies from 1 July 2003.
+
+Under the general translation rule, all tax-relevant amounts that are
+denominated in a foreign currency must be translated into Australian
+currency (unless falling within certain limited exceptions). This enables
+all gains and losses to be calculated using a common unit of
+measurement – the Australian dollar.
+
+Examples of tax-relevant amounts include an amount of:
+
+   ordinary income
+
+   an expense
+
+   an obligation
+
+   a liability
+
+   a receipt
+  a payment
+
+  consideration
+
+  a value.
+
+These amounts may be on revenue account, capital account or
+otherwise.
+
+The general translation rule applies regardless of whether the foreign
+income is remitted to Australia or not. One significant change from the
+law as it applied before the operation of these measures is that foreign
+currency denominated liabilities on capital account are translated into
+Australian dollars (on a realisation basis) without the need for actual
+conversion into Australian currency.
+
+
+Who does the general translation rule
+apply to?
+The forex measures (including the general translation rule) apply to all
+taxpayers.
+
+Banks and similar financial institutions were excluded from the
+measures until the application date of the Tax Laws Amendment
+(Taxation of Financial Arrangements) Act 2009 (for most affected
+entities – that is 1 July 2010).
+
+
+When does the general translation rule
+apply?
+The general translation rule usually applies prospectively to foreign
+currency denominated tax-relevant amounts that arise on, or after, the
+applicable commencement date. The applicable commencement date
+is most commonly the first day of the 2003-04 income year which, for
+most taxpayers, is 1 July 2003.
+
+If you have an early substituted accounting period, and the first day of
+your 2003-04 income year is earlier than 1 July 2003, your applicable
+commencement date is the first day of the 2004-05 income year.
+
+You may continue to convert tax-relevant amounts to Australian dollars
+using average or year end rates under the previous rules for converting
+amounts (as set out in Taxation Ruling IT 2498) if all the following
+conditions are met:
+
+  the tax-relevant amounts arise from a transaction, event, or thing
+  that involves an amount of foreign currency that was acquired
+  before your applicable commencement date, or a right or obligation
+  for foreign currency that arose under a contract entered into before
+  that time
+
+  the disposal of that foreign currency amount, or the disposal or
+  cessation of the right or obligation results in a foreign exchange
+  (forex) realisation gain or loss
+
+  you have not made a transitional election.
+
+
+
+
+  Example
+  A taxpayer entered into a contract before 1 July 2003 to
+  purchase trading stock for US$100, but did not actually pay for
+  the trading stock until after that date. The value of US$100 in
+  Australian dollar terms was different at the date of contract from
+  the value at the date of payment, and the taxpayer has not made
+  a transitional election.
+
+  In this example, the three conditions above will be met.
+  Accordingly, the taxpayer's tax-relevant amounts arising from
+  this transaction, such as the cost of the trading stock, may be
+  converted to Australian dollars using the previous conversion
+  rules (set out in Taxation Ruling IT 2498).
+
+
+
+
+How do translation rules apply to specific
+amounts?
+The measures specify the particular time at which particular types of
+amounts denominated in a foreign currency are translated into
+Australian currency. The table below contains examples of the more
+commonly used specific translation rules.
+
+For details of exchange rates applicable at specific times, refer to
+Foreign exchange rates.
+                                  Translate to Australian
+ Example of tax-related           dollars at the actual rate
+ amount                           that applied at the following
+                                  time
+
+
+ Ordinary income                  The earlier of the time it is
+                                  derived and the time it is
+                                  received
+
+ Statutory income other than      The earlier of the time it is first
+ capital gains or losses          required to be included in
+                                  assessable income and the
+                                  time of receipt
+
+ Deductions (other than           The earlier of the time the
+ deductions in relation to        deductible expense is incurred
+ depreciating assets)             and the time it is paid
+
+ An amount paid for a             The earlier of the time the
+ depreciating asset               payment is made and the time
+                                  the depreciating asset starts
+                                  to be held
+
+ An amount for a capital asset    The time of the relevant
+                                  transaction or event
+
+ The value of trading stock on    The exchange rate prevailing
+ hand at the end of an income     at the time the item became
+ year calculated using the cost   trading stock on hand
+ method
+
+ The value of trading stock on    The exchange rate applying at
+ hand at the end of an income     the end of the income year
+ year, calculated using the
+ market selling method or the
+ replacement method
+
+ Certain amounts required to      The exchange rate applicable
+ be withheld                      at the time the amount is
+                                  required to be withheld
+
+
+Examples of the application of the translation
+(conversion) rules
+The following are examples of the application of the translation
+(conversion) rules:
+
+  Acquisition of an overseas rental property
+
+  Trading stock valuations
+
+  Translation of foreign currency rental expenses
+
+  Translation of foreign currency rental income
+
+  Translation of notional interest amounts under a hire purchase
+  arrangement
+
+  Translation of profit on notional sale under a hire purchase
+  arrangement
+
+For more information, see Translation (conversion) rules – examples.
+
+
+Where do you find exchange rates?
+We publish Average exchange rates and exchange rates applicable at
+specific times, including lists of exchange rates for selected countries,
+and average monthly and yearly rates.
+
+
+How to use an average exchange rate?
+Instead of using the exchange rate prevailing at the specific times
+listed in the table above, in many cases regulations now give you the
+option of using an average rate of exchange instead.
+
+For more information about translation using average rates, refer to
+general information on average rates.
+
+
+Application of forex realisation events to
+fungible assets, rights and obligations
+Monetary assets, rights and obligations can be described as 'fungible'
+because one unit of currency is identical to and interchangeable with
+any other unit within a homogenous pool.
+
+Where any of the forex realisation events happen to a fungible asset,
+right or obligation, the event is applied on a first-in first-out (FIFO)
+basis or a weighted average basis:
+   Forex use of first-in first-out method for fungible assets, rights and
+   obligations
+
+   Forex use of weighted average basis for fungible rights and
+   obligations
+
+
+
+
+QC 17061
+
+
+
+Common forex transactions
+Common forex transactions are those made through
+foreign currency denominated accounts, shares and
+hedging transactions.
+
+Last updated 6 December 2022
+
+
+
+
+Foreign currency denominated accounts
+This foreign exchange (forex) information relates to certain foreign
+currency denominated accounts. It describes the general application
+of foreign currency tax laws to those accounts, and answers some
+frequently asked questions.
+
+A foreign currency denominated account (forex account) can be a
+forex deposit account or a forex loan account (including a forex credit
+card account).
+
+The foreign currency tax laws (forex measures) relevant to this
+information are contained in Division 775 and Subdivision 960-C of
+the Income Tax Assessment Act 1997 (ITAA 1997). The forex measures
+have broad application to transactions denominated in foreign
+currency.
+
+The forex measures set out rules for expressing the Australian
+currency values of amounts that are denominated in foreign currency,
+and explain how to calculate gains and losses that are attributable to
+currency exchange rate fluctuations. The measures treat many of
+those gains and losses as assessable income or allowable deductions.
+
+Under the forex measures:
+  assessable gains are referred to as 'forex realisation gains'
+
+  deductible losses are referred to as 'forex realisation losses'
+
+  forex realisation gains and losses only arise when 'forex realisation
+  events' happen.
+
+The forex measures apply generally to the realisation of assets, rights,
+and parts of rights acquired, and obligations and parts of obligations
+assumed, on or after the 'applicable commencement date'. Accounts
+are rights or obligations. For example, if you have a deposit account,
+such as a bank savings account, you have a right (a 'chose in action')
+that relates to the money deposited in the account. If you have a loan
+account, you have an obligation to repay.
+
+The forex measures apply to all taxpayers except for, broadly
+speaking, taxpayers that are banks or similar financial institutions.
+However, if you hold a forex account with a bank (such as a savings or
+loan account in foreign currency) you will usually have to consider the
+application of these laws in calculating your assessable income and
+allowable deductions.
+
+The '$250,000 balance election' is an important choice that may be
+helpful to taxpayers who do not have large forex account balances. If
+you satisfy all requirements for making this election, and remain
+eligible to rely on it, you can disregard certain gains and losses that
+you would otherwise have to return.
+
+
+Which forex accounts do the forex measures
+affect?
+Unless you made a 'transitional election', forex measures do not apply
+to transactions on your forex account if you opened that account:
+
+  after 19 February 1986, and
+
+  before your 'applicable commencement date'.
+
+In general, for transactions on forex accounts opened between
+19 February 1986 and your applicable commencement date, any
+taxation consequences attributable to the effect of currency exchange
+rate fluctuations are determined by application of laws that were in
+place before the forex measures applied.
+
+For most taxpayers, the 'applicable commencement date' was the first
+day of their 2003-04 income year (which in most cases was 1 July
+2003).
+
+Taxpayers on a substituted accounting period (SAP) for taxation
+purposes, and whose first day of their 2003-04 income year was
+before 1 July 2003, will have an 'applicable commencement date' of
+the first day of their 2004-05 income year.
+
+Forex accounts with a low balance
+The '$250,000 balance election' may be an attractive option for
+taxpayers who do not have large forex accounts. If you qualify for this
+election, you should consider whether you would like to choose to
+have it apply. After you make the $250,000 balance election, and
+continue to be eligible to rely on it, you will not realise any more
+assessable forex gains or deductible forex losses on withdrawals from
+relevant forex deposit accounts or repayments on relevant loan
+accounts.
+
+
+How do I make a gain or loss on my forex accounts?
+Transactions on a forex account often result in forex realisation gains
+or losses being made. Examples of this include withdrawing money
+from a foreign currency deposit account, or paying all, or part, of the
+balance of a foreign currency loan account.
+
+Forex accounts with a credit balance (that is, deposit or
+savings account)
+A forex realisation gain or loss may arise on a forex account that has a
+credit balance at the time a withdrawal is made. This is due to
+fluctuations in exchange rates which may result in the Australian dollar
+value of amounts deposited into a forex account with a credit balance
+- measured at the time of the deposit - being more than or less than
+the Australian dollar value of that amount measured at the time of
+withdrawal.
+
+The difference is usually brought to account under the forex measures
+as assessable income if it is a gain, or an allowable deduction if it is a
+loss, to the extent that the gain or loss is due to currency exchange
+rate movements between the Australian dollar and the foreign
+currency. The forex realisation gain or loss represents the gain or loss
+in Australian dollar terms made in respect of the right that was
+acquired against the banker, measured between the time the right was
+acquired (which was at the time of deposit) and the time that right
+ceased (which was at the time of withdrawal).
+Forex accounts with a debit balance (that is, loan
+account)
+A forex realisation gain or loss may arise on a forex account that has a
+debit balance at the time a repayment on that account is made. A
+common example of such an account is a forex loan account. Due to
+fluctuations in exchange rates, a forex realisation gain or loss would
+arise if the Australian dollar value of an amount - measured at the time
+you received the funds - is different from the Australian dollar value of
+that amount measured at the time you deposited (repaid) that amount
+into the loan account.
+
+The difference is usually brought to account under the forex measures
+as income, or an allowable deduction, to the extent that it is due to
+currency exchange rate movements between the Australian dollar and
+the foreign currency. The forex realisation gain or loss represents the
+gain or loss in Australian dollar terms made in respect of the obligation
+owed to the banker, measured between the time that obligation was
+incurred (which was the time the funds were received) and the time
+that obligation ceases (which is at the time of deposit).
+
+How do I work out when I deposited the actual amounts
+that I am withdrawing?
+Under the ordinary operations of the forex measures, when a
+withdrawal is made from a forex deposit account, it is essential to
+identify the Australian dollar value of the foreign currency amount
+initially deposited to the account, and its Australian dollar value on
+withdrawal. Similarly, when an amount on a forex loan account is
+repaid, it is essential to know the value of the amount initially borrowed
+and the value when it is repaid.
+
+Due to one unit of foreign exchange being identical to and
+interchangeable with another unit (a quality referred to as 'fungibility'),
+a first-in first-out rule usually applies. This rule identifies the time the
+foreign currency amount(s) that are withdrawn from a forex deposit
+account were originally deposited, and the time that the amount of a
+repayment on a forex loan account was originally borrowed. The first-
+in first-out rule applies under the ordinary operation of the forex
+measures. However, in certain circumstances, you can choose to have
+the forex measures apply differently to transactions on your forex
+accounts.
+
+The forex measures allow you to choose certain alternative methods
+that may make it easier to calculate any gains and losses on your forex
+account.
+
+Alternative methods of calculation are available by making the
+'retranslation election' or the weighted average election.
+
+
+Are my ordinary accounting calculations relevant to
+the calculation of forex realisation gains or losses
+for tax purposes?
+If you are in business, you may have to apply generally accepted
+accounting principles to work out the notional foreign exchange gain or
+loss on your forex account at the end of each income year for other
+purposes (that is, for purposes other than taxation). This accounting
+exercise is generally irrelevant for the purposes of applying the forex
+rules.
+
+The forex rules will generally only bring to account a forex realisation
+gain or loss on your forex account when you have either:
+
+  withdrawn money from your forex savings account, or
+
+  repaid some, or all, of the balance on your forex loan account.
+
+However, the 'retranslation election' operates in a way that may be
+similar to the practices you adopt for ordinary accounting purposes.
+
+
+All my foreign currency income and expenses go
+through my forex account. Do I have to separately
+convert the income and expenses for tax purposes?
+Yes. The rules governing the translation (often called the 'conversion')
+of foreign currency denominated income and expenses are different
+from the rules relating to the calculation of forex gains and losses
+resulting from the effect of exchange rate fluctuations (such as those
+on forex accounts).
+
+In very general terms, the translation rules in Subdivision 960-C of the
+ITAA 1997 specify how and when you should translate (convert)
+foreign currency denominated amounts that are relevant to taxation
+(including income and expenses) into equivalent Australian dollar
+amounts. The forex measures in Division 775 of the ITAA 1997 apply to
+calculate gains and losses that occur as a result of the effects of
+currency exchange rate fluctuations. They apply to a broad range of
+foreign currency denominated assets and liabilities (foreign currency;
+and rights, parts of rights, obligations and parts of obligations that are
+denominated in foreign currency such as a forex account).
+
+You will need to apply these translation rules to properly bring those
+amounts to account in your income tax return. The general translation
+rules will apply whether or not the income is paid into, or expenses
+paid out of, a forex account.
+
+
+Foreign currency denominated shares
+This document contains information on the application of the foreign
+exchange gain and loss Income Tax Assessment Act 1997 (the forex
+measures) to the acquisition and/or disposal of ordinary shares
+denominated in a foreign currency under Division 775 of the Income
+Tax Assessment Act 1997 (ITAA 1997).
+
+Generally, the forex measures apply prospectively to the realisation of
+assets, rights and obligations acquired or assumed on, or after, the
+commencement date. The commencement date is usually the first day
+of the 2003-04 income year, which for most taxpayers will be 1 July
+2003.
+
+
+Shares acquired or sold under contracts entered
+into before 1 July 2003
+As a general rule, former Division 3B of the Income Tax Assessment
+Act 1936 (ITAA 1936) continues to apply to currency exchange gains
+and losses of a capital nature arising from 'eligible contracts' entered
+into on, or after, 18 February 1986, and before 1 July 2003. Although
+Division 3B of the ITAA 1936 has been repealed, Taxation
+Determination TD 94/88 considers its application to ordinary shares
+denominated in a foreign currency in the limited situations where it still
+has application. Therefore, we recommend you read this information in
+conjunction with TD 94/88.
+
+
+Shares acquired or sold under contracts entered
+into from 1 July 2003
+What gains or losses do the forex measures apply to?
+The forex measures do not deal with the effect of any change in the
+exchange rate for the period of the ownership of foreign currency
+denominated ordinary shares (that is, between the time of purchase
+and the sale of the shares). Rather, as an example, if the shares are
+held on capital account, the capital gains tax (CGT) rules in Parts 3-
+1 and 3-3 of the ITAA 1997 will incorporate any foreign currency gain
+or loss which occurs between the time of acquisition and the time of
+disposal as part of the overall capital gain or loss made on the shares.
+
+The forex measures will apply in respect of the acquisition or disposal
+of foreign currency denominated shares for an amount of foreign
+currency where there is a 'currency exchange rate effect' between:
+
+  the date or time on which the contract for the acquisition or
+  disposal is made
+
+  (respectively) the date or time payment is made or disposal
+  proceeds are received.
+
+The forex measures will not give rise to a foreign exchange realisation
+(forex realisation) gain or loss where the payment for the acquisition of
+the shares, or receipt on disposal of the shares, occurs at the same
+time as the contract. After 26 April 2005, where under the purchase or
+disposal contract there is a requirement for settlement within two
+business days, the payment for the acquisition or receipt of the
+disposal proceeds will generally be translated at the exchange rate
+applicable on the date of the contract, so no forex realisation gain or
+loss will arise - refer to item 8C of the table in subsection 960-50(6)
+of the ITAA 1997.
+
+Acquisition of foreign currency denominated shares
+A taxpayer has an obligation to pay foreign currency on entering into a
+contract to acquire shares where the consideration is payable in
+foreign currency. When payment is made, the obligation ceases, and a
+forex realisation event 4 (FRE 4) occurs.
+
+Disposal of foreign currency denominated shares
+Similarly, a taxpayer will have a right to receive foreign currency on
+entering into a contract to dispose of shares where the amount is
+receivable in a foreign currency. When the amount is received, the
+right ceases, and a forex realisation event 2 (FRE 2) occurs.
+
+Currency exchange rate effect
+A forex realisation gain or loss arises under such a FRE 4 or FRE 2
+when there is a currency exchange rate effect between entering into
+the purchase or sale contract, and settling that contract. In the context
+of the purchase or sale of shares denominated in a foreign currency, a
+currency exchange rate effect will commonly occur where a taxpayer
+either:
+
+  incurs an obligation to pay foreign currency under a contract for the
+  acquisition of the shares, and there is a difference in the exchange
+  rate at the time of the contract and the time of payment, or
+
+  acquires a right to receive foreign currency under a contract for the
+  disposal of the shares, and there is a difference in the exchange
+  rate at the time of the contract and the time of the receipt - refer to
+  section 775-105 of the ITAA 1997.
+
+Short-term transactions – the 12 month rule
+The 12 month rule (also known as the short-term rule) generally
+provides that the forex measures do not apply to forex realisation
+gains and losses on the acquisition or disposal of capital assets where
+the time between that acquisition or disposal, and the due time for
+payment, is not more than 12 months. Such gains and losses are
+effectively folded into the CGT treatment of the assets.
+
+However, where a taxpayer has made a valid election out of the
+12 month rule within the required timeframe, the 12 month rule will not
+apply.
+
+
+
+  Example: scenario 1
+  All legislative references made in the following example scenario
+  are to the ITAA 1997.
+
+  Tom enters into a contract on 1 July 2005 to acquire 1,000 shares
+  in a US company at US$10.00 per share (market value) when the
+  exchange rate is A$1.00 = US$0.70. Tom intends to hold these
+  shares as an investment. He makes the payment on the
+  15 August 2005 settlement date when the exchange rate is
+  A$1.00 = US$0.72.
+
+  Tom has previously made a valid election out of the 12 month
+  rule.
+
+  When the contract is entered into on 1 July 2005, Tom incurs an
+  obligation to pay an amount of foreign currency (that being the
+  purchase price of the shares). When Tom pays the purchase
+  price, the obligation ceases and FRE 4 occurs under
+  subsection 775-55(1). Tom makes a forex realisation gain as a
+result of FRE 4 occurring if the A$ value of what he pays falls
+short of the proceeds of assuming that obligation, and that gain
+is attributable to a currency exchange rate effect under
+subsection 775-55(3).
+
+The amount Tom pays, in A$ terms at the time of payment, is
+A$13,889 (US$10,000/0.72 = A$13,889).
+
+The proceeds of assuming the obligation is equal to the market
+value of the shares calculated at the time Tom entered into the
+purchase contract under paragraph 775-95(b) and item 9 of the
+table in subsection 775-55(7). The market value of the shares at
+this time is US$10 per share. Tom's proceeds of assuming the
+obligation in respect of the 1,000 shares is therefore
+A$14,286 (US$10,000/0.70 = A$14,286).
+
+Tom pays less for the shares in A$ terms ($13,889), than the
+value of his proceeds of assuming the obligation to pay for the
+shares (A$14,289). The difference between these two amounts is
+$397 ($14,286 - $13,889). As this difference is attributable solely
+to a currency exchange rate effect, it represents a forex
+realisation gain of $397. As Tom has elected for the 12 month rule
+not to apply, he must include the $397 forex realisation gain in
+his assessable income under section 775-15.
+
+
+
+
+Example: scenario 2
+
+All legislative references made in the following example scenario
+are to the ITAA 1997.
+
+Lisa acquires shares in a US company as a capital investment for
+a cost of US$15,000 on 1 July 2004 when the exchange rate is
+A$1.00 = US$0.50. The cost base of the shares to Lisa is
+A$30,000 (that being the A$ value) at the time of acquisition of
+what Lisa is required to pay for the shares. This falls under item 5
+of the table in subsection 960-50(6).
+
+On 1 March 2005 Lisa enters into a contract to sell the shares for
+US$20,000 when the exchange rate is A$1.00 = US$0.60. The
+capital proceeds for the disposal of the shares on that date is
+equivalent to A$33,333 (that being the A$ value) at the time of
+ sale of the amount Lisa is entitled to receive under item 5 of the
+ table in subsection 960-50(6).
+
+ Settlement of this contract occurs on 15 March 2005 when Lisa
+ receives the sale proceeds at an exchange rate of
+ A$1.00 = US$0.62.
+
+ Lisa makes a gain of A$3,333 on the disposal of the shares
+ ($33,333 - $30,000). That gain is attributable to a change in the
+ value of the shares in the US company which falls under the CGT
+ rules in Parts 3-1 and 3-3, and not the foreign exchange (forex)
+ measures.
+
+ Lisa has previously made a valid election out of the 12 month
+ rule.
+
+ When Lisa enters into the sale contract on 1 March 2005, she
+ acquires a right to receive foreign currency in return for the
+ shares. On receiving these sale proceeds for the shares, Lisa's
+ right to receive foreign currency ends, and FRE 2 occurs under
+ subsection 775-45(1). Lisa will make a forex realisation loss if the
+ A$ value of what she receives falls short of the forex cost base
+ of the right worked out at the time of entering into the sale
+ contract under subsection 775-45(4) and item 6 of the table in
+ subsection 775-45(7). The forex cost base will be the market
+ value of the shares sold under paragraph 775-85(b).
+
+ When Lisa is paid on 15 March 2005 and her right to receive the
+ US$20,000 for the shares ceases, the US$20,000 received has a
+ value of A$32,258 (A$1.00 = US$0.62). When the contract is
+ entered into on 1 March 2005, Lisa's forex cost base, or market
+ value of her shares, is equal to A$33,333 (A$1.00 = US$0.60).
+
+ In A$ terms, the amount Lisa receives falls short of her forex cost
+ base by $1,075 ($32,258 - $33,333). As this difference is solely
+ attributable to a currency exchange rate effect, Lisa makes a
+ forex realisation loss of $1,075 under FRE 2.
+
+ As Lisa has previously elected under section 775-80 for the
+ 12 month rule not to apply, this is deductible from her assessable
+ income under section 775-30
+
+
+
+
+Foreign currency hedging transactions
+All legislative references made in this document are to the Income Tax
+Assessment Act 1997 (ITAA 1997) unless otherwise specified.
+
+Entities may be exposed to foreign currency fluctuation risk,
+particularly when a transaction is denominated in a foreign currency.
+
+To mitigate this risk, entities often enter into foreign currency hedging
+transactions. The purpose of a foreign currency hedge is to offset all,
+or part, of any currency fluctuation on an underlying transaction. This
+is generally achieved through the use of derivatives such as forwards,
+futures, options and swaps.
+
+For the purposes of the foreign currency gains and losses rules
+contained in Division 775, any forex realisation gain or loss on the
+underlying transaction is calculated separately to any forex realisation
+gain or loss arising on the hedge contract.
+
+
+
+  Example: scenario
+  On 7 July 2003 'A Co' enters into a contract with 'US Co' to sell
+  goods to US Co for an agreed price of US$1,000,000 (the market
+  value of the goods). On entering into the contract, A Co acquires
+  a right to receive foreign currency (the agreed price of
+  US$1,000,000). At the time of entering into the contract, the
+  exchange rate is A$1 = US$0.6845. Delivery and ownership of
+  the goods passes to US Co on 7 January 2004, and A Co
+  receives the consideration in US dollars on that day.
+
+  In order to mitigate the risk of an adverse movement in currency
+  exchange rates between the date of the contract and the date of
+  receipt of the US currency, A Co enters into a forward exchange
+  contract on 7 July 2003 to sell US$1,000,000 to 'B Co' at an
+  exchange rate of A$1 = US$0.6845. At the time of entering into
+  the forward exchange contract, A Co assumes an obligation to
+  pay foreign currency (being the US$1,000,000 payable by A Co
+  on settlement). Settlement of this contract also occurs on
+  7 January 2004.
+
+  On 7 January 2004 A Co receives US$1,000,000 from US Co. At
+  that time, the exchange rate is A$1 = US$0.7677. At the same
+  time, under the forward exchange contract, A Co has an
+  obligation to sell US$1,000,000 to B Co at an exchange rate of
+  A$1 = US$0.6845.
+The forex realisation gain or loss on these transactions is set out
+below.
+
+Sale of goods
+
+
+  Contract       Date      US$            Exchange       A$
+                                          rate
+                                          A$1 =
+                                          US$
+
+  Sale of        7 Jul     1,000,000      0.6845         1,460,920
+  goods          2003
+
+  Proceeds       7         1,000,000      0.7677         1,302,592
+  from sale      Jan
+                 2004
+
+  Loss                                                   158,328
+
+
+When A Co receives the US$1,000,000 on 7 January 2004 from
+US Co, forex realisation event 2 (section 775-45) happens as
+A Co ceases to have the right to receive foreign currency. A Co
+makes a forex realisation loss of A$158,328 (subsection 775-
+45(4)), as the amount received (A$1,302,592) is less than the
+forex cost base of the right (A$1,460,920) and all of the shortfall
+is attributable to a currency exchange rate effect.
+
+The forex realisation loss A Co makes is deductible in the 2003-
+04 income year under section 775-30.
+
+The gain or loss made on the forward exchange contract that
+A Co entered into with B Co is worked out separately to the gain
+or loss made on the sale of goods contract.
+
+Forward exchange contract
+
+
+  Contract      Date      US$            Exchange       A$
+                                         rate
+                                         A$1 =
+                                         US$
+
+  Amount        7         1,000,000      0.7677         1,302,592
+  paid by       Jan
+  A Co          2004
+  under
+     the
+     contract
+
+     AUD            7           1,000,000    0.6845          1,460,920
+     value of       Jan
+     the US         2004
+     paid
+     (sold)
+     by A Co
+
+     Gain                                                    158,328
+
+
+   When A Co pays US$1,000,000 on 7 January 2004, forex
+   realisation event 4 (section 775-55) happens as A Co ceases to
+   have the obligation to pay foreign currency. A Co makes a forex
+   realisation gain of A$158,328 (subsection 775-55(3)), as the
+   amount paid (A$1,302,592) is less than the amount the
+   US$1,000,000 is sold for under the contract (referred to as 'the
+   proceeds of assuming the obligation', which is A$1,460,920), and
+   the entire shortfall is attributable to a currency exchange rate
+   effect.
+
+   The forex realisation gain A Co makes is included in assessable
+   income in the 2003-04 income year under section 775-15.
+
+   In this example, in practical terms, the hedge is fully effective in
+   mitigating the risk of any adverse movement in foreign currency
+   exchange rates on the sale of goods contract during the period
+   the sale proceeds remained outstanding. The forex realisation
+   loss on the sale of goods will offset the forex realisation gain
+   made on the forward exchange contract, even though the forex
+   outcomes of each transaction have to be calculated separately.
+
+
+
+
+QC 18322

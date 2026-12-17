@@ -14,9 +14,10 @@ a page and the Act differ, the Act decides.
 | `ato-cgt-guide-2021-cgt-and-the-tofa-rules.txt` | *Guide to capital gains tax 2021*: CGT and the TOFA rules | 67993 | 26 May 2022 |
 | `ato-mit-capital-treatment-election.txt` | Managed investment trusts: election into capital treatment | 23181 | 24 Jul 2025 |
 | `ato-common-forex-transactions.txt` | Foreign exchange gains and losses: Common forex transactions | 18322 | 6 Dec 2022 |
+| `ato-foreign-exchange-gains-and-losses.txt` | *Foreign exchange gains and losses*, the whole topic: overview (QC 16867, 28 Oct 2024); Forex realisation events (QC 17064); Capital assets and the 12 month rule (QC 17062); Translation (conversion) rules (QC 17061); Common forex transactions (QC 18322, the same page as the file above). Downloaded 17 Dec 2026 as one print of the *Corporate tax measures and assurance* section; the PDF is pages 202–240 of that print, the `.txt` is trimmed to the forex pages. Design 148 Q3 rests on the 12-month-rule page. | see row | 1 Mar 2016 (the three middle pages) |
 | `ato-personal-investors-guide-to-cgt-2025.txt` | *Personal investors guide to capital gains tax 2025* (whole guide, incl. trust distributions) | 104651 | 29 May 2025 |
 
-Not yet on disk: the *Foreign exchange gains and losses* overview page, and VGAD's ASX
+Not yet on disk: VGAD's ASX
 distribution tax estimates for July 2022 to July 2026 (bot-walled; see
 `../../currency-hedging/SOURCES.md`).
 

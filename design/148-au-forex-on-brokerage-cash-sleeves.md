@@ -30,6 +30,8 @@ A trade settles in days, so the third condition always holds. The result for a g
 
 This conflicts with design 147 §2, which says the 12-month rule "applies to the receivable between a trade date and its settlement. It does not apply to the deposit afterwards." That reading leaves the deposit of sale proceeds with no kind at all. It does not fit (i), (ii) or (iii), and without a kind, s775-45(1)(b) is not met and there is no event 2. The only kind that makes a proceeds deposit an event-2 right is (iv), and (iv) is the trigger for s775-70 item 1. See Q3.
 
+*Corrected 17 Dec 2026, once the ATO's guidance was on disk (§9, Q3 revisited).* The argument in the paragraph above is wrong. A deposit is a right "acquired against the banker … at the time of deposit", acquired by paying the currency in, which is kind (iii). The ATO's guidance puts the 12-month rule's event at receipt of the sale proceeds, so design 147's reading is the one the ATO takes.
+
 The difference is real for an individual. A K11 capital loss can only reduce capital gains (s102-5(1) step 1; an unused net capital loss carries forward under s102-10 and s102-15), where a s775-30 loss is deductible against any income. A K10 gain is taxed in full, as ordinary income would be, but it can absorb capital losses.
 
 ## 3. What the model has
@@ -135,3 +137,15 @@ The realisations are new reducer runs, as in design 147 phase 2. The owner's pla
 - **Tests and goldens.** AUFX-24..32. Two goldens gained ledger fields on brokerage cash sleeves and no other value moved: none of them spends from a sleeve while AU-resident.
 - **Cost.** +1.8% / +3.8% on the study plan and +2.9% / +3.2% on the benchmark plan, telemetry off, both orders. T1 is in the study's STUDY.md §14c.
 - **Phase 2 (Q3)** waits for the ATO page *Capital assets and the 12 month rule* to be on disk. Its worked example (a sale on 1 July, paid on 1 August) measures the receivable to settlement. Read whole, it may favour design 147's reading over (a). It is to be read before phase 2 is built.
+
+### Q3 revisited (17 Dec 2026): the ATO's guidance points to (b)
+
+The ATO's *Foreign exchange gains and losses* topic is now on disk: `docs/au-tax/ato-hedging/ato-foreign-exchange-gains-and-losses.txt`, with *Capital assets and the 12 month rule*, QC 17062. It undoes the case for (a).
+
+- **The rule covers the sale, not the deposit.** It integrates "forex realisation gains and losses realised in the course of acquiring or disposing of the relevant asset", where "the time between the acquisition or disposal and the due date for payment is not more than 12 months".
+- **The event is at receipt.** In the worked example, Eleanor sells US shares on 1 July and is paid at settlement on 1 August. "Eleanor will make a forex realisation loss of A\$400 when she receives payment". The loss is the movement from the sale date to payment, and it is a K11 capital loss.
+- **The deposit is a new right.** The *Common forex transactions* page (same file) says a gain or loss on a deposit account "represents the gain or loss in Australian dollar terms made in respect of the right that was acquired against the banker, measured between the time the right was acquired (which was at the time of deposit) and the time that right ceased (which was at the time of withdrawal)". It "is usually brought to account … as assessable income if it is a gain, or an allowable deduction if it is a loss".
+
+So the kind-(iv) right is the receivable from the buyer, and it ends at settlement. Paying the USD received into an account acquires a new kind-(iii) right against the bank or broker. §2's argument that (b) leaves the deposit with no kind was wrong: it missed that depositing currency is paying it.
+
+**For the model:** trades settle the same day (design 147 §2, the 12-month rule), so the s775-70/75 amount on the receivable is always nil. Phases 1 and 2 of design 147 and phase 1 here already book every deposit result as ordinary. **Recommendation: Q3 becomes (b), and phase 2 is dropped.** This awaits the owner.
