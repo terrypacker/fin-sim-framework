@@ -14,7 +14,8 @@ import { resolveEquityMarketMix }      from './default-allocations.js';
 import { ALLOCATION }                  from './allocation.js';
 import { AU_PRE2027_KEY }              from '../tax/au/au-cgt-2027-constants.js';
 import { AU_FX_BASIS_RATE, auFxStampRate, blendedAuFxRate, mergedAuFxRate } from './au-fx-basis.js';
-import { US_FX_BASIS_RATE, takesUsFxRate, usFxStamp, blendedUsFxRate, mergedUsFxRate } from './us-fx-basis.js';
+import { US_FX_BASIS_RATE, takesUsFxStamp, usFxStamp, blendedUsFxRate, mergedUsFxRate,
+  blendedBondFxRate, mergedBondFxRate } from './us-fx-basis.js';
 
 /**
  * ─── THE VALUE-CHANGE PRIMITIVES (design 93 §4) ───────────────────────────────
@@ -509,7 +510,8 @@ export function resize(h, factor) {
  *   AU-base-weighted rate; absent, the lot keeps its rate.
  * @param {number|null} [opts.usFxRate=null] - design 149: the USD rate the added basis is
  *   acquired at (`usFxStamp`); the lot's `fxBasisRate` blends to the harmonic, basis-weighted
- *   rate, an unstamped lot standing at `usFxOpening`.
+ *   rate, an unstamped lot standing at `usFxOpening`. A BOND's G9 rate blends by principal
+ *   instead (`blendedBondFxRate`, design 149 phase 3).
  * @param {number|null} [opts.usFxOpening=null]
  * @returns {object} a new holding
  */
@@ -521,7 +523,9 @@ export function addValue(h, amount, { basisDelta = amount, auFxRate = null, usFx
   }
   if (h[AU_FX_BASIS_RATE] > 0) out[AU_FX_BASIS_RATE] = blendedAuFxRate(h, basisDelta, auFxRate);
   if (usFxRate > 0) {
-    const us = blendedUsFxRate(h, basisDelta, usFxRate, usFxOpening);
+    const us = h.allocation === ALLOCATION.BOND
+      ? blendedBondFxRate(h, out, usFxRate, usFxOpening)
+      : blendedUsFxRate(h, basisDelta, usFxRate, usFxOpening);
     if (us !== undefined) out[US_FX_BASIS_RATE] = us;
   }
   return out;
@@ -655,12 +659,12 @@ export function split(h, ratio) {
  *   rate is the new acquisition's. A rate stamps it; null removes a stale one; omitted
  *   (a caller with no clock) leaves the lot as it was.
  * @param {number|null} [usFxRate=null] - design 149: likewise the lot's USD rate, stamped
- *   when given on a lot that takes one.
+ *   when given on a lot that takes one (a BOND's is G9's, phase 3).
  * @returns {object} a new holding
  */
 export function establish(h, value, auFxRate, usFxRate = null) {
   if (!h) return h;
-  if (usFxRate > 0 && takesUsFxRate(h)) h = { ...h, [US_FX_BASIS_RATE]: usFxRate };
+  if (usFxRate > 0 && takesUsFxStamp(h)) h = { ...h, [US_FX_BASIS_RATE]: usFxRate };
   if (auFxRate !== undefined) {
     const had = h[AU_FX_BASIS_RATE] !== undefined;
     if (auFxRate > 0) h = { ...h, [AU_FX_BASIS_RATE]: auFxRate };
@@ -1115,8 +1119,9 @@ export function distributeHoldingsCredit(holdings, amount, {
       inflationLinked:       template.inflationLinked === true,
       // Design 142 — the AUD rate of this acquisition, only when one is due.
       ...(auFxRate > 0 ? { [AU_FX_BASIS_RATE]: auFxRate } : {}),
-      // Design 149 — the USD rate of this acquisition, on a lot that takes one.
-      ...(usFxRate > 0 && takesUsFxRate(template) ? { [US_FX_BASIS_RATE]: usFxRate } : {}),
+      // Design 149 — the USD rate of this acquisition, on a lot that takes one (a BOND fund
+      // lot's is G9's §988 rate, phase 3).
+      ...(usFxRate > 0 && takesUsFxStamp(template) ? { [US_FX_BASIS_RATE]: usFxRate } : {}),
     }, { price: prevailingPrice(bucketLots.get(key)) }));
   });
   // design 93 §5.5 — compaction is the other half of the lot rule. This path opens one lot
@@ -1341,10 +1346,12 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
     if (!h || typeof h.id !== 'string' || !h.id.startsWith(policy.prefix)) return null;
     if ((h.marketValue ?? 0) <= 0) return null;
     if (asOfMs - _purchaseTs(h) < SEASONED_MS) return null;
-    // Design 149 — a non-debt lot's positive `fxBasisRate` is a §1001 basis rate, merged
-    // harmonically, so only its presence keys (below). Every other `fxBasisRate` (a BOND's G9
-    // rate, an explicit null) stays an ordinary keyed field, exactly as before.
-    const usRated = h.fxBasisRate > 0 && h.allocation !== ALLOCATION.BOND;
+    // Design 149 — a positive `fxBasisRate` is merged harmonically (a non-debt lot's §1001
+    // rate by basis, a BOND's G9 rate by principal), so only its presence keys (below). An
+    // explicit null stays an ordinary keyed field. Phase 3 brought BOND in: a run stamps each
+    // year's bond vintage at that year's rate, and keying the rate exactly would stop the
+    // seasoned vintages ever compacting (design 93 §5.5).
+    const usRated = h.fxBasisRate > 0;
     const fields = Object.keys(h).filter(k => !mergeable.has(k) && !(usRated && k === 'fxBasisRate')).sort();
     return JSON.stringify([
       ...fields.map(k => [k, h[k] instanceof Date ? h[k].getTime() : h[k]]),
@@ -1424,10 +1431,12 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
     // Design 142 — AU-base-weighted, so the merged lot's AUD cost is the sum of its parts'.
     const auFx = mergedAuFxRate(idxs.map(i => holdings[i]));
     if (auFx !== undefined) merged[AU_FX_BASIS_RATE] = auFx;
-    // Design 149 — a non-debt lot's USD rate, harmonic and basis-weighted. A BOND's G9 rate
-    // is keyed below, so bonds that merge share it.
-    if (!(base.allocation === ALLOCATION.BOND)) {
-      const usFx = mergedUsFxRate(idxs.map(i => holdings[i]));
+    // Design 149 — the USD rate: a non-debt lot's harmonic and basis-weighted, a BOND's G9
+    // rate harmonic and principal-weighted (phase 3), so the merged lot's USD cost is the sum
+    // of its parts'. Bonds that share one rate keep it exactly.
+    {
+      const lots = idxs.map(i => holdings[i]);
+      const usFx = base.allocation === ALLOCATION.BOND ? mergedBondFxRate(lots) : mergedUsFxRate(lots);
       if (usFx !== undefined) merged[US_FX_BASIS_RATE] = usFx;
     }
     if (isUnitised(base)) {

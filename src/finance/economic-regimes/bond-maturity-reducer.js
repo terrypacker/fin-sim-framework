@@ -15,6 +15,7 @@ import { ALLOCATION }         from '../holdings/allocation.js';
 import { resolveYield, tipsRealYield } from './yield-curve.js';
 import { _syncBalance }       from '../holdings/holding-reducers.js';
 import { section988ForRedemption } from '../account-rules/bond-currency-basis.js';
+import { usFxStampRate }      from '../holdings/us-fx-basis.js';
 import { unitiseBond, redemptionValue, instrumentOf } from '../holdings/holding-utils.js';
 import { ACCOUNT_ROLES }      from '../state/account-roles.js';
 import { AU_TRADITIONAL_SECURITY_REDEMPTION, auRebaseRolledLot, auRedemptionContext,
@@ -153,6 +154,10 @@ export class BondMaturityReducer extends Reducer {
       // which a ROLL re-acquires. Passed in rather than read inside `redeem` so the
       // realization above and the re-stamp below cannot use different rates.
       const spot = state.effectiveExchangeRates?.USD_AUD ?? null;
+      // Design 149 phase 3 — the rate a roll in a non-USD brokerage is stamped at when the plan
+      // measures a US person's foreign lots, so an unstamped bond's roll (a purchase) turns
+      // G9 on. Null everywhere else, which leaves the roll exactly as it was.
+      const usRoll = usFxStampRate(state, account);
       const isSuper = account.role === ACCOUNT_ROLES.SUPER;
       let revenueGain = 0;
       // Design 142 phase 3 (#805) — Australia's s26BB result on an AU resident's
@@ -163,7 +168,7 @@ export class BondMaturityReducer extends Reducer {
         const inst = instrumentOf(h, securities);
         if (!isMatured(h, inst, asOfMs)) return h;
         const out = redeem(h, inst, asOfMs, effectiveRates, yieldCurve, spot, securities, state,
-          this.inflationExpectation);
+          this.inflationExpectation, usRoll);
         if (auCtx && (h.marketValue ?? 0) > 0.005 && isAuOrdinaryBondLot(h, securities)) {
           const par = redemptionValue(h, securities);
           const r = auRedemptionResult(h, par, auCtx, asOfMs);
@@ -369,7 +374,7 @@ function isMatured(h, inst, asOfMs) {
  * proceeds.
  */
 function redeem(h, inst, asOfMs, effectiveRates, yieldCurve = {}, spot = null, securities = null, state = null,
-                expectation = null) {
+                expectation = null, usRoll = null) {
   // A TIPS redeems at the greater of its inflation-adjusted principal (its accreted
   // marketValue) and the original face — the Treasury deflation floor (design 66
   // §G5). A zero / plain bond redeems at par (faceValue). Falls back to marketValue
@@ -501,7 +506,11 @@ function redeem(h, inst, asOfMs, effectiveRates, yieldCurve = {}, spot = null, s
       // twice — the exact defect `blendSection988BookingRate` exists to prevent on the
       // debt leg. `?? h.fxBasisRate` keeps an authored rate alive when no spot is
       // available rather than silently discarding basis.
-      fxBasisRate:     h.fxBasisRate == null ? null : (spot > 0 ? spot : h.fxBasisRate),
+      //
+      // Design 149 phase 3 — in a plan that stamps the bonds a run buys (`usRoll`), the roll
+      // is one of them, so it is stamped even when the matured bond was not.
+      fxBasisRate:     usRoll > 0 ? usRoll
+        : (h.fxBasisRate == null ? null : (spot > 0 ? spot : h.fxBasisRate)),
       // Design 142 — `auFxBasisRate` rides through `...h` UNCHANGED here, like `costBasis`.
       // For an AU resident's foreign-currency nominal bond the reducer then books the AU
       // redemption and re-bases both together (`auRebaseRolledLot`); anywhere else (a TIPS,

@@ -336,6 +336,7 @@ export class RebalanceToTargetApplyReducer extends Reducer {
       if (allocation === ALLOCATION.BOND && account.bondLadderIntent) {
         holdings = buyIntoLadder(holdings, buyAmt, account.bondLadderIntent, {
           state, stateKey, purchaseMs, priceLevel: auLevel, auFxRate: auFxStampRate(state, account),
+          usFxRate: usFxStampRate(state, account),   // design 149 phase 3
         });
         continue;
       }
@@ -850,8 +851,9 @@ function _mergeConsumed(a, b) {
 /** Establish a fresh sleeve of `allocation` at cost = market (design 61 §6 buy primitive). */
 function _newSleeve({ allocation, amount, country, role, purchaseMs, holdings = [], state = null, stateKey = null, traits = {}, priceLevel = null, siblings = [] }) {
   const auFx = state && stateKey ? auFxStampRate(state, state[stateKey]) : null;
-  // Design 149 — the USD rate of this purchase, in a non-USD brokerage, on a lot that takes one.
-  const usFx = state && stateKey && allocation !== ALLOCATION.BOND && allocation !== ALLOCATION.CASH
+  // Design 149 — the USD rate of this purchase, in a non-USD brokerage, on a lot that takes one
+  // (a BOND's is G9's §988 rate, phase 3).
+  const usFx = state && stateKey && allocation !== ALLOCATION.CASH
     ? usFxStampRate(state, state[stateKey]) : null;
   // The role is safe to pass now: resolveRateKey only lets it refine WITHIN the
   // allocation's own class, so a BOND sleeve in an equity-role account still

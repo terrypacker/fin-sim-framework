@@ -861,9 +861,12 @@ export function couponBucketKey({ taxExemption, issuingState, rateKey, inflation
  *   lot keeps the level of the year's FIRST firing, matching how it keeps that firing's date.
  * @param {Object<string,object>|null} [opts.securities] - `state.securities`, for `instrumentOf`
  * @param {number|null} [opts.auFxRate=null] - design 142: the AUD rate of this reinvestment
+ * @param {number|null} [opts.usFxRate=null] - design 149 phase 3: the USD rate of this purchase,
+ *   G9's §988 rate on the new principal (`usFxStamp`)
+ * @param {number|null} [opts.usFxOpening=null] - the rate an unstamped vintage stands at
  * @returns {object[]} new holdings array
  */
-export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailingRate, year, purchaseMs = null, priceLevel = null, securities = null, auFxRate = null }) {
+export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailingRate, year, purchaseMs = null, priceLevel = null, securities = null, auFxRate = null, usFxRate = null, usFxOpening = null }) {
   if (!Array.isArray(holdings) || !Array.isArray(buckets) || buckets.length === 0) return holdings ?? [];
   const next = holdings.slice();
   for (const b of buckets) {
@@ -876,7 +879,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
     const idx       = next.findIndex(h => h?.id === lotId);
     if (idx >= 0 && linked) {
       // A linked vintage floats on the real curve (no coupon to blend); only the money moves.
-      next[idx] = addValue(next[idx], amount, { auFxRate });
+      next[idx] = addValue(next[idx], amount, { auFxRate, usFxRate, usFxOpening });
     } else if (idx >= 0) {
       const cur   = next[idx];
       const curMv = cur.marketValue ?? 0;
@@ -888,7 +891,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
       // `addValue` owns the money and the par rule; this call only overrides the
       // instrument fields the blend changes (design 93 §4).
       const merged = {
-        ...addValue(cur, amount, { auFxRate }),
+        ...addValue(cur, amount, { auFxRate, usFxRate, usFxOpening }),
         couponRate:  blended,
       };
       // `addValue` also raises every per-country base by the same money (see the doc above).
@@ -912,6 +915,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
         label:           `Reinvested coupons ${year}`,
       };
       if (auFxRate > 0) lot.auFxBasisRate = auFxRate;   // design 142
+      if (usFxRate > 0) lot.fxBasisRate = usFxRate;     // design 149 phase 3: G9's §988 rate
       if (linked) lot.inflationLinked = true;
       next.push(lot);
     }

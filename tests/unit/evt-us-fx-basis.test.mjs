@@ -28,7 +28,11 @@ import { consumeHoldings } from '../../src/finance/holdings/holdings-fifo.js';
 import { addValue, distributeHoldingsCredit, compactLots, LOT_POLICIES, lotVintage } from '../../src/finance/holdings/holding-utils.js';
 import {
   usFxStampRate, usFxContext, usBaseMul, blendedUsFxRate, mergedUsFxRate,
+  blendedBondFxRate, mergedBondFxRate,
 } from '../../src/finance/holdings/us-fx-basis.js';
+import { mergeCouponReinvestLots } from '../../src/finance/holdings/holdings-earnings.js';
+import { buyIntoLadder, materializeLadder, ladderCarryover, absorbIntoLadder } from '../../src/finance/behavioral/bond-ladder-reducer.js';
+import { BondMaturityReducer } from '../../src/finance/economic-regimes/bond-maturity-reducer.js';
 import { hasNonUsdBrokerage } from '../../src/scenarios/toolsets/us-au-cross-border-toolset.js';
 import { ALLOCATION } from '../../src/finance/holdings/allocation.js';
 import { RATE_KEYS }  from '../../src/finance/economic-regimes/rate-keys.js';
@@ -141,7 +145,7 @@ test('USFX-7: the stamp is due only for a non-USD brokerage in a plan with the m
   assert.equal(hasNonUsdBrokerage([{ type: 'brokerage', currency: { code: 'USD' } }, { type: 'savings', country: 'AU' }]), false);
 });
 
-test('USFX-8: a reinvested lot is stamped at today\'s rate; a BOND or CASH lot never is', () => {
+test('USFX-8: a reinvested lot is stamped at today\'s rate, a BOND lot too (phase 3)', () => {
   const s = household([]);
   const v = lotVintage(s, s.auStockAccount);
   assert.equal(v.usFxRate, SPOT);
@@ -150,7 +154,7 @@ test('USFX-8: a reinvested lot is stamped at today\'s rate; a BOND or CASH lot n
   const fresh = out.filter(h => h.id.startsWith('reinvest-'));
   assert.equal(fresh.length, 2);
   assert.equal(fresh.find(h => h.allocation === 'EQUITY').fxBasisRate, SPOT);
-  assert.equal(fresh.find(h => h.allocation === 'BOND').fxBasisRate, undefined, 'phase 3, not here');
+  assert.equal(fresh.find(h => h.allocation === 'BOND').fxBasisRate, SPOT, 'phase 3: G9\'s §988 rate');
 });
 
 test('USFX-9: new money into a lot blends its rate harmonically, an unstamped lot standing at the opening rate', () => {
@@ -317,4 +321,140 @@ test('USFX-19: a merger\'s boot is measured against the dollar basis', () => {
   close(r2.tax.gain, 30_000, 'recognised boot gain');
   close(r2.position.costBasis, 75_000 / (SPOT / 1.25), 'carried US basis, at the lot\'s rate');
   close(r2.position.costBaseByCountry.AU, 50_000, 'AU s124-785 base');
+});
+
+// ── Phase 3: bonds bought in the run take G9's §988 rate ────────────────────────────────
+//
+// §1.988-2(b)(5): the holder's exchange gain on principal is measured from "the holder's
+// purchase price in units of nonfunctional currency". A bond the run buys in an AUD
+// brokerage is stamped at that day's rate, which turns G9's principal leg on for it.
+
+const bondLot = (over = {}) => ({
+  id: 'lot-bd', allocation: ALLOCATION.BOND, rateKey: 'FIXED_INCOME_AU',
+  marketValue: 100_000, costBasis: 100_000, faceValue: 100_000,
+  purchaseDate: new Date(Date.UTC(2028, 0, 1)), ...over,
+});
+
+test('USFX-20: a bond lot that grows blends its G9 rate by principal, not basis', () => {
+  // Par A$100,000 at 1.25 (US$80,000) + par A$30,000 at 1.5 (US$20,000) = A$130,000 for
+  // US$100,000 ⇒ 1.3. The basis (A$90,000 + A$30,000) would give a different answer.
+  const before = bondLot({ costBasis: 90_000, fxBasisRate: 1.25 });
+  const after  = { ...before, marketValue: 130_000, faceValue: 130_000, costBasis: 120_000 };
+  assert.equal(blendedBondFxRate(before, after, 1.5), 1.3);
+  // Through addValue on a fund lot (no face: its principal is its value).
+  const fund = bondLot({ faceValue: null, fxBasisRate: 1.25 });
+  assert.equal(addValue(fund, 30_000, { usFxRate: 1.5 }).fxBasisRate, 1.3);
+  // Unstamped: stands at the opening rate (Q1 (b)); with none it stays unstamped.
+  assert.equal(addValue(bondLot({ faceValue: null }), 30_000, { usFxRate: 1.5, usFxOpening: 1.25 }).fxBasisRate, 1.3);
+  assert.equal(addValue(bondLot({ faceValue: null }), 30_000, { usFxRate: 1.5 }).fxBasisRate, undefined);
+  // A CASH lot is never stamped.
+  assert.equal(addValue({ allocation: 'CASH', marketValue: 1, costBasis: 1 }, 1, { usFxRate: 1.5 }).fxBasisRate, undefined);
+});
+
+test('USFX-21: a reinvested coupon opens a stamped vintage and tops it up by principal', () => {
+  const buckets = [{ amount: 30_000, rateKey: 'FIXED_INCOME_AU', taxExemption: 'none' }];
+  const opened = mergeCouponReinvestLots([bondLot({ fxBasisRate: 1.25 })], {
+    stateKey: 'auStockAccount', buckets, prevailingRate: 0.04, year: 2032, purchaseMs: SALE.getTime(),
+    usFxRate: SPOT, usFxOpening: 1.4,
+  });
+  const vintage = opened.find(h => h.id.startsWith('reinvest-'));
+  assert.equal(vintage.fxBasisRate, SPOT, 'a new vintage is bought today');
+  // A second coupon the same year, at a different rate, joins the vintage at the blend.
+  const topped = mergeCouponReinvestLots(opened, {
+    stateKey: 'auStockAccount', buckets, prevailingRate: 0.04, year: 2032, purchaseMs: SALE.getTime(),
+    usFxRate: 1.2, usFxOpening: 1.4,
+  });
+  const v2 = topped.find(h => h.id === vintage.id);
+  close(v2.fxBasisRate, 60_000 / (30_000 / SPOT + 30_000 / 1.2), 'harmonic by principal');
+  // No stamp offered (a USD plan, or the measure off) ⇒ no key at all.
+  const plain = mergeCouponReinvestLots([bondLot()], {
+    stateKey: 'acct', buckets, prevailingRate: 0.04, year: 2032, purchaseMs: SALE.getTime(),
+  });
+  assert.equal('fxBasisRate' in plain.find(h => h.id.startsWith('reinvest-')), false);
+});
+
+test('USFX-22: ladder purchases are stamped; a rebuild carries the sleeve\'s rate, or none', () => {
+  const intent = { rungs: 3, spacingYears: 1, roll: true, rateKey: 'FIXED_INCOME_AU', taxExemption: 'none' };
+  const bought = buyIntoLadder([], 30_000, intent, { purchaseMs: SALE.getTime(), usFxRate: SPOT });
+  assert.ok(bought.length > 0);
+  for (const r of bought) assert.equal(r.fxBasisRate, SPOT);
+  // Fresh rungs take today's rate.
+  const fresh = materializeLadder({ bondValue: 90_000, rungs: 3, asOfMs: SALE.getTime(), usFxRate: SPOT });
+  for (const r of fresh) assert.equal(r.fxBasisRate, SPOT);
+  // A carried sleeve keeps its own principal-weighted rate, not today's.
+  const carry = ladderCarryover([bondLot({ fxBasisRate: 1.25 }), bondLot({ id: 'b2', marketValue: 30_000, costBasis: 30_000, faceValue: 30_000, fxBasisRate: 1.5 })], 1);
+  assert.equal(carry.usFxRate, 1.3);
+  const rebuilt = materializeLadder({ bondValue: 130_000, rungs: 3, asOfMs: SALE.getTime(), usFxRate: SPOT, carry });
+  for (const r of rebuilt) assert.equal(r.fxBasisRate, 1.3);
+  // An unstamped (opening) sleeve stays unstamped: phase 3 stamps only what the run buys.
+  const bare = ladderCarryover([bondLot()], 1, { usFxOpening: 1.4 });
+  assert.equal(bare.usFxRate, undefined);
+  for (const r of materializeLadder({ bondValue: 100_000, rungs: 2, asOfMs: SALE.getTime(), usFxRate: SPOT, carry: bare })) {
+    assert.equal('fxBasisRate' in r, false);
+  }
+  // A mixed sleeve: the unstamped lot stands at the opening rate.
+  const mixed = ladderCarryover([bondLot({ fxBasisRate: 1.5, marketValue: 30_000, costBasis: 30_000, faceValue: 30_000 }), bondLot({ id: 'b2' })], 1, { usFxOpening: 1.25 });
+  assert.equal(mixed.usFxRate, 1.3);
+  // Absorbed fund money keeps its own carried rate.
+  const intentA = { ...intent, anchorMs: SALE.getTime() };
+  const absorbed = absorbIntoLadder([], [bondLot({ faceValue: null, fxBasisRate: 1.25 })], { asOfMs: SALE.getTime(), intent: intentA, usFxRate: SPOT });
+  for (const r of absorbed) assert.equal(r.fxBasisRate, 1.25);
+});
+
+test('USFX-23: compaction merges seasoned bond vintages at the principal-weighted rate', () => {
+  assert.equal(mergedBondFxRate([bondLot({ fxBasisRate: 1.25 }), bondLot({ faceValue: 30_000, fxBasisRate: 1.5 })]), 1.3);
+  assert.equal(mergedBondFxRate([bondLot({ fxBasisRate: 1.37 }), bondLot({ fxBasisRate: 1.37 })]), 1.37, 'a shared rate is kept exactly');
+  assert.equal(mergedBondFxRate([bondLot(), bondLot()]), undefined);
+  const asOfMs = Date.UTC(2040, 0, 1);
+  const lot = (id, rate, par) => ({ ...bondLot({ id, marketValue: par, costBasis: par, faceValue: null, purchaseDate: new Date(Date.UTC(2030, 0, 1)) }), fxBasisRate: rate });
+  const merged = compactLots([lot('reinvest-a-2030', 1.25, 100_000), lot('reinvest-a-2031', 1.5, 30_000)], { asOfMs, policy: LOT_POLICIES.REINVEST });
+  assert.equal(merged.length, 1, 'yearly rates must not stop vintages compacting');
+  assert.equal(merged[0].fxBasisRate, 1.3);
+  // An explicit null still keys exactly: it never merges with a stamped lot.
+  const apart = compactLots([lot('reinvest-a-2030', 1.25, 100_000), lot('reinvest-a-2031', null, 30_000)], { asOfMs, policy: LOT_POLICIES.REINVEST });
+  assert.equal(apart.length, 2);
+});
+
+test('USFX-24: a roll in a stamped plan is a purchase: stamped, and its redemption realises §988', () => {
+  const matured = new Date(Date.UTC(2031, 6, 1)).toISOString();
+  const state = household([bondLot({ maturityDate: matured, rollAtMaturity: true, rollTermYears: 5 })]);
+  state.effectiveInterestRates = {}; state.yieldCurve = {};
+  state.auStockAccount.balance = 100_000;
+  const rolled = new BondMaturityReducer().reduce(state, { type: 'AU_PERIOD_ADVANCE' }).auStockAccount.holdings[0];
+  assert.equal(rolled.allocation, ALLOCATION.BOND);
+  assert.equal(rolled.fxBasisRate, SPOT, 'an unstamped bond\'s roll is stamped at the roll rate');
+  // Measure off (no opening rate): the roll stays unstamped, as before.
+  const off = household([bondLot({ maturityDate: matured, rollAtMaturity: true, rollTermYears: 5 })], { opening: null });
+  off.effectiveInterestRates = {}; off.yieldCurve = {};
+  const rolledOff = new BondMaturityReducer().reduce(off, { type: 'AU_PERIOD_ADVANCE' }).auStockAccount.holdings[0];
+  assert.equal(rolledOff.fxBasisRate ?? null, null);
+  // The rolled bond, redeemed when the AUD has strengthened to 1.2: par A$100,000 cost
+  // US$66,667 and returns US$83,333 ⇒ a US$16,667 §988 gain.
+  const later = household([{ ...rolled, maturityDate: matured, rollAtMaturity: false }]);
+  later.effectiveExchangeRates = { USD_AUD: 1.2 };
+  later.effectiveInterestRates = {}; later.yieldCurve = {};
+  const res = new BondMaturityReducer().reduce(later, { type: 'AU_PERIOD_ADVANCE' });
+  const s988 = (res.next ?? []).filter(a => a.type === 'SECTION_988_GAIN');
+  assert.equal(s988.length, 1);
+  close(s988[0].gross, 100_000 / 1.2 - 100_000 / SPOT, '§988 on principal');
+});
+
+test('USFX-25: a rebalance buy and a pool purchase of AUD bonds are stamped; USD bonds are not', () => {
+  const s0 = { ...household([equityLot({ fxBasisRate: 1.25 })]), activeRegimes: [], regimeActions: {} };
+  s0.auStockAccount = { ...s0.auStockAccount, role: ACCOUNT_ROLES.AU_STOCK, balance: 150_000 };
+  const r = new RebalanceToTargetApplyReducer().reduce(s0, {
+    type: 'REBALANCE_TO_TARGET_APPLY', stateKey: 'auStockAccount', role: ACCOUNT_ROLES.AU_STOCK,
+    taxable: true, country: 'AU',
+    legs: [{ allocation: ALLOCATION.EQUITY, delta: -75_000 }, { allocation: ALLOCATION.BOND, delta: 75_000 }],
+  }, SALE);
+  const bond = r.auStockAccount.holdings.find(h => h.allocation === ALLOCATION.BOND);
+  assert.equal(bond.fxBasisRate, SPOT, 'the rebalancer\'s new bond sleeve');
+
+  const svc = new AccountService(new Graph(), new GraphQueryApi(new Graph()), new EventBus());
+  const acct = { ...household([]).auStockAccount, holdings: [] };
+  svc._creditTarget(acct, 20_000, SALE, ALLOCATION.BOND, 1, household([]));
+  assert.equal(acct.holdings[0].fxBasisRate, SPOT, 'a pool purchase opening a bond sleeve');
+  const usd = { ...makeAccount({ stateKey: 'usBrokerage', currency: 'USD', holdings: [] }), type: 'brokerage' };
+  svc._creditTarget(usd, 20_000, SALE, ALLOCATION.BOND, 1, household([]));
+  assert.equal(usd.holdings[0].fxBasisRate ?? null, null, 'a USD bond takes no rate');
 });

@@ -22,8 +22,9 @@
  * person acquired it, the field design 87 G9 already gives a foreign BOND. Read by allocation:
  *
  *   - an EQUITY, gold or other non-debt lot takes the basis multiplier here (§1001 capital);
- *   - a BOND lot keeps G9's §988 principal leg and takes no multiplier (phase 3 will stamp
- *     the bonds a run buys);
+ *   - a BOND lot keeps G9's §988 principal leg and takes no multiplier. Phase 3 stamps the
+ *     bonds a run buys, which turns that leg on for them (`takesUsFxStamp`); its blends
+ *     and merges weight by PRINCIPAL, the quantity G9's rate is per (`blendedBondFxRate`);
  *   - a CASH lot takes neither: the #869 ledger is its currency measure.
  *
  * Unlike design 142's AUD rate this is not gated on residency (the US measures a citizen's
@@ -46,6 +47,15 @@ const NONE = Object.freeze({});
 /** Does a lot of this allocation take the §1001 basis rate? Not CASH (#869), not BOND (G9). */
 export function takesUsFxRate(h) {
   return h != null && h.allocation !== 'CASH' && h.allocation !== 'BOND';
+}
+
+/**
+ * Is a lot of this allocation stamped with `fxBasisRate` when the run acquires it? Every
+ * lot but CASH: a §1001 lot for the multiplier, and (phase 3) a BOND for G9's §988 leg,
+ * which `Reg. §1.988-2(b)(5)` measures from "the holder's purchase price".
+ */
+export function takesUsFxStamp(h) {
+  return h != null && h.allocation !== 'CASH';
 }
 
 /**
@@ -169,6 +179,74 @@ export function mergedUsFxRate(lots) {
   }
   if (base > 0 && usd > 0) return +(base / usd).toFixed(10);
   return any;
+}
+
+/**
+ * A BOND lot's §988 principal, the quantity G9's rate is per: `bondPrincipalUnits` read off
+ * the lot alone (a TIPS at its accreted value floored at face, else face, else value). The
+ * lot's own `inflationLinked` stands in for the instrument's, because the helpers that grow
+ * a lot have no `state.securities`.
+ */
+function _bondPrincipal(h) {
+  const mv = h?.marketValue ?? 0;
+  const p  = h?.inflationLinked === true ? Math.max(mv, h.faceValue ?? 0) : (h?.faceValue ?? mv);
+  return p > 0 ? p : 0;
+}
+
+/**
+ * Design 149 phase 3 — the G9 rate of a BOND lot that grew from `before` to `after` by money
+ * acquired at `rate`: harmonic and PRINCIPAL-weighted, so the lot's USD cost of principal
+ * (principal ÷ rate, what `section988ForBondPrincipal` measures against) is the old lot's
+ * plus the new principal's at today's rate.
+ *
+ * An unstamped lot stands at `opening` (design 149 Q1 (b)), and with no opening rate either
+ * it stays unstamped. A lot that is not a BOND, no rate, or no new principal ⇒ unchanged.
+ * @param {object} before
+ * @param {object} after
+ * @param {number|null} rate
+ * @param {number|null} [opening=null]
+ * @returns {number|null|undefined} the blended rate, or the lot's current one
+ */
+export function blendedBondFxRate(before, after, rate, opening = null) {
+  const own = before?.[US_FX_BASIS_RATE];
+  if (before?.allocation !== 'BOND' || !(rate > 0)) return own;
+  const p0 = _bondPrincipal(before);
+  const dp = _bondPrincipal(after) - p0;
+  if (!(dp > 0)) return own;
+  if (!(p0 > 0)) return rate;
+  const cur = own > 0 ? own : opening;
+  if (!(cur > 0)) return own;
+  if (cur === rate) return cur;
+  return +((p0 + dp) / (p0 / cur + dp / rate)).toFixed(10);
+}
+
+/**
+ * Design 149 phase 3 — the G9 rate of BOND money pooled from `lots` (a merge, or a ladder's
+ * carried sleeve): harmonic and principal-weighted. A lot with no rate stands at `opening`
+ * when one is given and is left out otherwise. Undefined when no lot carries a rate, so an
+ * unstamped sleeve stays unstamped; exactly the shared rate when every lot has the same one.
+ * @param {object[]} lots
+ * @param {number|null} [opening=null]
+ * @returns {number|undefined}
+ */
+export function mergedBondFxRate(lots, opening = null) {
+  let p = 0, usd = 0, first, same = true;
+  for (const h of lots ?? []) {
+    const own = h?.[US_FX_BASIS_RATE];
+    if (own > 0) { if (first === undefined) first = own; else if (own !== first) same = false; }
+  }
+  if (first === undefined) return undefined;
+  for (const h of lots) {
+    const own = h?.[US_FX_BASIS_RATE];
+    const r = own > 0 ? own : opening;
+    if (!(r > 0)) continue;
+    if (r !== first) same = false;
+    const pi = _bondPrincipal(h);
+    p   += pi;
+    usd += pi / r;
+  }
+  if (same) return first;
+  return p > 0 && usd > 0 ? +(p / usd).toFixed(10) : first;
 }
 
 /**

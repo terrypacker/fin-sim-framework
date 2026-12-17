@@ -1,6 +1,6 @@
 # Design 149 — The USD basis of a US person's foreign-currency lots (#871)
 
-**Status:** ACCEPTED 17 Dec 2026. The owner took every recommendation in §8: Q1 (b), Q2 yes, Q3 yes, Q4 phase 4. Phase 1 BUILT (§9), phase 2 BUILT (§10); phases 3–4 open.
+**Status:** ACCEPTED 17 Dec 2026. The owner took every recommendation in §8: Q1 (b), Q2 yes, Q3 yes, Q4 phase 4. Phase 1 BUILT (§9), phase 2 BUILT (§10), phase 3 BUILT (§11); phase 4 open.
 **Closes:** #871. **Builds on:** design 87 (the §988 currency ledger; G9's `fxBasisRate` on foreign bonds; §14.6, the #869 cash sleeve), design 142 (the same gap on the AU side: the per-lot AUD rate `auFxBasisRate` and its multiplier inside `consumeHoldings`), design 146 (the NRA spouse wrapper).
 
 ## 1. The defect
@@ -101,7 +101,7 @@ The measure is one multiply per consumed lot, only on non-USD brokerages. The st
 
 - **Settlement date.** The model uses one daily rate, so trade date and settlement date are the same day. (iv)(A)/(B)'s settlement-date rule and §453(k)'s trade date coincide.
 - **§1091 on AUD accounts.** `wash-sale.js` writes basis back only to US-domiciled brokerages, and leaves an AU-situs replacement alone. That stays as it is. A loss now measured in dollars is still not matched there.
-- **G9's own scope.** A BOND lot still needs a rate to reach §988. Phase 3 widens that only for bonds the run buys.
+- **G9's own scope.** A BOND lot still needs a rate to reach §988. Phase 3 widens that only for bonds the run buys, and for an opening bond once it is topped up or rolls (§11).
 - **The AU return.** Australia's gain on an AUD lot is AUD minus AUD and does not change. The FTC basket sees the larger or smaller USD gain through the usual path.
 
 ## 8. Questions for the owner
@@ -213,3 +213,49 @@ Both are noise.
 
 **Found on the way, not fixed:**
 - **The immediate wash leaks into the AU base.** `StockHarvestApplyReducer`'s §1091 branch adds the disallowed loss to the replacement's `costBasis`, and back-dates its `purchaseDate` for a lot born there. On a lot with no `costBaseByCountry.AU` or `acquisitionDateByCountry.AU`, Australia reads both through its fallbacks, though the code says AU is untouched. This predates design 149, which only changes the size of the leak on AUD lots. Filed separately.
+
+## 11. Phase 3 as built (18 Dec 2026)
+
+**What it does.** A bond the run buys in a non-USD brokerage, in a plan with the measure on, is stamped with `fxBasisRate` at that day's rate. That turns on G9's §988 principal leg for it, at redemption (`section988ForRedemption`) and on sale (the `consumeHoldings` tally). §1.988-2(b)(5) measures the holder's exchange gain from "the holder's purchase price in units of nonfunctional currency", which is that day's purchase. The capital side of a bond is unchanged: D1's rule that a BOND takes no §1001 multiplier stands.
+
+**Helpers (`holdings/us-fx-basis.js`).**
+- `takesUsFxStamp`: every lot but CASH is stamped when acquired. `takesUsFxRate`, the §1001 multiplier's test, still excludes BOND.
+- `blendedBondFxRate`: a bond lot that grows blends harmonically by **principal** (face, else value; a linker's accreted value floored at face), because G9's USD cost is principal ÷ rate. Weighting by basis, as the §1001 blend does, would be wrong for a bond bought away from par.
+- `mergedBondFxRate`: the same rule for a merge or a ladder's carried sleeve. Bonds that share one rate keep it exactly, so a merge of equal-rate lots is byte-identical to the old exact-key merge.
+
+**The stamp sites:**
+- `addValue`, `establish` and `distributeHoldingsCredit`'s new vintage lot (reinvestment, wrapper deposits, pool purchases into an existing sleeve);
+- `mergeCouponReinvestLots`, through `BondSleeveCouponApplyReducer` (reinvested coupons);
+- `_slotLot`, through `buyIntoLadder` (rebalance buys), `buyForward` (forward ladders) and `absorbIntoLadder`;
+- `materializeLadder`'s fresh rungs;
+- the rebalancer's `_newSleeve` and `AccountService._creditTarget`'s new sleeve, which excluded BOND until now;
+- **the roll** (`BondMaturityReducer.redeem`). A roll is a purchase (G9 already re-stamped a stamped bond at the roll rate). In a plan with the measure on it now stamps an unstamped bond's roll as well.
+
+**Carried money keeps its own rate.** A ladder rebuild or absorption moves money between lots without a purchase, so `ladderCarryover` carries the replaced lots' principal-weighted rate, as it carries their basis and design 142's AUD rate. An unstamped sleeve stays unstamped. Before this, a rebuild dropped an authored G9 rate altogether (the rungs were built without `fxBasisRate`), so a re-laddered foreign bond sleeve lost its §988 measure. That is fixed here as a side effect.
+
+**Opening bonds (Q1 (b), applied to G9).** Per §7, a bond held at the start without an authored rate is still outside G9 while the run leaves it alone. Two events bring one in:
+- **It is topped up.** New principal joins at today's rate and the existing principal stands at the opening rate, the same rule an equity lot follows. The alternative, leaving the lot unstamped, would drop the run's own purchase from §988.
+- **It rolls.** The roll is a new bond.
+
+**Compaction.** A positive `fxBasisRate` on a BOND is now keyed by presence and merged by `mergedBondFxRate`, as a §1001 rate already was. Keyed exactly, as before, each year's reinvested bond vintage (stamped at that year's rate) would never compact again, and design 93 §5.5's ceiling on lot count would be lost. An explicit null still keys exactly.
+
+**Tests.** USFX-8 now asserts the BOND vintage is stamped. USFX-20..25 cover:
+- the principal-weighted blend, including the opening-rate fallback and CASH;
+- the coupon vintage and its same-year top-up;
+- ladder buys, fresh and carried rebuilds, a mixed sleeve, and absorption;
+- compaction of bond vintages;
+- a roll stamped in a measured plan (and not in an unmeasured one), whose redemption then realises §988;
+- the rebalancer's and the pool purchase's new bond sleeve, and a USD bond left alone.
+
+Each fails with its change reverted.
+
+**Goldens: none moved.** Eighteen goldens hold an AUD brokerage, and each has one AUD bond lot: an opening fund lot (`hld6`) that no purchase, roll or sale touches.
+
+**The study plan: no effect, and none possible.** It is identical on 20 seeds (`d149-t1.mjs`), and its only non-USD bonds are in super, which D4 excludes.
+
+**Cost.** `perf-path --ab` was run with both trees in the scratchpad, in both orders:
+- the study plan: −0.2%, then +0.3% with the order reversed;
+- the benchmark plan, over three runs of 3–6 rounds: +0.4%, +0.2% and 0.0%, with the per-round medians overlapping.
+
+Both are noise.
+

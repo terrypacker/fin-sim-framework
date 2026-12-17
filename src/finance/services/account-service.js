@@ -450,6 +450,7 @@ export class AccountService extends AssetService {
         acquisitionPriceLevel: auCpiLevel,
         inflationExpectation: (deposit && typeof deposit === 'object') ? (deposit.inflationExpectation ?? null) : null,
         auFxRate,
+        usFxRate: usFx.usFxRate ?? null,   // design 149 phase 3
       });
       targetAccount.holdings = holdings;
       targetAccount.balance  = (targetAccount.balance ?? 0) + (amount - leftover);
@@ -479,8 +480,8 @@ export class AccountService extends AssetService {
         label:        'Pool flow purchase',
         auFxBasisRate: auFxRate,
         // Design 149 — the USD rate, on a lot that takes one (null is the constructor's default).
-        fxBasisRate:  usFx.usFxRate > 0 && allocation !== ALLOCATION.BOND && allocation !== ALLOCATION.CASH
-          ? usFx.usFxRate : null,
+        // A BOND's is G9's §988 rate (phase 3).
+        fxBasisRate:  usFx.usFxRate > 0 && allocation !== ALLOCATION.CASH ? usFx.usFxRate : null,
       })];
       return;
     }

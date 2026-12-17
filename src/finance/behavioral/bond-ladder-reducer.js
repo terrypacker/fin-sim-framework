@@ -16,6 +16,7 @@ import { resolveYield, tipsRealYield } from '../economic-regimes/yield-curve.js'
 import { unitiseBond, instrumentOf } from '../holdings/holding-utils.js';
 import { compactLots, LOT_POLICIES } from '../holdings/holding-utils.js';
 import { AU_FX_BASIS_RATE, auFxStampRate, mergedAuFxRate } from '../holdings/au-fx-basis.js';
+import { US_FX_BASIS_RATE, usFxStampRate, mergedBondFxRate } from '../holdings/us-fx-basis.js';
 
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
 
@@ -194,6 +195,7 @@ export class BondLadderReducer extends Reducer {
       if (fundValue <= 0.01) return this._withIntent(state, account, intent);
       const absorbed = absorbIntoLadder(standingRungs, funds, {
         asOfMs, intent, state, stateKey: this.stateKey, auFxRate: auFxStampRate(state, account),
+        usFxRate: usFxStampRate(state, account), usFxOpening: state.usFxOpeningRate ?? null,   // design 149 phase 3
         levelNow: state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1,
       });
       const others   = account.holdings.filter(h => h?.allocation !== ALLOCATION.BOND);
@@ -226,9 +228,10 @@ export class BondLadderReducer extends Reducer {
         : (tenorYears) => this._marketYield(state, rateKey, tenorYears),
       priceLevel: auLevel,
       auFxRate:   auFxStampRate(state, account),   // design 142
+      usFxRate:   usFxStampRate(state, account),   // design 149 phase 3: G9's §988 rate
       // design 62 §9.5 follow-up — the rebuild REPLACES existing lots, so it must carry
       // their tax attributes across instead of re-basing the sleeve at market value.
-      carry: ladderCarryover(bondHoldings, auLevel),
+      carry: ladderCarryover(bondHoldings, auLevel, { usFxOpening: state.usFxOpeningRate ?? null }),
     });
 
     const nonBond     = account.holdings.filter(h => h?.allocation !== ALLOCATION.BOND);
@@ -322,7 +325,8 @@ function _splitOverSlots(amount, intent, asOfMs) {
  * supplies the tax identity — a purchase's own (basis = cash paid) or absorbed money's carried one.
  */
 export function _slotLot({ id, face, slot, intent, state, purchaseMs, costBasis, costBaseByCountry = null,
-                    acquisitionPriceLevel = null, acquisitionDateByCountry = null, label, auFxRate = null }) {
+                    acquisitionPriceLevel = null, acquisitionDateByCountry = null, label, auFxRate = null,
+                    usFxRate = null }) {
   const inflationLinked = intent.inflationLinked === true;
   const ladderTermYears = +(Math.max(1, Math.round(intent.rungs)) * intent.spacingYears).toFixed(4);
   const maturity = new Date(slot.maturityMs);
@@ -339,6 +343,9 @@ export function _slotLot({ id, face, slot, intent, state, purchaseMs, costBasis,
     acquisitionDateByCountry,
     // Design 142 — present only when the household is AU-resident and the account non-AUD.
     ...(auFxRate > 0 ? { [AU_FX_BASIS_RATE]: auFxRate } : {}),
+    // Design 149 phase 3 — G9's §988 rate, present only in a non-USD brokerage of a plan with
+    // the US measure on.
+    ...(usFxRate > 0 ? { [US_FX_BASIS_RATE]: usFxRate } : {}),
     rateKey:        intent.rateKey ?? null,
     label:          `${label} ${maturity.getUTCFullYear()}`,
     dividendYield:  null,
@@ -384,7 +391,7 @@ export function _freshLotId(holdings, base) {
  * @param {object} opts            - `{ state, stateKey, purchaseMs, priceLevel }`
  * @returns {Array<object>} holdings plus the new lots
  */
-export function buyIntoLadder(holdings, amount, intent, { state = null, stateKey = 'ladder', purchaseMs, priceLevel = null, auFxRate = null } = {}) {
+export function buyIntoLadder(holdings, amount, intent, { state = null, stateKey = 'ladder', purchaseMs, priceLevel = null, auFxRate = null, usFxRate = null } = {}) {
   const amt = +(+amount).toFixed(2);
   if (!(amt > 0.005) || !intent || purchaseMs == null) return holdings;
   let out = [...holdings];
@@ -396,6 +403,7 @@ export function buyIntoLadder(holdings, amount, intent, { state = null, stateKey
       costBasis: face,                           // a purchase: basis is the cash paid
       acquisitionPriceLevel: priceLevel,         // the AU indexation base at THIS acquisition
       auFxRate,                                  // design 142: the AUD rate at THIS acquisition
+      usFxRate,                                  // design 149 phase 3: the USD rate, likewise
       label: 'Ladder buy',
     })];
   }
@@ -423,9 +431,13 @@ export function materializeLadder({ bondValue, rungs, spacingYears = 1, asOfMs,
                                     roll = true, taxExemption = 'state',
                                     stateKey = 'ladder', rateKey = null, couponRate = null,
                                     couponForTenor = null, priceLevel = null, carry = null,
-                                    inflationLinked = false, tipsCouponMode = null, auFxRate = null }) {
+                                    inflationLinked = false, tipsCouponMode = null, auFxRate = null,
+                                    usFxRate = null }) {
   // Design 142 — a carried sleeve keeps its own blended AUD rate; fresh money takes today's.
   const rungAuFx = carry ? (carry.auFxRate ?? null) : auFxRate;
+  // Design 149 phase 3 — likewise G9's §988 rate: the carried sleeve's principal-weighted
+  // one (an unstamped sleeve stays unstamped), or today's for fresh money.
+  const rungUsFx = carry ? (carry.usFxRate ?? null) : usFxRate;
   const n        = Math.max(1, Math.round(rungs));
   const spacing  = spacingYears > 0 ? spacingYears : 1;
   const ladderTermYears = +(n * spacing).toFixed(4);
@@ -465,6 +477,7 @@ export function materializeLadder({ bondValue, rungs, spacingYears = 1, asOfMs,
       acquisitionPriceLevel: carry?.priceLevel ?? priceLevel,
       acquisitionDateByCountry: carry?.acquisitionDateByCountry ?? null,
       ...(rungAuFx > 0 ? { [AU_FX_BASIS_RATE]: rungAuFx } : {}),
+      ...(rungUsFx > 0 ? { [US_FX_BASIS_RATE]: rungUsFx } : {}),
       rateKey,
       label:          `Ladder ${k + 1}/${n}`,
       dividendYield:  null,
@@ -540,10 +553,12 @@ export function materializeLadder({ bondValue, rungs, spacingYears = 1, asOfMs,
  *
  * @param {Array<object>} replaced - the BOND lots the rebuild is about to discard
  * @param {number} levelNow        - the current AU CPI level (the un-indexed lot's level)
+ * @param {{ usFxOpening?: number|null }} [opts] - design 149 phase 3: the rate an unstamped
+ *   lot stands at when the sleeve mixes stamped and unstamped lots (`mergedBondFxRate`)
  * @returns {object|null} carry descriptor for `materializeLadder`, or null when there is
  *                        nothing to carry (rungs then fall back to par basis).
  */
-export function ladderCarryover(replaced, levelNow) {
+export function ladderCarryover(replaced, levelNow, { usFxOpening = null } = {}) {
   const lots = (replaced ?? []).filter(h => h && (h.marketValue ?? 0) > 0);
   if (lots.length === 0) return null;
 
@@ -579,6 +594,7 @@ export function ladderCarryover(replaced, levelNow) {
   }
 
   const auFxRate = mergedAuFxRate(lots);
+  const usFxRate = mergedBondFxRate(lots, usFxOpening);
   return {
     costBasis: +costBasis.toFixed(2),
     costBaseByCountry,
@@ -586,6 +602,8 @@ export function ladderCarryover(replaced, levelNow) {
     purchaseMs,
     // Design 142 — AU-base-weighted over the replaced lots; absent when none carries one.
     ...(auFxRate !== undefined ? { auFxRate } : {}),
+    // Design 149 phase 3 — G9's §988 rate, principal-weighted; absent when no lot carries one.
+    ...(usFxRate !== undefined ? { usFxRate } : {}),
     // Null (rather than levelNow) when there is no basis to weight by: nothing to index
     // either way, and null lets the caller's own `priceLevel` stand.
     priceLevel: costBasis > 0 && basisOverLevel > 0 ? +(costBasis / basisOverLevel).toFixed(11) : null,
@@ -645,11 +663,12 @@ function _carrySplitter(carry, bondValue, n) {
  * @param {object} opts         - `{ asOfMs, intent, state, stateKey, levelNow }`
  * @returns {Array<object>} the rungs, plus the new lots
  */
-export function absorbIntoLadder(rungs, funds, { asOfMs, intent, state = null, stateKey = 'ladder', levelNow = 1, auFxRate = null } = {}) {
+export function absorbIntoLadder(rungs, funds, { asOfMs, intent, state = null, stateKey = 'ladder', levelNow = 1, auFxRate = null,
+                                                 usFxRate = null, usFxOpening = null } = {}) {
   const addMv = +(funds ?? []).reduce((s, h) => s + (h?.marketValue ?? 0), 0).toFixed(2);
   if (!(addMv > 0.005)) return rungs;
 
-  const carry  = ladderCarryover(funds, levelNow) ?? {};
+  const carry  = ladderCarryover(funds, levelNow, { usFxOpening }) ?? {};
   const shares = _splitOverSlots(addMv, intent, asOfMs).filter(x => x.face > 0);
   const split  = _carrySplitter({ costBasis: carry.costBasis ?? addMv, costBaseByCountry: carry.costBaseByCountry },
                                 addMv, shares.length);
@@ -670,6 +689,8 @@ export function absorbIntoLadder(rungs, funds, { asOfMs, intent, state = null, s
       acquisitionDateByCountry: carry.acquisitionDateByCountry ?? null,
       // Design 142 — the absorbed money's own rate, as its basis and dates are its own.
       auFxRate: carry.costBasis != null ? (carry.auFxRate ?? null) : auFxRate,
+      // Design 149 phase 3 — and its own G9 rate, likewise.
+      usFxRate: carry.costBasis != null ? (carry.usFxRate ?? null) : usFxRate,
       label: 'Ladder absorb',
     })];
   });

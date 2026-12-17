@@ -17,6 +17,7 @@ import { ALLOCATION } from '../holdings/allocation.js';
 import { resolveRateKey } from '../holdings/default-allocations.js';
 import { superFundTaxRateOn } from '../account-rules/au/au-super-classes.js';
 import { auFxStampRate } from '../holdings/au-fx-basis.js';
+import { usFxStamp } from '../holdings/us-fx-basis.js';
 
 /**
  * Handles BOND_SLEEVE_COUPON_APPLY actions — coupon interest on the BOND sleeve of
@@ -108,6 +109,7 @@ export class BondSleeveCouponApplyReducer extends Reducer {
         priceLevel: state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1,
         securities: state.securities ?? null,
         auFxRate: auFxStampRate(state, acct),   // design 142
+        ...usFxStamp(state, acct),              // design 149 phase 3
       });
       const balance = +holdings.reduce((s, h) => s + (h?.marketValue ?? 0), 0).toFixed(2);
       // Design 84 G2 — a coupon is DERIVED income; the ledger moves with the balance.
