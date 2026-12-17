@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-285 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 195 action types · 108 tools · 485 state field types · 95 topics · 156 design docs
+285 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 195 action types · 108 tools · 485 state field types · 95 topics · 157 design docs
 
 ---
 
@@ -2994,7 +2994,7 @@ what the in-app panel keys on.
 
 ---
 
-## Design documents (156)
+## Design documents (157)
 
 Tier 3 — the full argument behind each mechanic, in `design/`. The title is each
 file's own H1, read out of it; there is no summary column, because a one-line precis
@@ -3156,6 +3156,7 @@ between 10 and 11.
 | [`146-nonresident-alien-spouse.md`](../design/146-nonresident-alien-spouse.md) | Design 146 — A nonresident-alien spouse: the §6013(g) election, MFS and HOH (#847) |
 | [`147-au-forex-gains-on-usd-cash.md`](../design/147-au-forex-gains-on-usd-cash.md) | Design 147 — Div 775 forex gains and losses on an AU resident's USD cash (#835) |
 | [`148-au-forex-on-brokerage-cash-sleeves.md`](../design/148-au-forex-on-brokerage-cash-sleeves.md) | Design 148 — Div 775 on the USD cash sleeve of an AU resident's investment account (#865) |
+| [`149-us-basis-of-foreign-currency-lots.md`](../design/149-us-basis-of-foreign-currency-lots.md) | Design 149 — The USD basis of a US person's foreign-currency lots (#871) |
 | [`bus-unification-plan.md`](../design/bus-unification-plan.md) | Bus Unification Plan |
 | [`inconsistencies.md`](../design/inconsistencies.md) | Inconsistencies, Rework Candidates, and Open Questions |
 | [`requirements.md`](../design/requirements.md) | Requirements Tracker |
