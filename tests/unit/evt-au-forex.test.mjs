@@ -16,6 +16,8 @@
  *               (residency, personal spending, transfers), and the AU ordinary income.
  *   AUFX-15..16 an account that stops, or starts, being a cash deposit mid-run.
  *   AUFX-17..23 the $250,000 balance election (phase 3, Subdiv 775-D).
+ *   AUFX-24..30 design 148 (#865): the cash sleeve of a brokerage that holds more than cash.
+ *   AUFX-31..32 design 148: which pools are watched, the monthly re-list, and a ledger left empty.
  *
  * Run with: node --test tests/unit/evt-au-forex.test.mjs
  */
@@ -23,7 +25,7 @@
 import { test } from 'node:test';
 import assert   from 'node:assert/strict';
 
-import { createAuForexObserver, isAuForexPool, AU_FOREX_REALISATION } from '../../src/finance/account-rules/au/au-forex-observer.js';
+import { createAuForexObserver, isAuForexPool, isWatchedAuForexPool, auForexUnits, AU_FOREX_REALISATION } from '../../src/finance/account-rules/au/au-forex-observer.js';
 import { UsTaxModule2026 } from '../../src/finance/tax/us/us-tax-module-2026.js';
 import { auForexElectionAccounts } from '../../src/scenarios/toolsets/us-au-cross-border-toolset.js';
 
@@ -110,7 +112,7 @@ test('AUFX-6: a declared gross withdrawal books the top-up first, then takes the
   close(s.usChecking.auFxBasisAud, 100 * 1.4 + 700 * 1.6, 'old remainder plus the top-up');
 });
 
-test('AUFX-7: the ledger is off unless the plan is ever AU-resident, and covers only cash deposits not in AUD', () => {
+test('AUFX-7: the ledger is off unless the plan is ever AU-resident, and covers deposits and brokerages not in AUD', () => {
   const obs = createAuForexObserver();
   const s = baseState();
   delete s.auForexMethod;
@@ -120,7 +122,8 @@ test('AUFX-7: the ledger is off unless the plan is ever AU-resident, and covers 
   assert.equal(isAuForexPool(usd('a', 1)), true);
   assert.equal(isAuForexPool(usd('a', 1, { currency: { code: 'AUD' } })), false);
   assert.equal(isAuForexPool(usd('a', 1, { type: 'ira' })), false, 'a retirement wrapper is not a deposit');
-  assert.equal(isAuForexPool(usd('a', 1, { type: 'brokerage', holdings: [{ allocation: 'CASH' }, { allocation: 'EQUITY' }] })), false);
+  assert.equal(isAuForexPool(usd('a', 1, { type: 'brokerage', holdings: [{ allocation: 'CASH' }, { allocation: 'EQUITY' }] })), true,
+    'design 148: a brokerage holding equity is a pool; its units are its cash');
 });
 
 // ─── phase 2: realisation ──────────────────────────────────────────────────────────
@@ -188,13 +191,15 @@ test('AUFX-14: the US tax module books it as AU ordinary income of the owner, ou
   assert.equal(fn(state, { residency: 'US', amount: 100 }), state, 'a non-resident books nothing');
 });
 
-test('AUFX-15: a deposit that buys into a non-cash sleeve leaves the ledger; its price moves are not withdrawals', () => {
+test('AUFX-15: a cash brokerage that buys into a non-cash sleeve keeps its ledger; price moves are not withdrawals', () => {
   const obs = createAuForexObserver();
-  const s = baseState({ rate: 1.6, extra: { usBroker: usd('usBroker', 1000, { type: 'brokerage' }) } });
-  step(obs, s, { usBroker: 0.0 });                    // first scan: both are pools
-  s.usBroker.holdings = [{ allocation: 'EQUITY' }];
-  assert.deepEqual(step(obs, s, { usBroker: -300 }, { type: 'STOCK_EARNINGS_APPLY' }), []);
-  assert.equal(s.usBroker.auFxBasisAud, undefined, 'its ledger is dropped');
+  const s = baseState({ rate: 1.6, extra: { usBroker: broker('usBroker', 1000, 0) } });
+  step(obs, s, { usChecking: 0 });                    // first scan: both are pools
+  const [buy] = stepBroker(obs, s, 'usBroker', 700, 300);   // the purchase: 300 of cash leaves
+  close(buy.units, 300, 'the purchase realises');
+  // Equity falls 200: a price move.
+  assert.deepEqual(stepBroker(obs, s, 'usBroker', 700, 100, { type: 'STOCK_EARNINGS_APPLY' }), []);
+  close(s.usBroker.auFxBasisAud, 700 * 1.4, 'the ledger stays, on the cash');
 });
 
 test('AUFX-16: a pool first seen mid-run is priced at that day\'s rate, not the plan\'s opening rate', () => {
@@ -300,4 +305,141 @@ test('AUFX-23: the election covers checking accounts and each country\'s transac
     acc('sav', { type: 'savings', role: 'us-savings' }),
     acc('txn', { type: 'savings', isTransactionAccount: true }),
   ]), ['txn'], 'a flagged account replaces the fallback');
+});
+
+// ─── design 148 (#865): the cash sleeve of a brokerage that holds more than cash ──────
+
+/**
+ * A USD brokerage with `cash` in a CASH sleeve and `other` in an equity sleeve. A new
+ * holdings array each time, as a reducer writes one; `prev` carries the ledger fields.
+ */
+function broker(stateKey, cash, other, prev = null) {
+  const holdings = [{ id: 'c', allocation: 'CASH', marketValue: cash, costBasis: cash }];
+  if (other > 0 || prev == null) holdings.push({ id: 'e', allocation: 'EQUITY', marketValue: other, costBasis: other });
+  const a = { stateKey, type: 'brokerage', country: 'US', currency: { code: 'USD' }, ownerId: 'primary',
+              balance: cash + other, holdings };
+  if (prev?.auFxBasisAud != null) a.auFxBasisAud = prev.auFxBasisAud;
+  if (prev?.auFxLots) a.auFxLots = prev.auFxLots;
+  return a;
+}
+
+/** Replace the brokerage inside one bracket, as a reducer would. */
+function stepBroker(obs, state, key, cash, other, action = { type: 'X' }, date = D1) {
+  const token = obs.before(state);
+  state[key] = broker(key, cash, other, state[key]);
+  return obs.after(state, token, action, date);
+}
+
+function brokerState(cash, other, rate = 1.6) {
+  const s = baseState({ rate, extra: { usBroker: broker('usBroker', cash, other) } });
+  s.usBroker.holdings[1].marketValue = other;   // keep the equity sleeve even at 0
+  return s;
+}
+
+test('AUFX-24: a mixed brokerage\'s units are its CASH sleeves, seeded at the opening rate', () => {
+  const obs = createAuForexObserver();
+  const s = brokerState(1000, 5000);
+  assert.equal(auForexUnits(s.usBroker), 1000);
+  stepBroker(obs, s, 'usBroker', 1000, 5200);         // equity rises: no currency moved
+  close(s.usBroker.auFxBasisAud ?? 0, 0, 'nothing written until the cash moves');
+  stepBroker(obs, s, 'usBroker', 1100, 5200);         // a dividend into the sleeve
+  close(s.usBroker.auFxBasisAud, 1000 * 1.4 + 100 * 1.6, 'opening cash at 1.4, the dividend at spot');
+});
+
+test('AUFX-25: a purchase out of the sleeve is event 2 on the cash (D2, s775-45(1)(a), (6))', () => {
+  const obs = createAuForexObserver();
+  const s = brokerState(1000, 5000, 1.7);
+  const out = step(obs, s, {});                       // open the ledger at 1.4
+  assert.deepEqual(out, []);
+  const [a] = stepBroker(obs, s, 'usBroker', 400, 5600);
+  assert.equal(a.type, AU_FOREX_REALISATION);
+  assert.equal(a.stateKey, 'usBroker');
+  close(a.units, 600, 'the cash that bought the shares');
+  close(a.amount, 600 * (1.7 - 1.4), 'gain to the day of purchase');
+  close(s.usBroker.auFxBasisAud, 400 * 1.4, 'the rest of the cash');
+});
+
+test('AUFX-26: a sale into the sleeve opens a lot at spot and realises nothing', () => {
+  const obs = createAuForexObserver();
+  const s = brokerState(1000, 5000, 1.6);
+  assert.deepEqual(stepBroker(obs, s, 'usBroker', 3000, 3000), []);
+  assert.deepEqual(s.usBroker.auFxLots.map(l => l.units), [1000, 2000]);
+  close(s.usBroker.auFxBasisAud, 1000 * 1.4 + 2000 * 1.6, 'proceeds at spot');
+});
+
+test('AUFX-27: the sleeve swept to a USD checking account carries its basis (design 147 Q5)', () => {
+  const obs = createAuForexObserver();
+  const s = brokerState(1000, 5000, 1.8);
+  const token = obs.before(s);
+  s.usBroker = broker('usBroker', 200, 5000, s.usBroker);
+  s.usChecking.balance += 800;
+  assert.deepEqual(obs.after(s, token, { type: 'X' }, D1), []);
+  close(s.usChecking.auFxBasisAud, 1000 * 1.4 + 800 * 1.4, 'carried at the sleeve\'s 1.4, not re-marked at 1.8');
+});
+
+test('AUFX-28: a HOLDING_REVALUE or HOLDING_RETITLE of the cash rescales the pool and books nothing (D4)', () => {
+  const obs = createAuForexObserver();
+  const s = brokerState(1000, 5000, 1.8);
+  step(obs, s, {});
+  assert.deepEqual(stepBroker(obs, s, 'usBroker', 900, 5000, { type: 'HOLDING_REVALUE' }), []);
+  close(s.usBroker.auFxBasisAud, 900 * 1.4, 'ratio held');
+  assert.deepEqual(stepBroker(obs, s, 'usBroker', 500, 5400, { type: 'HOLDING_RETITLE' }), []);
+  close(s.usBroker.auFxBasisAud, 500 * 1.4, 'ratio held');
+});
+
+test('AUFX-29: the cash is read from the holdings array, so a new array is re-read and the same array is not', () => {
+  const a = broker('b', 100, 900);
+  assert.equal(auForexUnits(a), 100);
+  a.balance = 5;                                      // not the measure for a mixed account
+  assert.equal(auForexUnits(a), 100);
+  const b = { ...a, holdings: [{ allocation: 'CASH', marketValue: 300 }, { allocation: 'BOND', marketValue: 1 }] };
+  assert.equal(auForexUnits(b), 300);
+  assert.equal(auForexUnits({ balance: 70, holdings: [{ allocation: 'CASH', marketValue: 69 }] }), 70,
+    'cash-only: the balance, as design 147 read it');
+});
+
+test('AUFX-30: the lots always hold exactly the cash, through buys, sales, sweeps and dividends', () => {
+  const obs = createAuForexObserver();
+  const s = brokerState(1000, 5000, 1.5);
+  const path = [[1100, 5100], [400, 5700], [2400, 3700], [2450, 3700], [0, 6150], [300, 5850], [300, 6000]];
+  for (const [i, [c, o]] of path.entries()) {
+    s.effectiveExchangeRates.USD_AUD = 1.4 + 0.05 * i;
+    stepBroker(obs, s, 'usBroker', c, o);
+    const held = (s.usBroker.auFxLots ?? []).reduce((t, l) => t + l.units, 0);
+    close(held, c, `step ${i}`);
+  }
+});
+
+test('AUFX-31: a brokerage with no CASH sleeve is not watched; cash that arrives is listed next month at that day\'s rate', () => {
+  const equityOnly = (cash) => ({ stateKey: 'usEq', type: 'brokerage', country: 'US', currency: { code: 'USD' },
+    ownerId: 'primary', balance: 5000 + cash,
+    holdings: [{ allocation: 'EQUITY', marketValue: 5000 }, ...(cash > 0 ? [{ allocation: 'CASH', marketValue: cash }] : [])] });
+  assert.equal(isWatchedAuForexPool(equityOnly(0)), false);
+  assert.equal(isWatchedAuForexPool(equityOnly(10)), true);
+  assert.equal(isWatchedAuForexPool(usd('a', 1)), true, 'a cash-only deposit');
+
+  const obs = createAuForexObserver();
+  const s = baseState({ rate: 1.6, extra: { usEq: equityOnly(0) } });
+  step(obs, s, {}, { type: 'X' }, new Date('2032-01-10'));
+  const t1 = obs.before(s);
+  s.usEq = equityOnly(800);                           // a bond matured into a new CASH sleeve
+  assert.deepEqual(obs.after(s, t1, { type: 'X' }, new Date('2032-01-20')), []);
+  assert.equal(s.usEq.auFxBasisAud, undefined, 'not listed yet');
+  s.effectiveExchangeRates.USD_AUD = 1.7;
+  step(obs, s, {}, { type: 'X' }, new Date('2032-02-01'));     // the month's re-list finds it
+  const t2 = obs.before(s);
+  s.usEq = equityOnly(300);
+  assert.deepEqual(obs.after(s, t2, { type: 'X' }, new Date('2032-02-02')), [],
+    'seeded at the re-list day\'s 1.7, so spending it the next day at 1.7 gains nothing');
+  close(s.usEq.auFxBasisAud, 300 * 1.7, 'what is left, at 1.7');
+});
+
+test('AUFX-32: a ledger left at zero that holds cash again is priced as first seen, not at zero basis', () => {
+  const obs = createAuForexObserver();
+  const s = baseState({ rate: 1.6 });
+  s.usChecking.auFxBasisAud = 0;
+  s.usChecking.auFxLots = [];
+  s.effectiveExchangeRates.USD_AUD = 1.8;
+  assert.deepEqual(step(obs, s, { usChecking: -400 }), [], 'no phantom gain on cash nobody watched arrive');
+  close(s.usChecking.auFxBasisAud, 600 * 1.8, 'the rest at today\'s rate');
 });

@@ -1,6 +1,6 @@
 # Design 148 — Div 775 on the USD cash sleeve of an AU resident's investment account (#865)
 
-**Status:** PROPOSED 17 Dec 2026. Q1–Q6 (§8) await the owner.
+**Status:** ACCEPTED 17 Dec 2026. The owner answered Q1–Q6 as recommended (§8) and asked for phase 1. Q3 is (a), but phase 2 waits for the ATO's *Capital assets and the 12 month rule* page to be on disk (§9). Q6 is filed as #869.
 **Closes:** #865. **Builds on:** design 147 (the Div 775 ledger on USD deposits, `au-forex-observer.js`; its Q6 sent this case here), design 142 (the per-lot AUD rate, `auFxBasisRate`), design 87 §11 (a CASH holding's basis is its value).
 
 ## 1. The defect
@@ -122,3 +122,16 @@ The realisations are new reducer runs, as in design 147 phase 2. The owner's pla
 - **Q4. Netting inside one reducer.** Should a reducer that both credits and debits the sleeve (a rebalance) be measured on the net change (D2), as design 147 accepted? *Recommend net.* Gross measurement needs every such reducer to declare its legs, as `IntlTransferApplyReducer` does, and the totals agree on the day.
 - **Q5. Revaluation and retitle.** Should these rescale the sleeve rather than realise (D4)? *Recommend rescale.* No currency moves. A shock that marks cash down is the model repricing the account, not a withdrawal.
 - **Q6. The §988 mirror** (§7). Should it be filed as a separate issue? *Recommend yes,* in Backlog, as `area:cross-border`.
+
+## 9. As built
+
+### Phase 1 (17 Dec 2026)
+
+- **D1 as proposed, with one narrowing.** `isAuForexPool` accepts any USD checking, savings, offset or brokerage account. `auForexUnits` reads its cash: the balance when it holds only cash, otherwise the sum of its CASH sleeves. The observer keeps a per-key cache keyed on the `holdings` array's identity. The drop-on-non-cash rule of design 147 §9 is gone (AUFX-15 rewritten).
+- **Only accounts holding cash are watched** (`isWatchedAuForexPool`). Watching every USD brokerage cost +6.3% on the study plan. The bracket reads each watched account before and after every reducer, and the per-key cache did not change that. The owner chose to watch only accounts that are cash-only or hold a CASH sleeve. A brokerage that holds only equity or bonds is left off the list until a re-list finds cash in it.
+- **The re-list is monthly**, plus at each period advance. A rescan is one pass over state's keys. So cash that arrives in an unwatched account (a bond maturing into a new CASH sleeve) is picked up within a month, priced at that day's rate. Anything spent before then is not seen. This depends on #870 (fixed first, commit 7d8f27c7): both currency observers had been waiting for a `PERIOD_ADVANCE` action that the engine never emits, so they never re-listed at all.
+- **A ledger left empty is not trusted.** An account whose cash was spent to zero can drop off the list and later hold cash again. That cash is priced as first seen, at that day's rate, never at the zero basis it was left with (AUFX-32).
+- **D2 and D4 as proposed.** A purchase out of the sleeve realises (AUFX-25). `HOLDING_REVALUE` and `HOLDING_RETITLE` rescale (AUFX-28). Shocks never touch CASH (`revalue-asset-reducer.js`), so nothing else needed the rescale.
+- **Tests and goldens.** AUFX-24..32. Two goldens gained ledger fields on brokerage cash sleeves and no other value moved: none of them spends from a sleeve while AU-resident.
+- **Cost.** +1.8% / +3.8% on the study plan and +2.9% / +3.2% on the benchmark plan, telemetry off, both orders. T1 is in the study's STUDY.md §14c.
+- **Phase 2 (Q3)** waits for the ATO page *Capital assets and the 12 month rule* to be on disk. Its worked example (a sale on 1 July, paid on 1 August) measures the receivable to settlement. Read whole, it may favour design 147's reading over (a). It is to be read before phase 2 is built.
