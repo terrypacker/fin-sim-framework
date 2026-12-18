@@ -1,6 +1,7 @@
 # Design 150 — §1296 mark-to-market for a US person's AU-domiciled funds (#844)
 
 **Status:** ACCEPTED 18 Dec 2026. The owner took every recommendation in §9: Q1 yes, Q2 (a), Q3 (a), Q4 as stated, Q5 file separately (#882), Q6 yes. All three phases BUILT (§10–§12).
+The §1296(l) follow-up (#882) is in §14. The owner accepted Q7–Q10 as recommended on 19 Dec 2026.
 **Closes:** #844. **Builds on:** #780 phase 1 (the load-time advisory, `src/scenarios/pfic-advisory.js`), design 115 §13 (the PFIC chain and the look-through assumption), design 149 (a lot's USD basis, `fxBasisRate`), design 142 (the AU cost base, which this must not touch), design 146 (the NRA-spouse return share).
 
 ## 1. The defect
@@ -296,3 +297,86 @@ The issue's other options were a rate path for USD accounts, or pinning without 
 - the basis-weighted blend and merge;
 - the USD mark: the pin, a US-resident owner, a deduction, and a corporate-action US base;
 - a USD sale, ordinary from the adjusted basis, with the AU gain from cost.
+
+## 14. §1296(l): a non-citizen who becomes a US person (#882), ACCEPTED 19 Dec 2026
+
+### 14.1 The law
+
+Reg. §1.1296-1(d)(5)(i), on disk: if an individual "becomes a United States person", then "solely for purposes of this section" the adjusted basis of section 1296 stock owned on the first day of that taxable year "shall be treated as being the greater of its fair market value or its adjusted basis on such first day". §1296(l) says the same.
+
+The regulation's example sets out the two bases:
+- bought for \$50, worth \$100 on 1 January of the arrival year, and \$110 on 31 December;
+- the mark is measured from \$100, so \$10 is included. The §1296 basis becomes \$110, and the basis "for all other tax purposes" becomes \$60;
+- the lot is sold for \$120. §1001 uses \$60, so the gain is \$60. The (c)(2) character test uses \$110, so \$10 is ordinary and the remaining \$50 is long-term capital.
+
+So the two bases differ by a constant: the step-up on arrival. Every (d)(1) adjustment after that moves both bases by the same amount.
+
+### 14.2 Decisions proposed
+
+**D11 — the second basis is a step-up field, and `fxBasisRate` keeps the §1001 basis.** A new lot field, `usPficStepUp` (USD, ≥ 0), holds the §1296(l) excess. Then:
+- the §1001 basis is `costBasis ÷ fxBasisRate` as today (in a USD account, `costBaseByCountry.US ?? costBasis`). It includes the (d)(1) adjustments;
+- the §1296 basis is that figure plus `usPficStepUp`.
+
+Only two places read the §1296 basis: the mark and the sale's ordinary split. Every §1001 reader stays as it is and is already right: the tally in `consumeHoldings`, `_sellTax`, corporate actions and Form 8949.
+
+The alternative was to keep the §1296 basis in the rate and subtract the step-up. It was rejected because every §1001 reader would then need the subtraction, which is design 149 phase 2's emitter sweep again.
+
+**D12 — the mark.**
+- `basis1296 = basisUsd + usPficStepUp`.
+- The inclusion or the capped deduction is measured against `basis1296`, exactly as D4 does.
+- The §1001 basis moves by the same amount, through the rate (or `costBasis` in a USD account), so the step-up does not change.
+- Form 8621 line 10b reports `basis1296`.
+
+Check against the example: the §1001 basis is 50, the step-up 50, and the FMV 110. The inclusion is 10, and the §1001 basis becomes 60. ✓
+
+**D13 — the sale.** The US tally already holds the §1001 gain `g`. For a PFIC lot, the split in `consumeHoldings` first takes off the lot's share of the step-up, at the sale's spot rate, exactly as it scales `usPficUnreversed`:
+- `g1296 = g − stepUpShare`;
+- the ordinary part is `g1296` if it is a gain, otherwise `−min(−g1296, unreversedShare)` (D6, unchanged);
+- the rest of `g` stays capital, with the lot's term.
+
+Check against the example: `g` is 60 and the step-up 50, so `g1296` is 10. That gives 10 ordinary and 50 capital. ✓
+
+When `g1296` is a loss but `g` is a gain, the result is an ordinary loss capped at the unreversed inclusions, plus a larger capital gain (Q9).
+
+**D14 — the trigger.** It follows design 146's pattern: the US_TAX toolset reads the resolved residency moves at compile time. It writes a state record, `usPficArrivals: { startingResidency, timeline, people }`, where `people` lists the non-citizens. The record is written only when a security declares PFIC_MTM, a person is not a US citizen, and some move goes to the US. Every other plan gains no key.
+
+The existing 31 December PFIC event (order 70) gains a second step, run before the mark. For each PFIC lot in an account that has no US-person owner today but has an owner who becomes US-resident in the coming calendar year:
+- `usPficStepUp += max(0, fmvUsd − (basisUsd + usPficStepUp))`, using the 31 December value and spot rate as the 1 January FMV.
+
+This adds to any existing step-up rather than replacing it. A person who leaves and comes back "becomes a United States person" again, and the greater-of rule then applies to the §1296 basis they already have.
+
+It is emitted as its own action, `PFIC_ARRIVAL_BASIS_APPLY`. The action has no tax effect. It lists the accounts and, per security, the FMV, the basis and the step-up, so the journal shows where the basis came from.
+
+**Arrival in the plan's first calendar year.** There is no earlier 31 December, so no stamp can be made. The lot editor gets a "§1296(l) step-up (USD)" input beside the Q4 fields. The loader warns when a PFIC lot is held by a non-citizen who arrives in the first year and has no step-up given.
+
+**D15 — carrying the field.** It is carried exactly as `usPficUnreversed` is (§10):
+- scaled on a FIFO partial, `resize` and a spin-off parent;
+- summed on compaction, as a mergeable field;
+- written only when present.
+
+None goes to a spin-off child, a new purchase, or an inherited lot. An inherited lot's basis is D9's §1296(i) cap, so the arrival step-up does not apply to it.
+
+**D16 — joint accounts.** The mark is whole-lot (D2), so the stamp applies only when an account goes from no US-person owner to at least one. A non-citizen who arrives as co-owner of a lot that a citizen already marks gets no step-up on their share. That share's §1001 basis also already includes marks that were never on their return. This is a gap in D2 that existed before this design. It is not fixed here, and the help topic should say so.
+
+### 14.3 Cost
+
+- **The sale split:** one more field read on a PFIC lot only.
+- **The year-end event:** one record check. The event already exists only in PFIC plans.
+- **Goldens:** none holds a non-citizen who arrives with a PFIC, so all should stay byte-identical.
+- **Perf:** an A/B in both orders before committing (design 139).
+
+### 14.4 Test (from the issue)
+
+A non-citizen holds a PFIC_MTM lot whose value is above its cost and moves to the US:
+- the arrival year's inclusion is measured from the 1 January FMV;
+- the arrival year's §1001 basis is the cost plus that inclusion;
+- a later sale's capital part is measured from the original cost.
+
+The regulation's example becomes a unit test, figure for figure. A full run with a move row covers the trigger.
+
+### 14.5 Questions for the owner
+
+- **Q7 (D11) — where the second basis lives.** A USD `usPficStepUp` field, with `fxBasisRate` kept as the §1001 basis? Recommended yes. Only the mark and the split read it.
+- **Q8 (D14) — the trigger.** The compile-time arrival record, stamped at the year-end before the arrival year, plus an authored value and a warning for an arrival in the first year? Recommended yes.
+- **Q9 (D13) — a §1296 loss beside a §1001 gain.** Book the ordinary loss, capped at the unreversed inclusions, and capital for the rest? The regulation's example shows only a gain. This reading applies (c)(2) and (c)(4) to the §1296 figure, as the example does, and treats everything else as §1001 character. Recommended yes.
+- **Q10 (D16) — joint accounts.** Accept the co-owner gap and document it? Recommended yes. Fixing it means per-owner bases on a lot, which no plan needs today.
