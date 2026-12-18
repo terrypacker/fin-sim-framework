@@ -743,3 +743,47 @@ describe('#874: a §1091 wash leaves the AU cost base and clock alone', () => {
     assert.equal(lot.acquisitionDateByCountry.AU, SALE + 10 * DAY, 'AU: when it was bought');
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────────────
+// #878 — a harvest's rebuy is a purchase today, so it is indexed from today's AU level.
+// ─────────────────────────────────────────────────────────────────────────────────────
+
+describe('#878: a harvest rebuy takes today\'s AU price level', () => {
+  const OLD  = new Date(Date.UTC(2027, 0, 1));
+  const SELL = new Date(SALE);
+  const NOW_LEVEL = 1.3;
+  const lot = (id, securityId, over = {}) => ({ id, securityId, allocation: 'EQUITY', rateKey: RATE_KEYS.EQUITY_US,
+    units: 100, pricePerUnit: 100, marketValue: 10_000, costBasis: 15_000, purchaseDate: OLD,
+    acquisitionPriceLevel: 1.1, ...over });
+  const run = (holdings, action) => {
+    const st = { securities: REGISTRY, cpiAccumulator: { AU: NOW_LEVEL },
+      usStockAccount: { role: ACCOUNT_ROLES.US_STOCK, country: 'US', balance: 20_000, holdings } };
+    const out = new StockHarvestApplyReducer().reduce(st, { type: 'STOCK_HARVEST_APPLY',
+      stateKey: 'usStockAccount', sellAmount: 10_000, sourceHoldingId: 'sold', residency: 'US', ...action }, SELL);
+    return (out.state ?? out).usStockAccount.holdings;
+  };
+
+  test('a fresh lot in a new security is stamped with today\'s level, not the sold lot\'s', () => {
+    const [fresh] = run([lot('sold', 'sec-emp')], { substituteSecurityId: 'sec-alt', purpose: 'LOSS' });
+    assert.equal(fresh.acquisitionPriceLevel, NOW_LEVEL);
+  });
+
+  test('money into an existing lot blends the level by AU base (harmonic, as a merge does)', () => {
+    const sub = run([lot('sold', 'sec-emp'), lot('sub', 'sec-alt', { costBasis: 10_000, acquisitionPriceLevel: 1.0 })],
+      { substituteHoldingId: 'sub', purpose: 'LOSS' }).find(h => h.id === 'sub');
+    // 10,000 at 1.0 + 10,000 at 1.3 ⇒ 20,000 / (10,000 + 10,000/1.3)
+    assert.ok(Math.abs(sub.acquisitionPriceLevel - 20_000 / (10_000 + 10_000 / 1.3)) < 1e-12);
+  });
+
+  test('a gain harvest of a whole lot rebuys it fresh: date, AU base and level all reset', () => {
+    const [re] = run([lot('sold', 'sec-emp', { costBasis: 4_000, costBaseByCountry: { AU: 3_000 },
+      acquisitionDateByCountry: { AU: OLD.getTime() }, auFxBasisRate: 1.4 })],
+      { substituteHoldingId: 'sold', purpose: 'GAIN' });
+    assert.equal(re.costBasis, 10_000);
+    assert.equal(re.costBaseByCountry, null, 'a stale AU base of 3,000 would undo the gain just taxed');
+    assert.equal(re.acquisitionDateByCountry, null);
+    assert.equal(new Date(re.purchaseDate).getTime(), SALE);
+    assert.equal(re.acquisitionPriceLevel, NOW_LEVEL);
+    assert.equal(re.auFxBasisRate, undefined, 'no AU stamp is due for a US resident');
+  });
+});

@@ -357,7 +357,7 @@
   "holdings": [
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.26118279248,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -2077,7 +2077,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.26232959298,
     "allocation": "EQUITY",
     "auFxBasisRate": 1.46975171227,
     "costBaseByCountry": null,
@@ -2093,7 +2093,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.26232959298,
     "allocation": "EQUITY",
     "auFxBasisRate": 1.46975171227,
     "costBaseByCountry": null,
@@ -3226,7 +3226,7 @@
   "holdings": [
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.26232959298,
     "allocation": "EQUITY",
     "auFxBasisRate": 1.46975171227,
     "costBaseByCountry": null,
@@ -3242,7 +3242,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.26232959298,
     "allocation": "EQUITY",
     "auFxBasisRate": 1.46975171227,
     "costBaseByCountry": null,

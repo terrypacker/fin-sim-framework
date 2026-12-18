@@ -9,7 +9,7 @@
  */
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
-import { singleAssetTermFields } from '../holdings/holding-period.js';
+import { singleAssetTermFields, auCpiLevel } from '../holdings/holding-period.js';
 import { toMs } from '../account-rules/main-residence.js';
 import { resize, addValue, promoteToUnitised, prevailingPrice, instrumentOf } from '../holdings/holding-utils.js';
 import { identityGroupOf } from '../holdings/security.js';
@@ -17,7 +17,7 @@ import { pinAuBeforeUsAdjustment } from '../tax/us/wash-sale.js';
 import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
 import { auScalarReform, scalarPost2027DiscountFields } from '../tax/au/au-residency-tests.js';
 import { ALLOCATION } from '../holdings/allocation.js';
-import { auBaseMul, auFxContext, auFxStampRate, withAuFxRate, isAuOrdinaryBond } from '../holdings/au-fx-basis.js';
+import { auBaseMul, auFxContext, auFxStampRate, withAuFxRate, isAuOrdinaryBond, AU_FX_BASIS_RATE } from '../holdings/au-fx-basis.js';
 import { US_FX_BASIS_RATE, takesUsFxRate, usFxStamp, usFxContext, usBaseMul, blendedUsFxRate } from '../holdings/us-fx-basis.js';
 
 /**
@@ -180,12 +180,14 @@ export class StockHarvestApplyReducer extends Reducer {
     const auFx = auFxStampRate(state, account);
     // Design 149 — and at today's USD rate, in a non-USD brokerage.
     const usFx = usFxStamp(state, account);
+    // #878 — and at today's AU price level, the indexation base the rebalancer stamps too.
+    const auLevel = auCpiLevel(state);
     const withUsFx = (lot) => (usFx.usFxRate > 0 && takesUsFxRate(lot) ? { ...lot, [US_FX_BASIS_RATE]: usFx.usFxRate } : lot);
     let afterRebuy = substituteHoldingId == null ? afterSell : afterSell.map(h => {
       if (h.id !== substituteHoldingId) return h;
       substituteFound = true;
       // New money into an existing lot: basis rises by the full amount (design 93 §4).
-      const grown = addValue(h, consume, { auFxRate: auFx, ...usFx });
+      const grown = withBlendedPriceLevel(h, addValue(h, consume, { auFxRate: auFx, ...usFx }), consume, auLevel);
       replacementId    = h.id;
       replacementUnits = Math.max(0, (grown.units ?? 0) - (h.units ?? 0));
       return grown;
@@ -218,7 +220,7 @@ export class StockHarvestApplyReducer extends Reducer {
         costBasis:     consume,
         costBaseByCountry: null,
         purchaseDate:  date instanceof Date ? new Date(date) : new Date(toMs(date) ?? 0),
-        acquisitionPriceLevel:    source.acquisitionPriceLevel ?? null,
+        acquisitionPriceLevel:    auLevel,
         acquisitionDateByCountry: null,
       }, { price: prevailingPrice(siblings, substituteSecurityId) }), auFx));
       afterRebuy       = [...afterSell, fresh];
@@ -229,16 +231,25 @@ export class StockHarvestApplyReducer extends Reducer {
 
     if (!substituteFound) {
       if (substituteHoldingId === sourceHoldingId) {
-        // Source was fully consumed; rebuy it with a fresh cost basis at market price
+        // Source was fully consumed; rebuy it with a fresh cost basis at market price.
+        // #878 — a purchase today, so everything that dates or prices the old lot's
+        // acquisition is replaced, not inherited: its purchase date, its AU base and AU
+        // date (a stale AU base would undo the gain this harvest just realised), its
+        // indexation level and both FX rates. Each is stamped as any fresh buy is.
+        const { [US_FX_BASIS_RATE]: _us, [AU_FX_BASIS_RATE]: _au, ...traits } = source;
         afterRebuy = [
           ...afterSell,
           // par-reviewed: CREATES a new lot using an existing one as a template. A fresh lot has no
           // par to fall out of step with; the spread copies traits, it does not mutate a position.
-          withUsFx({
-            ...source,
+          withUsFx(withAuFxRate({
+            ...traits,
             marketValue: consume,
             costBasis:   consume,
-          }),
+            costBaseByCountry:        null,
+            acquisitionDateByCountry: null,
+            purchaseDate:             date instanceof Date ? new Date(date) : new Date(toMs(date) ?? 0),
+            acquisitionPriceLevel:    auLevel,
+          }, auFx)),
         ];
       } else {
         console.warn(`[StockHarvestApplyReducer] substitute holding '${substituteHoldingId}' not found in ${stateKey}; harvest skipped`);
@@ -400,3 +411,17 @@ export class StockHarvestApplyReducer extends Reducer {
   }
 }
 
+/**
+ * #878 — `after` (the lot once `delta` of new money is in it) with its AU indexation level
+ * blended for that money, which is bought at `level`, today's. The blend is the harmonic
+ * mean weighted by AU base, as a lot merge's is: the indexed base Σ base × now / level is
+ * then unchanged by folding the purchase into the lot. A lot with no stamped level is
+ * back-cast from its date instead, so it is left alone.
+ */
+function withBlendedPriceLevel(before, after, delta, level) {
+  const old = before?.acquisitionPriceLevel;
+  if (!(old > 0) || !(level > 0) || !(delta > 0) || after === before) return after;
+  const base = before.costBaseByCountry?.AU ?? before.costBasis ?? 0;
+  if (!(base > 0)) return { ...after, acquisitionPriceLevel: level };
+  return { ...after, acquisitionPriceLevel: (base + delta) / (base / old + delta / level) };
+}
