@@ -12,6 +12,7 @@ import { HandlerEntry } from '../../simulation-framework/handlers.js';
 import { TaxSettleService } from '../tax-settle-service.js';
 import { isLongTerm } from '../holdings/holding-period.js';
 import { usHarvestView } from '../holdings/us-fx-basis.js';
+import { isPficMtmLot } from '../tax/us/pfic-mtm.js';
 
 /**
  * TaxGainHarvestHandler — inverse of TaxLossHarvest (design/29 §3.8, Step 12).
@@ -106,6 +107,9 @@ export class TaxGainHarvestHandler extends HandlerEntry {
 
       for (const holding of holdings) {
         if (gainCap <= 0) break;
+        // Design 150 D8 — a PFIC under the §1296 election has no capital gain to harvest: each
+        // 31 December's mark realises the year's movement as ordinary income anyway.
+        if (isPficMtmLot(holding, state.securities ?? null)) continue;
 
         const mv    = holding.marketValue ?? 0;
         const basis = us.basisOf(holding);

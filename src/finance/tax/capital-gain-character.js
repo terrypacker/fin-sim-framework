@@ -58,6 +58,10 @@ export function characterizeCapitalGain(action, taxableGain) {
   if (st == null && lt == null) return { short: 0, long: taxableGain };
   const short = st ?? 0;
   const long  = lt ?? 0;
+  // Design 150 D6 — a PFIC_MTM disposal. `gain` still holds the lots' ordinary part, which
+  // `consumeHoldings` already took out of the signed terms, so those terms ARE the capital
+  // remainder and `taxableGain − short` would put the ordinary part back as long-term gain.
+  if (action.usPficOrdinaryGain != null) return { short, long };
   return (short + long) >= 0
     ? { short, long: +(taxableGain - short).toFixed(2) }
     : { short, long };

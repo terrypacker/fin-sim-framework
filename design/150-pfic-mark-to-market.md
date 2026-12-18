@@ -1,6 +1,6 @@
 # Design 150 — §1296 mark-to-market for a US person's AU-domiciled funds (#844)
 
-**Status:** ACCEPTED 18 Dec 2026. The owner took every recommendation in §9: Q1 yes, Q2 (a), Q3 (a), Q4 as stated, Q5 file separately (#882), Q6 yes. Phase 1 BUILT (§10).
+**Status:** ACCEPTED 18 Dec 2026. The owner took every recommendation in §9: Q1 yes, Q2 (a), Q3 (a), Q4 as stated, Q5 file separately (#882), Q6 yes. Phases 1 and 2 BUILT (§10, §11); phase 3 next.
 **Closes:** #844. **Builds on:** #780 phase 1 (the load-time advisory, `src/scenarios/pfic-advisory.js`), design 115 §13 (the PFIC chain and the look-through assumption), design 149 (a lot's USD basis, `fxBasisRate`), design 142 (the AU cost base, which this must not touch), design 146 (the NRA-spouse return share).
 
 ## 1. The defect
@@ -212,3 +212,34 @@ Design 139's rule applies: run `scripts/lab/perf-path.mjs --ab` in both orders b
 - All 8,975 unit tests (goldens included, all byte-identical) and all 2,041 viz tests pass. The help gate is clean.
 
 **Perf.** The benchmark plan was run with `perf-path --ab` from two scratchpad worktrees, 4 rounds each way. The new tree read +1.0% in one order and +0.5% in the other, and the fastest runs were within 3 ms of each other. That is within the location noise the probe is known for. The plan holds no PFIC, so its only new work is a null check per partial lot.
+
+## 11. Phase 2 as built (18 Dec 2026)
+
+**The split is in `consumeHoldings`.** For each PFIC_MTM lot it takes the lot's US term gain, in the account's currency:
+- a gain is all ordinary;
+- a loss is ordinary up to the lot's share of `usPficUnreversed`, converted at the sale's spot.
+
+The ordinary part comes out of that term's US tally, leaving the capital remainder in the lot's own term. It is returned signed, as `usPficOrdinary`, or as `collectibleUsPficOrdinary` for a gold lot. Each key is written only when non-zero. The lot test is a named read of the security, as in the hot loops of design 137. Bond and cash lots are left out, as the mark leaves them out (#883).
+
+**Emitters.** Each emitter spreads `...pficOrdinaryFields(r)` beside `deferredGainFields(r)`, on every STOCK_WITHDRAWAL_TAX, AU_STOCK_WITHDRAWAL_TAX and COLLECTIBLE_SALE_TAX literal that consumes lots. There are four: the US and AU sale reducers, the drawdown, and the rebalancer. A spread keeps the key off every plan with no PFIC, so every golden is byte-identical.
+- `disposal-tax-payload-parity.test.mjs` now requires the spread, by callee name, on every lot-consuming emitter. A mutation check showed that it fails when one is removed.
+- The gold-slice actions also fire when the only result is a covered PFIC loss, which before had no floored gain and no signed capital to trigger them.
+
+**Bookings.**
+- `characterizeCapitalGain` returns the signed terms as they are whenever `usPficOrdinaryGain` is present. `gain` still holds the ordinary part, so `taxableGain − short` would have booked it back as long-term gain.
+- The US STOCK_WITHDRAWAL_TAX and COLLECTIBLE_SALE_TAX bookings, and the AU module's US side of AU_STOCK_WITHDRAWAL_TAX, pass the USD figure to `bookPficSaleOrdinary`. A gain becomes ordinary income with the `usPficInclusionYTD` tag; a loss becomes the D5 deduction. Both count for NIIT.
+- For an AU resident, the part keeps the disposal's existing source path. It goes into the passive basket total without the capital-gain rate patch. On the US-source branch, a gain also joins `usSourceOrdinaryUsdYTD`, since the capital remainder is in the removal set as well.
+- The two return lines now say "mark and sale".
+
+**Unchanged:**
+- `gain` still carries the whole floored US gain, so the state routing, which taxes both parts alike, and the Form 8949 proceeds and basis read what they did. Moving the ordinary part to Form 4797 is phase 3's worksheet.
+
+**Not done:**
+- **A gold PFIC lot's capital remainder** stays on the collectible action. That remainder is never more than zero, so the only effect is that a loss beyond the unreversed inclusions nets in the 28% group, not the long-term group. D6 says such a lot is not a collectible for the US. Fixing it means splitting the collectible proceeds and basis per lot. That is left until someone holds a gold fund as a PFIC.
+
+**D8.** Both harvesters skip PFIC_MTM lots before measuring them.
+
+**Tests.**
+- `evt-pfic-mtm.test.mjs` PFIC-13 to PFIC-19 cover: §5's sale (all ordinary, with a direct share beside it staying capital); the capped loss and its half-lot share; the characterisation rule; the three bookings and the deduction; the AU resident's basket; the harvester skip, which a mutation check confirms fails without the skip; and a full run that sells a marked lot. In that run the journal keeps `usPficOrdinaryGain`, the US books it as ordinary, and Australia still measures its gain from the unmarked cost.
+- All 8,983 unit tests (goldens byte-identical) and 2,043 viz tests pass. The help gate is clean.
+- **Perf:** on the benchmark plan, two scratchpad worktrees with 4 rounds each way gave −0.5% and +0.4%. That is noise.

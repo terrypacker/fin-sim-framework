@@ -25,7 +25,7 @@ import { resolveDefaultAllocation, resolveRateKey, resolveEquityMarketMix } from
 import { rescaleHoldingsToBalance, instrumentOf, distributeHoldingsCredit, openingMixOf, openingMixShares } from '../holdings/holding-utils.js';
 import { deriveEarningsBasis } from '../assets/investment-account.js';
 import { consumeHoldings } from '../holdings/holdings-fifo.js';
-import { disposalTermFields, auCpiRate } from '../holdings/holding-period.js';
+import { disposalTermFields, pficOrdinaryFields, auCpiRate } from '../holdings/holding-period.js';
 import { resolveDrawdownSelection, withRebalanceCoupling, withSleeveInclude } from '../holdings/holdings-selection.js';
 import { ACCOUNT_ROLES } from '../state/account-roles.js';
 import { fxRate, fxFeeIn } from '../fx/fx-conversion.js';
@@ -1967,6 +1967,7 @@ export class AccountService extends AssetService {
           ...(us ? { usCostBasis: usEquityBasis } : {}),   // design 149: Form 8949's basis
           // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
           ...deferredGainFields(brokerageFifo),
+          ...pficOrdinaryFields(brokerageFifo),   // design 150 D6
           ...post2027DiscountFields(brokerageFifo),   // design 143 phase 5
           // Design 76 Gap B: attribute the AU gain to this account's owner.
           stateKey: account.stateKey ?? key,
@@ -1980,7 +1981,7 @@ export class AccountService extends AssetService {
         // invisible. Widened to fire on a signed loss too. Behaviour is unchanged for
         // the tax modules, which read the still-floored `gain`; what changes is that a
         // collectible loss now exists to be netted in step 3.
-        if (collGain > 0 || collSigned !== 0) {
+        if (collGain > 0 || collSigned !== 0 || brokerageFifo.collectibleUsPficOrdinary) {   // design 150: a covered PFIC loss
           // Design 76 Gap B — gold sleeve inside the account ⇒ attribute by account.
           // `isGold` and the au* pair are NOT optional: the FY2027 AU module reads
           // `isGold ? (auIndexedGain ?? auGain ?? gain) : (auGain ?? gain)`, so a bare
@@ -2004,6 +2005,7 @@ export class AccountService extends AssetService {
             proceeds: collProceeds, costBasis: collBasis,
             ...(us ? { usCostBasis: collUsBasis } : {}),
             ...deferredGainFields(brokerageFifo, { collectible: true }),
+            ...pficOrdinaryFields(brokerageFifo, { collectible: true }),   // design 150 D6
             ...post2027DiscountFields(brokerageFifo, { collectible: true }),
             description: account.name || key,
             stateKey: account.stateKey ?? key,

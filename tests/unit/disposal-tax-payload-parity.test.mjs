@@ -142,7 +142,8 @@ function walkAst(node, cb) {
 function scanDisposalEmitters() {
   const out = [];
   for (const file of jsFilesUnder(SRC_DIR)) {
-    const ast = parse(fs.readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['classProperties'] });
+    const src = fs.readFileSync(file, 'utf8');
+    const ast = parse(src, { sourceType: 'module', plugins: ['classProperties'] });
     walkAst(ast.program, (node) => {
       if (node.type !== 'ObjectExpression') return;
       const props  = node.properties.filter(p => p.type === 'ObjectProperty' && !p.computed);
@@ -158,6 +159,11 @@ function scanDisposalEmitters() {
         file: path.relative(ROOT, file),
         line: tProp.loc.start.line,
         keys: new Set(props.map(keyOf).filter(k => k != null)),
+        // Design 150 D6 — the helpers spread into the literal, by callee name.
+        spreads: new Set(node.properties
+          .filter(p => p.type === 'SpreadElement' && p.argument?.type === 'CallExpression')
+          .map(p => p.argument.callee?.name).filter(Boolean)),
+        consumesLots: /\bconsumeHoldings\(/.test(src),
       });
     });
   }
@@ -215,6 +221,24 @@ test('4.11: every FIFO-based disposal emitter also stamps auIndexedGain', () => 
     failures.join('\n  ') +
     '\n\nIf the emitter genuinely cannot index (no consumeHoldings call, no per-lot\n' +
     'acquisitionPriceLevel), add it to INDEXATION_EXEMPT with the reason.');
+});
+
+test('design 150 D6: every emitter that consumes lots carries the PFIC ordinary part', () => {
+  // `pficOrdinaryFields` writes `usPficOrdinaryGain` only when a PFIC_MTM lot was sold, so
+  // it is a spread, and the scan reads it by callee name. Without it the US booking takes
+  // the capital terms, from which consumeHoldings already removed the ordinary part, and
+  // that part is on no line of the return at all.
+  const failures = [];
+  let seen = 0;
+  for (const e of EMITTERS) {
+    if (!e.consumesLots) continue;
+    seen++;
+    if (!e.spreads.has('pficOrdinaryFields')) failures.push(`${e.file}:${e.line}  ${e.type}`);
+  }
+  assert.ok(seen >= 7, `expected ≥7 lot-consuming emitters, found ${seen}`);
+  assert.deepEqual(failures, [],
+    'These emitters spread a consumeHoldings result but not `...pficOrdinaryFields(r)`:\n  '
+    + failures.join('\n  '));
 });
 
 test('4.11: INDEXATION_EXEMPT has not gone stale', () => {

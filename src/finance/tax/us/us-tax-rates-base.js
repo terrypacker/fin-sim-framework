@@ -1007,10 +1007,10 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
         // Design 150 — Form 8621 Part IV. The inclusion is already inside gross ordinary
         // income, so its line has zero effect; the deduction is its own line.
         ...((state.usPficInclusionYTD ?? 0) > 0
-          ? [{ label: '§1296 PFIC Mark-to-Market Inclusion (in gross income)', amount: 0 }]
+          ? [{ label: '§1296 PFIC Ordinary Income, mark and sale (in gross income)', amount: 0 }]
           : []),
         ...(usPficDeductionYTD > 0
-          ? [{ label: '§1296 PFIC Mark-to-Market Deduction', amount: -usPficDeductionYTD }]
+          ? [{ label: '§1296 PFIC Ordinary Loss Deduction, mark and sale', amount: -usPficDeductionYTD }]
           : []),
         // #792 — zero effect for the same reason as the §988 gain line: the loss is
         // already netted inside Gross Ordinary Income. It is shown because it is why

@@ -298,6 +298,24 @@ export function bookPficMtm(state, action) {
 }
 
 /**
+ * Design 150 D6 — a PFIC_MTM disposal's ordinary part, in USD, onto the US return: a gain
+ * as ordinary income (§1296(c)(1)(A)), a loss as the same above-the-line deduction the
+ * mark's is (§1296(c)(1)(B), capped by `consumeHoldings` at the unreversed inclusions).
+ * Both are NIIT net gain (Reg. §1.1411-10(c)(2)(ii)). The sale's source and basket stay
+ * with the booking that calls this, which knows the disposal's source.
+ *
+ * @param {object} next    the booking's state so far
+ * @param {number} ordUsd  signed
+ * @returns {object}
+ */
+export function bookPficSaleOrdinary(next, ordUsd) {
+  if (!ordUsd) return next;
+  return ordUsd > 0
+    ? bookPficMtm(next, { inclusion: ordUsd })
+    : bookPficMtm(next, { deduction: -ordUsd });
+}
+
+/**
  * Books `PFIC_MTM_INCLUSION` on the US return. Registered by the US_TAX toolset only in a
  * plan that declares a PFIC_MTM security, rather than as a US-module reducer function, which
  * would add a dispatching reducer to every US plan's graph. Design 146's return share

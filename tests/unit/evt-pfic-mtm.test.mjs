@@ -32,6 +32,11 @@ import { UsTaxRates2026 } from '../../src/finance/tax/us/us-tax-rates-2026.js';
 import { US_YTD_FIELDS } from '../../src/finance/tax/us/us-return-fields.js';
 import { US_TAX } from '../../src/scenarios/toolsets/us-tax-toolset.js';
 import { loadScenarioSim, NO_STARTING_RATES } from '../helpers/scenario-harness.js';
+import { characterizeCapitalGain } from '../../src/finance/tax/capital-gain-character.js';
+import { pficOrdinaryFields } from '../../src/finance/holdings/holding-period.js';
+import { UsTaxModule2026 } from '../../src/finance/tax/us/us-tax-module-2026.js';
+import { AuTaxModule2027 } from '../../src/finance/tax/au/au-tax-module-2027.js';
+import { TaxLossHarvestHandler } from '../../src/finance/behavioral/tax-loss-harvest-handler.js';
 
 const close = (a, b, msg, tol = 0.02) => assert.ok(Math.abs((a ?? 0) - b) < tol, `${msg}: got ${a}, want ${b}`);
 
@@ -215,4 +220,125 @@ test('PFIC-12: in a full run, a US citizen\'s AU fund lot is marked each 31 Dece
   assert.equal(fund.costBaseByCountry ?? null, null, 'no AU base was written');
   close(fund.costBasis / fund.fxBasisRate - fund.usPficUnreversed, fund.costBasis / s.usFxOpeningRate,
     'adjusted basis = the cost at the opening rate + the unreversed inclusions', 0.05);
+});
+
+// ── Phase 2: the sale (D6) and the harvester (D8) ──────────────────────────────────────
+
+const TERMS = { asOfMs: Date.UTC(2027, 5, 1), countries: ['US', 'AU'] };
+const sell = (lots, amount, spot) => consumeHoldings(lots, amount,
+  { terms: TERMS, securities: SECURITIES, usSpot: spot, usOpeningRate: 1.50 });
+
+test('PFIC-13: a sale\'s gain on a PFIC lot is all ordinary; a direct share beside it stays capital (D6)', () => {
+  // §5: the Y2 lot is back at its $6,667 basis; sold for A$12,000 at 1.45 = $8,276.
+  let lot = markPficLot(world().au.holdings[0], { usSpot: 1.40 }).lot;
+  lot = markPficLot({ ...lot, marketValue: 10_500 }, { usSpot: 1.60 }).lot;
+  const share = world().au.holdings[1];
+  const r = sell([{ ...lot, marketValue: 12_000 }, share], 17_000, 1.45);
+  close(r.usPficOrdinary / 1.45, 12_000 / 1.45 - 10_000 / 1.50, 'the $1,609 gain, in AUD at the sale');
+  const shareGain = 5_000 - 4_000 * 1.45 / 1.50;
+  close(r.realizedGainByCountryAndTerm.US.long, shareGain, 'only the share is a capital gain');
+  close(r.realizedGainByCountryAndTerm.AU.long, 12_000 - 10_000 + 1_000, 'the AU side is untouched');
+  assert.deepEqual(pficOrdinaryFields(r), { usPficOrdinaryGain: r.usPficOrdinary });
+  assert.deepEqual(pficOrdinaryFields(sell([share], 5_000, 1.45)), {}, 'no PFIC lot, no key');
+});
+
+test('PFIC-14: a loss is ordinary up to the lot\'s share of its unreversed inclusions; the rest is capital (§1.1296-1(c)(4))', () => {
+  // After Y1: basis $7,857, $1,190.48 unreversed. Sold for A$9,000 at 1.60 = $5,625.
+  const lot = markPficLot(world().au.holdings[0], { usSpot: 1.40 }).lot;
+  const r = sell([{ ...lot, marketValue: 9_000 }], 9_000, 1.60);
+  const loss = 9_000 / 1.60 - 11_000 / 1.40;
+  close(r.usPficOrdinary / 1.60, -lot.usPficUnreversed, 'ordinary up to the unreversed sum');
+  close(r.realizedGainByCountryAndTerm.US.long / 1.60, loss + lot.usPficUnreversed, 'the capital remainder', 0.05);
+  // Half the lot carries half the unreversed sum.
+  const h = sell([{ ...lot, marketValue: 9_000 }], 4_500, 1.60);
+  close(h.usPficOrdinary / 1.60, -lot.usPficUnreversed / 2, 'half the cap');
+});
+
+test('PFIC-15: with the PFIC field present, the booking trusts the signed capital terms', () => {
+  const a = { usShortTermGain: 0, usLongTermGain: 0, usPficOrdinaryGain: 2_333 };
+  assert.deepEqual(characterizeCapitalGain(a, 2_333), { short: 0, long: 0 });
+  const { usPficOrdinaryGain, ...plain } = a;
+  assert.deepEqual(characterizeCapitalGain(plain, 2_333), { short: 0, long: 2_333 }, 'unchanged without it');
+});
+
+const usState = (over = {}) => ({
+  people: { primary: { id: 'primary', residency: 'US', citizen: ['US'] } },
+  effectiveExchangeRates: { USD_AUD: 1.45 },
+  usOrdinaryIncomeYTD: 0, usCapitalGainsYTD: 0, usNetInvestmentIncomeYTD: 0,
+  auCapitalGainsYTD: 0, auDiscountableGainsYTD: 0, foreignPassiveIncomeYTD: 0, ...over,
+});
+
+test('PFIC-16: the bookings — ordinary income or the D5 deduction, not a capital gain, on all three actions', () => {
+  const US = new UsTaxModule2026().getReducerFns();
+  const AU = new AuTaxModule2027().getReducerFns();
+  const gainUsd = 2_333 / 1.45;
+  const sale = { gain: 2_333, usShortTermGain: 0, usLongTermGain: 0, usPficOrdinaryGain: 2_333, residency: 'US' };
+  for (const [fn, action] of [
+    [US.get('STOCK_WITHDRAWAL_TAX'), { type: 'STOCK_WITHDRAWAL_TAX', currency: 'AUD', ...sale }],
+    [AU.get('AU_STOCK_WITHDRAWAL_TAX'), { type: 'AU_STOCK_WITHDRAWAL_TAX', ...sale }],
+    [US.get('COLLECTIBLE_SALE_TAX'), { type: 'COLLECTIBLE_SALE_TAX', currency: 'AUD', isGold: true, ...sale }],
+  ]) {
+    const out = fn(usState(), action);
+    close(out.usOrdinaryIncomeYTD, gainUsd, `${action.type}: ordinary`);
+    close(out.usPficInclusionYTD, gainUsd, `${action.type}: tagged`);
+    close(out.usNetInvestmentIncomeYTD, gainUsd, `${action.type}: NIIT net gain`);
+    close((out.usCapitalGainsYTD ?? 0) + (out.usCollectibleGainsYTD ?? 0), 0, `${action.type}: no capital gain`);
+  }
+  // A covered loss is the above-the-line deduction, and NIIT nets it.
+  const out = US.get('STOCK_WITHDRAWAL_TAX')(usState(), { type: 'STOCK_WITHDRAWAL_TAX', currency: 'AUD',
+    gain: 0, usShortTermGain: 0, usLongTermGain: -500, usPficOrdinaryGain: -1_000, residency: 'US' });
+  close(out.usPficDeductionYTD, 1_000 / 1.45, 'the deduction');
+  close(out.usCapitalGainsYTD, -500 / 1.45, 'the rest a capital loss');
+  close(out.usNetInvestmentIncomeYTD, -1_000 / 1.45, 'NIIT');
+  assert.equal(out.usOrdinaryIncomeYTD, 0);
+});
+
+test('PFIC-17: an AU resident\'s sale — the ordinary part joins the passive basket, outside the capital-gain patch', () => {
+  const AU = new AuTaxModule2027().getReducerFns();
+  const s = usState({ people: { primary: { id: 'primary', residency: 'AU', citizen: ['US'] } },
+    auStockAccount: { ownershipType: 'sole', ownerId: 'primary' } });
+  const out = AU.get('AU_STOCK_WITHDRAWAL_TAX')(s, { type: 'AU_STOCK_WITHDRAWAL_TAX', residency: 'AU',
+    stateKey: 'auStockAccount', gain: 3_000, auGain: 3_000, auDiscountableGain: 3_000,
+    usShortTermGain: 0, usLongTermGain: 1_000, auShortTermGain: 0, auLongTermGain: 3_000,
+    usPficOrdinaryGain: 2_000 });
+  close(out.foreignPassiveIncomeYTD, 3_000 / 1.45, 'the whole US gain is foreign passive');
+  close(out.foreignPassiveCapGainsYTD ?? 0, 1_000 / 1.45, 'only the capital part takes the rate patch');
+  close(out.usOrdinaryIncomeYTD, 2_000 / 1.45, 'ordinary');
+  close(out.usCapitalGainsYTD, 1_000 / 1.45, 'capital');
+});
+
+test('PFIC-18: the loss harvester leaves a PFIC lot alone (D8)', () => {
+  const s = world({ mv: 8_000 });
+  s.au.holdings[1].marketValue = 3_000;   // the direct share is under water too
+  // Each names the other as its partner, so neither is skipped for want of a substitute.
+  s.au.holdings[0].taxLossPartner = 'share';
+  s.au.holdings[1].taxLossPartner = 'fund';
+  const actions = new TaxLossHarvestHandler({ taxableStateKeys: ['au'] }).call({ state: s });
+  const touched = JSON.stringify(actions);
+  assert.ok(actions.some(a => a.type === 'STOCK_HARVEST_APPLY' && a.sourceHoldingId === 'share'),
+    `control: the direct share is harvested (${touched})`);
+  assert.ok(!actions.some(a => a.sourceHoldingId === 'fund'), 'the PFIC lot is not harvested');
+});
+
+test('PFIC-19: in a full run, selling a marked lot books its dollar gain as ordinary, and the journal keeps the field', () => {
+  const { sim } = loadScenarioSim({
+    params: { ...NO_STARTING_RATES },
+    mutateCfg: (cfg) => {
+      cfg.securities = [...(cfg.securities ?? []), { id: 'VAS', usTaxVehicle: 'PFIC_MTM' }];
+      cfg.accounts.find(a => a.role === 'au-stock').holdings = [{ id: 'fund', allocation: 'EQUITY',
+        securityId: 'VAS', marketValue: 100_000, costBasis: 80_000, purchaseDate: '2020-01-01' }];
+    },
+  });
+  sim.stepTo(new Date('2027-01-05'));
+  sim.schedule({ date: new Date('2027-03-15'), type: 'AU_STOCK_WITHDRAWAL', data: { salePrice: 20_000 } });
+  sim.stepTo(new Date('2027-03-31'));
+  const sale = sim.journal.getActions('AU_STOCK_WITHDRAWAL_TAX').at(-1).action.data;
+  // pickPayload keeps declared fields only (design 149's lesson): the field must survive it.
+  assert.ok(sale.usPficOrdinaryGain > 0, 'the journal carries the ordinary part');
+  close(sale.usPficOrdinaryGain, sale.gain, 'a gain on a PFIC lot is all ordinary');
+  assert.equal(sale.usLongTermGain, 0, 'no capital gain');
+  assert.ok(sale.auGain > sale.gain, 'Australia measures from the unmarked cost');
+  const s = sim.state;
+  close(s.usPficInclusionYTD, sale.usPficOrdinaryGain / s.effectiveExchangeRates.USD_AUD, 'booked in USD as ordinary');
+  assert.equal(s.usCapitalGainsYTD, 0);
 });

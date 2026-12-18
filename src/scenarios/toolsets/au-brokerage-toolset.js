@@ -69,6 +69,9 @@ export const AU_BROKERAGE = {
         fields: { auDeferredGain: ValueType.currency('AUD'), auDeferredDiscountableGain: ValueType.currency('AUD'), auPost2027DiscountBase: ValueType.currency('AUD'), auPost2027DiscountAllowance: ValueType.currency('AUD'), gain: ValueType.currency('AUD'), auGain: ValueType.currency('AUD'), auIndexedGain: ValueType.currency('AUD'), auDiscountableGain: ValueType.currency('AUD'), auTraditionalGain: ValueType.currency('AUD'), usShortTermGain: ValueType.currency('AUD'), usLongTermGain: ValueType.currency('AUD'), auShortTermGain: ValueType.currency('AUD'), auLongTermGain: ValueType.currency('AUD'), residency: ValueType.text(), proceeds: ValueType.currency('AUD'), costBasis: ValueType.currency('AUD'), description: ValueType.text(), stateKey: ValueType.text(),
                   // Design 149 — the US basis of a non-USD lot at its acquisition rate, re-expressed at
                   // the sale's (in the disposal's currency, like every money field here). Form 8949 reads it.
+                  // Design 150 D6 — a PFIC_MTM lot's ordinary part of this disposal (signed, in the
+                  // disposal's currency), already out of the us*TermGain pair. Absent: no PFIC lot.
+                  usPficOrdinaryGain: ValueType.currency('AUD'),
                   usCostBasis: ValueType.currency('AUD'), } },
       { type: 'AU_DIVIDEND_FRANKED_RESIDENT_TAX',    fields: { amount: ValueType.currency('AUD'), stateKey: ValueType.text() } },
       { type: 'AU_DIVIDEND_FRANKED_NONRESIDENT_TAX', fields: { amount: ValueType.currency('AUD'), stateKey: ValueType.text() } },

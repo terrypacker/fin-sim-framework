@@ -15,7 +15,7 @@ import { buyIntoLadder }        from './bond-ladder-reducer.js';
 import { ALLOCATION }           from '../holdings/allocation.js';
 import { consumeHoldings }      from '../holdings/holdings-fifo.js';
 import { LOT_STRATEGIES }       from '../holdings/holdings-selection.js';
-import { disposalTermFields, auCpiRate, isLongTerm } from '../holdings/holding-period.js';
+import { disposalTermFields, pficOrdinaryFields, auCpiRate, isLongTerm } from '../holdings/holding-period.js';
 import { ACCOUNT_ROLES }        from '../state/account-roles.js';
 import { compactLots, LOT_POLICIES, promoteToUnitised, prevailingPrice, instrumentOf } from '../holdings/holding-utils.js';
 import { resolveRateKey, resolveEquityMarketMix, EQUITY_MARKETS_BY_COUNTRY } from '../holdings/default-allocations.js';
@@ -506,6 +506,7 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
       ...(us ? { usCostBasis: usBasis } : {}),   // design 149: Form 8949's basis
       // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
       ...deferredGainFields(fifo, { collectible: true }),
+      ...pficOrdinaryFields(fifo, { collectible: true }),   // design 150 D6
       ...post2027DiscountFields(fifo, { collectible: true }),   // design 143 phase 5
     };
   }
@@ -535,6 +536,7 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
       residency, proceeds, costBasis: realizedBasis, description: 'rebalance', stateKey,
       ...(us ? { usCostBasis: usBasis } : {}),   // design 149: Form 8949's basis
       ...deferredGainFields(fifo),
+      ...pficOrdinaryFields(fifo),   // design 150 D6
       ...post2027DiscountFields(fifo),
     };
   }
@@ -545,6 +547,7 @@ function _sellTax({ allocation, country, proceeds, fifo, residency, stateKey = n
     residency, proceeds, costBasis: realizedBasis, description: 'rebalance', stateKey,
     ...(us ? { usCostBasis: usBasis } : {}),   // design 149: Form 8949's basis
     ...deferredGainFields(fifo),
+    ...pficOrdinaryFields(fifo),   // design 150 D6
     ...post2027DiscountFields(fifo),
   };
 }

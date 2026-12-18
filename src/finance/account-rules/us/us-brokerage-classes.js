@@ -14,7 +14,7 @@ import { Reducer, PRIORITY, AccountServiceReducer } from '../../../simulation-fr
 import { HandlerEntry }       from '../../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../../simulation-framework/actions.js';
 import { consumeHoldings } from '../../holdings/holdings-fifo.js';
-import { disposalTermFields, auCpiRate } from '../../holdings/holding-period.js';
+import { disposalTermFields, pficOrdinaryFields, auCpiRate } from '../../holdings/holding-period.js';
 import { resolveDrawdownSelection, withRebalanceCoupling } from '../../holdings/holdings-selection.js';
 import { distributeHoldingsCredit } from '../../holdings/holding-utils.js';
 import { mergeCouponReinvestLots }  from '../../holdings/holdings-earnings.js';
@@ -400,6 +400,7 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
         ...(us ? { usCostBasis: equityUsBasis } : {}),   // design 149
         // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
         ...(action.costBasis != null ? {} : deferredGainFields(r)),
+        ...pficOrdinaryFields(action.costBasis != null ? null : r),   // design 150 D6
         // Design 143 phase 5 — Case A's s115-115 discount.
         ...(action.costBasis != null ? {} : post2027DiscountFields(r)),
         ...(washPending.length > 0 ? { washPending } : {}) },
@@ -407,7 +408,7 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
     // Widened from `collectibleGain > 0` for the reason the sibling drawdown path
     // documents: a gold sleeve sold below basis emitted NO action at all, so the loss
     // was not merely floored, the disposal vanished.
-    if (collectibleGain > 0 || collSigned !== 0) {
+    if (collectibleGain > 0 || collSigned !== 0 || r.collectibleUsPficOrdinary) {   // design 150: a covered PFIC loss
       // isGold flags this collectible slice as bullion so the AU FY2027 classifier
       // indexes it (ordinary AU CGT), unlike true collectibles (design 57 §6.4/§7.2).
       // Design 76 Gap B: the gold sleeve lives INSIDE this brokerage account, so the
@@ -421,6 +422,7 @@ export class StockWithdrawalApplyReducer extends AccountServiceReducer {
       taxActions.push({ type: 'COLLECTIBLE_SALE_TAX', currency: 'USD', gain: collectibleGain, auGain: collectibleAuGain, auIndexedGain: collectibleIndexedAuGain, isGold: true, residency, usShortTermGain: cUsShort, usLongTermGain: cUsLong, auShortTermGain: cAuShort, auLongTermGain: cAuLong, proceeds: collectibleProceeds, costBasis: collectibleBasis, stateKey: key,
         ...(us ? { usCostBasis: collectibleUsBasis } : {}),
         ...(action.costBasis != null ? {} : deferredGainFields(r, { collectible: true })),
+        ...pficOrdinaryFields(action.costBasis != null ? null : r, { collectible: true }),   // design 150 D6
         ...(action.costBasis != null ? {} : post2027DiscountFields(r, { collectible: true })) });
     }
     // Design 87 G9 — the second Reg. §1.988-2(b)(5) trigger, "or the instrument is

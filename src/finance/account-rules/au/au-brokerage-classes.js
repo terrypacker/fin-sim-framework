@@ -15,7 +15,7 @@ import { HandlerEntry }       from '../../../simulation-framework/handlers.js';
 import { RecordBalanceAction } from '../../../simulation-framework/actions.js';
 import { consumeHoldings } from '../../holdings/holdings-fifo.js';
 import { usFxContext, usDisposalBases } from '../../holdings/us-fx-basis.js';
-import { disposalTermFields, auCpiRate } from '../../holdings/holding-period.js';
+import { disposalTermFields, pficOrdinaryFields, auCpiRate } from '../../holdings/holding-period.js';
 import { resolveDrawdownSelection, withRebalanceCoupling } from '../../holdings/holdings-selection.js';
 import { resolveCashKey } from '../cash-routing.js';
 import { reinvestDividend, lotVintage } from '../../holdings/holding-utils.js';
@@ -456,7 +456,7 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
     const tsec = withoutTraditionalSecurity(action.costBasis != null ? null : r,
       { proceeds: equityProceeds, auBasis: realizedAuBasis - collectibleAuBasis, auIndexedBasis: realizedIndexedAuBasis - collectibleIndexedAuBasis },
       { auGain, auIndexedGain, auDiscountableGain, auShortTermGain, auLongTermGain });
-    const goldTax = (collectibleGain > 0 || collSigned !== 0)
+    const goldTax = (collectibleGain > 0 || collSigned !== 0 || r.collectibleUsPficOrdinary)
       ? [{ type: 'COLLECTIBLE_SALE_TAX', currency: 'AUD', isGold: true, residency,
            gain: collectibleGain,
            auGain:        Math.max(0, collectibleProceeds - collectibleAuBasis),
@@ -467,6 +467,7 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
            ...(us ? { usCostBasis: collectibleUsBasis } : {}),
            // Design 132 — the gold slice's s112-160 deferred gain, if any.
            ...(action.costBasis != null ? {} : deferredGainFields(r, { collectible: true })),
+           ...pficOrdinaryFields(action.costBasis != null ? null : r, { collectible: true }),   // design 150 D6
            // Design 143 phase 5 — Case A's s115-115 discount.
            ...(action.costBasis != null ? {} : post2027DiscountFields(r, { collectible: true })),
            description: sa.name || key, stateKey: key }]
@@ -491,6 +492,7 @@ export class AuStockWithdrawalApplyReducer extends AccountServiceReducer {
          ...(us ? { usCostBasis: equityUsBasis } : {}),
          // Design 132 — the s112-160 deferred gain of lots held across 1 July 2027.
          ...(action.costBasis != null ? {} : deferredGainFields(r)),
+         ...pficOrdinaryFields(action.costBasis != null ? null : r),   // design 150 D6
          ...(action.costBasis != null ? {} : post2027DiscountFields(r)) },
        ...goldTax,
        // Design 87 G9 — the second Reg. §1.988-2(b)(5) trigger: "or the instrument is

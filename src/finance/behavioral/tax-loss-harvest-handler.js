@@ -12,6 +12,7 @@ import { HandlerEntry } from '../../simulation-framework/handlers.js';
 import { resolveSubstitute, resolveSubstituteSecurity } from './substitute-holding.js';
 import { ReducerBuilder } from '../../simulation-framework/builders/reducer-builder.js';
 import { usHarvestView } from '../holdings/us-fx-basis.js';
+import { isPficMtmLot } from '../tax/us/pfic-mtm.js';
 
 /**
  * The reducer for TLH_NO_SUBSTITUTE: a no-op, because the action is journal-only (like
@@ -93,6 +94,9 @@ export class TaxLossHarvestHandler extends HandlerEntry {
 
       for (const holding of holdings) {
         if (capRemaining <= 0) break;
+        // Design 150 D8 — a PFIC under the §1296 election has no capital gain to harvest: each
+        // 31 December's mark realises the year's movement as ordinary income anyway.
+        if (isPficMtmLot(holding, state.securities ?? null)) continue;
 
         const mv    = holding.marketValue ?? 0;
         const basis = us.basisOf(holding);

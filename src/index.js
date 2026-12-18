@@ -215,7 +215,7 @@ import { EQUITY_EARNINGS_CADENCES, DEFAULT_EQUITY_EARNINGS_CADENCE, MONTHLY_GROW
 import { effectiveEquityReturn } from './finance/holdings/effective-return.js';
 import { HOLDING_ACTION_TYPES, VALUE_KIND, HOLDING_ACTION_ENTRIES, HoldingTransactAction, batchHoldingActions, HoldingRevalueAction, HoldingSetBasisAction, HoldingSplitAction, HoldingRetitleAction, HOLDING_ACTION_CLASSES, registerHoldingActionTypes } from './finance/holdings/holding-actions.js';
 import { UNALLOCATED, HOLDING_ACTIVITY_KIND, snapshotHoldings, totalSnapshot, groupSnapshotByAllocation, buildHoldingActivity } from './finance/holdings/holding-activity.js';
-import { YEAR_MS, LONG_TERM_TEST, isLongTerm, disposalTermFields, singleAssetTermFields, auIndexedCostBase, auCpiRate, auCpiLevel } from './finance/holdings/holding-period.js';
+import { YEAR_MS, LONG_TERM_TEST, isLongTerm, disposalTermFields, pficOrdinaryFields, singleAssetTermFields, auIndexedCostBase, auCpiRate, auCpiLevel } from './finance/holdings/holding-period.js';
 import { HoldingTransactReducer, HoldingRevalueReducer, HoldingSetBasisReducer, HoldingSplitReducer, HoldingRetitleReducer, HOLDING_REDUCER_CLASSES, _syncBalance } from './finance/holdings/holding-reducers.js';
 import { instrumentOf, securityOf, instrumentFieldOf, isUnitised, PAR_PER_UNIT, unitiseBond, unitiseEquity, prevailingPrice, syncHolding, indexedRedemptionValue, redemptionValue, promoteToUnitised, projectHoldingsToState, resize, addValue, blendedPriceLevel, addToCountryBases, reprice, split, establish, scaleHoldings, rescaleHoldingsToBalance, lotVintage, openingMixOf, openingMixShares, vintageLotId, distributeHoldingsCredit, reinvestDividend, holdingsOutOfSync, LOT_POLICIES, compactLots } from './finance/holdings/holding-utils.js';
 import { applyCashBasisInvariant, Holding } from './finance/holdings/holding.js';
@@ -454,7 +454,7 @@ import { TAX_SETTLE_ACTION_TYPES, settleActionTypeFor, isTaxSettleEntry, primary
 import { WORKSHEET_COLUMNS, buildTaxWorksheetRows, worksheetRowsFromDocuments, verifyWorksheetRows, toCsv, cellText, tableDocumentToCsv } from './finance/tax/tax-worksheet-export.js';
 import { taxYearLabel, auFyLabel } from './finance/tax/tax-year-label.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE, FICA_WAGE_BASE_BY_YEAR, LAST_PUBLISHED_FICA_YEAR, ficaWageBase, ficaOnWage } from './finance/tax/us/fica-rates.js';
-import { PFIC_MTM_YEAR_END, PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_ORDER, US_PFIC_UNREVERSED, declaresPficMtm, isPficMtmLot, isUsPerson, hasUsPersonOwner, markPficLot, measurePficAccount, buildPficMtmSeries, PficMtmYearEndHandler, PficMtmApplyReducer, bookPficMtm, PficMtmBookReducer } from './finance/tax/us/pfic-mtm.js';
+import { PFIC_MTM_YEAR_END, PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_ORDER, US_PFIC_UNREVERSED, declaresPficMtm, isPficMtmLot, isUsPerson, hasUsPersonOwner, markPficLot, measurePficAccount, buildPficMtmSeries, PficMtmYearEndHandler, PficMtmApplyReducer, bookPficMtm, bookPficSaleOrdinary, PficMtmBookReducer } from './finance/tax/us/pfic-mtm.js';
 import { UsTaxFileHandler, UsTaxFileApplyReducer } from './finance/tax/us/tax-file-classes.js';
 import { reached65By, usAge65Count } from './finance/tax/us/us-age-65.js';
 import { US_CONTRIBUTION_LIMITS_BY_YEAR, FIRST_PUBLISHED_YEAR, LAST_PUBLISHED_YEAR, usContributionLimits, catchUpAllowance } from './finance/tax/us/us-contribution-limits.js';
@@ -1745,6 +1745,7 @@ export const Finance = {
   LONG_TERM_TEST,
   isLongTerm,
   disposalTermFields,
+  pficOrdinaryFields,
   singleAssetTermFields,
   auIndexedCostBase,
   auCpiRate,
@@ -2775,6 +2776,7 @@ export const Finance = {
   PficMtmYearEndHandler,
   PficMtmApplyReducer,
   bookPficMtm,
+  bookPficSaleOrdinary,
   PficMtmBookReducer,
   UsTaxFileHandler,
   UsTaxFileApplyReducer,

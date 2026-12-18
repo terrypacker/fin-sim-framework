@@ -14,6 +14,7 @@ import { BaseTaxModule } from '../base-tax-module.js';
 import { accumulateByOwnership, resolveAttributionAsset, ownershipFractions } from '../../ownership-utils.js';
 import { toUSD, toAUD } from '../tax-fx.js';
 import { characterizeCapitalGain, characterizeAuCapitalGain, basketCapGainPatch } from '../capital-gain-character.js';
+import { bookPficSaleOrdinary } from '../us/pfic-mtm.js';
 import { frankingCreditOn } from './franking.js';
 import { us121Exclusion, us121CeilingUsd, cgtDiscountFraction } from '../../account-rules/main-residence.js';
 
@@ -723,6 +724,10 @@ export class AuTaxModule2026 extends BaseTaxModule {
             ? { usShortTermCapitalGainsYTD: (state.usShortTermCapitalGainsYTD ?? 0) + toUSD(char.short, 'AUD', state) }
             : {}),
         };
+        // Design 150 D6 — a PFIC lot's ordinary part, out of `char` already; foreign source
+        // for an AU resident (§865(a)), so into the passive basket without the rate patch.
+        const pficOrd = toUSD(action.usPficOrdinaryGain ?? 0, 'AUD', state);
+        next = bookPficSaleOrdinary(next, pficOrd);
         if (isAuResident) {
           const usBasketGain = toUSD(char.short, 'AUD', state) + toUSD(char.long, 'AUD', state);
           next = {
@@ -747,7 +752,7 @@ export class AuTaxModule2026 extends BaseTaxModule {
             // (`char`), as STOCK_WITHDRAWAL_TAX's basket does. The AU-measured figure
             // differed by design 62's s855-45 step-up and, since design 149, by the
             // currency movement while the lot was held (§1.988-2(a)(2)(iv)).
-            foreignPassiveIncomeYTD: (state.foreignPassiveIncomeYTD ?? 0) + usBasketGain,
+            foreignPassiveIncomeYTD: (state.foreignPassiveIncomeYTD ?? 0) + usBasketGain + pficOrd,
             ...basketCapGainPatch(state, 'foreignPassiveCapGainsYTD', usBasketGain),
           };
         }

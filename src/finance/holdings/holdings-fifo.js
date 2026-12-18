@@ -16,6 +16,7 @@ import { ALLOCATION, isCollectibleAllocation } from './allocation.js';
 import { buildHoldingsComparator } from './holdings-selection.js';
 import { isLongTerm, YEAR_MS }     from './holding-period.js';
 import { instrumentOf, instrumentFieldOf, securityOf } from './holding-utils.js';
+import { US_TAX_VEHICLE } from './security.js';
 
 /**
  * Consume an account's holdings to satisfy a sale of `amount` dollars at
@@ -292,6 +293,14 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
   // Unconditional, like §988: null unless a nominal bond lot was consumed. Inflation-linked
   // bonds are Div 16E qualifying securities, not traditional ones (#805), and stay on CGT.
   let trad = null;
+  // Design 150 D6 — the ordinary part of a PFIC_MTM lot's US result (§1296(c)(1)): all of a
+  // gain, and a loss up to the lot's share of its unreversed inclusions. Taken OUT of the US
+  // term tally, so what is left there is the capital remainder (Reg. §1.1296-1(c)(4)(ii)),
+  // and returned signed, in the account's currency. Gold is tallied apart so the
+  // collectible emitter carries its own lots' part. Zero unless such a lot was consumed.
+  let pficOrd = 0;
+  let collPficOrd = 0;
+  const pficTermsOn = termsOn && termCountries.includes('US');
   const newHoldings = [];
 
   // Design 97 §3.2 — the POOL filter. `selection.sleeveInclude` narrows a draw to a set
@@ -432,7 +441,16 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
         // (`residency-cost-base-policy.js`), so the US arm of this reads the true
         // acquisition date today — and stays correct if another country ever does.
         const acqTs    = h.acquisitionDateByCountry?.[c] ?? _purchaseTs(h);
-        bucket[c][isLongTerm(c, termAsOfMs - acqTs) ? 'long' : 'short'] += take - cbShare;
+        const term     = isLongTerm(c, termAsOfMs - acqTs) ? 'long' : 'short';
+        bucket[c][term] += take - cbShare;
+        if (c === 'US' && pficTermsOn && _isPficLot(h, securities)) {
+          // The unreversed sum is USD; this tally is in the account's currency.
+          const g     = take - cbShare;
+          const unrev = Math.max(0, h.usPficUnreversed ?? 0) * fraction * (usOn ? usSpot : 1);
+          const ord   = g >= 0 ? g : -Math.min(-g, unrev);
+          bucket[c][term] -= ord;
+          if (isColl) collPficOrd += ord; else pficOrd += ord;
+        }
       }
     }
     // #806 — a nominal bond (s26BB); design 142 phase 4 — or a Div 230 bond (s230-15).
@@ -554,6 +572,8 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
                         collectibleDeferredGainByCountry: { AU: round(collDeferred) } } : {}),
     ...(trad ? { traditionalSecurityByCountry: { AU: Object.fromEntries(
       Object.entries(trad).map(([k, v]) => [k, +v.toFixed(2)])) } } : {}),
+    ...(pficOrd !== 0 ? { usPficOrdinary: +pficOrd.toFixed(2) } : {}),
+    ...(collPficOrd !== 0 ? { collectibleUsPficOrdinary: +collPficOrd.toFixed(2) } : {}),
     realizedBasis: +realizedBasis.toFixed(2),
     realizedBasisByCountry,
     realizedIndexedBasisByCountry,
@@ -584,6 +604,16 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     newHoldings,
     consumed:      +consumed.toFixed(2),
   };
+}
+
+/**
+ * Is this lot a PFIC under the §1296 election (design 150)? A named read, not
+ * `instrumentOf`: this runs once per consumed lot. Bond and cash lots are left out, as the
+ * year-end mark leaves them out (#883): a bond lot's `fxBasisRate` is its §988 rate.
+ */
+function _isPficLot(h, securities) {
+  if (h.allocation === ALLOCATION.CASH || h.allocation === ALLOCATION.BOND) return false;
+  return instrumentFieldOf(h, securityOf(h, securities), 'usTaxVehicle') === US_TAX_VEHICLE.PFIC_MTM;
 }
 
 /**

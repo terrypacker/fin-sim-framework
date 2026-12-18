@@ -78,6 +78,22 @@ export function disposalTermFields(byCountryAndTerm) {
 }
 
 /**
+ * Design 150 D6 — the ordinary part of a PFIC_MTM disposal's US result, as the action field
+ * `usPficOrdinaryGain` (signed, in the action's currency), or nothing when there is none, so
+ * a plan with no PFIC writes no new key. Every emitter that spreads a `consumeHoldings`
+ * result spreads this too, and `disposal-tax-payload-parity.test.mjs` checks that it does:
+ * left out, the capital terms would be booked with the ordinary part gone from the return.
+ *
+ * @param {object|null} r  the `consumeHoldings` result, or null when the action names no lots
+ * @param {{ collectible?: boolean }} [opts]  the gold slice's part, for COLLECTIBLE_SALE_TAX
+ * @returns {{ usPficOrdinaryGain?: number }}
+ */
+export function pficOrdinaryFields(r, { collectible = false } = {}) {
+  const v = collectible ? r?.collectibleUsPficOrdinary : r?.usPficOrdinary;
+  return v ? { usPficOrdinaryGain: v } : {};
+}
+
+/**
  * The same four fields for a disposal of a SINGLE asset that has no lot ledger —
  * company equity, real property, and the tax harvester's one targeted holding.
  *

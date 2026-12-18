@@ -15,6 +15,7 @@ import { BaseTaxModule } from '../base-tax-module.js';
 import { resolveAttributionFractions } from '../../ownership-utils.js';
 import { toAUD, toUSD, disposalCurrency, isAuDomiciledDisposal } from '../tax-fx.js';
 import { characterizeCapitalGain, characterizeAuCapitalGain, basketCapGainPatch } from '../capital-gain-character.js';
+import { bookPficSaleOrdinary } from './pfic-mtm.js';
 
 /**
  * Per-person AU accumulator for each household scalar this module books while the
@@ -579,6 +580,9 @@ export class UsTaxModule2026 extends BaseTaxModule {
             ? { usShortTermCapitalGainsYTD: (state.usShortTermCapitalGainsYTD ?? 0) + char.short }
             : {}),
         };
+        // Design 150 D6 — a PFIC lot's ordinary part, out of `char` already.
+        const pficOrd = toUSD(action.usPficOrdinaryGain ?? 0, disposalCcy, state);
+        next = bookPficSaleOrdinary(next, pficOrd);
         if (isAuResident) {
           const audGain = toAUD(auGain, disposalCcy, state);
           const audDiscountableGain = toAUD(auDiscountableGain, disposalCcy, state);
@@ -602,11 +606,12 @@ export class UsTaxModule2026 extends BaseTaxModule {
           const basketGain = char.short + char.long;
           next = foreignSource
             ? { ...next,
-                foreignPassiveIncomeYTD: (state.foreignPassiveIncomeYTD ?? 0) + basketGain,
+                foreignPassiveIncomeYTD: (state.foreignPassiveIncomeYTD ?? 0) + basketGain + pficOrd,
                 ...basketCapGainPatch(state, 'foreignPassiveCapGainsYTD', basketGain) }
             : { ...next,
                 usSourceCapGainsUsdYTD: (state.usSourceCapGainsUsdYTD ?? 0) + basketGain,
-                usSourcePassiveUsdYTD:  (state.usSourcePassiveUsdYTD  ?? 0) + basketGain,
+                usSourcePassiveUsdYTD:  (state.usSourcePassiveUsdYTD  ?? 0) + basketGain + pficOrd,
+                ...(pficOrd > 0 ? { usSourceOrdinaryUsdYTD: (state.usSourceOrdinaryUsdYTD ?? 0) + pficOrd } : {}),
                 ...basketCapGainPatch(state, 'usSourcePassiveCapGainsUsdYTD', basketGain) };
           // Design 76 Gap B — the gain belongs to the owner(s) of the account that
           // held the lots; the discountable slice must follow the same split so the
@@ -1221,6 +1226,9 @@ export class UsTaxModule2026 extends BaseTaxModule {
             ? { usShortTermCapitalGainsYTD: (state.usShortTermCapitalGainsYTD ?? 0) + char.short }
             : {}),
         };
+        // Design 150 D6 — a gold PFIC lot's ordinary part, out of `char` already.
+        const pficOrd = toUSD(action.usPficOrdinaryGain ?? 0, saleCcy, state);
+        next = bookPficSaleOrdinary(next, pficOrd);
         if (isAuResident) {
           // AU measures this gain from its OWN cost base — the s855-45 step-up at the
           // move (design 72 §3), and for bullion the FY2027 indexed base — while the US
@@ -1253,11 +1261,12 @@ export class UsTaxModule2026 extends BaseTaxModule {
           const basketGain = char.short + char.long;
           next = foreignSource
             ? { ...next,
-                foreignPassiveIncomeYTD: (state.foreignPassiveIncomeYTD ?? 0) + basketGain,
+                foreignPassiveIncomeYTD: (state.foreignPassiveIncomeYTD ?? 0) + basketGain + pficOrd,
                 ...basketCapGainPatch(state, 'foreignPassiveCapGainsYTD', basketGain) }
             : { ...next,
                 usSourceCapGainsUsdYTD: (state.usSourceCapGainsUsdYTD ?? 0) + basketGain,
-                usSourcePassiveUsdYTD:  (state.usSourcePassiveUsdYTD  ?? 0) + basketGain,
+                usSourcePassiveUsdYTD:  (state.usSourcePassiveUsdYTD  ?? 0) + basketGain + pficOrd,
+                ...(pficOrd > 0 ? { usSourceOrdinaryUsdYTD: (state.usSourceOrdinaryUsdYTD ?? 0) + pficOrd } : {}),
                 ...basketCapGainPatch(state, 'usSourcePassiveCapGainsUsdYTD', basketGain) };
           // Design 76 Gap B — attributed to the collectible's owner(s), stamped
           // inline by the sale reducer (a collectible has no account state key).
