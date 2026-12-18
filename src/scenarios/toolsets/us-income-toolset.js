@@ -95,7 +95,14 @@ export const US_INCOME = {
       // was invisible on the schedules, since pickPayload keeps ONLY declared fields.
       { type: 'COMPANY_SALE_TAX', family: 'CAPITAL_GAINS', cc: 'US',
         fields: { auDeferredGain: ValueType.currency('USD'), auDeferredDiscountableGain: ValueType.currency('USD'), auPost2027DiscountBase: ValueType.currency('USD'), auPost2027DiscountAllowance: ValueType.currency('USD'), gain: ValueType.currency('USD'), auGain: ValueType.currency('USD'), auIndexedGain: ValueType.currency('USD'), usShortTermGain: ValueType.currency('USD'), usLongTermGain: ValueType.currency('USD'), auShortTermGain: ValueType.currency('USD'), auLongTermGain: ValueType.currency('USD'), residency: ValueType.text() , ownershipType: ValueType.text(), ownerId: ValueType.text(), owners: ValueType.any(),
-                  proceeds: ValueType.currency('USD'), costBasis: ValueType.currency('USD'), description: ValueType.text() } },
+                  proceeds: ValueType.currency('USD'), costBasis: ValueType.currency('USD'), description: ValueType.text(),
+                  // #875 — every money field is in the stake's own currency, as on
+                  // COLLECTIBLE_SALE_TAX: the static USD above is right for a US stake, and
+                  // `currency` carries an AU stake's AUD (written only when not USD).
+                  // `stateKey` lets isAuDomiciledDisposal read the stake's country.
+                  currency: ValueType.text(), stateKey: ValueType.text(),
+                  // Design 149 — the US basis at the stake's acquisition rate (Form 8949).
+                  usCostBasis: ValueType.currency('USD') } },
     ],
   },
 

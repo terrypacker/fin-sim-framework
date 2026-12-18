@@ -12,6 +12,7 @@ import { OneOffEvent }             from '../../simulation-framework/events/one-o
 import { EventSeries }             from '../../simulation-framework/events/event-series.js';
 import { AssetAppreciationHandler } from '../../finance/handlers/asset-appreciation-handler.js';
 import { saleDateToUtc } from '../year-date-migration.js';
+import { USD, AUD }                from '../../finance/assets/account.js';
 
 const COMPANY_EQUITY_APPRECIATE_TYPE = 'COMPANY_EQUITY_APPRECIATE';
 
@@ -118,6 +119,10 @@ function _companyEquityToStatePlain(eq) {
     // Design 76 Gap A — owners[] outranks sole/joint; needed by P3's gain attribution.
     owners:               eq.owners            ?? [],
     country:              eq.country           ?? 'US',
+    // #875 — the stake's currency, as a real property's is projected. Without it net worth
+    // (`currencyOf`) read an AU stake's AUD value in the plan's base currency, and the
+    // sale could only guess the currency from `country`, ignoring the editor's Currency.
+    currency:             eq.currency          ?? (eq.country === 'AU' ? AUD : USD),
     appreciationSchedule: eq.appreciationSchedule ?? null,
     // Per-country cost base + indexation stamps (design 72 §3). Null until the
     // residency step-up writes them; carried on state so the sale reducer can read

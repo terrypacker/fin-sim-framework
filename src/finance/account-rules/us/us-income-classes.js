@@ -20,7 +20,8 @@ import { auScalarReform, scalarPost2027DiscountFields } from '../../tax/au/au-re
 import { wageAt, hasSpells } from '../../payroll/employment.js';
 import { businessIncomeAmounts } from '../../payroll/business-income.js';
 
-import { auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
+import { auBaseMul, auFxContext, assetCurrency } from '../../holdings/au-fx-basis.js';
+import { usBaseMul, usFxAssetContext } from '../../holdings/us-fx-basis.js';
 /** Resolve the US cash pool (legacy tail; prefer resolveCashKey for routing). */
 const usCash = (state) => state.usSavingsAccount ?? state.checkingAccount;
 
@@ -249,12 +250,24 @@ export class CompanySaleApplyReducer extends AccountServiceReducer {
 
   reduce(state, action, date) {
     const { salePrice, costBasis, residency, stateKey, destinationKey } = action;
-    const gain    = Math.max(0, salePrice - costBasis);
-    const destKey = resolveDestinationCashKey(this.stateRegistry, 'US', state, destinationKey);
-    const { transfer: fxLeg } = creditSaleProceeds(
-      this.accountService, state, destKey, salePrice, 'USD', stateKey, date);
-    const stateUpdate = {};
     const eq = stateKey ? state[stateKey] : null;
+    // #875 — the stake's own currency, as CollectibleSaleApplyReducer reads it. Every money
+    // field here and on COMPANY_SALE_TAX is in it; the tax modules convert on the way in.
+    // This reducer used to credit and tax every stake as USD, so an AU stake's AUD price
+    // reached a US cash pool and the US return at about 1.5 times its dollar value.
+    const country  = eq?.country ?? 'US';
+    const currency = assetCurrency(eq) ?? 'USD';
+    // Design 149 — a stake priced outside USD has its US basis at its acquisition-date rate
+    // (§1.988-2(a)(2)(ii)(B)), re-expressed at today's. A stake is never bought or inherited
+    // during a run, so it stands at the plan's opening rate. Exactly `costBasis` for a USD
+    // stake or a plan with the measure off.
+    const usMul   = usBaseMul(eq, usFxAssetContext(state, eq));
+    const usBasis = usMul === 1 ? costBasis : costBasis * usMul;
+    const gain    = Math.max(0, salePrice - usBasis);
+    const destKey = resolveDestinationCashKey(this.stateRegistry, country, state, destinationKey);
+    const { transfer: fxLeg } = creditSaleProceeds(
+      this.accountService, state, destKey, salePrice, currency, stateKey, date);
+    const stateUpdate = {};
     if (stateKey && eq != null) {
       stateUpdate[stateKey] = { ...eq, value: 0 };
     }
@@ -291,7 +304,7 @@ export class CompanySaleApplyReducer extends AccountServiceReducer {
     const saleMs = toMs(date) ?? state.currentPeriods?.US?.startMs ?? null;
     const { usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain } =
       singleAssetTermFields({
-        proceeds: salePrice, usBasis: costBasis, auBasis,
+        proceeds: salePrice, usBasis, auBasis,
         // CompanyEquity carries no US acquisition date — a vested stake is granted and
         // held for years, and the model has never needed the date. Null ⇒ long-term,
         // which is both the right answer here and the safe default (the alternative,
@@ -316,6 +329,9 @@ export class CompanySaleApplyReducer extends AccountServiceReducer {
       // alone identifies the tax, not the disposal — a return has to show what was
       // sold, for how much, and against what basis.
       proceeds: salePrice, costBasis, description: stateKey || 'Company Equity',
+      // Written only for a stake priced outside USD, so a USD sale's action is unchanged.
+      ...(currency === 'USD' ? {} : { currency, stateKey }),
+      ...(usMul === 1 ? {} : { usCostBasis: +usBasis.toFixed(2) }),   // design 149
       ownershipType: eq?.ownershipType, ownerId: eq?.ownerId, owners: eq?.owners }]);
   }
 }

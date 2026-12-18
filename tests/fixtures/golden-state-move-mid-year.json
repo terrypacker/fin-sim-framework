@@ -503,6 +503,10 @@
   "costBaseByCountry": null,
   "costBasis": 50000,
   "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
   "kind": "company",
   "ownerId": "primary",
   "owners": [],

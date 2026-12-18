@@ -148,10 +148,13 @@ export class AuTaxModule2027 extends AuTaxModule2026 {
     // when no step-up was stamped (pre-move sale, or no move in the scenario).
     fns.set('COMPANY_SALE_TAX', (state, action) => {
       if (action.residency !== 'AU') return state;
-      const realGainUsd = this._realGain(action, action.auGain ?? action.gain ?? 0);
-      const realGainAud = toAUD(realGainUsd, 'USD', state);
+      // #875 — in the stake's own currency (AUD for an AU stake), as COLLECTIBLE_SALE_TAX.
+      const ccy = action.currency ?? 'USD';
+      const realGainNative = this._realGain(action, action.auGain ?? action.gain ?? 0);
+      const realGainAud = toAUD(realGainNative, ccy, state);
       return this._bookCaseADiscount(this._recordUsSourceReal(state, action, null, realGainAud,
-        { usSource: !isPersonalPropertyGainForeignSource(state) }), state, action, null, 'USD');
+        { usSource: !(isPersonalPropertyGainForeignSource(state) || isAuDomiciledDisposal(state, action)) }),
+        state, action, null, ccy);
     });
 
     // US house (foreign real property, design 62 §5): AU-assessable for a resident

@@ -1116,8 +1116,13 @@ export class UsTaxModule2026 extends BaseTaxModule {
       ['COMPANY_SALE_TAX', (state, action) => {
         const { gain, residency } = action;
         const isAuResident = residency === 'AU';
+        // #875 — in the stake's own currency until here, as COLLECTIBLE_SALE_TAX is: an AU
+        // stake states AUD. `?? 'USD'` keeps every US stake's sale exactly as it was.
+        const saleCcy = disposalCurrency(action);
         // Design 90 §4 — signed §1222 split, as for every other disposal.
-        const char = characterizeCapitalGain(action, gain);
+        const nativeChar = characterizeCapitalGain(action, gain);
+        const char = { short: toUSD(nativeChar.short, saleCcy, state),
+                       long:  toUSD(nativeChar.long,  saleCcy, state) };
         let next = {
           ...state,
           usCapitalGainsYTD: state.usCapitalGainsYTD + char.long,
@@ -1133,7 +1138,7 @@ export class UsTaxModule2026 extends BaseTaxModule {
           // post-arrival appreciation — while the US taxes the full gain from the
           // original basis. Falls back to `gain` when no step-up was stamped.
           const auGainUsd = action.auGain ?? gain;
-          const audGain = toAUD(auGainUsd, 'USD', state);
+          const audGain = toAUD(auGainUsd, saleCcy, state);
           // Design 90 §5 — signed AU split (USD; converted at the booking below).
           const auChar = characterizeAuCapitalGain(action, auGainUsd);
           // Design 83 G10 — §865(a) sources personal-property gain by the SELLER's
@@ -1161,16 +1166,18 @@ export class UsTaxModule2026 extends BaseTaxModule {
           // 12-month tracking), so the split is degenerate, but the SIGN is not: a loss
           // must reach s102-5 Step 1 rather than being floored away.
           next = bookAuResident(state, next, action, null, {
-            auCapitalGainsYTD:      toAUD(auChar.short + auChar.long, 'USD', state),
+            auCapitalGainsYTD:      toAUD(auChar.short + auChar.long, saleCcy, state),
             // Company shares carry no per-lot 12-month tracking here, so the whole
             // gain stays discount-eligible (design 62 §4 — the residency holding-
             // period gate targets brokerage lots; company/collectible/property
             // holding-period gating is out of Gap 1's scope).
-            auDiscountableGainsYTD: toAUD(auChar.long, 'USD', state),
-            ...(foreignSource ? {} : { usSourceCapGainsAudYTD: audGain }),
+            auDiscountableGainsYTD: toAUD(auChar.long, saleCcy, state),
+            // An AU stake is taxed by the US only by reason of citizenship, so it is never in the
+            // Art. 22(2) removal set (isAuDomiciledDisposal), as for an AU-held collectible.
+            ...(foreignSource || isAuDomiciledDisposal(state, action) ? {} : { usSourceCapGainsAudYTD: audGain }),
           });
           // Design 132 — the s112-160 deferred gain of a stake held across 1 July 2027.
-          next = bookAuDeferredGain(state, next, action, null, 'USD');
+          next = bookAuDeferredGain(state, next, action, null, saleCcy);
         }
         return next;
       }],

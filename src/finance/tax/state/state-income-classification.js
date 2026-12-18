@@ -10,7 +10,7 @@
 
 import { Reducer, PRIORITY } from '../../../simulation-framework/reducers.js';
 import { primaryResidencyState, primaryPersonKey, getResidency } from '../../residency-utils.js';
-import { toCcy } from '../tax-fx.js';
+import { toCcy, disposalCurrency } from '../tax-fx.js';
 import { STATE_YEAR_BUCKET, STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET } from './state-part-year.js';
 
 /**
@@ -86,10 +86,12 @@ export const STATE_INCOME_ROUTING = Object.freeze({
   SS_INCOME_TAX:               { bucket: 'stateSsIncomeYTD', field: 'amount' },
 
   // ── Capital gains (action.gain) ──
-  STOCK_WITHDRAWAL_TAX:        { bucket: 'stateCapitalGainsYTD', field: 'gain' },
+  // `ccy: 'action'` — a disposal states its own currency (`disposalCurrency`): an AU
+  // brokerage lot, an AU-held collectible or an AU company stake is AUD (#875).
+  STOCK_WITHDRAWAL_TAX:        { bucket: 'stateCapitalGainsYTD', field: 'gain', ccy: 'action' },
   US_HOUSE_SALE_TAX:           { bucket: 'stateCapitalGainsYTD', field: 'gain' },
-  COMPANY_SALE_TAX:            { bucket: 'stateCapitalGainsYTD', field: 'gain' },
-  COLLECTIBLE_SALE_TAX:        { bucket: 'stateCapitalGainsYTD', field: 'gain' },
+  COMPANY_SALE_TAX:            { bucket: 'stateCapitalGainsYTD', field: 'gain', ccy: 'action' },
+  COLLECTIBLE_SALE_TAX:        { bucket: 'stateCapitalGainsYTD', field: 'gain', ccy: 'action' },
 });
 
 /** The four household accumulators populated by classification (reset at settle). */
@@ -160,7 +162,8 @@ export class StateIncomeClassificationReducer extends Reducer {
     raw = raw ?? 0;
     if (!raw) return 0;
     // State buckets are USD-canonical; convert an AU-source amount at the event rate.
-    return toCcy(raw, this._ccy, 'USD', state);
+    const ccy = this._ccy === 'action' ? disposalCurrency(action) : this._ccy;
+    return toCcy(raw, ccy, 'USD', state);
   }
 
   /**

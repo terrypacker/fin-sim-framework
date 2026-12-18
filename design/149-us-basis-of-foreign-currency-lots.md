@@ -1,6 +1,6 @@
 # Design 149 — The USD basis of a US person's foreign-currency lots (#871)
 
-**Status:** ACCEPTED 17 Dec 2026. The owner took every recommendation in §8: Q1 (b), Q2 yes, Q3 yes, Q4 phase 4. Phase 1 BUILT (§9), phase 2 BUILT (§10), phase 3 BUILT (§11), phase 4 BUILT (§12). Company stakes wait on #875.
+**Status:** ACCEPTED 17 Dec 2026. The owner took every recommendation in §8: Q1 (b), Q2 yes, Q3 yes, Q4 phase 4. Phase 1 BUILT (§9), phase 2 BUILT (§10), phase 3 BUILT (§11), phase 4 BUILT (§12). Company stakes BUILT with #875 (§12).
 **Closes:** #871. **Builds on:** design 87 (the §988 currency ledger; G9's `fxBasisRate` on foreign bonds; §14.6, the #869 cash sleeve), design 142 (the same gap on the AU side: the per-lot AUD rate `auFxBasisRate` and its multiplier inside `consumeHoldings`), design 146 (the NRA spouse wrapper).
 
 ## 1. The defect
@@ -285,7 +285,7 @@ Both are noise.
 
 An asset held at the start stands at the opening rate (Q1). There is no authored per-asset rate yet. Adding one means an editor field on the property and collectible forms, and is left for later.
 
-**Company stakes: not included (#875).** `CompanySaleApplyReducer` credits every sale as USD, and `COMPANY_SALE_TAX` books `gain` with no conversion. An AUD stake is therefore mis-measured before any question of its purchase rate arises. Once #875 makes the sale currency-aware, the stake takes the same asset rate.
+**Company stakes: built with #875.** `CompanySaleApplyReducer` used to credit every sale as USD, and `COMPANY_SALE_TAX` booked `gain` with no conversion, so an AUD stake was mis-measured before any question of its purchase rate arose. #875 makes the sale read the stake's currency, and both tax modules and the state classifier convert from it. The stake then takes the asset rate through `usBaseMul(eq, usFxAssetContext(state, eq))`. A stake is never bought or inherited during a run, so it has no stamp and stands at the opening rate. An AUD stake also turns the measure on (`hasNonUsdAsset`).
 
 **Tests.** USFX-26..31 cover:
 - a dwelling's US gain at the purchase rate, booked through the AU module, with the AUD `gain` unchanged, the opening-rate fallback, and the measure off;
