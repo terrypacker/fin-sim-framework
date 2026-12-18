@@ -196,8 +196,17 @@ export class ExpenseEventHandler extends HandlerEntry {
 
     const fundKey  = data?.fundFrom ?? null;
     const fundAcct = fundKey ? state?.[fundKey] : null;
-    const saleTarget = fundAcct && fundKey !== defaultKey && SOLD_TO_FUND.has(fundAcct.type)
-      ? state?.[defaultKey] : null;
+    const sells    = fundAcct != null && SOLD_TO_FUND.has(fundAcct.type);
+    // #879 — the sale needs a cash account to land in: the residency savings pool, else
+    // the other country's (the scoped draw converts across the border). With neither, the
+    // event goes unfunded with a warning, as the default path already does with no pool:
+    // a direct debit of an investment account is never the fallback.
+    const saleKey    = sells ? _saleTargetKey(this, state, defaultKey, fundKey) : null;
+    const saleTarget = saleKey != null ? state[saleKey] : null;
+    if (sells && saleTarget == null) {
+      console.warn(`[ExpenseEventHandler] fundFrom '${fundKey}' is an investment account and the plan has no savings account to sell it into; the event is not funded from it.`);
+      remaining = 0;
+    }
     if (saleTarget) {
       // #872 — paying from an investment account is a SALE. Debiting it like cash took
       // the value out pro rata with no lot sold, so no gain was realised in either
@@ -207,15 +216,15 @@ export class ExpenseEventHandler extends HandlerEntry {
       // it runs: it tops savings up to its floor only if the sale raised less than asked
       // (an IRA before 59½ raises nothing), and then it draws from the usual queue.
       const want = convertExpenseToAccount(remaining, currency, saleTarget, state);
-      actions.push({ type: 'REPLENISH_SAVINGS', deficit: want, targetKey: defaultKey,
+      actions.push({ type: 'REPLENISH_SAVINGS', deficit: want, targetKey: saleKey,
                      scopedSources: [{ key: fundKey }] });
-      actions.push({ type: 'REPLENISH_SAVINGS', deficit: 0, targetKey: defaultKey, floorFor: want });
-      actions.push({ type: 'EXPENSE_DEBIT', amount: want, targetKey: defaultKey,
+      actions.push({ type: 'REPLENISH_SAVINGS', deficit: 0, targetKey: saleKey, floorFor: want });
+      actions.push({ type: 'EXPENSE_DEBIT', amount: want, targetKey: saleKey,
                      priceLevel, spendCategory: SPEND_CATEGORY.DISCRETIONARY, capitalFraction,
                      section988: { ...section988 } });
-      actions.push(new RecordBalanceAction(`${defaultKey}.balance`, defaultKey));
+      actions.push(new RecordBalanceAction(`${saleKey}.balance`, saleKey));
       remaining = 0;
-    } else if (fundAcct) {
+    } else if (fundAcct && !sells) {
       const want      = convertExpenseToAccount(remaining, currency, fundAcct, state);
       const available = Math.max(0, (fundAcct.balance ?? 0) - cashFloorOf(fundAcct));
       const take      = Math.min(want, available);
@@ -274,4 +283,18 @@ function _residencyTargetKey(handler, state, personId) {
   return residency === 'AU'
     ? handler.stateRegistry.getStateKey(handler.auRole, handler.auOwnerId)
     : handler.stateRegistry.getStateKey(handler.usRole, handler.usOwnerId);
+}
+
+/**
+ * Where an investment `fundFrom` is sold into (#879): the residency savings pool, else the
+ * other country's. Null when the plan has neither. Never the sold account itself.
+ */
+function _saleTargetKey(handler, state, defaultKey, fundKey) {
+  const other = defaultKey === handler.stateRegistry.getStateKey(handler.auRole, handler.auOwnerId)
+    ? handler.stateRegistry.getStateKey(handler.usRole, handler.usOwnerId)
+    : handler.stateRegistry.getStateKey(handler.auRole, handler.auOwnerId);
+  for (const key of [defaultKey, other]) {
+    if (key != null && key !== fundKey && state?.[key] != null) return key;
+  }
+  return null;
 }

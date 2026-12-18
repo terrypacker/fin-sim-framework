@@ -22,6 +22,8 @@
  * FFS-2  a cash account (offset) still takes the direct debit.
  * FFS-3  end to end: the sale realises its gain or loss on the event date; the brokerage pays.
  * FFS-4  the floor refill is sized when it runs: nothing when the sale covered it.
+ * FFS-5  #879: no residency savings pool, so the sale lands in the other country's.
+ * FFS-6  #879: no savings pool at all, so the event goes unfunded with a warning, never a cash debit.
  */
 
 import { test } from 'node:test';
@@ -116,4 +118,27 @@ test('FFS-4: the floor refill sizes itself when it runs', () => {
   const short = { usSavings: { type: 'savings', balance: 40_000, minimumBalance: 10_000 } };
   r.reduce(short, { type: 'REPLENISH_SAVINGS', deficit: 0, targetKey: 'usSavings', floorFor: 50_000 }, new Date());
   assert.equal(asked, 20_000, 'the sale raised nothing: the queue tops it up to the floor');
+});
+
+test('FFS-5: with no residency savings pool, the sale lands in the other country\'s (#879)', () => {
+  const st = state();
+  st.auSavings = { stateKey: 'auSavings', type: 'savings', balance: 5_000, currency: { code: 'AUD' } };
+  delete st.usSavings;
+  const acts = handler.call({ state: st, data: { amount: 50_000, currency: 'USD', fundFrom: 'usStock' } });
+  const sale = acts.find(a => a.scopedSources);
+  assert.equal(sale?.targetKey, 'auSavings');
+  const debits = acts.filter(a => a.type === 'EXPENSE_DEBIT');
+  assert.deepEqual(debits.map(d => d.targetKey), ['auSavings'], 'never a cash debit of the brokerage');
+});
+
+test('FFS-6: with no savings pool at all, the brokerage is never debited as cash (#879)', () => {
+  const st = state();
+  delete st.usSavings;
+  const { warn } = console; let warned = '';
+  console.warn = (m) => { warned = m; };
+  let acts;
+  try { acts = handler.call({ state: st, data: { amount: 50_000, currency: 'USD', fundFrom: 'usStock' } }); }
+  finally { console.warn = warn; }
+  assert.equal(acts.filter(a => a.type === 'EXPENSE_DEBIT' || a.type === 'REPLENISH_SAVINGS').length, 0);
+  assert.match(warned, /no savings account/);
 });
