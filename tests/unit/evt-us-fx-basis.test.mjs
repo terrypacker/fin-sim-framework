@@ -33,7 +33,13 @@ import {
 import { mergeCouponReinvestLots } from '../../src/finance/holdings/holdings-earnings.js';
 import { buyIntoLadder, materializeLadder, ladderCarryover, absorbIntoLadder } from '../../src/finance/behavioral/bond-ladder-reducer.js';
 import { BondMaturityReducer } from '../../src/finance/economic-regimes/bond-maturity-reducer.js';
-import { hasNonUsdBrokerage } from '../../src/scenarios/toolsets/us-au-cross-border-toolset.js';
+import { hasNonUsdBrokerage, hasNonUsdAsset } from '../../src/scenarios/toolsets/us-au-cross-border-toolset.js';
+import { AuHouseSaleApplyReducer } from '../../src/finance/account-rules/au/au-real-property-classes.js';
+import { CollectibleSaleApplyReducer } from '../../src/finance/account-rules/us/us-collectible-classes.js';
+import { PropertyPurchaseApplyReducer } from '../../src/finance/account-rules/property-purchase.js';
+import { HouseRepairApplyReducer } from '../../src/finance/reducers/house-repair-apply-reducer.js';
+import { ExpenseEventApplyReducer } from '../../src/finance/spending/strategies/expense-event-apply-reducer.js';
+import { InheritApplyReducer } from '../../src/finance/account-rules/inheritance-classes.js';
 import { ALLOCATION } from '../../src/finance/holdings/allocation.js';
 import { RATE_KEYS }  from '../../src/finance/economic-regimes/rate-keys.js';
 import { RebalanceToTargetApplyReducer } from '../../src/finance/behavioral/rebalance-to-target-apply-reducer.js';
@@ -457,4 +463,112 @@ test('USFX-25: a rebalance buy and a pool purchase of AUD bonds are stamped; USD
   const usd = { ...makeAccount({ stateKey: 'usBrokerage', currency: 'USD', holdings: [] }), type: 'brokerage' };
   svc._creditTarget(usd, 20_000, SALE, ALLOCATION.BOND, 1, household([]));
   assert.equal(usd.holdings[0].fxBasisRate ?? null, null, 'a USD bond takes no rate');
+});
+
+// ── Phase 4: assets outside a brokerage ────────────────────────────────────────────────
+//
+// §1.988-2(a)(2)(ii)(B): property bought for nonfunctional currency takes as its basis the
+// dollars that currency fetched at that day's spot (the machine example). An AU dwelling or
+// collectible carries one asset-level `fxBasisRate`.
+
+const auHouse = (over = {}) => ({
+  kind: 'real-property', stateKey: 'auHouse', name: 'AU House', country: 'AU', currency: { code: 'AUD' },
+  value: 1_000_000, costBasis: 400_000, mortgageBalance: 0, acquisitionDate: '2016-07-01',
+  isPrimaryResidence: false, accumulatedDepreciation: 0, capitalizedImprovements: 0, ...over,
+});
+
+function sellHouse(house, { opening = 1.4 } = {}) {
+  const state = { ...household([], { opening }), auHouse: house, cpiAccumulator: { AU: 1.2 }, cpiRates: { AU: 0.03 } };
+  const next = new AuHouseSaleApplyReducer(makeServices()).reduce(state, {
+    type: 'AU_HOUSE_SALE_APPLY', salePrice: 1_000_000, costBasis: house.costBasis, mortgageBalance: 0,
+    residency: 'US', ownershipType: 'sole', ownerId: 'primary', stateKey: 'auHouse', destinationKey: 'auSavingsAccount',
+  }, new Date('2032-01-15'));
+  const tax = next.next.find(a => a.type === 'AU_HOUSE_SALE_TAX');
+  const booked = new AuTaxModule2026().getReducerFns().get('AU_HOUSE_SALE_TAX')(
+    { ...next, usCapitalGainsYTD: 0, usShortTermCapitalGainsYTD: 0 }, tax);
+  return { tax, booked };
+}
+
+test('USFX-26: an AU dwelling\'s US gain is measured from its purchase-date rate; the AUD gain is untouched', () => {
+  // A$400,000 at 1.25 = US$320,000; sold for A$1,000,000 at 1.5 = US$666,667 ⇒ US$346,667,
+  // A$520,000 in today's AUD. The old measure: A$600,000 at 1.5 = US$400,000.
+  const { tax, booked } = sellHouse(auHouse({ fxBasisRate: 1.25 }));
+  close(tax.usGain, 520_000, 'US gain, in today\'s AUD');
+  close(tax.usCostBasis, 480_000, 'US basis, in today\'s AUD');
+  assert.equal(tax.gain, 600_000, 'the AUD gain Australia reads');
+  close(booked.usCapitalGainsYTD, 346_666.67, 'US$666,667 realised less US$320,000');
+  // An unstamped dwelling stands at the opening rate.
+  close(sellHouse(auHouse(), { opening: 1.25 }).tax.usGain, 520_000, 'opening rate');
+  // The measure off: no US field, the old figure.
+  const off = sellHouse(auHouse({ fxBasisRate: 1.25 }), { opening: null });
+  assert.equal('usGain' in off.tax, false);
+  close(off.booked.usCapitalGainsYTD, 400_000, 'the AUD gain at the sale-date rate');
+});
+
+test('USFX-27: a rental\'s depreciation leaves the US basis at the same rate, and the §1250 slice follows', () => {
+  // A$400,000 less A$60,000 of depreciation, at 1.25 ⇒ US$272,000 = A$408,000 today.
+  const { tax } = sellHouse(auHouse({ fxBasisRate: 1.25, accumulatedDepreciation: 60_000 }));
+  close(tax.usGain, 592_000, 'US gain');
+  close(tax.usDepreciationGain, 72_000, 'unrecaptured §1250 gain: A$60,000 at the purchase rate, in today\'s AUD');
+  assert.equal(tax.depreciationGain, 60_000, 'the AUD figure stays');
+});
+
+test('USFX-28: an AUD collectible\'s US gain is measured from its purchase-date rate', () => {
+  const state = { ...household([]), usCollectibleGainsYTD: 0,
+    col: { kind: 'collectible', value: 80_000, country: 'AU', currency: { code: 'AUD' }, fxBasisRate: 1.25 } };
+  const next = new CollectibleSaleApplyReducer({ accountService: { transaction() {}, creditPurchase() {} }, stateRegistry: {} })
+    .reduce(state, { salePrice: 80_000, costBasis: 45_000, residency: 'US', stateKey: 'col', destinationKey: 'auSavingsAccount' },
+      new Date(Date.UTC(2032, 0, 15)));
+  const tax = next.next.find(a => a.type === 'COLLECTIBLE_SALE_TAX');
+  // A$45,000 at 1.25 = US$36,000 = A$54,000 today; A$80,000 = US$53,333 ⇒ US$17,333.
+  close(tax.gain, 26_000, 'US gain, in today\'s AUD');
+  close(tax.usCostBasis, 54_000, 'US basis');
+  assert.equal(tax.auGain, 35_000, 'the AU gain keeps the AUD cost');
+  const booked = new UsTaxModule2026().getReducerFns().get('COLLECTIBLE_SALE_TAX')(next, tax);
+  close(booked.usCollectibleGainsYTD, 17_333.33, 'US$53,333 less US$36,000');
+});
+
+test('USFX-29: a dwelling bought in the run is stamped; an improvement blends into its rate', () => {
+  const state = { ...household([]), cpiAccumulator: { AU: 1.1 },
+    auSavingsAccount: makeAccount({ stateKey: 'auSavingsAccount', currency: 'AUD',
+      holdings: [{ id: 'h', marketValue: 900_000, costBasis: 900_000 }] }),
+    newHouse: { kind: 'real-property', stateKey: 'newHouse', country: 'AU', currency: { code: 'AUD' }, value: 0, costBasis: 0 } };
+  const bought = new PropertyPurchaseApplyReducer(makeServices()).reduce(state, {
+    type: 'PROPERTY_PURCHASE_APPLY', stateKey: 'newHouse', cashKey: 'auSavingsAccount', price: 800_000, cashDue: 800_000,
+  }, new Date('2032-03-01'));
+  assert.equal(bought.newHouse.fxBasisRate, SPOT);
+  // A$400,000 at 1.25 (US$320,000) + A$100,000 capitalised at 1.5 (US$66,667).
+  const s1 = { ...household([]), auHouse: auHouse({ fxBasisRate: 1.25 }) };
+  const repaired = new HouseRepairApplyReducer().reduce(s1, { type: 'HOUSE_REPAIR_APPLY', amount: 100_000, capitalize: 1, stateKey: 'auHouse' });
+  close(repaired.auHouse.fxBasisRate * 1000, 500_000 / (320_000 + 100_000 / 1.5) * 1000, 'harmonic, cost-weighted');
+  // A one-off expense event capitalised into the dwelling does the same.
+  const s2 = { ...household([]), auHouse: auHouse({ fxBasisRate: 1.25 }) };
+  const improved = new ExpenseEventApplyReducer().reduce(s2, { type: 'EXPENSE_EVENT_APPLY', amount: 100_000, capitalizeAmount: 100_000, propertyKey: 'auHouse' });
+  close(improved.auHouse.fxBasisRate * 1000, 500_000 / (320_000 + 100_000 / 1.5) * 1000, 'expense event');
+  // A USD dwelling, or the measure off, takes no rate.
+  const usd = new HouseRepairApplyReducer().reduce({ ...household([]), h: auHouse({ country: 'US', currency: { code: 'USD' } }) },
+    { type: 'HOUSE_REPAIR_APPLY', amount: 100_000, capitalize: 1, stateKey: 'h' });
+  assert.equal(usd.h.fxBasisRate, undefined);
+});
+
+test('USFX-30: an inheritance is acquired at the death-date rate for a US-citizen heir (§1014)', () => {
+  const inherit = (state, action) => new InheritApplyReducer().reduce(state, { type: 'INHERIT_APPLY', ...action });
+  // A fresh state each call: the engine's newState writes in place (design 137).
+  const fresh = () => ({ ...household([]), inheritedHome: auHouse({ stateKey: 'inheritedHome', value: 0, costBasis: 0 }) });
+  const citizen = inherit(fresh(), { stateKey: 'inheritedHome', category: 'real-property', inheritedValue: 700_000, usCitizen: true });
+  assert.equal(citizen.inheritedHome.fxBasisRate, SPOT);
+  assert.equal(citizen.inheritedHome.costBasis, 700_000);
+  const other = inherit(fresh(), { stateKey: 'inheritedHome', category: 'real-property', inheritedValue: 700_000, deceasedCostBase: 300_000, usCitizen: false });
+  assert.equal(other.inheritedHome.fxBasisRate, undefined, 'a carried-over basis: its rate is not known');
+  // The brokerage lot an inheritance opens (phase 1 left it unstamped).
+  const sb = { ...household([]) };
+  sb.auStockAccount = { ...sb.auStockAccount, holdings: [] };
+  const acct = inherit(sb, { stateKey: 'auStockAccount', category: 'account', inheritedValue: 50_000, usCitizen: true, inheritanceDateMs: SALE.getTime() });
+  assert.equal(acct.auStockAccount.holdings[0].fxBasisRate, SPOT);
+});
+
+test('USFX-31: a plan with an AUD dwelling or collectible turns the measure on', () => {
+  assert.equal(hasNonUsdAsset([{ country: 'AU' }]), true);
+  assert.equal(hasNonUsdAsset([{ country: 'US' }, { currency: { code: 'USD' } }]), false);
+  assert.equal(hasNonUsdAsset([]), false);
 });

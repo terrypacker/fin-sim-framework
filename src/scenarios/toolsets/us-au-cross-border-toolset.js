@@ -138,6 +138,18 @@ export function hasNonUsdBrokerage(accounts) {
   return accounts.some(a => a.type === 'brokerage' && ccy(a) !== 'USD');
 }
 
+/**
+ * Design 149 phase 4 — whether the plan holds a dwelling or collectible priced in a currency
+ * other than USD: the assets outside a brokerage whose US basis is also at the purchase-date
+ * rate (§1.988-2(a)(2)(ii)(B)).
+ * @param {object[]} assets - real properties and collectibles (nodes or records)
+ * @returns {boolean}
+ */
+export function hasNonUsdAsset(assets) {
+  const ccy = (a) => a?.currency?.code ?? a?.currency ?? (a?.country === 'AU' ? 'AUD' : 'USD');
+  return (assets ?? []).some(a => a != null && ccy(a) !== 'USD');
+}
+
 /** Design 147 Q3 — whether the plan starts in, or ever moves to, Australia. */
 function _everAuResident(context) {
   const p = context.parameters ?? {};
@@ -477,8 +489,10 @@ export const US_AU_CROSS_BORDER = {
       // Design 149 — the US basis of a lot in a non-USD brokerage is at its purchase-date rate
       // (§1.988-2(a)(2)(iv)(B)). Its presence turns the measure on; its value is the rate of
       // a lot held at the start with no authored `fxBasisRate` (Q1). Projected only for a plan
-      // with such a brokerage, so every other plan's state is unchanged.
+      // with such a brokerage, so every other plan's state is unchanged. Phase 4: or with a
+      // dwelling or collectible priced outside USD, whose single cost base has the same rule.
       ...(hasNonUsdBrokerage(context.accounts ?? [])
+          || hasNonUsdAsset([...(context.realProperties ?? []), ...(context.collectibles ?? [])])
         ? { usFxOpeningRate: p.exchangeRateUsdToAud ?? DEFAULT_USD_AUD_RATE } : {}),
     };
 

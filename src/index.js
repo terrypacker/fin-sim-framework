@@ -223,7 +223,7 @@ import { couponFederalExempt, couponStateExempt, baseDividendYield, dividendYiel
 import { consumeHoldings, consumeHoldingsFifo } from './finance/holdings/holdings-fifo.js';
 import { SLEEVE_ORDER, LOT_STRATEGY, purchaseTs, SLEEVE_ORDER_MODES, LOT_STRATEGIES, DRAWDOWN_SLEEVE_CLASSES, SLEEVE_WEIGHT_PREFIX, SLEEVE_WEIGHT_SEP, SLEEVE_WEIGHT_MODE, sleeveWeightKey, sleeveWeightsFromParams, resolveDrawdownSelection, withSleeveInclude, withRebalanceCoupling, LONG_TERM_GAIN_WEIGHT, buildHoldingsComparator } from './finance/holdings/holdings-selection.js';
 import { SECURITY_FIELDS, makeSecurity, buildSecurityRegistry, assertAllocationMatch, identityGroupOf, SYNTHETIC_SECURITY_PREFIX, syntheticSecurityId, syntheticEquitySecurities, scenarioSecurityRegistry } from './finance/holdings/security.js';
-import { US_FX_BASIS_RATE, takesUsFxRate, takesUsFxStamp, usSpotRate, usFxStampRate, usFxStamp, usFxContext, usBaseMul, blendedUsFxRate, mergedUsFxRate, blendedBondFxRate, mergedBondFxRate, usDisposalBases, usHarvestView } from './finance/holdings/us-fx-basis.js';
+import { US_FX_BASIS_RATE, takesUsFxRate, takesUsFxStamp, usSpotRate, usFxStampRate, usFxStamp, usFxContext, usBaseMul, blendedUsFxRate, mergedUsFxRate, blendedBondFxRate, mergedBondFxRate, usFxAssetStampRate, usFxAssetContext, blendedAssetUsFxRate, usDisposalBases, usHarvestView } from './finance/holdings/us-fx-basis.js';
 import { JournalDataSource } from './finance/journal-data-source.js';
 import { JournalQueryApi } from './finance/journal-query-api.js';
 import { exportDrillReports } from './finance/journal-reporting/drill-report-export.js';
@@ -521,7 +521,7 @@ import { resolvePropertyRateKey, applySeverity, shockSpanMonths, ECONOMIC_REGIME
 import { INHERITANCE } from './scenarios/toolsets/inheritance-toolset.js';
 import { ScenarioCompiler, resolveRunSeed } from './scenarios/toolsets/scenario-compiler.js';
 import { ToolsetRegistry } from './scenarios/toolsets/toolset-registry.js';
-import { auForexElectionAccounts, hasNonUsdBrokerage, US_AU_CROSS_BORDER } from './scenarios/toolsets/us-au-cross-border-toolset.js';
+import { auForexElectionAccounts, hasNonUsdBrokerage, hasNonUsdAsset, US_AU_CROSS_BORDER } from './scenarios/toolsets/us-au-cross-border-toolset.js';
 import { US_BANKING } from './scenarios/toolsets/us-banking-toolset.js';
 import { US_BROKERAGE } from './scenarios/toolsets/us-brokerage-toolset.js';
 import { US_COLLECTIBLES } from './scenarios/toolsets/us-collectibles-toolset.js';
@@ -1842,6 +1842,9 @@ export const Finance = {
   mergedUsFxRate,
   blendedBondFxRate,
   mergedBondFxRate,
+  usFxAssetStampRate,
+  usFxAssetContext,
+  blendedAssetUsFxRate,
   usDisposalBases,
   usHarvestView,
   JournalDataSource,
@@ -3090,6 +3093,7 @@ export const Scenarios = {
   ToolsetRegistry,
   auForexElectionAccounts,
   hasNonUsdBrokerage,
+  hasNonUsdAsset,
   US_AU_CROSS_BORDER,
   US_BANKING,
   US_BROKERAGE,

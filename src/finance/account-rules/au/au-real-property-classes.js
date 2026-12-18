@@ -19,6 +19,7 @@ import { resolveDestinationCashKey, resolveSaleDestinationKey, creditSaleProceed
 import { auMainResidenceExemption, unrecaptured1250Gain, toMs } from '../main-residence.js';
 import { downsizerContributions } from './downsizer-contribution.js';
 import { ownershipFractions } from '../../ownership-utils.js';
+import { usBaseMul, usFxAssetContext } from '../../holdings/us-fx-basis.js';
 
 /** Default AU cash pool key when no saleDestinationAccount is provided. */
 const defaultAuCashKey = (state) =>
@@ -72,6 +73,16 @@ export class AuHouseSaleApplyReducer extends AccountServiceReducer {
     const depAdjustedBasis = Math.max(0, costBasis - accumulatedDep);
     const adjustedBasis    = depAdjustedBasis + sellingCost;
     const gain        = Math.max(0, salePrice - adjustedBasis);
+    // Design 149 phase 4 — the US measures the dwelling from the dollars its AUD cost at the
+    // purchase-date rate (§1.988-2(a)(2)(ii)(B)), not the AUD gain converted at the sale's.
+    // The cost, improvements and depreciation are re-expressed at today's rate through the
+    // dwelling's one `fxBasisRate` (spot ÷ rate, as for a lot), so converting at spot gives
+    // proceeds ÷ spot − cost ÷ rate. Selling costs are paid today, at today's rate. `gain`
+    // stays the AUD figure, because the AU module's s118-185 min() reads it; the US side
+    // reads `usGain`, emitted only when the measure moves it.
+    const usMul         = usBaseMul(propState, usFxAssetContext(state, propState));
+    const usAdjBasis    = usMul === 1 ? adjustedBasis : depAdjustedBasis * usMul + sellingCost;
+    const usGain        = usMul === 1 ? gain : Math.max(0, salePrice - usAdjBasis);
 
     // Design 83 G7 steps 1–2 + 3b. Three figures leave here instead of one, because
     // the two countries tax three different slices of the same disposal:
@@ -163,7 +174,7 @@ export class AuHouseSaleApplyReducer extends AccountServiceReducer {
 
     const { usShortTermGain, usLongTermGain, auShortTermGain, auLongTermGain } =
       singleAssetTermFields({
-        proceeds: salePrice, usBasis: adjustedBasis,
+        proceeds: salePrice, usBasis: usAdjBasis,
         auBasis: auBasisRaw + sellingCost,
         acquisitionMs:   toMs(propState?.acquisitionDate),
         auAcquisitionMs: propState?.acquisitionDateByCountry?.AU ?? toMs(propState?.acquisitionDate),
@@ -259,6 +270,12 @@ export class AuHouseSaleApplyReducer extends AccountServiceReducer {
          // #789 — s115-102 decides the AU module's treatment; present only when set.
          ...(newDwelling ? { auNewResidentialDwelling: true } : {}),
          depreciationGain:  unrecaptured1250Gain(gain, accumulatedDep),
+         // Design 149 phase 4 — the US figures at the purchase-date rate, when they differ.
+         ...(usMul === 1 ? {} : {
+           usGain:             +usGain.toFixed(2),
+           usCostBasis:        +usAdjBasis.toFixed(2),
+           usDepreciationGain: unrecaptured1250Gain(usGain, accumulatedDep * usMul),
+         }),
          acquisitionMs:     toMs(propState?.acquisitionDate),
          saleMs,
          mainResidenceFrom:  propState?.mainResidenceFrom  ?? null,

@@ -1,6 +1,6 @@
 # Design 149 — The USD basis of a US person's foreign-currency lots (#871)
 
-**Status:** ACCEPTED 17 Dec 2026. The owner took every recommendation in §8: Q1 (b), Q2 yes, Q3 yes, Q4 phase 4. Phase 1 BUILT (§9), phase 2 BUILT (§10), phase 3 BUILT (§11); phase 4 open.
+**Status:** ACCEPTED 17 Dec 2026. The owner took every recommendation in §8: Q1 (b), Q2 yes, Q3 yes, Q4 phase 4. Phase 1 BUILT (§9), phase 2 BUILT (§10), phase 3 BUILT (§11), phase 4 BUILT (§12). Company stakes wait on #875.
 **Closes:** #871. **Builds on:** design 87 (the §988 currency ledger; G9's `fxBasisRate` on foreign bonds; §14.6, the #869 cash sleeve), design 142 (the same gap on the AU side: the per-lot AUD rate `auFxBasisRate` and its multiplier inside `consumeHoldings`), design 146 (the NRA spouse wrapper).
 
 ## 1. The defect
@@ -256,6 +256,54 @@ Each fails with its change reverted.
 **Cost.** `perf-path --ab` was run with both trees in the scratchpad, in both orders:
 - the study plan: −0.2%, then +0.3% with the order reversed;
 - the benchmark plan, over three runs of 3–6 rounds: +0.4%, +0.2% and 0.0%, with the per-round medians overlapping.
+
+Both are noise.
+
+## 12. Phase 4 as built (18 Dec 2026)
+
+**The rule.** §1.988-2(a)(2)(ii)(B) treats buying property for nonfunctional currency as exchanging the currency for dollars at that day's spot. Its example is a machine whose basis is the pounds paid at that rate. An AU dwelling or collectible has one cost base rather than lots, so it carries one asset-level `fxBasisRate`, as design 142 Q3 gave the mirror case an asset-level `auFxBasisRate`. `usBaseMul` reads the asset as it reads a lot: an asset has no `allocation`, so `takesUsFxRate` holds.
+
+**Helpers (`holdings/us-fx-basis.js`).**
+- `usFxAssetStampRate`: today's rate for an asset priced outside USD, in a plan with the measure on. Unlike a lot's, it is not gated on account type.
+- `usFxAssetContext`: the sale's context for `usBaseMul`.
+- `blendedAssetUsFxRate`: an improvement's blend. It is harmonic and weighted by the cost the asset already carries (`costBasis` plus `capitalizedImprovements`, which a dwelling keeps apart).
+
+**The switch.** `usFxOpeningRate` is now also projected for a plan that holds a dwelling or collectible priced outside USD (`hasNonUsdAsset`), not only a non-USD brokerage.
+
+**The AU dwelling (`AuHouseSaleApplyReducer`).**
+- The cost, improvements and depreciation are re-expressed at today's rate through the dwelling's rate. Selling costs are paid on the day, at the day's rate. The US gain is then proceeds less that basis, and the §1222 split is measured on it.
+- `gain` stays the AUD figure, because the AU module's s118-185 `min()` (`auAssessableHouseGain`) reads it. The US figures travel as `usGain`, `usCostBasis` and `usDepreciationGain`, emitted only when the measure moves them, so every other sale's payload is unchanged.
+- In `AU_HOUSE_SALE_TAX`, the US half reads `usGain` and `usDepreciationGain`, and §121 is tested against them. The AU half is untouched.
+- **Depreciation is measured at the dwelling's own rate.** Each year's US deduction was taken at that year's rate, so this is an approximation. The model keeps one AUD `accumulatedDepreciation` and no yearly US figure, and depreciation recovers the same cost the rate measures.
+
+**The collectible (`CollectibleSaleApplyReducer`).** Its `gain` and US term fields were already US-only (`auGain` is always set), so they are measured on the US basis directly, and the sale carries `usCostBasis` for Form 8949. The AU base is untouched.
+
+**The stamps:**
+- a dwelling bought in the run (`PropertyPurchaseApplyReducer`);
+- an improvement capitalised by a repair or an expense event, which blends;
+- an inheritance by a US-citizen heir, at the death-date rate, because §1014's FMV is a dollar figure on that day. This covers a dwelling, a collectible and the brokerage lot an inheritance opens. Phase 1 had left that lot unstamped, so it fell back to the opening rate. An heir who is not a US citizen takes the decedent's basis, whose rate the plan does not know, so it stays at the opening rate.
+
+An asset held at the start stands at the opening rate (Q1). There is no authored per-asset rate yet. Adding one means an editor field on the property and collectible forms, and is left for later.
+
+**Company stakes: not included (#875).** `CompanySaleApplyReducer` credits every sale as USD, and `COMPANY_SALE_TAX` books `gain` with no conversion. An AUD stake is therefore mis-measured before any question of its purchase rate arises. Once #875 makes the sale currency-aware, the stake takes the same asset rate.
+
+**Tests.** USFX-26..31 cover:
+- a dwelling's US gain at the purchase rate, booked through the AU module, with the AUD `gain` unchanged, the opening-rate fallback, and the measure off;
+- the depreciation slice;
+- an AUD collectible, booked through the US module;
+- a purchase stamp, and an improvement blend by repair and by expense event, with a USD dwelling left alone;
+- inheritance for a citizen and a non-citizen heir, including the brokerage lot;
+- the switch.
+
+Each fails with its change reverted.
+
+**Goldens: none moved.** `cross-border-disposals` sells its AU dwelling in 2035, and the measure fires: the US gain is A\$554,997 against A\$523,312 in AUD. But the dwelling is the main residence, and §121's US\$500,000 ceiling (about A\$733,000 that day) excludes either figure in full, so no tax figure changes. No golden sells an AUD collectible or capitalises an improvement into an AU dwelling.
+
+**The study plan: no effect, and none possible.** It is identical on 20 seeds. Its AU dwelling is held to the end with nothing capitalised. Its collectible, and the dwelling it sells, are USD.
+
+**Cost.** `perf-path --ab` was run with both trees in the scratchpad, in both orders:
+- the study plan: −0.0%, then +0.9% against the old tree;
+- the benchmark plan: +0.4%, then −0.1%.
 
 Both are noise.
 

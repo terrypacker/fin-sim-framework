@@ -16,6 +16,7 @@ import { convertExpenseToAccount } from '../fx/expense-fx.js';
 import { inheritedRaStrategy, INHERITED_RA_WINDOW } from './inherited-ra-distribution-strategy.js';
 import { promoteToUnitised }  from '../holdings/holding-utils.js';
 import { resolveRateKey }     from '../holdings/default-allocations.js';
+import { usFxAssetStampRate, usFxStampRate, US_FX_BASIS_RATE } from '../holdings/us-fx-basis.js';
 
 /**
  * inheritance-classes.js — design 63 (Inheritance).
@@ -157,6 +158,18 @@ export class InheritApplyReducer extends Reducer {
     // Copy-on-write (journal purity invariant — never mutate the recorded leaf).
     const updated = { ...entry };
 
+    // Design 149 — §1014 makes a US citizen's basis the FMV at death, a dollar figure on that
+    // day, so an asset or lot priced outside USD is acquired at the death-date rate. An heir
+    // who is not a US citizen takes the decedent's basis, whose rate the plan does not know:
+    // it is left to the opening rate (Q1).
+    const usFx = usCitizen
+      ? (category === 'real-property' || category === 'collectible'
+          ? usFxAssetStampRate(state, entry) : usFxStampRate(state, entry))
+      : null;
+    if (usFx != null && (category === 'real-property' || category === 'collectible')) {
+      updated[US_FX_BASIS_RATE] = usFx;
+    }
+
     if (category === 'real-property') {
       updated.value    = fmv;
       updated.costBasis = universalBase;
@@ -174,6 +187,7 @@ export class InheritApplyReducer extends Reducer {
           stateKey, name, fmv, universalBase, auResident, inheritedBase,
           deceasedAcquisitionDate, inheritanceDateMs, entry,
         )];
+        if (usFx != null) updated.holdings[0] = { ...updated.holdings[0], [US_FX_BASIS_RATE]: usFx };
       }
       // Retirement carries no CGT step-up (IRD); funded pre-tax. contributionBasis
       // stays 0 so the whole balance is taxable ordinary income on distribution (P3).

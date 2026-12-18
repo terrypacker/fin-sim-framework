@@ -9,6 +9,7 @@
  */
 
 import { Reducer, PRIORITY } from '../../../simulation-framework/reducers.js';
+import { blendedAssetUsFxRate } from '../../holdings/us-fx-basis.js';
 
 /**
  * ExpenseEventApplyReducer — the STATE half of a one-off expense event (design 86 G8,
@@ -68,9 +69,12 @@ export class ExpenseEventApplyReducer extends Reducer {
     const capitalizeAmount = action?.capitalizeAmount ?? 0;
     if (capitalizeAmount > 0 && propertyKey && state[propertyKey]) {
       const prop = state[propertyKey];
+      // Design 149 phase 4 — an improvement bought today joins the US basis at today's rate.
+      const usFx = blendedAssetUsFxRate(state, prop, capitalizeAmount);
       updates[propertyKey] = {
         ...prop,
         capitalizedImprovements: (prop.capitalizedImprovements ?? 0) + capitalizeAmount,
+        ...(usFx !== undefined ? { fxBasisRate: usFx } : {}),
       };
     }
 

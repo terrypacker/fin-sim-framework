@@ -817,8 +817,11 @@ export class AuTaxModule2026 extends BaseTaxModule {
         // enlargement rides the exemption and the discount like any other gain. The
         // United States must split it out: unrecaptured §1250 gain is capped at 25%
         // rather than taxed at the LTCG rates, and §121 can never exclude it.
-        const depGain      = Math.max(0, Math.min(action.depreciationGain ?? 0, gain));
-        const excludable   = Math.max(0, gain - depGain);
+        // Design 149 phase 4 — the US gain at the dwelling's purchase-date rate, where the
+        // sale reducer measured one (`usGain`); `gain` itself is the AUD figure Australia reads.
+        const usGainNative = action.usGain ?? gain;
+        const depGain      = Math.max(0, Math.min(action.usDepreciationGain ?? action.depreciationGain ?? 0, usGainNative));
+        const excludable   = Math.max(0, usGainNative - depGain);
         // Every figure in this payload is AUD (the AU sale reducer stamps the property's
         // own currency), so the §121 ceiling has to cross the FX line before it can be
         // compared against them. Passing the bare statutory constant tested a
@@ -830,7 +833,7 @@ export class AuTaxModule2026 extends BaseTaxModule {
           { mainResidenceFrom:  action.mainResidenceFrom,
             mainResidenceUntil: action.mainResidenceUntil,
             isPrimaryResidence: action.isPrimaryResidence },
-          { gain, depreciationGain: depGain,
+          { gain: usGainNative, depreciationGain: depGain,
             acquisitionMs: action.acquisitionMs, saleMs: action.saleMs,
             filingSingle:  state.usFilingSingle === true,
             cap:           s121Cap });

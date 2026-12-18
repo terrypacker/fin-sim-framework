@@ -18,6 +18,7 @@ import { scalarDeferredGainFields } from '../../tax/au/au-cgt-2027-constants.js'
 import { auScalarReform, scalarPost2027DiscountFields } from '../../tax/au/au-residency-tests.js';
 
 import { auBaseMul, auFxContext } from '../../holdings/au-fx-basis.js';
+import { usBaseMul, usFxAssetContext } from '../../holdings/us-fx-basis.js';
 import { toAUD } from '../../tax/tax-fx.js';
 
 /** ITAA97 s118-10(1): a collectable whose first cost-base element is \$500 or less. */
@@ -71,9 +72,16 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
 
   reduce(state, action, date) {
     const { salePrice, costBasis, residency, stateKey, destinationKey } = action;
-    const gain    = Math.max(0, salePrice - costBasis);
     const key = stateKey ?? 'collectibleAccount';
     const col = state[key];
+    // Design 149 phase 4 — a collectible priced outside USD has its US basis at the
+    // purchase-date rate (§1.988-2(a)(2)(ii)(B)), re-expressed at today's so the US module's
+    // conversion at spot gives proceeds ÷ spot − cost ÷ rate. `gain` and the US term fields
+    // are the US measure; `auGain` below keeps the AUD cost. Exactly `costBasis` for a USD
+    // collectible or a plan with the measure off.
+    const usMul   = usBaseMul(col, usFxAssetContext(state, col));
+    const usBasis = usMul === 1 ? costBasis : costBasis * usMul;
+    const gain    = Math.max(0, salePrice - usBasis);
     // Domicile, not an assumption. This reducer used to hardcode 'US' and 'USD' —
     // correct for the reference scenario's gold, and wrong for any collectible
     // actually held abroad: the proceeds of an Australian's Australian asset were
@@ -120,7 +128,7 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
     const exempt = auCgtExemptionFor(col, auBasis, currency, state);
     const terms =
       singleAssetTermFields({
-        proceeds: salePrice, usBasis: costBasis, auBasis,
+        proceeds: salePrice, usBasis, auBasis,
         // Collectible carries no US acquisition date (only the per-country deemed one),
         // so the US arm defaults to long-term — right for a held collectible, and the
         // safe default besides. Same shape as the CompanyEquity disposal.
@@ -156,6 +164,7 @@ export class CollectibleSaleApplyReducer extends AccountServiceReducer {
           : { ...scalarDeferredGainFields(colAu, toMs(date), auBaseMul(col, auFxContext(state, col))),
               ...scalarPost2027DiscountFields(reform, auGain, saleMs) }),
         proceeds: salePrice, costBasis,
+        ...(usMul === 1 ? {} : { usCostBasis: +usBasis.toFixed(2) }),   // design 149 phase 4
         ownershipType: col?.ownershipType, ownerId: col?.ownerId, owners: col?.owners }]
     );
   }

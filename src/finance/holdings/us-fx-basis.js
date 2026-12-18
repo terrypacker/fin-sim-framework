@@ -249,6 +249,61 @@ export function mergedBondFxRate(lots, opening = null) {
   return p > 0 && usd > 0 ? +(p / usd).toFixed(10) : first;
 }
 
+// ── Phase 4: assets outside a brokerage ──────────────────────────────────────────────────
+//
+// §1.988-2(a)(2)(ii)(B): property bought for nonfunctional currency is bought for the dollars
+// that currency fetched "at the spot rate on the date of the exchange"; its example is a
+// machine whose basis is the pounds paid at that day's spot. An AU dwelling or collectible
+// has one cost base rather than lots, so it carries one asset-level `fxBasisRate`, as design
+// 142 Q3 gave the mirror case an asset-level `auFxBasisRate`. `usBaseMul` reads it unchanged
+// (an asset has no `allocation`, so `takesUsFxRate` is true).
+
+/**
+ * The rate to stamp on an asset acquired now (a purchase, an inheritance), or null: the
+ * asset is priced in USD (or names no currency) or the plan has the measure off. Not gated
+ * on residency (D4), and not on account type: the asset is not in an account.
+ * @param {object} state
+ * @param {object} asset
+ * @returns {number|null}
+ */
+export function usFxAssetStampRate(state, asset) {
+  if (_opening(state) == null) return null;
+  const ccy = assetCurrency(asset);
+  if (ccy == null || ccy === 'USD') return null;
+  return usSpotRate(state, ccy);
+}
+
+/**
+ * The context a sale of `asset` is measured with (`usBaseMul`'s): today's rate and the
+ * opening rate an asset held at the start stands at. Empty for a USD asset or a plan with the
+ * measure off, so `usBaseMul` is exactly 1 there.
+ * @param {object} state
+ * @param {object} asset
+ * @returns {{ usSpot?: number, usOpeningRate?: number }}
+ */
+export function usFxAssetContext(state, asset) {
+  const s = usFxAssetStampRate(state, asset);
+  return s == null ? NONE : { usSpot: s, usOpeningRate: _opening(state) };
+}
+
+/**
+ * The asset's rate after `delta` of cost is added to its basis today (a capitalised
+ * improvement): the harmonic, cost-weighted blend `blendedUsFxRate` gives a lot, weighted by
+ * the cost the asset already carries (`costBasis` plus capitalised improvements, which a
+ * dwelling keeps apart). Undefined when no stamp is due, so the caller writes nothing.
+ * @param {object} state
+ * @param {object} asset
+ * @param {number} delta
+ * @returns {number|undefined}
+ */
+export function blendedAssetUsFxRate(state, asset, delta) {
+  const rate = usFxAssetStampRate(state, asset);
+  if (rate == null || !(delta > 0)) return undefined;
+  const base = (asset.costBasis ?? 0) + (asset.capitalizedImprovements ?? 0);
+  return blendedUsFxRate({ costBasis: base, [US_FX_BASIS_RATE]: asset[US_FX_BASIS_RATE] },
+    delta, rate, _opening(state));
+}
+
 /**
  * The US bases of a `consumeHoldings` result measured with a US context, or null when it was
  * not (a USD account, the measure off, or no lot that takes a rate). `realized` replaces the

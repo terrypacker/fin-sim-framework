@@ -9,6 +9,7 @@
  */
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
+import { blendedAssetUsFxRate } from '../holdings/us-fx-basis.js';
 
 /**
  * HouseRepairApplyReducer — records a HOUSE_REPAIR_APPLY action (design 75 §5.2, Phase 3). The
@@ -52,9 +53,12 @@ export class HouseRepairApplyReducer extends Reducer {
     // Capitalize a fraction of the repair into the property's improvement accumulator.
     if (capitalize > 0 && stateKey && state[stateKey]) {
       const prop = state[stateKey];
+      // Design 149 phase 4 — the capitalised part joins the US basis at today's rate.
+      const usFx = blendedAssetUsFxRate(state, prop, capitalize * amount);
       updates[stateKey] = {
         ...prop,
         capitalizedImprovements: (prop.capitalizedImprovements ?? 0) + capitalize * amount,
+        ...(usFx !== undefined ? { fxBasisRate: usFx } : {}),
       };
     }
 
