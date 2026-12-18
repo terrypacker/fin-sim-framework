@@ -1,0 +1,167 @@
+# Design 150 — §1296 mark-to-market for a US person's AU-domiciled funds (#844)
+
+**Status:** PROPOSED 18 Dec 2026. Q1–Q6 in §9 await the owner.
+**Closes:** #844. **Builds on:** #780 phase 1 (the load-time advisory, `src/scenarios/pfic-advisory.js`), design 115 §13 (the PFIC chain and the look-through assumption), design 149 (a lot's USD basis, `fxBasisRate`), design 142 (the AU cost base, which this must not touch), design 146 (the NRA-spouse return share).
+
+## 1. The defect
+
+An Australian-domiciled ETF or managed fund held by a US person is, in most cases, stock in a passive foreign investment company. Under the §1296 election the US taxes its rise in value **every year as ordinary income**. It also taxes the gain on sale as ordinary income, and allows a fall in value as an ordinary deduction, but only up to the income already included. The model taxes it like any other share: nothing until sale, then US capital-gain rates. That understates US tax in three ways:
+
+- **Character.** Ordinary rates instead of 0/15/20%.
+- **Timing.** Tax every year instead of deferred to sale.
+- **Gold.** A PFIC gold fund's gain is ordinary, not the 28% collectible rate `isGold` gives it today.
+
+#780 phase 1 only warns about this. This design models the §1296 path.
+
+## 2. The law (on disk)
+
+Every citation is in `docs/us-tax/`. Five files were fetched for this design and are listed in `SOURCES.md`: Regs §1.1296-1, §1.1296-2, §1.1291-1 and §1.1411-10, and Code §985.
+
+**The annual mark.** §1296(a)(1): if the FMV at the close of the year exceeds the adjusted basis, the holder "shall include in gross income … an amount equal to the amount of such excess". (a)(2): if basis exceeds FMV, a deduction of "the lesser of (A) the amount of such excess, or (B) the unreversed inclusions with respect to such stock".
+
+**Basis.** §1296(b)(1): the adjusted basis "(A) shall be increased by the amount included … and (B) shall be decreased by the amount allowed as a deduction".
+
+**Unreversed inclusions.** §1296(d): prior years' inclusions less prior years' deductions.
+
+**Character.** §1296(c)(1)(A): the inclusion "and any gain on the sale or other disposition … shall be treated as ordinary income". (c)(1)(B): the deduction, and a sale loss "to the extent that the amount of such loss does not exceed the unreversed inclusions", are ordinary losses, "allowable in computing adjusted gross income". Reg. §1.1296-1(c)(4)(ii): a sale loss beyond the unreversed inclusions follows "the rules generally applicable to losses". Its Example 5 makes that excess a long-term capital loss after more than a year.
+
+**Per lot.** Reg. §1.1296-1(c)(5) applies the rules lot by lot under §1.1012-1. In Example 6, one lot includes \$300 while another, with no unreversed inclusions, may deduct nothing.
+
+**Source.** §1296(c)(2): the inclusion and the deduction are sourced "in the same manner as if such amount were gain or loss … from the sale of stock in the passive foreign investment company". Reg. §1.1296-1(c)(6) repeats this.
+
+**Marketable stock.** §1296(e)(1)(A)(ii) and Reg. §1.1296-2(c)(1)(ii) cover a foreign exchange "regulated or supervised by a governmental authority" with rules that ensure enforcement and promote active trading (for example, an ASX listing). §1.1296-2(d) covers an unlisted fund redeemable at NAV that meets eight conditions: more than 100 holders, a minimum investment of \$10,000 or less, weekly published prices, audited statements, regulation as an investment company, no senior securities, and 90% passive income and assets.
+
+**The election.** §1296(k) and Reg. §1.1296-1(b)(2)–(3), (h): the election belongs to one person ("will not apply to a transferee"), covers one corporation and every lot of it the person holds then or later, and lasts until revoked or until the stock stops being marketable.
+
+**§1291 stands aside.** §1291(d)(1): "Except as provided in section 1296(j), this section also shall not apply if an election under section 1296(k) is in effect". §1296(j) and Reg. §1.1296-1(i) apply §1291 to the first election year's mark when the fund was already a PFIC earlier in the holding period.
+
+**Inheritance.** §1296(i) and Reg. §1.1296-1(d)(4): "notwithstanding section 1014", the heir's basis is "the adjusted basis of such stock in the hands of the decedent immediately before his death (or, if lesser, the basis … under section 1014)". The 2010 note to §1296 restores (i) as if the 2001 repeal had never been enacted.
+
+**Arriving in the US.** §1296(l) and Reg. §1.1296-1(d)(5): a person who becomes a US person treats the basis, "solely for purposes of this section", as the greater of FMV and adjusted basis on the first day of that year. Its example keeps the §1001 basis separate.
+
+**Currency.** §985(a): "all determinations under this subtitle shall be made in the taxpayer's functional currency", which §985(b)(1)(A) makes the dollar for an individual. Neither §1296 nor its regulations name a currency for FMV or basis, so both are measured in dollars. The basis is the lot's design 149 USD basis. The FMV is the AUD value at the 31 December spot rate.
+
+**Distributions.** §1(h)(11)(C)(iii)(I): a qualified foreign corporation excludes "any foreign corporation which for the taxable year … or the preceding taxable year, is a passive foreign investment company". So a PFIC's dividends are never qualified.
+
+**Net investment income.** Reg. §1.1411-10(c)(2)(ii): §1296(a)(1) inclusions and (a)(2) deductions "are taken into account in determining net gain attributable to the disposition of property" for §1411.
+
+**Basket.** §904(d)(2)(B)(i): passive income is income "of a kind which would be foreign personal holding company income (as defined in section 954(c))", and §954(c)(1)(B) includes gain from the sale of stock. A foreign-source inclusion or gain is therefore passive.
+
+## 3. What the model has
+
+- **Securities record no vehicle.** `SECURITY_FIELDS` (`holdings/security.js`) has `country`, `currency` and `isGold`, but nothing that says whether the US sees a share in an operating company, a look-through trust or a PFIC (design 115 §13.2). `instrumentOf` merges a lot's inline fields under its security, so a security field can also be given inline on a lot.
+- **A lot's US basis is `costBasis ÷ fxBasisRate` dollars** (design 149). `consumeHoldings` re-expresses it at today's rate, `usMul = usSpot ÷ fxBasisRate`, and tallies it into `realizedBasisByCountry.US` and the US term buckets. Every realising path reads that tally: the drawdown, both brokerage sale reducers, the rebalancer's `_sellTax`, the harvester's `usHarvestView`, and corporate actions. The AU base is separate: `costBaseByCountry.AU` and `auFxBasisRate`.
+- **Year-end hooks.** `hedge-year-end.js` runs at 31 Dec, order 0.5. It is scheduled only when a security declares a hedge ratio, so other plans keep their exact event queue. Harvests run at order 50, CGT event I1 at 80, instalments at 90 and the tax settle at 100. I1 is measured by an event and booked by the tax module, and an `*_APPLY` action restamps the lots. That pattern fits here.
+- **The §988 loss route.** `SECTION_988_GAIN` books an ordinary loss into its own accumulator, which enters `computeTax` as an unrelated deduction apportioned across the baskets. Lowering `usOrdinaryIncomeYTD` instead would break the §904 partition (design 86 G5b).
+- **The return share.** Design 146's `usReturnShare` scales every US year-to-date field an action books by the share owned by people on the return. A new tax action gets it for free.
+- **Sourcing a sale.** For an AU resident, `AU_STOCK_WITHDRAWAL_TAX` puts the US-measured gain in the passive basket (#873). It is never in the Art. 22(2) removal set (`isAuDomiciledDisposal`). Design 83 G10 carries the AU realised CGT rate forward for the §865(g)(2) test.
+
+## 4. Decisions proposed
+
+**D1 — a US tax vehicle per security.** A new security field `usTaxVehicle`:
+- `DIRECT` means a share in an operating company, or a trust the US looks through. It is taxed as today: capital, or collectible when `isGold`.
+- `PFIC_MTM` means a PFIC under a §1296 election.
+- An absent field means undeclared. It is taxed as today, and the #780 advisory still fires (D10).
+- `PFIC_QEF` and `PFIC_1291` are reserved. `makeSecurity` rejects them with a message that names this design.
+
+It belongs on the security because the election is per corporation (Reg. §1.1296-1(b)(3)), and one fund can sit in more than one account. It is not inferred from `country`: an AU operating company is not a PFIC, and whether a fund is a corporation at all depends on the product (design 115 §13.1, link 1). A lot with no security can carry the field inline, under the `instrumentOf` rule.
+
+Two assumptions come with `PFIC_MTM`, and the help topic states both:
+- every US person who holds it has had the election in force for their whole holding period, so §1296(j) never applies;
+- the security is marketable: ASX-listed (§1.1296-2(c)), or an unlisted fund meeting §1.1296-2(d).
+
+**D2 — whose lots.** The mark applies to a PFIC_MTM lot in a taxable brokerage account with at least one owner who is a US person that year: a US citizen, or anyone US-resident. Super is out of scope (§8). An NRA spouse's share needs no new code. The whole lot is marked, and design 146's wrapper books only the share on the return, for the inclusion and for the later sale alike. Both use the same whole-lot basis, so the two stay consistent.
+
+**D3 — the US adjusted basis is kept in `fxBasisRate`, and the unreversed inclusions in a new field.** Design 149 stores a lot's US basis as `costBasis ÷ fxBasisRate`. The rate is in practice "units of `costBasis` per US-basis dollar". Design 149 stamps it at a market rate, and §1296(b) moves it: after a mark, the US basis is the new `fxBasisRate = costBasis ÷ newUsBasisUsd`. Every reader of the US basis then sees the adjusted basis with no change: `consumeHoldings`, `_sellTax`, the harvester and corporate actions.
+
+The new lot field `usPficUnreversed` (USD, ≥ 0) holds the §1296(d) running sum. It is read only to limit a deduction and to split a sale loss. It is split pro rata on a partial sale, like `costBasis`, and summed on a blend or merge. A new purchase brings none.
+
+`costBasis`, `costBaseByCountry.AU` and `auFxBasisRate` are not touched, so the AU base does not move (the issue's test).
+
+The alternative was a USD adjustment field added to the US basis wherever it is read. It was rejected because every reader would need the addition, which is design 149 phase 2's emitter sweep again. The cost of D3 is that a PFIC lot's `fxBasisRate` no longer shows a market rate. Its only non-PFIC meaning that differs is G9's §988 principal leg, which reads BOND lots only, and a PFIC lot is never a BOND.
+
+A lot with `costBasis ≤ 0` cannot carry a rate. It is skipped with a warning rather than marked.
+
+**D4 — the annual mark.** A `PFIC_MTM_YEAR_END` event runs on 31 December at **order 70**:
+- after the year-end growth (order 0), the hedge stamp (0.5) and the harvests (50);
+- before I1 (80), the instalments (90) and the settle (100).
+
+It is scheduled only when a security declares `PFIC_MTM`, as hedge-year-end is. Under design 127's monthly cadence it is still annual, because the election marks at the close of the taxable year.
+
+For each lot D2 reaches:
+- `fmvUsd = marketValue ÷ spot` and `basisUsd = costBasis ÷ (fxBasisRate ?? openingRate)`. A USD account has spot 1;
+- if `fmvUsd > basisUsd`, the **inclusion** is `fmvUsd − basisUsd`, and it is added to unreversed;
+- otherwise the **deduction** is `min(basisUsd − fmvUsd, usPficUnreversed)`, and it is subtracted from unreversed;
+- the new US basis is `basisUsd ± amount`, and the rate is re-set from it.
+
+The event emits one `PFIC_MTM_INCLUSION` per account (signed USD, `currency: 'USD'`, the account's `stateKey`, so ownership resolves), then one `PFIC_MTM_APPLY` that restamps the lots. That is I1's split between measuring and applying.
+
+**D5 — booking the mark (US module).**
+- **Inclusion:** `usOrdinaryIncomeYTD` and `usNetInvestmentIncomeYTD` (§1.1411-10(c)(2)(ii)), plus a reporting tag `usPficInclusionYTD` for Form 8621 Part IV line 10c.
+- **Deduction:** its own accumulator, `usPficDeductionYTD`, entered as an above-the-line unrelated deduction, as the §988 loss is. NII is reduced too.
+- **Source (Q3): US source, always.** §1296(c)(2) sources the inclusion as a sale. For a citizen with an AU tax home, §865(g)(2) allows foreign source only if foreign tax of at least 10% "is actually paid … with respect to that gain". Australia taxes no unrealised rise, so that test always fails for an inclusion. A US-resident owner gets US source by §865(a) directly. So there is no §904 basket entry and no FITO removal-set entry: Australia levies nothing on it, and Art. 22(2) would exclude it anyway. Sourcing the deduction pro rata through the unrelated-deduction route is the same simplification the §988 loss already makes.
+- **The AU module books nothing.**
+
+**D6 — the sale.** `consumeHoldings` splits each PFIC_MTM lot's US result, reading its vehicle through the `securities` option it already takes:
+- **a gain** is all ordinary (§1296(c)(1)(A));
+- **a loss** is ordinary up to the lot's share of `usPficUnreversed`, and the rest is capital with the lot's usual term (§1.1296-1(c)(4), Example 5).
+
+The ordinary part comes out of the US term tally and is returned as a signed `usPficOrdinary`. The emitters pass it as `usPficOrdinaryGain` on `STOCK_WITHDRAWAL_TAX`, `AU_STOCK_WITHDRAWAL_TAX` and `COLLECTIBLE_SALE_TAX`. Each booking subtracts it from the capital gain it characterises and books it as ordinary income, or as a deduction through the D5 route.
+
+The sale keeps the source path it has today: for an AU resident, the US gain enters the passive basket (`foreignPassiveIncomeYTD`) without the capital-gain rate patch, under the existing G10 §865(g)(2) gate. A PFIC_MTM lot with `isGold` is not a collectible for the US, because it is stock. On the AU side it keeps `isGold`.
+
+D149's lesson applies: declare `usPficOrdinaryGain` in each toolset manifest, or `pickPayload` drops it. Extend the action-payload static scan to check that every emitter that spreads a `consumeHoldings` result passes the field.
+
+**D7 — distributions.** A PFIC_MTM security's dividends are never qualified (§1(h)(11)(C)(iii)(I)), whatever `qualifiedDividends` says. §1291 does not apply to them (§1291(d)(1)), so they are ordinary §301 dividends. The AU side is unchanged.
+
+**D8 — the harvester skips PFIC_MTM lots.** Each 31 December the mark realises the year's movement as ordinary income anyway, so a gain harvest has no capital gain to harvest. A loss harvest would only bring forward a capital loss beyond the unreversed inclusions, and the mark comes 20 orders later. The rebalancer and drawdown sell PFIC lots normally under D6.
+
+**D9 — inheritance.** For a PFIC_MTM lot inherited from a decedent who was a US person, the heir's US basis is the decedent's adjusted basis, or the §1014 FMV if that is lower (§1296(i)). It is written through D3's rate, and `usPficUnreversed` is reset to 0, because the election and its inclusions are the decedent's (§1.1296-1(b)(2)). The heir is assumed to elect from the start (D1), so the first year-end marks the lot from that basis. A decedent who was not a US person had no election, so §1014 applies as today.
+
+**D10 — the advisory narrows.** `pficExposureWarnings` warns only for an account that holds a lot whose security has no declared `usTaxVehicle`. It names those securities. A plan that declares every AU fund gets no warning, and an undeclared one still does.
+
+## 5. A worked example
+
+A US citizen buys AU fund units for A\$10,000 at 1.50 AUD/USD. The US basis is \$6,667 (`fxBasisRate` 1.50). The AU base is A\$10,000.
+
+| 31 Dec | value | spot | FMV \$ | basis \$ before | booked | basis \$ after | unreversed | `fxBasisRate` |
+|---|---|---|---|---|---|---|---|---|
+| Y1 | A\$11,000 | 1.40 | 7,857 | 6,667 | +1,190 ordinary | 7,857 | 1,190 | 1.273 |
+| Y2 | A\$10,500 | 1.60 | 6,563 | 7,857 | −1,190 deduction (capped; excess 1,294) | 6,667 | 0 | 1.500 |
+
+It is sold mid-Y3 for A\$12,000 at 1.45. The amount realised is \$8,276, the gain is \$1,609, and all of it is ordinary.
+
+The three years book +1,190 − 1,190 + 1,609 = **\$1,609 ordinary**, which is the dollar gain over the whole holding. Today the model books A\$2,000 ÷ 1.45 = \$1,379 of long-term capital gain in Y3. Australia's gain is A\$2,000, before the discount, both before and after this design.
+
+## 6. Engine cost
+
+- **The mark** is one event per year, only in plans that declare a PFIC_MTM security. Every other plan has an unchanged queue and no new state key.
+- **The sale split** in `consumeHoldings` reads one security per lot. It is gated on a state flag the loader sets when any security declares `PFIC_MTM`, so other plans pay one null check per disposal.
+
+Design 139's rule applies: run `scripts/lab/perf-path.mjs --ab` in both orders before committing each phase.
+
+**Goldens.** None holds a PFIC_MTM security, so all should stay byte-identical. Plan (40)'s `auStockAccount` is empty all run, so it cannot move. A new golden fixture holding one AU fund lot covers the mark, a sale and a death.
+
+## 7. Phasing
+
+1. **Vehicle, mark and booking.** D1, D3, D4, D5 and D7. The security editor gets a `usTaxVehicle` select, and the holding editor gets `usPficUnreversed` beside the existing `fxBasisRate`. The advisory narrows (D10). The issue's test: a PFIC_MTM lot books an annual ordinary inclusion equal to its USD rise, its US basis rises by the same amount, and its AU base does not. Sales still book capital at this point, but from the adjusted basis, so the totals are already right.
+2. **The sale split** (D6) through every emitter, the manifests, the static scan, and the harvester skip (D8).
+3. **Inheritance (D9) and the return.** Form 8621 Part IV lines in the tax worksheet export, help topics (`help/nodes/security.md` and a PFIC concept topic), and the new golden.
+
+## 8. What this does not do
+
+- **§1291 (no election) and QEF.** The values are reserved (D1). §1291 needs each gain spread over the holding period and an interest charge. Build it only if a plan needs it.
+- **§1296(j), the first election year.** This design assumes the election has always been in force (D1).
+- **§1296(l), a non-citizen arriving.** The "solely for this section" basis differs from the §1001 basis, and one rate cannot hold both. See Q5.
+- **Indirect ownership.** A PFIC held inside super reaches the member through §1298(a)(3) and the grantor-trust rules (design 115 §3.2). Super is not a brokerage, and it stays out.
+- **Per-product classification.** The model does not decide whether a product is a corporation. The author declares it (D1, Q6).
+- **The FTC timing mismatch.** It is real, and the model will show it. An AU-resident citizen's inclusions are US-source with no foreign tax (D5). At sale, Australia taxes the whole AU gain while the US gain is only the last part-year's movement, so most of the AU tax banks as a §904(c) carryforward. This is the known cost of §1296 for an Australian resident, not a modelling error, and the help topic should say so.
+
+## 9. Questions for the owner
+
+- **Q1 (D1) — the field.** A security-level `usTaxVehicle` with `DIRECT` and `PFIC_MTM` now, `PFIC_QEF` and `PFIC_1291` reserved and rejected, and absent meaning undeclared? Recommended yes.
+- **Q2 (D3) — where the adjusted basis lives.** (a) Re-set `fxBasisRate` after each mark, with a separate `usPficUnreversed` used only as the loss limit, or (b) a USD adjustment field that every US-basis reader adds. Recommended (a): no emitter sweep, at the cost of a PFIC lot's rate not being a market rate.
+- **Q3 (D5) — source of the inclusion.** (a) Always US-source, because §865(g)(2) fails when no foreign tax is paid on an unrealised rise, or (b) the sale's source path, which puts an AU resident's inclusion in the passive basket. Recommended (a). It follows the text, and it produces the real carryforward build-up described in §8.
+- **Q4 — opening lots.** An authored `fxBasisRate` means the lot's US adjusted basis at the plan start (the last 31 December FMV if it was already being marked), and an authored `usPficUnreversed` its running sum, defaulting to 0. With neither, design 149's opening rate applies, so the first mark measures from cost. Recommended as stated.
+- **Q5 — §1296(l).** File it as its own issue for a non-citizen who becomes a US person while holding a PFIC, or fold it in here? Recommended: file it. No plan the owner uses has such a person.
+- **Q6 — gold.** Leave the per-product question of whether an AU gold ETF is a corporation to the author's declaration (D1), and research a product only when a plan holds one? Recommended yes. That answers the issue's point 4 by making the choice declarable, not by deciding it.
