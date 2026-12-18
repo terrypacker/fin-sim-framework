@@ -187,7 +187,7 @@ export class StockHarvestApplyReducer extends Reducer {
       if (h.id !== substituteHoldingId) return h;
       substituteFound = true;
       // New money into an existing lot: basis rises by the full amount (design 93 §4).
-      const grown = withBlendedPriceLevel(h, addValue(h, consume, { auFxRate: auFx, ...usFx }), consume, auLevel);
+      const grown = addValue(h, consume, { auFxRate: auFx, ...usFx, priceLevel: auLevel });
       replacementId    = h.id;
       replacementUnits = Math.max(0, (grown.units ?? 0) - (h.units ?? 0));
       return grown;
@@ -411,17 +411,3 @@ export class StockHarvestApplyReducer extends Reducer {
   }
 }
 
-/**
- * #878 — `after` (the lot once `delta` of new money is in it) with its AU indexation level
- * blended for that money, which is bought at `level`, today's. The blend is the harmonic
- * mean weighted by AU base, as a lot merge's is: the indexed base Σ base × now / level is
- * then unchanged by folding the purchase into the lot. A lot with no stamped level is
- * back-cast from its date instead, so it is left alone.
- */
-function withBlendedPriceLevel(before, after, delta, level) {
-  const old = before?.acquisitionPriceLevel;
-  if (!(old > 0) || !(level > 0) || !(delta > 0) || after === before) return after;
-  const base = before.costBaseByCountry?.AU ?? before.costBasis ?? 0;
-  if (!(base > 0)) return { ...after, acquisitionPriceLevel: level };
-  return { ...after, acquisitionPriceLevel: (base + delta) / (base / old + delta / level) };
-}

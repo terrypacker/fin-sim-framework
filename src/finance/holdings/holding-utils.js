@@ -513,11 +513,18 @@ export function resize(h, factor) {
  *   rate, an unstamped lot standing at `usFxOpening`. A BOND's G9 rate blends by principal
  *   instead (`blendedBondFxRate`, design 149 phase 3).
  * @param {number|null} [opts.usFxOpening=null]
+ * @param {number|null} [opts.priceLevel=null] - #880: the AU CPI level the added basis is
+ *   bought at (`auCpiLevel`). A lot with a stamped `acquisitionPriceLevel` blends to the
+ *   harmonic mean weighted by AU base, as a lot merge does, so the indexed base
+ *   Σ base × now / level is unchanged by folding the purchase in. Absent, or a lot with no
+ *   stamped level (back-cast from its date), keeps the level it has.
  * @returns {object} a new holding
  */
-export function addValue(h, amount, { basisDelta = amount, auFxRate = null, usFxRate = null, usFxOpening = null } = {}) {
+export function addValue(h, amount, { basisDelta = amount, auFxRate = null, usFxRate = null, usFxOpening = null, priceLevel = null } = {}) {
   if (!h || !Number.isFinite(amount) || amount === 0) return h;
   const out = _addValueMoney(h, amount, basisDelta);
+  const lvl = blendedPriceLevel(h, basisDelta, priceLevel);
+  if (lvl !== undefined) out.acquisitionPriceLevel = lvl;
   if (h.costBaseByCountry != null && basisDelta !== 0) {
     out.costBaseByCountry = addToCountryBases(h.costBaseByCountry, basisDelta);
   }
@@ -529,6 +536,19 @@ export function addValue(h, amount, { basisDelta = amount, auFxRate = null, usFx
     if (us !== undefined) out[US_FX_BASIS_RATE] = us;
   }
   return out;
+}
+
+/**
+ * #880 — a lot's AU indexation level after `basisDelta` of AU base is bought at `level`:
+ * (base + Δ) / (base / old + Δ / level). Undefined (keep the lot's) when nothing is offered,
+ * the delta is not a purchase, or the lot carries no stamped level.
+ */
+export function blendedPriceLevel(h, basisDelta, level) {
+  const old = h?.acquisitionPriceLevel;
+  if (!(level > 0) || !(basisDelta > 0) || !(old > 0) || old === level) return undefined;
+  const base = h.costBaseByCountry?.AU ?? h.costBasis ?? 0;
+  if (!(base > 0)) return level;
+  return (base + basisDelta) / (base / old + basisDelta / level);
 }
 
 /** Every non-null per-country base raised by `amount` (a null entry stays null). */
@@ -1071,7 +1091,7 @@ export function distributeHoldingsCredit(holdings, amount, {
       // Same bucket, same year — the vintage lot this year's earlier payments opened.
       // Merging within a vintage is not the blend the rule forbids: no holding-period
       // test can distinguish two payments made in the same year into the same sleeve.
-      next[idx] = addValue(next[idx], share, { auFxRate, usFxRate, usFxOpening });
+      next[idx] = addValue(next[idx], share, { auFxRate, usFxRate, usFxOpening, priceLevel });
       return;
     }
     // `promoteToUnitised` is the BIRTH stamp, not just the boundary one (design 94 §9.5c).

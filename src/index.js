@@ -217,7 +217,7 @@ import { HOLDING_ACTION_TYPES, VALUE_KIND, HOLDING_ACTION_ENTRIES, HoldingTransa
 import { UNALLOCATED, HOLDING_ACTIVITY_KIND, snapshotHoldings, totalSnapshot, groupSnapshotByAllocation, buildHoldingActivity } from './finance/holdings/holding-activity.js';
 import { YEAR_MS, LONG_TERM_TEST, isLongTerm, disposalTermFields, singleAssetTermFields, auIndexedCostBase, auCpiRate, auCpiLevel } from './finance/holdings/holding-period.js';
 import { HoldingTransactReducer, HoldingRevalueReducer, HoldingSetBasisReducer, HoldingSplitReducer, HoldingRetitleReducer, HOLDING_REDUCER_CLASSES, _syncBalance } from './finance/holdings/holding-reducers.js';
-import { instrumentOf, securityOf, instrumentFieldOf, isUnitised, PAR_PER_UNIT, unitiseBond, unitiseEquity, prevailingPrice, syncHolding, indexedRedemptionValue, redemptionValue, promoteToUnitised, projectHoldingsToState, resize, addValue, addToCountryBases, reprice, split, establish, scaleHoldings, rescaleHoldingsToBalance, lotVintage, openingMixOf, openingMixShares, vintageLotId, distributeHoldingsCredit, reinvestDividend, holdingsOutOfSync, LOT_POLICIES, compactLots } from './finance/holdings/holding-utils.js';
+import { instrumentOf, securityOf, instrumentFieldOf, isUnitised, PAR_PER_UNIT, unitiseBond, unitiseEquity, prevailingPrice, syncHolding, indexedRedemptionValue, redemptionValue, promoteToUnitised, projectHoldingsToState, resize, addValue, blendedPriceLevel, addToCountryBases, reprice, split, establish, scaleHoldings, rescaleHoldingsToBalance, lotVintage, openingMixOf, openingMixShares, vintageLotId, distributeHoldingsCredit, reinvestDividend, holdingsOutOfSync, LOT_POLICIES, compactLots } from './finance/holdings/holding-utils.js';
 import { applyCashBasisInvariant, Holding } from './finance/holdings/holding.js';
 import { couponFederalExempt, couponStateExempt, baseDividendYield, dividendYieldFor, priceOf, computeHoldingsGrowth, computeHoldingsDividends, computeFundIncome, computeHoldingsCoupons, couponFiringFraction, couponFiringIndex, resolvePrevailingCouponRate, couponBucketKey, mergeCouponReinvestLots, computeHoldingsAccretion, computeHoldingsCashInterest } from './finance/holdings/holdings-earnings.js';
 import { consumeHoldings, consumeHoldingsFifo } from './finance/holdings/holdings-fifo.js';
@@ -1770,6 +1770,7 @@ export const Finance = {
   projectHoldingsToState,
   resize,
   addValue,
+  blendedPriceLevel,
   addToCountryBases,
   reprice,
   split,

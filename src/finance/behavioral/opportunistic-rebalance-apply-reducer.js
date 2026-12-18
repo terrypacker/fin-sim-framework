@@ -10,6 +10,7 @@
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { resize, addValue } from '../holdings/holding-utils.js';
+import { auCpiLevel } from '../holdings/holding-period.js';
 
 /**
  * OpportunisticRebalanceApplyReducer — applies within-account HOLDING_TRANSACT
@@ -41,6 +42,8 @@ export class OpportunisticRebalanceApplyReducer extends Reducer {
     if (!account || !Array.isArray(account.holdings)) return state;
 
     let holdings = [...account.holdings];
+    // #880 — a buy into an existing lot is indexed from today's AU level, not the lot's.
+    const auLevel = auCpiLevel(state);
 
     for (const { allocation, delta } of legs) {
       if (Math.abs(delta) < 0.01) continue;
@@ -62,7 +65,7 @@ export class OpportunisticRebalanceApplyReducer extends Reducer {
         if (mv < 0.001) return null;
         // design 93 §4: a value move is a UNIT change and must carry par with it.
         return mv > (h.marketValue ?? 0)
-          ? addValue(h, mv - (h.marketValue ?? 0))
+          ? addValue(h, mv - (h.marketValue ?? 0), { priceLevel: auLevel })   // #880
           : resize(h, mv / Math.max(h.marketValue ?? 0, 0.001));
       }).filter(Boolean);
     }

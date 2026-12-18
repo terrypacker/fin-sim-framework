@@ -134,8 +134,10 @@ test('RCB-1: reinvesting into a lot the residency move stepped up raises EVERY c
   assert.equal(dec[0].costBasis, 2000, 'universal base rises with the new money');
   assert.equal(dec[0].costBaseByCountry.AU, 2000,
     'the AU stepped-up base rises with it — the reinvestment is a purchase, not a gain');
-  assert.equal(dec[0].acquisitionPriceLevel, 1.3,
-    'the vintage lot keeps the level it carries (unchanged by the merge)');
+  // #880 — the December money is bought at 1.35, so it is indexed from 1.35: the level is
+  // the AU-base-weighted harmonic blend, which keeps Σ base × now / level exact.
+  assert.ok(Math.abs(dec[0].acquisitionPriceLevel - 2000 / (1000 / 1.3 + 1000 / 1.35)) < 1e-12,
+    'the vintage lot blends in the new money at its own level');
 });
 
 test('RCB-2: a lot with no per-country base is left alone; an explicit null keeps deferring to costBasis', () => {

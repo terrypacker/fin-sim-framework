@@ -932,7 +932,7 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionPriceLevel": 1,
+    "acquisitionPriceLevel": 1.0253084464,
     "allocation": "BOND",
     "costBasis": 11139.47,
     "couponFrequency": 2,
@@ -965,7 +965,7 @@
     "taxLossPartner": null
    },
    {
-    "acquisitionPriceLevel": 1.03832511462,
+    "acquisitionPriceLevel": 1.0571517356,
     "allocation": "BOND",
     "costBasis": 15346.05,
     "couponFrequency": 2,
@@ -979,7 +979,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.09481323741,
     "allocation": "BOND",
     "costBasis": 15975.34,
     "couponFrequency": 2,
@@ -993,7 +993,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.1136018263,
+    "acquisitionPriceLevel": 1.13200282225,
     "allocation": "BOND",
     "costBasis": 16641.51,
     "couponFrequency": 2,
@@ -1007,7 +1007,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.15062863893,
+    "acquisitionPriceLevel": 1.17031182183,
     "allocation": "BOND",
     "costBasis": 12953.47,
     "couponFrequency": 2,
@@ -1021,7 +1021,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.20596102561,
     "allocation": "BOND",
     "costBasis": 14054.19,
     "couponFrequency": 2,
@@ -1035,7 +1035,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.24331769169,
     "allocation": "BOND",
     "costBasis": 14149.84,
     "couponFrequency": 2,
@@ -1120,7 +1120,7 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionPriceLevel": 1,
+    "acquisitionPriceLevel": 1.02821119634,
     "allocation": "BOND",
     "costBasis": 9350.99,
     "couponFrequency": 2,
@@ -1153,7 +1153,7 @@
     "taxLossPartner": null
    },
    {
-    "acquisitionPriceLevel": 1.03832511462,
+    "acquisitionPriceLevel": 1.05721971809,
     "allocation": "BOND",
     "costBasis": 14495.2,
     "couponFrequency": 2,
@@ -1167,7 +1167,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.0948613815,
     "allocation": "BOND",
     "costBasis": 15276.6,
     "couponFrequency": 2,
@@ -1181,7 +1181,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.1136018263,
+    "acquisitionPriceLevel": 1.13203676899,
     "allocation": "BOND",
     "costBasis": 16054.55,
     "couponFrequency": 2,
@@ -1195,7 +1195,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.15062863893,
+    "acquisitionPriceLevel": 1.17034333636,
     "allocation": "BOND",
     "costBasis": 18115.4,
     "couponFrequency": 2,
@@ -1209,7 +1209,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.20598448417,
     "allocation": "BOND",
     "costBasis": 19768.34,
     "couponFrequency": 2,
@@ -1223,7 +1223,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.24333515397,
     "allocation": "BOND",
     "costBasis": 19989.89,
     "couponFrequency": 2,
@@ -1700,7 +1700,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.03832511462,
+    "acquisitionPriceLevel": 1.05721971063,
     "allocation": "BOND",
     "costBasis": 5204.03,
     "couponFrequency": 2,
@@ -1714,7 +1714,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.09486139033,
     "allocation": "BOND",
     "costBasis": 5484.57,
     "couponFrequency": 2,
@@ -1728,7 +1728,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.1136018263,
+    "acquisitionPriceLevel": 1.13203676076,
     "allocation": "BOND",
     "costBasis": 5763.87,
     "couponFrequency": 2,
@@ -1742,7 +1742,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.15062863893,
+    "acquisitionPriceLevel": 1.17034338723,
     "allocation": "BOND",
     "costBasis": 6503.74,
     "couponFrequency": 2,
@@ -1756,7 +1756,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.2059844644,
     "allocation": "BOND",
     "costBasis": 7097.16,
     "couponFrequency": 2,
@@ -1770,7 +1770,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.24333518549,
     "allocation": "BOND",
     "costBasis": 7176.72,
     "couponFrequency": 2,
@@ -1861,7 +1861,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.03832511462,
+    "acquisitionPriceLevel": 1.05721969798,
     "allocation": "BOND",
     "costBasis": 7806.06,
     "couponFrequency": 2,
@@ -1875,7 +1875,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.09486140153,
     "allocation": "BOND",
     "costBasis": 8226.86,
     "couponFrequency": 2,
@@ -1889,7 +1889,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.1136018263,
+    "acquisitionPriceLevel": 1.13203677134,
     "allocation": "BOND",
     "costBasis": 8645.81,
     "couponFrequency": 2,
@@ -1903,7 +1903,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.15062863893,
+    "acquisitionPriceLevel": 1.17034333021,
     "allocation": "BOND",
     "costBasis": 9755.61,
     "couponFrequency": 2,
@@ -1917,7 +1917,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.20598448171,
     "allocation": "BOND",
     "costBasis": 10645.77,
     "couponFrequency": 2,
@@ -1931,7 +1931,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.24333516815,
     "allocation": "BOND",
     "costBasis": 10765.06,
     "couponFrequency": 2,
@@ -2204,7 +2204,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.03832511462,
+    "acquisitionPriceLevel": 1.05713811432,
     "allocation": "BOND",
     "costBasis": 2355.73,
     "couponFrequency": 2,
@@ -2218,7 +2218,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.09480033756,
     "allocation": "BOND",
     "costBasis": 2445.48,
     "couponFrequency": 2,
@@ -2232,7 +2232,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.1136018263,
+    "acquisitionPriceLevel": 1.13199063944,
     "allocation": "BOND",
     "costBasis": 2540.61,
     "couponFrequency": 2,
@@ -2246,7 +2246,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.15062863893,
+    "acquisitionPriceLevel": 1.16982010985,
     "allocation": "BOND",
     "costBasis": 2762.22,
     "couponFrequency": 2,
@@ -2304,7 +2304,7 @@
     "units": 1524.08109256
    },
    {
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.20603582616,
     "allocation": "BOND",
     "costBasis": 2958.82,
     "couponFrequency": 2,
@@ -2318,7 +2318,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.2448280836,
     "allocation": "BOND",
     "costBasis": 3675.24,
     "couponFrequency": 2,

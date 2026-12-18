@@ -986,7 +986,7 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionPriceLevel": 1,
+    "acquisitionPriceLevel": 1.01903506442,
     "allocation": "BOND",
     "costBasis": 4859.04,
     "couponFrequency": 2,
@@ -1000,7 +1000,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.03832511462,
+    "acquisitionPriceLevel": 1.05721970982,
     "allocation": "BOND",
     "costBasis": 5127.94,
     "couponFrequency": 2,
@@ -1014,7 +1014,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.09486135819,
     "allocation": "BOND",
     "costBasis": 5404.38,
     "couponFrequency": 2,
@@ -1028,7 +1028,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.1136018263,
+    "acquisitionPriceLevel": 1.13203679643,
     "allocation": "BOND",
     "costBasis": 5679.6,
     "couponFrequency": 2,
@@ -1042,7 +1042,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.15062863893,
+    "acquisitionPriceLevel": 1.16905111386,
     "allocation": "BOND",
     "costBasis": 5956.27,
     "couponFrequency": 2,
@@ -1056,7 +1056,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.20614123667,
     "allocation": "BOND",
     "costBasis": 6236.74,
     "couponFrequency": 2,
@@ -1070,7 +1070,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.24349319491,
     "allocation": "BOND",
     "costBasis": 6522.93,
     "couponFrequency": 2,
@@ -2944,7 +2944,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.2436111849,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "auFxBasisRate": 1.472354799,
@@ -2973,7 +2973,7 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.24347708564,
     "allocation": "BOND",
     "auFxBasisRate": 1.4723507413,
     "costBasis": 1288.57,
@@ -2988,7 +2988,7 @@
     "taxExemption": "state"
    },
    {
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.24349295296,
     "allocation": "BOND",
     "auFxBasisRate": 1.4723512215,
     "costBasis": 1141.51,
@@ -3003,7 +3003,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.24349305268,
     "allocation": "BOND",
     "auFxBasisRate": 1.4723512245,
     "costBasis": 815.36,

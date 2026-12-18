@@ -940,7 +940,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07617302531,
+    "acquisitionPriceLevel": 1.08247402151,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -969,7 +969,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07436236949,
+    "acquisitionPriceLevel": 1.08068212322,
     "allocation": "BOND",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -994,7 +994,7 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionPriceLevel": 1.06474755203,
+    "acquisitionPriceLevel": 1.08382011282,
     "allocation": "BOND",
     "costBasis": 32842.2,
     "couponFrequency": 2,
@@ -1010,7 +1010,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.15062863893,
+    "acquisitionPriceLevel": 1.16923169268,
     "allocation": "BOND",
     "costBasis": 12418.92,
     "couponFrequency": 2,
@@ -1025,7 +1025,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.19207225318,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -1054,7 +1054,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.1920508684,
     "allocation": "BOND",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -1079,7 +1079,7 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.20629479676,
     "allocation": "BOND",
     "costBasis": 14253.41,
     "couponFrequency": 2,
@@ -1556,7 +1556,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07553502632,
+    "acquisitionPriceLevel": 1.09403159497,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -1585,7 +1585,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.18762740377,
+    "acquisitionPriceLevel": 1.20593051718,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,

@@ -857,8 +857,9 @@ export function couponBucketKey({ taxExemption, issuingState, rateKey, inflation
  * @param {number|null} [opts.purchaseMs=null] - firing timestamp for the new lot's purchaseDate
  * @param {number|null} [opts.priceLevel=null] - AU CPI level at the firing, stamped as the new
  *   lot's `acquisitionPriceLevel` (design 57 §6.3 / design 62 §9.5) so a lot created during the
- *   simulation is CPI-indexed from its own acquisition rather than never indexed. The vintage
- *   lot keeps the level of the year's FIRST firing, matching how it keeps that firing's date.
+ *   simulation is CPI-indexed from its own acquisition rather than never indexed. A later
+ *   firing into the same vintage blends its money in at its own level (#880, `addValue`):
+ *   the AU level steps once a year, so one calendar-year vintage can straddle a step.
  * @param {Object<string,object>|null} [opts.securities] - `state.securities`, for `instrumentOf`
  * @param {number|null} [opts.auFxRate=null] - design 142: the AUD rate of this reinvestment
  * @param {number|null} [opts.usFxRate=null] - design 149 phase 3: the USD rate of this purchase,
@@ -879,7 +880,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
     const idx       = next.findIndex(h => h?.id === lotId);
     if (idx >= 0 && linked) {
       // A linked vintage floats on the real curve (no coupon to blend); only the money moves.
-      next[idx] = addValue(next[idx], amount, { auFxRate, usFxRate, usFxOpening });
+      next[idx] = addValue(next[idx], amount, { auFxRate, usFxRate, usFxOpening, priceLevel });
     } else if (idx >= 0) {
       const cur   = next[idx];
       const curMv = cur.marketValue ?? 0;
@@ -891,7 +892,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
       // `addValue` owns the money and the par rule; this call only overrides the
       // instrument fields the blend changes (design 93 §4).
       const merged = {
-        ...addValue(cur, amount, { auFxRate, usFxRate, usFxOpening }),
+        ...addValue(cur, amount, { auFxRate, usFxRate, usFxOpening, priceLevel }),
         couponRate:  blended,
       };
       // `addValue` also raises every per-country base by the same money (see the doc above).
