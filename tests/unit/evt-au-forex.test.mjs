@@ -18,6 +18,8 @@
  *   AUFX-17..23 the $250,000 balance election (phase 3, Subdiv 775-D).
  *   AUFX-24..30 design 148 (#865): the cash sleeve of a brokerage that holds more than cash.
  *   AUFX-31..32 design 148: which pools are watched, the monthly re-list, and a ledger left empty.
+ *   AUFX-33..34 #881 (design 147 Q11): passing again after a breach is taxed (s775-255), and
+ *               residency does not start or stop the election.
  *
  * Run with: node --test tests/unit/evt-au-forex.test.mjs
  */
@@ -291,6 +293,42 @@ test('AUFX-22: an account the election does not cover still realises', () => {
   const out = step(obs, s, { usSavings: -1000 }, { type: 'X' }, day('2032-01-11'));
   assert.equal(out.length, 1);
   assert.equal(out[0].stateKey, 'usSavings');
+});
+
+test('AUFX-33: passing again after a breach realises what accrued during it (s775-255, EM para 2.304)', () => {
+  const obs = createAuForexObserver();
+  const s = elected();
+  step(obs, s, {}, { type: 'X' }, day('2032-01-10'));                      // passing
+  s.effectiveExchangeRates.USD_AUD = 1.6;
+  step(obs, s, { usChecking: 400_000 }, { type: 'X' }, day('2032-01-12'));  // fails, rebased at 1.6
+  s.effectiveExchangeRates.USD_AUD = 1.7;
+  const out = step(obs, s, { usChecking: -300_000 }, { type: 'X' }, day('2032-02-12'));
+  assert.equal(s.auForexElectionState.passing, true, 'back under the limit');
+  assert.equal(out.length, 2, 'the withdrawal, then the entry event');
+  close(out[0].amount, 300_000 * 0.1, 'the withdrawal while failing');
+  close(out[1].amount, 101_000 * 0.1, 'the rest of the balance, from where it stopped passing to re-entry');
+  close(s.usChecking.auFxBasisAud, 101_000 * 1.7, 'reacquired at the re-entry rate');
+  s.effectiveExchangeRates.USD_AUD = 1.9;
+  assert.deepEqual(step(obs, s, { usChecking: -1000 }, { type: 'X' }, day('2032-02-13')), [], 'passing again: disregarded');
+});
+
+test('AUFX-34: residency neither starts nor stops the election; an entry while non-resident books nothing', () => {
+  const obs = createAuForexObserver();
+  const s = elected();
+  s.people.primary.residency = 'US';
+  step(obs, s, {}, { type: 'X' }, day('2030-01-10'));
+  assert.equal(s.auForexElectionState.passing, true, 'the test runs while non-resident');
+  s.effectiveExchangeRates.USD_AUD = 1.6;
+  step(obs, s, { usChecking: 400_000 }, { type: 'X' }, day('2030-01-12'));  // fails
+  s.effectiveExchangeRates.USD_AUD = 1.7;
+  assert.deepEqual(step(obs, s, { usChecking: -400_000 }, { type: 'X' }, day('2030-02-12')), [], 'non-resident: nothing booked');
+  assert.equal(s.auForexElectionState.passing, true);
+  close(s.usChecking.auFxBasisAud, 1000 * 1.7, 'the entry still restarts the basis');
+  s.effectiveExchangeRates.USD_AUD = 1.8;
+  s.people.primary.residency = 'AU';
+  assert.deepEqual(step(obs, s, {}, { type: 'X' }, day('2030-02-12')), [], 'arriving is not an entry');
+  assert.equal(s.auForexElectionState.passing, true);
+  close(s.usChecking.auFxBasisAud, 1000 * 1.7, 'and does not move the basis');
 });
 
 test('AUFX-23: the election covers checking accounts and each country\'s transaction account, in a foreign currency', () => {

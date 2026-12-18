@@ -308,7 +308,9 @@ export function createAuForexObserver() {
   // election's clock was advanced (once a day is enough: the buffer counts days).
   let elected = null;
   let lastDay = null;
-  let lastResident = null;
+  // s775-255's entry events, gathered while the election advances and returned with the
+  // bracket's own realisations.
+  let entry = null;
 
   const rescan = (state, t) => {
     if (t != null) nextScanMs = nextMonthMs(t);
@@ -353,20 +355,31 @@ export function createAuForexObserver() {
 
   /**
    * The election's status changed: every elected pool's basis restarts at today's rate.
-   * Starting to pass is a deemed cessation and reacquisition (s775-255) whose forex
-   * realisation event 2 happens while the account passes, so s775-250 disregards it (design
-   * 147 Q11, a reading the owner has still to confirm).
    * Ceasing to pass moves each right's tax recognition time to that moment (s775-260).
+   * Starting to pass again (`realiseEntry`) is a deemed cessation and reacquisition
+   * (s775-255), and its forex realisation event 2 is TAXED: it "ensures that any gain or loss
+   * which accrued during the period of breach is brought to account upon re-entry" (EM to the
+   * 2003 bill, para 2.304; design 147 Q11, #881). The status first becoming known is not an
+   * entry: the election is in force from before the plan starts.
    * The account is replaced, not edited: it may be one this reducer never touched, which
    * the undo log has not copied (design 139 §4.2).
    */
-  const rebase = (state, ks, op, pr, el, useOpening, fifo, day) => {
+  const rebase = (state, ks, op, pr, el, useOpening, fifo, day, realiseEntry) => {
+    const resident = realiseEntry && isAuResident(state);
     for (let i = 0; i < ks.length; i++) {
       if (!el[i] || !pr[i]) continue;
       const a = state[ks[i]];
       if (!a || !isAuForexPool(a)) continue;
       const units = Math.max(0, useOpening ? op[i] : auForexUnits(a));
       const rate  = audRate(state, currencyOf(a));
+      if (resident && a.auForexPrivate !== true && units > EPS && rate > 0) {
+        const held   = readPool(state, a, units, fifo, openingKeys.has(ks[i])).basis;
+        const amount = units * rate - held;
+        if (Math.abs(amount) >= MIN_GAIN) {
+          (entry ??= []).push({ type: AU_FOREX_REALISATION, stateKey: ks[i], currency: currencyOf(a),
+            units, amount, residency: 'AU' });
+        }
+      }
       const basis = units > EPS && rate > 0 ? units * rate : 0;
       const next  = { ...a, auFxBasisAud: basis };
       if (fifo) next.auFxLots = units > EPS ? [{ date: day, units, basis }] : [];
@@ -377,14 +390,12 @@ export function createAuForexObserver() {
   /**
    * Advance the election to `t` with the elected pools at `total`, and rebase when the
    * status flips. Returns whether the elected accounts pass the limited balance test now.
-   * While no one is AU-resident the election has nothing to do and its status lapses.
+   * The test reads balances, not residency (s775-245), so it runs in every year: arriving in
+   * Australia is not the accounts starting to pass. An entry event while no one is resident
+   * still restarts the basis, and books nothing.
    */
   const advanceElection = (state, t, total, ks, op, pr, el, useOpening, day, daily) => {
     const prev = state.auForexElectionState;
-    if (!isAuResident(state)) {
-      if (prev?.passing != null) state.auForexElectionState = { ...prev, passing: null };
-      return false;
-    }
     const e = prev ? { ...prev } : { fy: null, rate: null, aprY: null, aprSum: 0, aprN: 0,
       n: 0, start: null, from: null, firstShort: null, level: LEVEL.UNDER, passing: null };
     const spot = audRate(state, 'USD');
@@ -401,14 +412,21 @@ export function createAuForexObserver() {
     setLevel(e, levelOf(total, e.rate), t);
     const pass = passes(e, t);
     if (pass !== e.passing) {
-      // Lapsed to null on leaving Australia: coming back is the election starting to apply.
-      if (e.passing != null || pass) rebase(state, ks, op, pr, el, useOpening, methodOf(state) === AU_FOREX_METHOD.FIFO, day);
+      if (e.passing != null || pass) rebase(state, ks, op, pr, el, useOpening, methodOf(state) === AU_FOREX_METHOD.FIFO, day, e.passing === false);
       e.passing = pass;
     }
     let changed = !prev;
     if (prev) for (const k in e) if (e[k] !== prev[k]) { changed = true; break; }
     if (changed) state.auForexElectionState = e;
     return pass;
+  };
+
+  /** The entry events gathered so far, ahead of `out`; clears them. */
+  const takeEntry = (out) => {
+    if (entry === null) return out;
+    const e = entry;
+    entry = null;
+    return out === NONE ? e : [...e, ...out];
   };
 
   return {
@@ -448,11 +466,8 @@ export function createAuForexObserver() {
       if (electing) {
         const t = date instanceof Date ? date.getTime() : Date.parse(date);
         const dayNum = Math.floor(t / DAY_MS);
-        // A move mid-day also restarts the clock: the election starts (or lapses) at the move.
-        const resident = isAuResident(state);
-        const daily = dayNum !== lastDay || resident !== lastResident;
+        const daily = dayNum !== lastDay;
         lastDay = dayNum;
-        lastResident = resident;
         passing = daily
           ? advanceElection(state, t, electedTotal(state, ks, op, pr, el, true), ks, op, pr, el, true, dayOf(date), true)
           : state.auForexElectionState?.passing === true;
@@ -481,7 +496,7 @@ export function createAuForexObserver() {
       const decl    = action?.auForex ?? null;
       const declIdx = decl?.accountKey != null && decl.units > EPS ? ks.indexOf(decl.accountKey) : -1;
       const declKey = declIdx >= 0 && pr[declIdx] && isAuForexPool(state[decl.accountKey]) ? decl.accountKey : null;
-      if (!debits && !credits && declKey == null) return NONE;
+      if (!debits && !credits && declKey == null) return takeEntry(NONE);
 
       const fifo = methodOf(state) === AU_FOREX_METHOD.FIFO;
       const day  = dayOf(date);
@@ -493,7 +508,7 @@ export function createAuForexObserver() {
           rescale(pool, auForexUnits(m.account));
           write(m.account, pool);
         }
-        return NONE;
+        return takeEntry(NONE);
       }
 
       // ── the declared gross withdrawal: its pool is a top-up credit, then a disposal ──
@@ -509,7 +524,7 @@ export function createAuForexObserver() {
       }
 
       const resident = isAuResident(state);
-      const emitted  = [];
+      const emitted  = takeEntry([]);
       const electedKey = (key) => { const i = ks.indexOf(key); return i >= 0 && el[i] === 1; };
       const realise  = (key, account, units, basis) => {
         if (!resident || account.auForexPrivate === true || !(units > EPS)) return;
@@ -563,6 +578,7 @@ export function createAuForexObserver() {
       if (electing) {
         const t = date instanceof Date ? date.getTime() : Date.parse(date);
         advanceElection(state, t, electedTotal(state, ks, op, pr, el, false), ks, op, pr, el, false, day, false);
+        if (entry !== null) { emitted.push(...entry); entry = null; }
       }
 
       return emitted;

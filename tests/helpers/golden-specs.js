@@ -179,9 +179,10 @@ export const GOLDEN_SPECS = [
     description:
       'Design 147 phase 3 — the $250,000 balance election (Subdiv 775-D) on the default '
       + 'US→AU plan across the 2031 move. Pins the elected accounts (the US transaction '
-      + 'account), the election\'s record (April rate, income year, buffer periods), the '
-      + 'basis restart when it starts to apply on arrival (s775-255), and the event-2 '
-      + 'results it disregards. Short: the move year and three resident years.',
+      + 'account), the election\'s record (April rate, income year, buffer periods), run '
+      + 'from plan start because the test reads balances, not residency (#881), the event-2 '
+      + 'results it disregards, and a taxed re-entry (s775-255). Short: the move year and '
+      + 'three resident years.',
     simStart: new Date(Date.UTC(2030, 0, 1)),
     simEnd:   new Date(Date.UTC(2035, 0, 1)),
     params:   { auForexBalanceElection: true },

@@ -396,8 +396,10 @@ export const US_AU_CROSS_BORDER = {
           + 'foreign-currency transaction accounts. While their combined balance is at most the '
           + 'USD equivalent of A$250,000 (at April\'s average rate before each 1 July), money '
           + 'leaving them books no forex gain or loss. Up to A$500,000 is allowed for 15 days, '
-          + 'twice a year. Crossing in either direction restarts the accounts\' AUD cost at '
-          + 'that day\'s rate (s775-255, s775-260). Covers checking accounts and each '
+          + 'twice a year. Going over the limit restarts the accounts\' AUD cost at that day\'s '
+          + 'rate (s775-260). Coming back under books the gain or loss built up while over, then '
+          + 'restarts the cost (s775-255). The test runs in non-resident years too, since it '
+          + 'reads balances, not residency. Covers checking accounts and each '
           + 'country\'s transaction account (design 147 phase 3).',
       },
       {

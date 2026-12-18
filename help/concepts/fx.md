@@ -13,7 +13,7 @@ stamps:
   param:fxReversionSpeed: 392818
   param:fxBasisMethod: 116d2c
   param:auForexMethod: 562bae
-  param:auForexBalanceElection: d164bd
+  param:auForexBalanceElection: 146646
   param:fxPurchasingPowerParity: 615154
   panel:chart: db45f8
   panel:watchlist: fb2d25
