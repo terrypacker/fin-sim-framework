@@ -359,7 +359,9 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
-    "costBaseByCountry": null,
+    "costBaseByCountry": {
+     "AU": 42931.35
+    },
     "costBasis": 50681.12,
     "couponFrequency": 2,
     "couponRate": null,

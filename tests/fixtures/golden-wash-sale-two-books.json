@@ -222,8 +222,8 @@
  "auNrWithholdingUnfrankedDividendYTD": 0,
  "auOrdinaryIncomeYTD": 0,
  "auPersonCapitalGainsYTD": {
-  "primary": -46706.4237164,
-  "spouse": -69107.2845855
+  "primary": 11361.2030178,
+  "spouse": 10248.7550599
  },
  "auPersonCapitalLossPool": {
   "primary": 1690.47,
@@ -242,8 +242,8 @@
   "spouse": 0
  },
  "auPersonDiscountableGainsYTD": {
-  "primary": -46706.4237164,
-  "spouse": -69107.2845855
+  "primary": 11361.2030178,
+  "spouse": 10248.7550599
  },
  "auPersonEarnedIncomeYTD": {
   "primary": 0,
@@ -254,8 +254,8 @@
   "spouse": 0
  },
  "auPersonGrossCapitalLossesYTD": {
-  "primary": 48097.4337164,
-  "spouse": 69107.2845855
+  "primary": 0,
+  "spouse": 0
  },
  "auPersonNonResidentWithholdingYTD": {
   "primary": 0,
@@ -274,8 +274,8 @@
   "spouse": 40827.4621456
  },
  "auPersonRealCapitalGainsYTD": {
-  "primary": -46706.4237164,
-  "spouse": -69107.2845855
+  "primary": 11361.2030178,
+  "spouse": 10248.7550599
  },
  "auPersonSuperTaxYTD": {
   "primary": 1286.8985,
@@ -360,7 +360,9 @@
     "acquisitionPriceLevel": 1.22480661785,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
-    "costBaseByCountry": null,
+    "costBaseByCountry": {
+     "AU": 42931.35
+    },
     "costBasis": 50681.12,
     "couponFrequency": 2,
     "couponRate": null,

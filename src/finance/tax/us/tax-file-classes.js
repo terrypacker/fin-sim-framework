@@ -12,7 +12,7 @@ import { HandlerEntry }      from '../../../simulation-framework/handlers.js';
 import { Reducer, PRIORITY } from '../../../simulation-framework/reducers.js';
 import { TaxSettleService }  from '../../tax-settle-service.js';
 import { PENDING_RETURN_KEY, filedReturnState } from '../tax-settle-classes.js';
-import { resolveWashSales }  from './wash-sale.js';
+import { resolveWashSales, pinAuBeforeUsAdjustment } from './wash-sale.js';
 import { resize }            from '../../holdings/holding-utils.js';
 
 /**
@@ -240,7 +240,7 @@ function _applyBasisTransfers(state, adjustments) {
     const units = lot.units ?? 0;
     // Whole-lot match (or a lot with no unit count to split on): adjust it in place.
     if (!(units > 0) || adj.units >= units - 1e-9) {
-      holdings[i] = _withTransfer(lot, adj);
+      holdings[i] = _withTransfer(state, lot, adj);
     } else {
       const f = adj.units / units;
       // The matched shares carry the transfer; the rest is the same lot, smaller. A distinct
@@ -248,7 +248,7 @@ function _applyBasisTransfers(state, adjustments) {
       // would cross-credit each other's earnings. Disambiguated because one lot can be split
       // TWICE in a filing: two entries may each match part of it, and the second split would
       // otherwise mint the same `-1091` id as the first.
-      holdings[i] = _withTransfer({ ...resize(lot, f), id: _freshLotId(holdings, `${lot.id}-1091`) }, adj);
+      holdings[i] = _withTransfer(state, { ...resize(lot, f), id: _freshLotId(holdings, `${lot.id}-1091`) }, adj);
       holdings.splice(i + 1, 0, resize(lot, 1 - f));
     }
   }
@@ -277,22 +277,24 @@ function _freshLotId(holdings, base) {
  * One lot, with the disallowed loss added to its basis and its holding period tacked back.
  *
  * `costBasis` is the origin/US basis. `costBaseByCountry.AU` is Australia's own and is left
- * ALONE: there is no §1091 in Australia (§8.1d), so an AU disposal must still measure the
+ * ALONE (and pinned first when the lot has none, #874): there is no §1091 in Australia (§8.1d), so an AU disposal must still measure the
  * loss the taxpayer really has. Only a US entry in that map — if one is ever written — moves
  * with the US basis.
  */
-function _withTransfer(lot, adj) {
-  const out = { ...lot, costBasis: +((lot.costBasis ?? 0) + adj.amount).toFixed(2) };
+function _withTransfer(state, lot, adj) {
+  const current = lot.purchaseDate instanceof Date ? lot.purchaseDate.getTime()
+                : lot.purchaseDate != null ? new Date(lot.purchaseDate).getTime() : null;
+  const tacks   = adj.tackMs != null && (current == null || adj.tackMs < current);
+  // #874 — a lot with no AU entry reads Australia's base and clock off the two fields this
+  // changes, so they are pinned first, as they stand without §1091.
+  const out = { ...lot, ...pinAuBeforeUsAdjustment(state, adj.stateKey, lot, tacks),
+                costBasis: +((lot.costBasis ?? 0) + adj.amount).toFixed(2) };
   if (lot.costBaseByCountry?.US != null) {
     out.costBaseByCountry = { ...lot.costBaseByCountry,
                               US: +(lot.costBaseByCountry.US + adj.amount).toFixed(2) };
   }
   // §1223(3). Null when the sold lot carried no acquisition date, and never moved FORWARD:
   // tacking can only lengthen a holding period, never shorten one.
-  if (adj.tackMs != null) {
-    const current = lot.purchaseDate instanceof Date ? lot.purchaseDate.getTime()
-                  : lot.purchaseDate != null ? new Date(lot.purchaseDate).getTime() : null;
-    if (current == null || adj.tackMs < current) out.purchaseDate = new Date(adj.tackMs);
-  }
+  if (tacks) out.purchaseDate = new Date(adj.tackMs);
   return out;
 }

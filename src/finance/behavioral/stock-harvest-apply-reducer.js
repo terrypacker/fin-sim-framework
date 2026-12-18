@@ -13,6 +13,7 @@ import { singleAssetTermFields } from '../holdings/holding-period.js';
 import { toMs } from '../account-rules/main-residence.js';
 import { resize, addValue, promoteToUnitised, prevailingPrice, instrumentOf } from '../holdings/holding-utils.js';
 import { identityGroupOf } from '../holdings/security.js';
+import { pinAuBeforeUsAdjustment } from '../tax/us/wash-sale.js';
 import { AU_PRE2027_KEY } from '../tax/au/au-cgt-2027-constants.js';
 import { auScalarReform, scalarPost2027DiscountFields } from '../tax/au/au-residency-tests.js';
 import { ALLOCATION } from '../holdings/allocation.js';
@@ -263,7 +264,11 @@ export class StockHarvestApplyReducer extends Reducer {
     //
     // AU is deliberately untouched. There is no §1091 in Australia; TR 2008/1's answer is a
     // Part IVA cancellation, a different mechanism with a different consequence (§8.1d), and
-    // stamping this on `auGain` would be the wrong rule in the wrong country.
+    // stamping this on `auGain` would be the wrong rule in the wrong country. Untouched has
+    // to be enforced, not assumed: a lot with no AU map reads its AU base from `costBasis`
+    // and its AU clock from `purchaseDate`, the two fields (b) and (c) change. So the
+    // replacement's AU base and date are pinned first, as they stand without §1091
+    // (pinAuBeforeUsAdjustment, #874).
     let lossShort = Math.max(0, -usShortTermGain);
     let lossLong  = Math.max(0, -usLongTermGain);
     let unitsLeft = (source.units ?? 0) * basisFrac;
@@ -298,6 +303,7 @@ export class StockHarvestApplyReducer extends Reducer {
           const rate = blendedUsFxRate(h, disallowed, usFx.usFxRate ?? null, usFx.usFxOpening ?? null);
           return {
             ...h,
+            ...pinAuBeforeUsAdjustment(state, stateKey, h, bornHere && source.purchaseDate != null),
             costBasis: +((h.costBasis ?? 0) + disallowed).toFixed(2),
             ...(rate > 0 && rate !== h[US_FX_BASIS_RATE] ? { [US_FX_BASIS_RATE]: rate } : {}),
             ...(bornHere && source.purchaseDate != null ? { purchaseDate: source.purchaseDate } : {}),
@@ -393,3 +399,4 @@ export class StockHarvestApplyReducer extends Reducer {
     );
   }
 }
+

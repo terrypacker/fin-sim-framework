@@ -657,3 +657,89 @@ describe('the immediate wash — §1091(a)/(d) + §1223(3) (§8.1j)', () => {
     assert.ok(Math.abs(pending.units - 60) < 1e-6, 'and only the 60 unmatched shares stay exposed');
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────────────
+// #874 — §1091's US adjustments must not reach Australia's base or clock.
+//
+// A lot with no `costBaseByCountry.AU` reads Australia's base from `costBasis` and its Div 115
+// clock from `purchaseDate`, the two fields §1091(d) and §1223(3) move. While an owner is
+// AU-resident, both are pinned first, as they stand without §1091. Before arrival nothing is
+// pinned, because the s855-45 step-up skips a lot that already has an AU entry.
+// ─────────────────────────────────────────────────────────────────────────────────────
+
+describe('#874: a §1091 wash leaves the AU cost base and clock alone', () => {
+  const OLD  = new Date(Date.UTC(2027, 0, 1));
+  const SELL = new Date(SALE);
+  const AU_PEOPLE = { primary: { residency: 'AU' } };
+  const US_PEOPLE = { primary: { residency: 'US' } };
+
+  /** The issue's probe: a lot (basis 10,000, worth 8,000) harvested into a same-group lot (basis 1,000). */
+  const book = (people, subUnits = 10) => ({
+    securities: REGISTRY, people,
+    usStockAccount: { role: ACCOUNT_ROLES.US_STOCK, country: 'US', balance: 8_000 + subUnits * 100, holdings: [
+      { id: 'sold', securityId: 'sec-emp', allocation: 'EQUITY', rateKey: RATE_KEYS.EQUITY_US,
+        units: 80, pricePerUnit: 100, marketValue: 8_000, costBasis: 10_000, purchaseDate: OLD },
+      ...(subUnits > 0 ? [{ id: 'sub', securityId: 'sec-emp', allocation: 'EQUITY', rateKey: RATE_KEYS.EQUITY_US,
+        units: subUnits, pricePerUnit: 100, marketValue: subUnits * 100, costBasis: subUnits * 100,
+        purchaseDate: OLD }] : []),
+    ] },
+  });
+  const harvest = (st, sub = { substituteHoldingId: 'sub' }) => {
+    const out = new StockHarvestApplyReducer().reduce(st, {
+      type: 'STOCK_HARVEST_APPLY', stateKey: 'usStockAccount', sellAmount: 8_000,
+      sourceHoldingId: 'sold', purpose: 'LOSS', residency: 'AU', ...sub,
+    }, SELL);
+    return (out.state ?? out).usStockAccount.holdings;
+  };
+
+  test('the replacement keeps an AU base of the old base plus the rebuy', () => {
+    const sub = harvest(book(AU_PEOPLE)).find(h => h.id === 'sub');
+    assert.equal(sub.costBasis, 11_000, 'US: 1,000 + 8,000 + the 2,000 disallowed');
+    assert.equal(sub.costBaseByCountry?.AU, 9_000, 'AU: 1,000 + 8,000, no §1091');
+    assert.equal(new Date(sub.purchaseDate).getTime(), OLD.getTime(), 'an existing lot keeps its date');
+    assert.equal(sub.acquisitionDateByCountry ?? null, null, 'and so needs no AU date');
+  });
+
+  test('a lot born in the rebuy starts its AU clock at the rebuy', () => {
+    const [fresh] = harvest(book(AU_PEOPLE, 0), { substituteSecurityId: 'sec-emp' });
+    assert.equal(new Date(fresh.purchaseDate).getTime(), OLD.getTime(), '§1223(3) back-dates the US clock');
+    assert.equal(fresh.acquisitionDateByCountry?.AU, SALE, 'Div 115 counts from the purchase');
+    assert.equal(fresh.costBaseByCountry?.AU, 8_000);
+    assert.equal(fresh.costBasis, 10_000);
+  });
+
+  test('before arrival nothing is pinned, so the s855-45 step-up still resets the lot', () => {
+    const sub = harvest(book(US_PEOPLE)).find(h => h.id === 'sub');
+    assert.equal(sub.costBasis, 11_000);
+    assert.equal(sub.costBaseByCountry ?? null, null);
+  });
+
+  test('an AU entry already on the lot is kept as it is', () => {
+    const st = book(AU_PEOPLE);
+    st.usStockAccount.holdings[1].costBaseByCountry = { AU: 1_500 };
+    const sub = harvest(st).find(h => h.id === 'sub');
+    assert.equal(sub.costBasis, 11_000);
+    assert.equal(sub.costBaseByCountry.AU, 9_500, '1,500 + the 8,000 rebuy; §1091 adds nothing');
+  });
+
+  test('the April write-back (§8.1p) pins the AU base and date too', () => {
+    const st = {
+      securities: REGISTRY, people: AU_PEOPLE,
+      washPendingLosses: [entry({ heldFromMs: SALE - 400 * DAY })],
+      taxableAccount: { role: ACCOUNT_ROLES.US_STOCK, country: 'US', balance: 10_000, holdings: [{
+        id: 'brk-lot', securityId: 'sec-emp', allocation: 'EQUITY', units: 100, pricePerUnit: 100,
+        marketValue: 10_000, costBasis: 10_000, purchaseDate: new Date(SALE + 10 * DAY) }] },
+    };
+    const wash = resolve(st);
+    const next = new UsTaxFileApplyReducer().reduce(st, {
+      type: 'US_TAX_FILE_APPLY', taxYear: 2032, delta: 0,
+      disallowed: wash.disallowedShort + wash.disallowedLong,
+      ledger: wash.ledger, remaining: wash.remaining, basisAdjustments: wash.basisAdjustments,
+    });
+    const lot = (next.state ?? next).taxableAccount.holdings[0];
+    assert.equal(lot.costBasis, 15_000, 'US: §1091(d)');
+    assert.equal(new Date(lot.purchaseDate).getTime(), SALE - 400 * DAY + 10 * DAY, 'US: §1223(3)');
+    assert.equal(lot.costBaseByCountry.AU, 10_000, 'AU: what was paid');
+    assert.equal(lot.acquisitionDateByCountry.AU, SALE + 10 * DAY, 'AU: when it was bought');
+  });
+});

@@ -11,6 +11,7 @@
 import { identityGroupOf }   from '../../holdings/security.js';
 import { ACCOUNT_ROLES }     from '../../state/account-roles.js';
 import { isLongTerm }        from '../../holdings/holding-period.js';
+import { ownedByAuResident } from '../au/au-retirement-interest.js';
 
 /**
  * §1091, as a pure function: which of the year's realized losses the wash-sale rule
@@ -332,4 +333,39 @@ function _replacementLots(state) {
     }
   }
   return out;
+}
+
+/**
+ * The AU fields to pin on a §1091 replacement BEFORE its US basis and holding period move
+ * (#874), in the harvester's immediate wash and in the April write-back alike. Australia
+ * has no §1091, so its cost base stays the old base plus the rebuy and its Div 115 clock
+ * starts at the purchase. A lot without its own AU entry reads both from the
+ * US fields, which is why they are copied out first. An entry already present is kept.
+ *
+ * Only while an owner is AU-resident. Before the household arrives Australia measures
+ * nothing, and the arrival step-up (s855-45) resets the base and clock of every lot that
+ * has no AU entry yet. It skips a lot that has one, so a pin written then would survive
+ * the move as a stale pre-arrival base (found by the `wash-sale-harvest` golden).
+ *
+ * @param {object}  state
+ * @param {string}  stateKey      - the account holding the lot
+ * @param {object}  h             - the replacement lot, after the rebuy, before §1091
+ * @param {boolean} datesWillMove - true when §1223(3) is about to back-date `purchaseDate`
+ * @returns {object} a patch: `costBaseByCountry` and/or `acquisitionDateByCountry`, or {}
+ */
+export function pinAuBeforeUsAdjustment(state, stateKey, h, datesWillMove) {
+  const patch = {};
+  if (!ownedByAuResident(state, stateKey)) return patch;
+  if (h.costBaseByCountry?.AU == null) {
+    patch.costBaseByCountry = { ...(h.costBaseByCountry ?? {}), AU: h.costBasis ?? 0 };
+  }
+  if (datesWillMove && h.acquisitionDateByCountry?.AU == null && h.purchaseDate != null) {
+    patch.acquisitionDateByCountry = { ...(h.acquisitionDateByCountry ?? {}), AU: _ms(h.purchaseDate) };
+  }
+  return patch;
+}
+
+/** A date field's epoch ms, whether it is held as a Date, a string or a number. */
+function _ms(d) {
+  return d instanceof Date ? d.getTime() : new Date(d).getTime();
 }
