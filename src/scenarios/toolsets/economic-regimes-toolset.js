@@ -883,6 +883,7 @@ export const ECONOMIC_REGIMES = {
           taxable:  ValueType.any(),
           country:  ValueType.text(),
           legs:     ValueType.any(),
+          intlShare: ValueType.number(),   // the authored market target, when there is one
         },
       },
       {
@@ -906,6 +907,7 @@ export const ECONOMIC_REGIMES = {
           to:         ValueType.text(),
           amountBase: ValueType.number(),
           year:       ValueType.number(),
+          shapeId:    ValueType.text(),     // the scheduled shape live at the flow
         },
       },
     ],

@@ -2214,7 +2214,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `AU_FIXED_INCOME_EARNINGS_TAX` | amount: currency(AUD), residency: text, stateKey: text | AU_BANKING |
 | `AU_FOREX_REALISATION` | stateKey: text, currency: text, residency: text, units: number, amount: number | US_AU_CROSS_BORDER |
 | `AU_HOUSE_SALE_APPLY` | salePrice: currency(AUD), costBasis: currency(AUD), stateKey: text, mortgageBalance: currency(AUD), residency: text, ownershipType: text, ownerId: text, owners: any, loanKeys: any, breakCost: currency(AUD), loanPayoffs: any, sellingCost: currency(AUD) | AU_REAL_PROPERTY |
-| `AU_HOUSE_SALE_TAX` | usShortTermGain: currency(AUD), usLongTermGain: currency(AUD), auShortTermGain: currency(AUD), auLongTermGain: currency(AUD), gain: currency(AUD), auIndexedGain: currency(AUD), auDeferredGain: currency(AUD), auDeferredDiscountableGain: currency(AUD), auDeemedSaleReason: text, auNewResidentialDwelling: boolean, depreciationGain: currency(AUD), residency: text, proceeds: currency(AUD), sellingCost: currency(AUD), costBasis: currency(AUD), description: text, ownershipType: text, ownerId: text, owners: any, auTaxableFraction: number, auExemptionReason: text, acquisitionMs: number, saleMs: number, mainResidenceFrom: text, mainResidenceUntil: text, isPrimaryResidence: boolean | AU_REAL_PROPERTY |
+| `AU_HOUSE_SALE_TAX` | usShortTermGain: currency(AUD), usLongTermGain: currency(AUD), auShortTermGain: currency(AUD), auLongTermGain: currency(AUD), gain: currency(AUD), auIndexedGain: currency(AUD), auDeferredGain: currency(AUD), auDeferredDiscountableGain: currency(AUD), auDeemedSaleReason: text, auNewResidentialDwelling: boolean, depreciationGain: currency(AUD), residency: text, proceeds: currency(AUD), sellingCost: currency(AUD), costBasis: currency(AUD), description: text, ownershipType: text, ownerId: text, owners: any, auTaxableFraction: number, auExemptionReason: text, acquisitionMs: number, saleMs: number, mainResidenceFrom: text, mainResidenceUntil: text, isPrimaryResidence: boolean, usGain: currency(AUD), usCostBasis: currency(AUD), usDepreciationGain: currency(AUD) | AU_REAL_PROPERTY |
 | `AU_INVESTMENT_INTEREST_DEDUCTION` | loanKey: text, amount: number, residency: text, currency: text, ownerId: text, ownershipType: text, owners: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |
 | `AU_PERIOD_ADVANCE` | period: any | AU_TAX |
 | `AU_QUALIFYING_EARNINGS_APPLY` | amount: currency(AUD), personKey: text, clamps: any, carriedForward: currency(AUD), employerKey: text | AU_RETIREMENT |
@@ -2227,7 +2227,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `AU_SE_INCOME_TAX` | amount: currency(AUD), residency: text, personKey: text, workCountry: text | AU_INCOME |
 | `AU_STOCK_EARNINGS_APPLY` | amount: currency(AUD), stateKey: text, flooredLots: number | AU_BROKERAGE |
 | `AU_STOCK_WITHDRAWAL_APPLY` | salePrice: currency(AUD), costBasis: currency(AUD), residency: text | AU_BROKERAGE |
-| `AU_STOCK_WITHDRAWAL_TAX` | auDeferredGain: currency(AUD), auDeferredDiscountableGain: currency(AUD), auPost2027DiscountBase: currency(AUD), auPost2027DiscountAllowance: currency(AUD), gain: currency(AUD), auGain: currency(AUD), auIndexedGain: currency(AUD), auDiscountableGain: currency(AUD), auTraditionalGain: currency(AUD), usShortTermGain: currency(AUD), usLongTermGain: currency(AUD), auShortTermGain: currency(AUD), auLongTermGain: currency(AUD), residency: text, proceeds: currency(AUD), costBasis: currency(AUD), description: text, stateKey: text | AU_BROKERAGE |
+| `AU_STOCK_WITHDRAWAL_TAX` | auDeferredGain: currency(AUD), auDeferredDiscountableGain: currency(AUD), auPost2027DiscountBase: currency(AUD), auPost2027DiscountAllowance: currency(AUD), gain: currency(AUD), auGain: currency(AUD), auIndexedGain: currency(AUD), auDiscountableGain: currency(AUD), auTraditionalGain: currency(AUD), usShortTermGain: currency(AUD), usLongTermGain: currency(AUD), auShortTermGain: currency(AUD), auLongTermGain: currency(AUD), residency: text, proceeds: currency(AUD), costBasis: currency(AUD), description: text, stateKey: text, usCostBasis: currency(AUD) | AU_BROKERAGE |
 | `AU_TAX_INSTALMENT_DEBIT` | amount: currency(AUD), quarter: number | AU_TAX |
 | `AU_TAX_PAYMENT_DEBIT` | amount: currency(AUD), escalated: boolean, section988: any | AU_TAX |
 | `AU_TAX_REFUND_CREDIT` | amount: currency(AUD) | AU_TAX |
@@ -2249,7 +2249,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `CHANGE_RESIDENCY_APPLY` | to: text, usState: text | US_AU_CROSS_BORDER |
 | `CHANGE_STATE_RESIDENCY_APPLY` | destination: text | US_STATE_TAX |
 | `COLLECTIBLE_SALE_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text, stateKey: text | US_COLLECTIBLES |
-| `COLLECTIBLE_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), isGold: boolean, currency: text, usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, stateKey: text, ownershipType: text, auCgtExempt: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text | US_COLLECTIBLES |
+| `COLLECTIBLE_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), isGold: boolean, currency: text, usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, stateKey: text, ownershipType: text, auCgtExempt: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text, usCostBasis: currency(USD) | US_COLLECTIBLES |
 | `COLLECTIBLE_VALUE_CHANGE_APPLY` | change: currency(USD), stateKey: text | US_COLLECTIBLES |
 | `COMPANY_SALE_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text, stateKey: text, destinationKey: text | US_INCOME |
 | `COMPANY_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, ownershipType: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text, currency: text, stateKey: text, usCostBasis: currency(USD) | US_INCOME |
@@ -2292,12 +2292,12 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `K401_CONTRIBUTION_TAX` | amount: currency(USD) | US_RETIREMENT |
 | `K401_EARNINGS_APPLY` | amount: currency(USD), stateKey: text, derivedAmount: number, flooredLots: number | US_RETIREMENT |
 | `K401_RMD_APPLY` | amount: currency(USD), residency: text, stateKey: text | US_RETIREMENT |
-| `K401_RMD_TAX` | amount: currency(USD), residency: text, stateKey: text | US_RETIREMENT |
+| `K401_RMD_TAX` | amount: currency(USD), residency: text, stateKey: text, auAssessableAmount: number | US_RETIREMENT |
 | `K401_TO_IRA_CONVERSION_APPLY` | amount: currency(USD) | US_RETIREMENT |
 | `K401_WITHDRAWAL_APPLY` | amount: currency(USD), penaltyAmount: number | US_RETIREMENT |
 | `K401_WITHDRAWAL_TAX` | amount: currency(USD), penaltyAmount: number | US_RETIREMENT |
 | `LATE_LIFE_CARE_APPLY` | active: boolean, factor: number, personId: text | AU_RETIREMENT, US_RETIREMENT |
-| `LOAN_PAYMENT_APPLY` | loanKey: text, payment: number, interest: number, cashDue: number, section988: any, fixedStamps: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |
+| `LOAN_PAYMENT_APPLY` | loanKey: text, payment: number, interest: number, cashDue: number, section988: any, fixedStamps: any, paymentSchedule: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |
 | `MARKET_INDEX_STEP_APPLY` | periodsPerYear: number | ECONOMIC_REGIMES |
 | `MSBS_ELECTION_APPLY` | stateKey: text, personKey: text, electionMs: any, annual: currency(AUD), taxedShare: number, converted: currency(AUD), lumpTaxed: currency(AUD), lumpUntaxed: currency(AUD), lumpTo: text, cpiLevel: number | AU_RETIREMENT |
 | `MSBS_FUNDED_EARNINGS_APPLY` | stateKey: text, amount: currency(AUD), rate: number | AU_RETIREMENT |
@@ -2307,11 +2307,11 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `OPPORTUNISTIC_REBALANCE_APPLY` | stateKey: text, legs: any | ECONOMIC_REGIMES |
 | `OUT_OF_FUNDS` | deficit: number, currency: text | AU_RETIREMENT, US_RETIREMENT |
 | `PERSON_DIED_APPLY` | personId: text, personName: text, date: any, taxJurisdiction: text, deceasedSocialSecurityMonthly: number, incomeSupportRecipient: boolean, birthDate: any | AU_RETIREMENT, US_RETIREMENT |
-| `POOL_FLOW_APPLY` | flowId: text, from: text, to: text, amountBase: number, year: number | ECONOMIC_REGIMES |
+| `POOL_FLOW_APPLY` | flowId: text, from: text, to: text, amountBase: number, year: number, shapeId: text | ECONOMIC_REGIMES |
 | `PROPERTY_PURCHASE_APPLY` | stateKey: text, price: number, cashDue: number, purchaseMs: number, section988: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |
 | `PROPERTY_RETURN_STEP_APPLY` | marketDev: number, deviation: any, driftComp: any | ECONOMIC_REGIMES |
 | `QBI_US_TAX` | qbi: currency(USD), w2Wages: currency(USD), ubia: currency(USD), personKey: text, source: text | US_INCOME |
-| `REBALANCE_TO_TARGET_APPLY` | stateKey: text, role: text, taxable: any, country: text, legs: any | ECONOMIC_REGIMES |
+| `REBALANCE_TO_TARGET_APPLY` | stateKey: text, role: text, taxable: any, country: text, legs: any, intlShare: number | ECONOMIC_REGIMES |
 | `RECOMPUTE_REGIMES` | — | ECONOMIC_REGIMES |
 | `RECORD_BALANCE` | fieldPath: text, metricKey: text | AU_TAX, US_TAX |
 | `REMOVE_REGIME_APPLY` | regimeId: text | ECONOMIC_REGIMES |
@@ -2354,7 +2354,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `STOCK_EARNINGS_APPLY` | amount: currency(USD), stateKey: text, flooredLots: number | US_BROKERAGE |
 | `STOCK_HARVEST_APPLY` | stateKey: text, sellAmount: number, sourceHoldingId: text, substituteHoldingId: text, substituteSecurityId: text, purpose: text, residency: text | ECONOMIC_REGIMES |
 | `STOCK_WITHDRAWAL_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text | US_BROKERAGE |
-| `STOCK_WITHDRAWAL_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), currency: text, gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), auDiscountableGain: currency(USD), auTraditionalGain: currency(USD), usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, proceeds: currency(USD), costBasis: currency(USD), description: text, stateKey: text, washDisallowed: currency(USD) | US_BROKERAGE |
+| `STOCK_WITHDRAWAL_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), currency: text, gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), auDiscountableGain: currency(USD), auTraditionalGain: currency(USD), usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, proceeds: currency(USD), costBasis: currency(USD), description: text, stateKey: text, washDisallowed: currency(USD), usCostBasis: currency(USD), washPending: any | US_BROKERAGE |
 | `SUPER_CAPITAL_GAIN` | stateKey: text, discountableGain: currency(AUD), otherGain: currency(AUD), capitalLoss: currency(AUD), revenueGain: currency(AUD) | AU_RETIREMENT |
 | `SUPER_CONTRIBUTION_APPLY` | amount: currency(AUD), stateKey: text, employerFunded: boolean, deductible: boolean, personKey: text, clamps: any, carriedForward: currency(AUD), section988: any | AU_RETIREMENT |
 | `SUPER_CONTRIBUTION_TAX` | amount: currency(AUD), stateKey: text | AU_RETIREMENT |

@@ -288,6 +288,22 @@ function scanEmitters(declared) {
       if (!declared.has(type)) return;
       if (props.some(p => keyOf(p) === 'fields')) return;  // a manifest entry, not an emission
 
+      // A conditional field is written as a spread, `...(cond ? { f } : {})` or
+      // `...(cond && { f })`: its keys are emitted exactly as a plain property's are. Read
+      // without these, design 149's `usCostBasis` went undeclared on four disposal types
+      // and the scan below passed (the field never reached Form 8949). A spread of a call
+      // (`...fieldsFor(x)`) is still unread: its keys are not in this literal.
+      const spreadProps = (e) =>
+          e == null ? []
+        : e.type === 'ObjectExpression'      ? e.properties.flatMap(q =>
+            q.type === 'SpreadElement' ? spreadProps(q.argument)
+            : (q.type === 'ObjectProperty' && !q.computed ? [q] : []))
+        : e.type === 'ConditionalExpression' ? [...spreadProps(e.consequent), ...spreadProps(e.alternate)]
+        : e.type === 'LogicalExpression'     ? [...spreadProps(e.left), ...spreadProps(e.right)]
+        : e.type === 'ParenthesizedExpression' ? spreadProps(e.expression)
+        : [];
+      for (const sp of node.properties) if (sp.type === 'SpreadElement') props.push(...spreadProps(sp.argument));
+
       for (const p of props) {
         const field = keyOf(p);
         if (field == null || FRAMEWORK_FIELDS.has(field) || String(field).startsWith('_')) continue;

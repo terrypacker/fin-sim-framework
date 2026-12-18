@@ -75,7 +75,10 @@ export const US_COLLECTIBLES = {
                   // brokerage account, so without a name the disposal register falls back
                   // to DEFAULT_DISPOSAL_DESCRIPTION and every rebalanced gold lot reads
                   // "Collectible" instead of the account it came out of.
-                  description: ValueType.text()} },
+                  description: ValueType.text(),
+                  // Design 149 — the US basis of a non-USD lot at its acquisition rate, re-expressed at
+                  // the sale's (in the disposal's currency, like every money field here). Form 8949 reads it.
+                  usCostBasis: ValueType.currency('USD'), } },
       // `change` (the signed revaluation) and `stateKey` (which collectible), the two
       // fields CollectibleValueChangeHandler actually emits. The manifest previously
       // declared `amount`, a name nothing sends — so pickPayload kept nothing and every

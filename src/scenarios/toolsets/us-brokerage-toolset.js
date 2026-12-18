@@ -83,7 +83,12 @@ export const US_BROKERAGE = {
           // only declared fields: an undeclared one never reaches the tax documents, and a
           // tax adjustment nobody can drill from the journal is exactly the shape this repo
           // has been bitten by. Zero or absent on every disposal that was not a wash.
-          washDisallowed: ValueType.currency('USD')} },
+          washDisallowed: ValueType.currency('USD'),
+          // Design 149 — the US basis of a non-USD lot at its acquisition rate, re-expressed at
+          // the sale's (in the disposal's currency, like every money field here). Form 8949 reads it.
+          usCostBasis: ValueType.currency('USD'),
+          // Design 94 — the losses §1091 may yet disallow, settled at year end (wash-sale.js).
+          washPending: ValueType.any() } },
       { type: 'FIXED_INCOME_EARNINGS_TAX',
         fields: { amount: ValueType.currency('USD'), residency: ValueType.text() , stateKey: ValueType.text()} },
     ],

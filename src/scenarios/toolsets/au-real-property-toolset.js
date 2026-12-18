@@ -106,7 +106,11 @@ export const AU_REAL_PROPERTY = {
                   auTaxableFraction: ValueType.number(), auExemptionReason: ValueType.text(),
                   acquisitionMs: ValueType.number(), saleMs: ValueType.number(),
                   mainResidenceFrom: ValueType.text(), mainResidenceUntil: ValueType.text(),
-                  isPrimaryResidence: ValueType.boolean() } },
+                  isPrimaryResidence: ValueType.boolean(),
+                  // Design 149 phase 4 — the US measure, beside the AUD `gain` Australia reads:
+                  // the gain, basis and §1250 slice at the dwelling's purchase-date rate.
+                  usGain: ValueType.currency('AUD'), usCostBasis: ValueType.currency('AUD'),
+                  usDepreciationGain: ValueType.currency('AUD') } },
       // Country-agnostic loan payment (design 54 P2): one shared action/reducer for
       // US_LOAN_PAYMENT + AU_LOAN_PAYMENT, declared by both real-property toolsets
       // (registerActionType is idempotent). cc: null so it stays in REAL_PROPERTY_CASH
@@ -123,7 +127,9 @@ export const AU_REAL_PROPERTY = {
                   // Design 87 G3 — the §988 character declaration, for journal visibility.
                   section988: ValueType.any(),
                   // Design 113 — fixed-rate stamps (Prime at fix, post-fixed anchor, capped extra).
-                  fixedStamps: ValueType.any() } },
+                  fixedStamps: ValueType.any(),
+                  // Design 113 — the amortisation schedule a re-fix wrote, when it changed.
+                  paymentSchedule: ValueType.any() } },
       // §988 exchange gain/loss on foreign-currency debt (design 86 G7 / P8). Declared
       // by both real-property toolsets alongside LOAN_PAYMENT_APPLY, which emits it;
       // registerActionType is idempotent. cc: null — it is realized on a loan in any

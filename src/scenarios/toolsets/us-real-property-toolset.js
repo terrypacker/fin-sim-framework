@@ -99,7 +99,9 @@ export const US_REAL_PROPERTY = {
                   // Design 87 G3 — the §988 character declaration, for journal visibility.
                   section988: ValueType.any(),
                   // Design 113 — fixed-rate stamps (Prime at fix, post-fixed anchor, capped extra).
-                  fixedStamps: ValueType.any() } },
+                  fixedStamps: ValueType.any(),
+                  // Design 113 — the amortisation schedule a re-fix wrote, when it changed.
+                  paymentSchedule: ValueType.any() } },
       // §988 exchange gain/loss on foreign-currency debt (design 86 G7 / P8). Declared
       // by both real-property toolsets alongside LOAN_PAYMENT_APPLY, which emits it;
       // registerActionType is idempotent. cc: null — it is realized on a loan in any
