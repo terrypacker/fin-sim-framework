@@ -222,7 +222,7 @@ import { applyCashBasisInvariant, Holding } from './finance/holdings/holding.js'
 import { couponFederalExempt, couponStateExempt, baseDividendYield, dividendYieldFor, priceOf, computeHoldingsGrowth, computeHoldingsDividends, computeFundIncome, computeHoldingsCoupons, couponFiringFraction, couponFiringIndex, resolvePrevailingCouponRate, couponBucketKey, mergeCouponReinvestLots, computeHoldingsAccretion, computeHoldingsCashInterest } from './finance/holdings/holdings-earnings.js';
 import { consumeHoldings, consumeHoldingsFifo } from './finance/holdings/holdings-fifo.js';
 import { SLEEVE_ORDER, LOT_STRATEGY, purchaseTs, SLEEVE_ORDER_MODES, LOT_STRATEGIES, DRAWDOWN_SLEEVE_CLASSES, SLEEVE_WEIGHT_PREFIX, SLEEVE_WEIGHT_SEP, SLEEVE_WEIGHT_MODE, sleeveWeightKey, sleeveWeightsFromParams, resolveDrawdownSelection, withSleeveInclude, withRebalanceCoupling, LONG_TERM_GAIN_WEIGHT, buildHoldingsComparator } from './finance/holdings/holdings-selection.js';
-import { SECURITY_FIELDS, makeSecurity, buildSecurityRegistry, assertAllocationMatch, identityGroupOf, SYNTHETIC_SECURITY_PREFIX, syntheticSecurityId, syntheticEquitySecurities, scenarioSecurityRegistry } from './finance/holdings/security.js';
+import { SECURITY_FIELDS, US_TAX_VEHICLE, US_TAX_VEHICLES, RESERVED_US_TAX_VEHICLES, makeSecurity, buildSecurityRegistry, assertAllocationMatch, identityGroupOf, SYNTHETIC_SECURITY_PREFIX, syntheticSecurityId, syntheticEquitySecurities, scenarioSecurityRegistry } from './finance/holdings/security.js';
 import { US_FX_BASIS_RATE, takesUsFxRate, takesUsFxStamp, usSpotRate, usFxStampRate, usFxStamp, usFxContext, usBaseMul, blendedUsFxRate, mergedUsFxRate, blendedBondFxRate, mergedBondFxRate, usFxAssetStampRate, usFxAssetContext, blendedAssetUsFxRate, usDisposalBases, usHarvestView } from './finance/holdings/us-fx-basis.js';
 import { JournalDataSource } from './finance/journal-data-source.js';
 import { JournalQueryApi } from './finance/journal-query-api.js';
@@ -437,7 +437,7 @@ import { NeStateTaxRates2025 } from './finance/tax/state/ne/ne-state-tax-rates-2
 import { NeStateTaxRates2026 } from './finance/tax/state/ne/ne-state-tax-rates-2026.js';
 import { NeStateTaxRates2027 } from './finance/tax/state/ne/ne-state-tax-rates-2027.js';
 import { SdStateTaxRates2024 } from './finance/tax/state/sd/sd-state-tax-rates-2024.js';
-import { STATE_INCOME_ROUTING, STATE_YTD_FIELDS, STATE_CREDIT_YTD_FIELDS, StateIncomeClassificationReducer, buildStateClassificationReducers } from './finance/tax/state/state-income-classification.js';
+import { STATE_INCOME_ROUTING, STATE_YTD_FIELDS, STATE_CREDIT_YTD_FIELDS, StateIncomeClassificationReducer, OPTIONAL_STATE_INCOME_ROUTING, buildStateClassificationReducers } from './finance/tax/state/state-income-classification.js';
 import { STATE_RETURN_HISTORY_YEARS, federalNolRecord, stateNolFor, stateNolPatches, priorStateReturnRows, stateReturnRow } from './finance/tax/state/state-nol.js';
 import { STATE_YEAR_BUCKET, STATE_YEAR_YTD_FIELDS, STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET, tracksBusinessNet, tracksPartYear, tracksYear, isPartYear, closeStatePart, statePartsOfYear, stateYearBuckets } from './finance/tax/state/state-part-year.js';
 import { StateTaxDocumentReporter } from './finance/tax/state/state-tax-document.js';
@@ -454,6 +454,7 @@ import { TAX_SETTLE_ACTION_TYPES, settleActionTypeFor, isTaxSettleEntry, primary
 import { WORKSHEET_COLUMNS, buildTaxWorksheetRows, worksheetRowsFromDocuments, verifyWorksheetRows, toCsv, cellText, tableDocumentToCsv } from './finance/tax/tax-worksheet-export.js';
 import { taxYearLabel, auFyLabel } from './finance/tax/tax-year-label.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE, FICA_WAGE_BASE_BY_YEAR, LAST_PUBLISHED_FICA_YEAR, ficaWageBase, ficaOnWage } from './finance/tax/us/fica-rates.js';
+import { PFIC_MTM_YEAR_END, PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_ORDER, US_PFIC_UNREVERSED, declaresPficMtm, isPficMtmLot, isUsPerson, hasUsPersonOwner, markPficLot, measurePficAccount, buildPficMtmSeries, PficMtmYearEndHandler, PficMtmApplyReducer, bookPficMtm, PficMtmBookReducer } from './finance/tax/us/pfic-mtm.js';
 import { UsTaxFileHandler, UsTaxFileApplyReducer } from './finance/tax/us/tax-file-classes.js';
 import { reached65By, usAge65Count } from './finance/tax/us/us-age-65.js';
 import { US_CONTRIBUTION_LIMITS_BY_YEAR, FIRST_PUBLISHED_YEAR, LAST_PUBLISHED_YEAR, usContributionLimits, catchUpAllowance } from './finance/tax/us/us-contribution-limits.js';
@@ -1823,6 +1824,9 @@ export const Finance = {
   LONG_TERM_GAIN_WEIGHT,
   buildHoldingsComparator,
   SECURITY_FIELDS,
+  US_TAX_VEHICLE,
+  US_TAX_VEHICLES,
+  RESERVED_US_TAX_VEHICLES,
   makeSecurity,
   buildSecurityRegistry,
   assertAllocationMatch,
@@ -2673,6 +2677,7 @@ export const Finance = {
   STATE_YTD_FIELDS,
   STATE_CREDIT_YTD_FIELDS,
   StateIncomeClassificationReducer,
+  OPTIONAL_STATE_INCOME_ROUTING,
   buildStateClassificationReducers,
   STATE_RETURN_HISTORY_YEARS,
   federalNolRecord,
@@ -2755,6 +2760,22 @@ export const Finance = {
   LAST_PUBLISHED_FICA_YEAR,
   ficaWageBase,
   ficaOnWage,
+  PFIC_MTM_YEAR_END,
+  PFIC_MTM_INCLUSION,
+  PFIC_MTM_APPLY,
+  PFIC_MTM_ORDER,
+  US_PFIC_UNREVERSED,
+  declaresPficMtm,
+  isPficMtmLot,
+  isUsPerson,
+  hasUsPersonOwner,
+  markPficLot,
+  measurePficAccount,
+  buildPficMtmSeries,
+  PficMtmYearEndHandler,
+  PficMtmApplyReducer,
+  bookPficMtm,
+  PficMtmBookReducer,
   UsTaxFileHandler,
   UsTaxFileApplyReducer,
   reached65By,

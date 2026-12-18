@@ -1,0 +1,321 @@
+/*
+ * Copyright (c) 2026 Terry Packer.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+/**
+ * Design 150 — the §1296 mark-to-market of a US person's PFIC lots, once a year.
+ *
+ * `docs/us-tax/USCODE-2024-…-sec1296.txt` and `CFR-26-1.1296-1-…txt`:
+ *   - (a)(1): FMV at the close of the year over adjusted basis is included in gross income;
+ *   - (a)(2): basis over FMV is deductible, but only to "the unreversed inclusions";
+ *   - (b)(1): the adjusted basis rises by the inclusion and falls by the deduction;
+ *   - (c)(1): both are ORDINARY; (d): unreversed = prior inclusions less prior deductions;
+ *   - Reg. §1.1296-1(c)(5): measured lot by lot.
+ * §985(a) puts every determination in the dollar, so FMV is the lot's value at the 31 Dec
+ * spot rate and basis is its design 149 USD basis.
+ *
+ * **Where the adjusted basis lives (D3, Q2 (a)).** A lot's US basis is `costBasis ÷
+ * fxBasisRate` dollars (design 149). After a mark the rate is re-set so that quotient is
+ * the adjusted basis, which every existing reader of the US basis (`consumeHoldings`, the
+ * rebalancer, the harvester, corporate actions) then sees unchanged. `usPficUnreversed`
+ * (USD) keeps the §1296(d) sum, which only limits a deduction. `costBasis`,
+ * `costBaseByCountry` and `auFxBasisRate` are never touched: the AU base does not move.
+ *
+ * **What is marked.** A lot whose security declares `usTaxVehicle: 'PFIC_MTM'`, in a
+ * brokerage priced in a foreign currency, with at least one owner who is a US person that
+ * year (a citizen, or anyone US-resident). Not marked, with a warning: a BOND or CASH lot
+ * (G9 reads a BOND's `fxBasisRate` as its §988 principal rate, so the rate cannot carry a
+ * §1296 basis), a lot in a USD account (`usBaseMul` reads no rate there), a lot with no
+ * positive cost basis (no rate can carry it), and any lot in a plan with the design 149
+ * measure off.
+ *
+ * **When.** 31 December at order 70: after the year-end growth (0), the hedge stamp (0.5)
+ * and the harvests (50); before CGT event I1 (80), instalments (90) and the settle (100).
+ * The series is scheduled only when a security declares `PFIC_MTM`, so every other plan
+ * keeps its exact event queue.
+ */
+
+import { HandlerEntry }      from '../../../simulation-framework/handlers.js';
+import { Reducer, PRIORITY } from '../../../simulation-framework/reducers.js';
+import { EventSeries }       from '../../../simulation-framework/events/event-series.js';
+import { ACCOUNT_TYPE }      from '../../assets/account.js';
+import { ALLOCATION }        from '../../holdings/allocation.js';
+import { instrumentOf }      from '../../holdings/holding-utils.js';
+import { US_TAX_VEHICLE }    from '../../holdings/security.js';
+import { usFxContext, US_FX_BASIS_RATE } from '../../holdings/us-fx-basis.js';
+import { assetCurrency }     from '../../holdings/au-fx-basis.js';
+import { resolveAttributionFractions } from '../../ownership-utils.js';
+import { primaryPersonKey }  from '../../residency-utils.js';
+import { reduceOnUsReturn }  from './us-return-share.js';
+
+/** The year-end event. */
+export const PFIC_MTM_YEAR_END = 'PFIC_MTM_YEAR_END';
+/** One account's year: the inclusion and the deduction, in USD, booked by the US module. */
+export const PFIC_MTM_INCLUSION = 'PFIC_MTM_INCLUSION';
+/** The lot restamp that follows (new `fxBasisRate`, new `usPficUnreversed`). */
+export const PFIC_MTM_APPLY = 'PFIC_MTM_APPLY';
+/** After the year's income and harvests (≤ 50), before I1 (80) and the settle (100). */
+export const PFIC_MTM_ORDER = 70;
+/** Lot field: §1296(d) unreversed inclusions, USD. */
+export const US_PFIC_UNREVERSED = 'usPficUnreversed';
+
+/**
+ * Does any security in this list declare `PFIC_MTM`? Decides whether the series exists.
+ * @param {Array<object>|Object<string,object>|null} securities
+ */
+export function declaresPficMtm(securities) {
+  const list = Array.isArray(securities) ? securities : Object.values(securities ?? {});
+  return list.some(s => s?.usTaxVehicle === US_TAX_VEHICLE.PFIC_MTM);
+}
+
+/** Is this lot's instrument a PFIC under the §1296 election? */
+export function isPficMtmLot(h, securities = null) {
+  return h != null && instrumentOf(h, securities).usTaxVehicle === US_TAX_VEHICLE.PFIC_MTM;
+}
+
+/**
+ * Is this person a US person this year: a citizen (the person record's default when no list
+ * is given), or anyone resident in the US?
+ * @param {object|null} p  a `state.people` entry
+ */
+export function isUsPerson(p) {
+  if (p == null) return false;
+  const citizen = Array.isArray(p.citizen) ? p.citizen : ['US'];
+  return citizen.includes('US') || (p.residency ?? 'US') === 'US';
+}
+
+/** Does any owner of `state[key]` count as a US person? The primary person when unowned. */
+export function hasUsPersonOwner(state, key) {
+  const f = resolveAttributionFractions(state, { stateKey: key }, key);
+  const owners = f != null && f.length > 0
+    ? f.filter(o => o.fraction > 0).map(o => o.personKey)
+    : [primaryPersonKey(state)].filter(k => k != null);
+  return owners.some(k => isUsPerson(state.people?.[k]));
+}
+
+const _warned = new Set();
+function _warnOnce(msg) {
+  if (_warned.has(msg)) return;
+  _warned.add(msg);
+  console.warn(msg);
+}
+
+const money = (v) => +(+v).toFixed(2);
+
+/**
+ * One lot's mark, or null when the lot is not marked. Pure.
+ *
+ * @param {object} h
+ * @param {{ usSpot: number, usOpeningRate?: number|null }} ctx  units of the lot's currency per USD
+ * @returns {{ inclusion: number, deduction: number, lot: object }|null}
+ */
+export function markPficLot(h, { usSpot, usOpeningRate = null }) {
+  const mv = h?.marketValue ?? 0;
+  const cb = h?.costBasis ?? 0;
+  if (!(mv > 0) || !(usSpot > 0)) return null;
+  const rate = h[US_FX_BASIS_RATE] > 0 ? h[US_FX_BASIS_RATE] : usOpeningRate;
+  if (!(rate > 0)) return null;
+  if (!(cb > 0)) {
+    _warnOnce(`PFIC lot '${h.id ?? h.label ?? '?'}' has no positive cost basis, so its §1296 `
+      + 'basis cannot be carried; it is not marked (design 150 D3).');
+    return null;
+  }
+  const basisUsd   = cb / rate;
+  const fmvUsd     = mv / usSpot;
+  const unreversed = Math.max(0, h[US_PFIC_UNREVERSED] ?? 0);
+  // §1296(a)(1) / (a)(2), rounded to the cent as the return is.
+  const inclusion  = fmvUsd > basisUsd ? money(fmvUsd - basisUsd) : 0;
+  const deduction  = fmvUsd < basisUsd ? money(Math.min(basisUsd - fmvUsd, unreversed)) : 0;
+  if (inclusion === 0 && deduction === 0) return null;
+  const newBasisUsd = basisUsd + inclusion - deduction;
+  const lot = {
+    ...h,
+    // §1296(b)(1), carried as costBasis per US-basis dollar (D3).
+    [US_FX_BASIS_RATE]: +(cb / newBasisUsd).toFixed(10),
+    [US_PFIC_UNREVERSED]: money(unreversed + inclusion - deduction),
+  };
+  return { inclusion, deduction, lot };
+}
+
+/**
+ * The year's mark on one account: the totals and the restamped holdings, or null when the
+ * account is not reached or nothing moved. Pure; the handler and the apply reducer both
+ * call it on the same state, so they cannot disagree.
+ *
+ * @param {object} state
+ * @param {string} key
+ * @returns {{ inclusion: number, deduction: number, holdings: Array<object> }|null}
+ */
+export function measurePficAccount(state, key) {
+  const a = state?.[key];
+  if (a?.type !== ACCOUNT_TYPE.BROKERAGE || !Array.isArray(a.holdings)) return null;
+  const securities = state.securities ?? null;
+  if (!a.holdings.some(h => isPficMtmLot(h, securities))) return null;
+  if (!hasUsPersonOwner(state, key)) return null;
+  const ccy = assetCurrency(a);
+  const ctx = usFxContext(state, a);
+  if (!(ctx.usSpot > 0)) {
+    _warnOnce(ccy === 'USD' || ccy == null
+      ? `Account '${a.name ?? key}' holds a PFIC_MTM security in USD; the §1296 mark is `
+        + 'modelled only in a foreign-currency brokerage and is skipped (design 150 §10).'
+      : `Account '${a.name ?? key}' holds a PFIC_MTM security, but the plan has no US basis `
+        + 'measure (design 149), so the §1296 mark is skipped.');
+    return null;
+  }
+  let inclusion = 0, deduction = 0, changed = false;
+  const holdings = a.holdings.map(h => {
+    if (!isPficMtmLot(h, securities)) return h;
+    if (h.allocation === ALLOCATION.BOND || h.allocation === ALLOCATION.CASH) {
+      _warnOnce(`PFIC lot '${h.id ?? h.label ?? '?'}' in '${a.name ?? key}' is ${h.allocation}; `
+        + 'a bond lot\'s fxBasisRate is its §988 principal rate, so it is not marked (design 150 §10).');
+      return h;
+    }
+    const m = markPficLot(h, ctx);
+    if (m == null) return h;
+    inclusion += m.inclusion;
+    deduction += m.deduction;
+    changed = true;
+    return m.lot;
+  });
+  if (!changed) return null;
+  return { inclusion: money(inclusion), deduction: money(deduction), holdings };
+}
+
+/**
+ * The 31 December series (annual even under design 127's monthly cadence: the election
+ * marks at the close of the taxable year).
+ * @returns {EventSeries}
+ */
+export function buildPficMtmSeries() {
+  return new EventSeries({
+    name:     'PFIC Mark to Market',
+    type:     PFIC_MTM_YEAR_END,
+    interval: 'year-end',
+    order:    PFIC_MTM_ORDER,
+    enabled:  true,
+    color:    '#6D4C41',
+  });
+}
+
+/** Measures every reached account; emits one inclusion per account and one restamp. */
+export class PficMtmYearEndHandler extends HandlerEntry {
+  static description = 'On 31 December, marks each US person\'s PFIC_MTM lots to market under §1296: the rise in dollar value is ordinary income, a fall is deductible up to the inclusions not yet reversed, and the lot\'s US basis moves by the same amount (design 150).';
+  static type        = 'PficMtmYearEndHandler';
+  static eventType   = PFIC_MTM_YEAR_END;
+
+  constructor() {
+    super(null, 'PFIC Mark to Market');
+    this.generatedActionTypes = [PFIC_MTM_INCLUSION, PFIC_MTM_APPLY];
+  }
+
+  static fromJSON(d) {
+    const h = new this();
+    h.id = d.id;
+    return h;
+  }
+
+  call({ state } = {}) {
+    const actions = [];
+    const accounts = [];
+    for (const key of Object.keys(state ?? {})) {
+      const m = measurePficAccount(state, key);
+      if (m == null) continue;
+      accounts.push(key);
+      actions.push({
+        type: PFIC_MTM_INCLUSION, stateKey: key, currency: 'USD',
+        description: state[key].name || key,
+        inclusion: m.inclusion, deduction: m.deduction,
+        // The net change to federal AGI: what a conforming state's routing reads.
+        net: money(m.inclusion - m.deduction),
+      });
+    }
+    if (accounts.length > 0) actions.push({ type: PFIC_MTM_APPLY, accounts });
+    return actions;
+  }
+}
+
+/** Restamps each listed account's PFIC lots with their marked basis and unreversed sum. */
+export class PficMtmApplyReducer extends Reducer {
+  static description = 'After the §1296 mark: re-sets each marked PFIC lot\'s fxBasisRate so its US basis is the adjusted basis, and its usPficUnreversed to the running sum of inclusions less deductions. The AU cost base is untouched (design 150 D3).';
+  static type        = 'PficMtmApplyReducer';
+  static actionType  = PFIC_MTM_APPLY;
+
+  constructor() {
+    super('PFIC Mark to Market Apply', PRIORITY.PRE_PROCESS);
+    this.reducedActionTypes = [PFIC_MTM_APPLY];
+  }
+
+  static fromJSON(d) { const r = new PficMtmApplyReducer(); r.id = d.id; return r; }
+
+  reduce(state, action) {
+    const patch = {};
+    for (const key of action?.accounts ?? []) {
+      const m = measurePficAccount(state, key);
+      if (m != null) patch[key] = { ...state[key], holdings: m.holdings };
+    }
+    return this.newState(state, patch);
+  }
+}
+
+/**
+ * The US module's booking of one `PFIC_MTM_INCLUSION` (D5).
+ *
+ * - The inclusion is ordinary income (§1296(c)(1)(A)) and net gain for the NIIT
+ *   (Reg. §1.1411-10(c)(2)(ii)). `usPficInclusionYTD` tags it for Form 8621 Part IV.
+ * - The deduction is ordinary and "allowable in computing adjusted gross income"
+ *   (§1296(c)(1)(B)). It goes to its own accumulator and enters AGI and the unrelated
+ *   deductions, as the §988 loss does: lowering `usOrdinaryIncomeYTD` would break the §904
+ *   partition (design 86 G5b).
+ * - US source, always (Q3 (a)). §1296(c)(2) sources it as a sale, and for a citizen with a
+ *   foreign tax home §865(g)(2) allows foreign source only when foreign tax of 10% of the
+ *   gain "is actually paid". Australia taxes no unrealised rise. So there is no §904 basket
+ *   entry and no FITO removal-set entry.
+ *
+ * @param {object} state
+ * @param {object} action
+ * @returns {object}
+ */
+export function bookPficMtm(state, action) {
+  const inc = Math.max(0, action?.inclusion ?? 0);
+  const ded = Math.max(0, action?.deduction ?? 0);
+  if (inc === 0 && ded === 0) return state;
+  const net = inc - ded;
+  return {
+    ...state,
+    ...(inc > 0 ? {
+      usOrdinaryIncomeYTD: state.usOrdinaryIncomeYTD + inc,
+      usPficInclusionYTD: (state.usPficInclusionYTD ?? 0) + inc,
+    } : {}),
+    ...(ded > 0 ? { usPficDeductionYTD: (state.usPficDeductionYTD ?? 0) + ded } : {}),
+    usNetInvestmentIncomeYTD: (state.usNetInvestmentIncomeYTD ?? 0) + net,
+  };
+}
+
+/**
+ * Books `PFIC_MTM_INCLUSION` on the US return. Registered by the US_TAX toolset only in a
+ * plan that declares a PFIC_MTM security, rather than as a US-module reducer function, which
+ * would add a dispatching reducer to every US plan's graph. Design 146's return share
+ * applies as it does to every tax handler: an NRA spouse's share stays off the return.
+ */
+export class PficMtmBookReducer extends Reducer {
+  static description = 'Books the year\'s §1296 inclusion (ordinary income, US source) or deduction (above the line, up to unreversed inclusions) on the US return (design 150 D5).';
+  static type        = 'PficMtmBookReducer';
+  static actionType  = PFIC_MTM_INCLUSION;
+
+  constructor() {
+    super('PFIC Mark to Market Tax', PRIORITY.TAX_CALC);
+    this.reducedActionTypes = [PFIC_MTM_INCLUSION];
+  }
+
+  static fromJSON(d) { const r = new PficMtmBookReducer(); r.id = d.id; return r; }
+
+  reduce(state, action, date) {
+    return this.newState(reduceOnUsReturn(bookPficMtm, state, action, date));
+  }
+}

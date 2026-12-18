@@ -212,6 +212,9 @@ function applySpinOff(h, spec, ctx) {
     ...reprice(h, money(mv - spunValue)),
     costBasis:         money((h.costBasis ?? 0) * (1 - f)),
     costBaseByCountry: scaleByCountry(h.costBaseByCountry, 1 - f),
+    // Design 150 — a PFIC lot's unreversed inclusions shrink with its basis. The spun-off
+    // lot is stock in another corporation, so none of them travels with it.
+    ...(h.usPficUnreversed != null ? { usPficUnreversed: money(h.usPficUnreversed * (1 - f)) } : {}),
   };
 
   const sec   = spec.newSecurity;

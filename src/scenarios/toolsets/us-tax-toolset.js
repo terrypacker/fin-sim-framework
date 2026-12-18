@@ -22,6 +22,8 @@ import { ValueType } from '../../simulation-framework/type-registry.js';
 import { DEFAULT_BRACKET_INDEX_SPREADS } from '../../finance/tax/inflation-adjusted-tax-rates.js';
 import { usFilingStatusPatch, usNraSpouseRecord, US_NRA_SPOUSE_ELECTION } from '../../finance/tax/us/us-filing-status.js';
 import { resolveResidencyMoves } from '../../finance/residency-moves.js';
+import { PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer, buildPficMtmSeries,
+  declaresPficMtm, PFIC_MTM_INCLUSION, PFIC_MTM_APPLY } from '../../finance/tax/us/pfic-mtm.js';
 
 /**
  * US_TAX toolset — declarative shell around TaxService.
@@ -41,9 +43,18 @@ export const US_TAX = {
   dependencies: ['US_BANKING'],
 
   types: {
-    handlers: [UsPeriodAdvanceHandler, UsTaxSettleHandler, UsTaxFileHandler],
-    reducers: [UsPeriodAdvanceReducer, UsTaxSettleApplyReducer, UsTaxPaymentDebitReducer, BalanceSnapshotReducer, UsTaxFileApplyReducer],
+    handlers: [UsPeriodAdvanceHandler, UsTaxSettleHandler, UsTaxFileHandler, PficMtmYearEndHandler],
+    reducers: [UsPeriodAdvanceReducer, UsTaxSettleApplyReducer, UsTaxPaymentDebitReducer, BalanceSnapshotReducer, UsTaxFileApplyReducer,
+      PficMtmApplyReducer, PficMtmBookReducer],
     actions: [
+      // Design 150 — one account's §1296 year, in USD: the inclusion, the deduction, and
+      // their net (what a conforming state reads). Declared because pickPayload keeps only
+      // declared fields (design 149's fe4816e1 lesson).
+      { type: PFIC_MTM_INCLUSION, cc: 'US',
+        fields: { stateKey: ValueType.text(), currency: ValueType.text(), description: ValueType.text(),
+                  inclusion: ValueType.currency('USD'), deduction: ValueType.currency('USD'),
+                  net: ValueType.currency('USD') } },
+      { type: PFIC_MTM_APPLY, cc: null, fields: { accounts: ValueType.any() } },
       { type: 'US_PERIOD_ADVANCE',  fields: { period: ValueType.any() } },
       { type: 'US_TAX_SETTLE_APPLY', family: 'TAX_SETTLE_APPLY', cc: 'US',
         // fxRate — USD/AUD in force at the settle, reported on the return
@@ -269,15 +280,16 @@ export const US_TAX = {
   },
 
   schedules(context) {
-    return _getContributions(context).events;
+    return [..._getContributions(context).events, ..._pficMtm(context).events];
   },
 
   handlers(context) {
-    return _getContributions(context).handlers;
+    return [..._getContributions(context).handlers, ..._pficMtm(context).handlers];
   },
 
   reducers(context) {
-    return [..._getContributions(context).reducers, ..._getBalanceSnapshotReducer(context)];
+    return [..._getContributions(context).reducers, ..._getBalanceSnapshotReducer(context),
+      ..._pficMtm(context).reducers];
   },
 };
 
@@ -294,6 +306,24 @@ function _getContributions(context) {
     context.accountService, context.stateRegistry, context.parameters ?? {},
   );
   return context._usTaxCapture;
+}
+
+/**
+ * Design 150 — the §1296 year end, only in a plan that declares a PFIC_MTM security, so
+ * every other plan keeps its exact event queue and reducer graph.
+ */
+function _pficMtm(context) {
+  if (context._pficMtm) return context._pficMtm;
+  if (!declaresPficMtm(context.securities)) {
+    context._pficMtm = { events: [], handlers: [], reducers: [] };
+    return context._pficMtm;
+  }
+  const series  = buildPficMtmSeries();
+  const handler = new PficMtmYearEndHandler();
+  handler.handledEvents.push(series);
+  context._pficMtm = { events: [series], handlers: [handler],
+    reducers: [new PficMtmApplyReducer(), new PficMtmBookReducer()] };
+  return context._pficMtm;
 }
 
 function _getBalanceSnapshotReducer(context) {

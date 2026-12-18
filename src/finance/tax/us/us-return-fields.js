@@ -70,6 +70,9 @@ export const US_YTD_FIELDS = Object.freeze(['usOrdinaryIncomeYTD', 'usNegativeIn
        // carryforward of their own (a loss that outruns income becomes an NOL, which
        // this model does not have — stated in design 86 §3 "Out of scope").
        'usSection988GainYTD', 'usSection988LossYTD', 'usSection988DisallowedLossYTD',
+       // design 150 — the year's §1296 inclusion (a tag inside usOrdinaryIncomeYTD) and its
+       // deduction. Per-year: the running sum that limits the deduction lives on each lot.
+       'usPficInclusionYTD', 'usPficDeductionYTD',
        // #792 — the year's signed bond interest. Per-year: the regulation's carryforward
        // of an unabsorbed deflation adjustment is not modelled (us-tax-rates-base.js).
        'usBondInterestYTD',

@@ -1,6 +1,6 @@
 # Design 150 — §1296 mark-to-market for a US person's AU-domiciled funds (#844)
 
-**Status:** PROPOSED 18 Dec 2026. Q1–Q6 in §9 await the owner.
+**Status:** ACCEPTED 18 Dec 2026. The owner took every recommendation in §9: Q1 yes, Q2 (a), Q3 (a), Q4 as stated, Q5 file separately (#882), Q6 yes. Phase 1 BUILT (§10).
 **Closes:** #844. **Builds on:** #780 phase 1 (the load-time advisory, `src/scenarios/pfic-advisory.js`), design 115 §13 (the PFIC chain and the look-through assumption), design 149 (a lot's USD basis, `fxBasisRate`), design 142 (the AU cost base, which this must not touch), design 146 (the NRA-spouse return share).
 
 ## 1. The defect
@@ -165,3 +165,50 @@ Design 139's rule applies: run `scripts/lab/perf-path.mjs --ab` in both orders b
 - **Q4 — opening lots.** An authored `fxBasisRate` means the lot's US adjusted basis at the plan start (the last 31 December FMV if it was already being marked), and an authored `usPficUnreversed` its running sum, defaulting to 0. With neither, design 149's opening rate applies, so the first mark measures from cost. Recommended as stated.
 - **Q5 — §1296(l).** File it as its own issue for a non-citizen who becomes a US person while holding a PFIC, or fold it in here? Recommended: file it. No plan the owner uses has such a person.
 - **Q6 — gold.** Leave the per-product question of whether an AU gold ETF is a corporation to the author's declaration (D1), and research a product only when a plan holds one? Recommended yes. That answers the issue's point 4 by making the choice declarable, not by deciding it.
+
+## 10. Phase 1 as built (18 Dec 2026)
+
+**The module: `src/finance/tax/us/pfic-mtm.js`.**
+- `markPficLot` marks one lot: FMV at the 31 December spot rate, US basis `costBasis ÷ (fxBasisRate ?? opening)`, the inclusion or the capped deduction, then the rate re-set and `usPficUnreversed` updated.
+- `measurePficAccount` marks an account. The handler and the apply reducer both call it on the same state, so they cannot disagree.
+- `PficMtmYearEndHandler` emits one `PFIC_MTM_INCLUSION` per account (USD: `inclusion`, `deduction` and their `net`), then one `PFIC_MTM_APPLY`.
+- `isUsPerson` means a US citizen (the person record's default) or anyone US-resident.
+
+**Booking: a dedicated reducer, not a US-module function.** `PficMtmBookReducer` books the action through design 146's `reduceOnUsReturn`. A US-module reducer function would have added a `DynamicTaxReducer` to every US plan's graph. The bookings are as D5 says:
+- the inclusion goes to `usOrdinaryIncomeYTD`, `usNetInvestmentIncomeYTD` and the tag `usPficInclusionYTD`;
+- the deduction goes to `usPficDeductionYTD`, which `computeTax` takes off AGI and adds to the unrelated deductions beside the §988 loss;
+- both fields reset with the year (`US_YTD_FIELDS`);
+- the return shows a zero-effect inclusion line and a deduction line.
+
+**States.** A conforming state reads the `net` through a new `OPTIONAL_STATE_INCOME_ROUTING` entry. The state toolset adds that reducer only in a plan that declares a PFIC.
+
+**Wiring.** The US_TAX toolset adds the series (order 70) and both reducers only when `declaresPficMtm(context.securities)`. The classes are registered in the serializer, and `src/index.js` is regenerated.
+
+**The lot field.**
+- `usPficUnreversed` is written only when present, so no golden gains the key.
+- It is scaled on a FIFO partial, `resize` and a spin-off parent, and summed on compaction, where it is a mergeable field and not part of the key.
+- The spin-off child takes none of it, because it is stock in another corporation.
+
+**The security field.** `usTaxVehicle` is in `SECURITY_FIELDS`. `makeSecurity` refuses `PFIC_1291` and `PFIC_QEF` by name. The value is read from the security only: lots pass through `Holding`, which would drop an inline field. Where D1 allowed it inline on a lot, phase 1 does not support that.
+
+**Editors.**
+- The security form has a "US tax" section with the vehicle select.
+- A lot whose security is PFIC_MTM shows "US basis rate" (`fxBasisRate`) and "Unreversed (USD)" (Q4). No other lot shows either.
+
+**The advisory (D10)** is silent for an AU brokerage whose every non-cash lot names a declared security. Otherwise it names the undeclared securities. An account with no lots still warns.
+
+**D7 needed no code.** The model taxes every dividend at ordinary rates, because it has no qualified-dividend rate. A PFIC's dividends are therefore already non-qualified.
+
+**Not marked, with a warning (filed):**
+- **a PFIC BOND lot (#883)**: G9 reads a BOND's `fxBasisRate` as its §988 principal rate;
+- **a PFIC lot in a USD account (#884)**: `usBaseMul` reads no rate there;
+- **a lot with no positive cost basis**: no rate can carry its basis;
+- **any lot in a plan with the design 149 measure off.**
+
+**Tests.**
+- `tests/unit/evt-pfic-mtm.test.mjs` has 12 tests: §5's worked example, the cap, the sale from the adjusted basis, the account gates, handler and apply, booking and AGI, the vehicle field, the per-share sum, toolset gating, and a full International Retirement run in which an AU fund lot is marked.
+- `pfic-advisory.test.mjs` PFIC-4 covers the advisory.
+- `tests/viz/editors/pfic-lot-fields.test.mjs` covers the lot fields.
+- All 8,975 unit tests (goldens included, all byte-identical) and all 2,041 viz tests pass. The help gate is clean.
+
+**Perf.** The benchmark plan was run with `perf-path --ab` from two scratchpad worktrees, 4 rounds each way. The new tree read +1.0% in one order and +0.5% in the other, and the fastest runs were within 3 ms of each other. That is within the location noise the probe is known for. The plan holds no PFIC, so its only new work is a null check per partial lot.

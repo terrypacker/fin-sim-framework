@@ -73,6 +73,8 @@ export const SECURITY_FIELDS = Object.freeze([
   'hedgeRatio', 'hedgeTaxTreatment',
   // tax attributes
   'taxExemption', 'issuingState', 'isGold',
+  // design 150 — how the US taxes a holder of this instrument (US_TAX_VEHICLES)
+  'usTaxVehicle',
   // §1091 "substantially identical" — design 94 §8.1c
   'identityGroup',
   // bond instrument fields (design 94 §5.1); absent on an equity security
@@ -81,6 +83,22 @@ export const SECURITY_FIELDS = Object.freeze([
   // #788 — the price per unit at 30 June 2027, for a run that starts after that date
   'auPriceJune2027',
 ]);
+
+/**
+ * Design 150 D1 — the US tax vehicles a security may declare.
+ *
+ * - `DIRECT`: a share in an operating company, or a trust the US looks through. Taxed as
+ *   any capital asset (or as a collectible, with `isGold`).
+ * - `PFIC_MTM`: stock in a passive foreign investment company held under a §1296
+ *   mark-to-market election, which every US holder is taken to have made from the start
+ *   of their holding (`pfic-mtm.js`).
+ *
+ * Absent means undeclared: taxed as `DIRECT`, and the #780 advisory still names it.
+ */
+export const US_TAX_VEHICLE = Object.freeze({ DIRECT: 'DIRECT', PFIC_MTM: 'PFIC_MTM' });
+export const US_TAX_VEHICLES = Object.freeze(Object.values(US_TAX_VEHICLE));
+/** §1291 (no election) and §1293 (QEF): named so they are refused, not silently ignored. */
+export const RESERVED_US_TAX_VEHICLES = Object.freeze(['PFIC_1291', 'PFIC_QEF']);
 
 /**
  * A frozen, plain-data instrument record.
@@ -101,6 +119,15 @@ export function makeSecurity(spec = {}) {
   }
   if (spec.hedgeTaxTreatment != null && !['ALIGNED', 'INCOME'].includes(spec.hedgeTaxTreatment)) {
     throw new Error(`Security '${spec.id}': hedgeTaxTreatment must be ALIGNED or INCOME, got '${spec.hedgeTaxTreatment}'.`);
+  }
+  // Design 150 D1 — one of the two modelled vehicles, or silence (an explicit null is the
+  // same statement: undeclared). The PFIC routes the model does not build are refused by
+  // name, so a plan cannot believe it is getting §1291 or QEF treatment.
+  if (spec.usTaxVehicle != null && !US_TAX_VEHICLES.includes(spec.usTaxVehicle)) {
+    const reserved = RESERVED_US_TAX_VEHICLES.includes(spec.usTaxVehicle);
+    throw new Error(`Security '${spec.id}': usTaxVehicle '${spec.usTaxVehicle}' `
+      + (reserved ? 'is reserved and not modelled (design 150 §8); use PFIC_MTM or DIRECT.'
+                  : `must be one of ${US_TAX_VEHICLES.join(', ')}.`));
   }
   const out = { id: spec.id };
   for (const f of SECURITY_FIELDS) {

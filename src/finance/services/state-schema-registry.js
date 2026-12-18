@@ -737,6 +737,8 @@ export class StateSchemaRegistry {
     // Design 149 (and 87 G9 on a bond) — units of the account's currency per USD at the lot's
     // US acquisition.
     this.registerPattern('*.holdings.*.fxBasisRate',   ParameterValueType.fxRate());
+    // Design 150 — a PFIC lot's §1296(d) unreversed inclusions, always USD.
+    this.registerPattern('*.holdings.*.usPficUnreversed', ParameterValueType.currency('USD'));
 
     // Account / asset settings that are not money.
     this.registerPattern('*.drawdownPriority',      ParameterValueType.integer());

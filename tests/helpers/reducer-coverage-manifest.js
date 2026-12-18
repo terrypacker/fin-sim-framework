@@ -116,6 +116,8 @@ export const COVERED = [
   'AccumulateConsumptionUtilityReducer',
   // CGT event I1 on leaving Australia (design 143 phase 2) — evt-au-cgt-i1.test.mjs
   'AuCgtI1ApplyReducer',
+  // §1296 mark-to-market (design 150 phase 1) — evt-pfic-mtm.test.mjs
+  'PficMtmApplyReducer', 'PficMtmBookReducer',
 
   // D — top-level finance (reducer-postconditions-finance.test.mjs)
   'ExpenseDebitReducer', 'ReplenishSavingsReducer', 'InflationAdjustReducer',

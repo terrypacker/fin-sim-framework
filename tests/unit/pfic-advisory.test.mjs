@@ -29,3 +29,17 @@ test('PFIC-3: a joint account names each US citizen; a missing citizen list mean
   assert.match(w[0], /"b"/);
   assert.match(w[1], /"c"/);
 });
+
+test('PFIC-4 (design 150 D10): declared securities silence it; an undeclared one is named', () => {
+  const persons = [{ id: 'p1', name: 'Ann', citizen: ['US'] }];
+  const securities = [{ id: 'VAS', usTaxVehicle: 'PFIC_MTM' }, { id: 'BHP', usTaxVehicle: 'DIRECT' }, { id: 'IOZ' }];
+  const lot = (securityId) => ({ allocation: 'EQUITY', securityId, marketValue: 1 });
+  assert.deepEqual(pficExposureWarnings({ persons, securities,
+    accounts: [au({ ownerId: 'p1', holdings: [lot('VAS'), lot('BHP'), { allocation: 'CASH', marketValue: 5 }] })] }), []);
+  const w = pficExposureWarnings({ persons, securities,
+    accounts: [au({ ownerId: 'p1', holdings: [lot('VAS'), lot('IOZ'), { allocation: 'EQUITY', marketValue: 1 }] })] });
+  assert.equal(w.length, 1);
+  assert.match(w[0], /undeclared: IOZ \(issue #780, design 150\)/);
+  assert.equal(pficExposureWarnings({ persons, securities, accounts: [au({ ownerId: 'p1', holdings: [] })] }).length, 1,
+    'an empty account still warns: what it will buy is unknown');
+});

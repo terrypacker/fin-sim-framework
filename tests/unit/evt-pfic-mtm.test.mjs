@@ -1,0 +1,218 @@
+/*
+ * Copyright (c) 2026 Terry Packer.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+/**
+ * Design 150 (#844) phase 1 — the §1296 mark-to-market of a US person's PFIC lots.
+ *
+ * Rates are AUD per USD (`effectiveExchangeRates.USD_AUD`, a lot's `fxBasisRate`). The
+ * numbers are design 150 §5's worked example: A$10,000 bought at 1.50 (US basis $6,667).
+ */
+
+import { test } from 'node:test';
+import assert   from 'node:assert/strict';
+
+import {
+  markPficLot, measurePficAccount, isUsPerson, declaresPficMtm, bookPficMtm,
+  PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer,
+  PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_YEAR_END, PFIC_MTM_ORDER,
+} from '../../src/finance/tax/us/pfic-mtm.js';
+import { makeSecurity } from '../../src/finance/holdings/security.js';
+import { Holding } from '../../src/finance/holdings/holding.js';
+import { consumeHoldings } from '../../src/finance/holdings/holdings-fifo.js';
+import { compactLots, LOT_POLICIES, resize } from '../../src/finance/holdings/holding-utils.js';
+import { usFxContext } from '../../src/finance/holdings/us-fx-basis.js';
+import { UsTaxRates2026 } from '../../src/finance/tax/us/us-tax-rates-2026.js';
+import { US_YTD_FIELDS } from '../../src/finance/tax/us/us-return-fields.js';
+import { US_TAX } from '../../src/scenarios/toolsets/us-tax-toolset.js';
+import { loadScenarioSim, NO_STARTING_RATES } from '../helpers/scenario-harness.js';
+
+const close = (a, b, msg, tol = 0.02) => assert.ok(Math.abs((a ?? 0) - b) < tol, `${msg}: got ${a}, want ${b}`);
+
+const SECURITIES = {
+  VAS: makeSecurity({ id: 'VAS', usTaxVehicle: 'PFIC_MTM' }),
+  BHP: makeSecurity({ id: 'BHP', usTaxVehicle: 'DIRECT' }),
+};
+
+/** An AUD brokerage owned by one person, with a PFIC lot and a direct share. */
+function world({ mv = 11_000, spot = 1.40, person = { id: 'p1', residency: 'AU', citizen: ['US'] },
+                 lot = {}, currency = 'AUD' } = {}) {
+  return {
+    people: { primary: person },
+    usFxOpeningRate: 1.50,
+    effectiveExchangeRates: { USD_AUD: spot },
+    securities: SECURITIES,
+    usOrdinaryIncomeYTD: 0,
+    au: { type: 'brokerage', name: 'AU broker', currency, ownershipType: 'sole', ownerId: 'p1', holdings: [
+      { id: 'fund', allocation: 'EQUITY', securityId: 'VAS', marketValue: mv, costBasis: 10_000,
+        fxBasisRate: 1.50, purchaseDate: '2025-01-01', ...lot },
+      { id: 'share', allocation: 'EQUITY', securityId: 'BHP', marketValue: 5_000, costBasis: 4_000,
+        fxBasisRate: 1.50, purchaseDate: '2025-01-01' },
+    ] },
+  };
+}
+
+test('PFIC-1: a rise in dollar value is included; the US basis rises by it and the AU base does not (the issue\'s test)', () => {
+  const m = markPficLot(world().au.holdings[0], { usSpot: 1.40, usOpeningRate: 1.50 });
+  close(m.inclusion, 11_000 / 1.40 - 10_000 / 1.50, 'FMV $7,857 less basis $6,667');
+  assert.equal(m.deduction, 0);
+  close(m.lot.costBasis / m.lot.fxBasisRate, 11_000 / 1.40, 'the adjusted basis is the FMV');
+  assert.equal(m.lot.costBasis, 10_000, 'the AU (and generic) cost base is untouched');
+  assert.equal(m.lot.usPficUnreversed, m.inclusion, '§1296(d): the inclusion is now unreversed');
+});
+
+test('PFIC-2: a fall is deductible only up to the unreversed inclusions (§1296(a)(2))', () => {
+  const y1 = markPficLot(world().au.holdings[0], { usSpot: 1.40, usOpeningRate: 1.50 }).lot;
+  // Y2: A$10,500 at 1.60 = $6,563, $1,294 under the $7,857 basis; only $1,190 is unreversed.
+  const y2 = markPficLot({ ...y1, marketValue: 10_500 }, { usSpot: 1.60 });
+  close(y2.deduction, 11_000 / 1.40 - 10_000 / 1.50, 'capped at the Y1 inclusion');
+  assert.equal(y2.inclusion, 0);
+  assert.equal(y2.lot.usPficUnreversed, 0);
+  close(y2.lot.fxBasisRate, 1.50, 'back to the original dollar basis', 1e-6);
+  // A lot with no inclusions behind it deducts nothing (Reg. §1.1296-1(c)(7) Example 6).
+  assert.equal(markPficLot(world({ mv: 9_000 }).au.holdings[0], { usSpot: 1.50 }), null);
+});
+
+test('PFIC-3: the year\'s sale is measured from the adjusted basis (design 150 §5)', () => {
+  let lot = markPficLot(world().au.holdings[0], { usSpot: 1.40 }).lot;
+  lot = markPficLot({ ...lot, marketValue: 10_500 }, { usSpot: 1.60 }).lot;
+  const r = consumeHoldings([{ ...lot, marketValue: 12_000 }], 12_000, { usSpot: 1.45, usOpeningRate: 1.50 });
+  close((12_000 - r.realizedBasisByCountry.US) / 1.45, 12_000 / 1.45 - 10_000 / 1.50, 'the $1,609 dollar gain');
+});
+
+test('PFIC-4: the account measure reaches PFIC lots only, for a US-person owner in a foreign-currency brokerage', () => {
+  const s = world();
+  const m = measurePficAccount(s, 'au');
+  assert.equal(m.holdings[1], s.au.holdings[1], 'a DIRECT share is not marked');
+  assert.ok(m.inclusion > 0);
+  const nonUs = world({ person: { id: 'p1', residency: 'AU', citizen: ['AU'] } });
+  assert.equal(measurePficAccount(nonUs, 'au'), null, 'an Australian who is not a US person');
+  const resident = world({ person: { id: 'p1', residency: 'US', citizen: ['AU'] } });
+  assert.ok(measurePficAccount(resident, 'au') != null, 'a US resident is a US person whatever the citizenship');
+  assert.equal(measurePficAccount(world({ currency: 'USD' }), 'au'), null, 'a USD account is not marked (§10)');
+  const bond = world({ lot: { allocation: 'BOND' } });
+  assert.equal(measurePficAccount(bond, 'au'), null, 'a BOND lot\'s rate is G9\'s, so it is not marked');
+  const off = { ...world(), usFxOpeningRate: undefined };
+  assert.equal(measurePficAccount(off, 'au'), null, 'no design 149 measure, no mark');
+  assert.equal(isUsPerson({ residency: 'AU' }), true, 'a person with no citizen list is a US citizen (person.js)');
+});
+
+test('PFIC-5: the handler emits one inclusion and one restamp; the apply reducer writes the marked lots', () => {
+  const s = world();
+  const actions = new PficMtmYearEndHandler().call({ state: s });
+  assert.deepEqual(actions.map(a => a.type), [PFIC_MTM_INCLUSION, PFIC_MTM_APPLY]);
+  const inc = actions[0];
+  assert.equal(inc.stateKey, 'au');
+  assert.equal(inc.currency, 'USD');
+  assert.equal(inc.net, inc.inclusion);
+  const out = new PficMtmApplyReducer().reduce(structuredClone(s), actions[1]);
+  const fund = out.au.holdings[0];
+  assert.equal(fund.usPficUnreversed, inc.inclusion);
+  assert.equal(fund.costBasis, 10_000);
+  assert.equal(fund.costBaseByCountry, undefined, 'no AU base is written');
+  assert.deepEqual(out.au.holdings[1], s.au.holdings[1]);
+  // A second mark on the same day moves nothing: the basis is already the FMV.
+  assert.deepEqual(new PficMtmYearEndHandler().call({ state: out }), []);
+});
+
+test('PFIC-6: the booking — ordinary income, NIIT net gain, a tag; the deduction on its own line', () => {
+  const s = { usOrdinaryIncomeYTD: 100, usNetInvestmentIncomeYTD: 10 };
+  const a = bookPficMtm(s, { inclusion: 1_190, deduction: 0 });
+  assert.equal(a.usOrdinaryIncomeYTD, 1_290);
+  assert.equal(a.usPficInclusionYTD, 1_190);
+  assert.equal(a.usNetInvestmentIncomeYTD, 1_200, 'Reg. §1.1411-10(c)(2)(ii)');
+  assert.equal(a.foreignPassiveIncomeYTD, undefined, 'US source: no §904 basket (Q3 (a))');
+  const b = bookPficMtm(s, { inclusion: 0, deduction: 500 });
+  assert.equal(b.usOrdinaryIncomeYTD, 100, 'never a negative in ordinary income (design 86 G5b)');
+  assert.equal(b.usPficDeductionYTD, 500);
+  assert.equal(b.usNetInvestmentIncomeYTD, -490);
+  assert.equal(bookPficMtm(s, { inclusion: 0, deduction: 0 }), s);
+  assert.ok(US_YTD_FIELDS.includes('usPficInclusionYTD') && US_YTD_FIELDS.includes('usPficDeductionYTD'),
+    'both reset with the year');
+  const r = new PficMtmBookReducer().reduce({ ...s }, { type: PFIC_MTM_INCLUSION, inclusion: 50, deduction: 0 });
+  assert.equal(r.usOrdinaryIncomeYTD, 150);
+});
+
+test('PFIC-7: the deduction comes off AGI above the line (§1296(c)(1)(B))', () => {
+  const base = { usOrdinaryIncomeYTD: 80_000, usCapitalGainsYTD: 0, usFilingSingle: true };
+  const without = new UsTaxRates2026().computeTax(base);
+  const withDed = new UsTaxRates2026().computeTax({ ...base, usPficDeductionYTD: 5_000 });
+  close(without.adjustedGrossIncome - withDed.adjustedGrossIncome, 5_000, 'AGI falls by the deduction');
+  assert.ok(withDed.netLiability < without.netLiability);
+});
+
+test('PFIC-8: the vehicle field — two modelled values, reserved ones refused by name', () => {
+  assert.equal(makeSecurity({ id: 'x', usTaxVehicle: 'PFIC_MTM' }).usTaxVehicle, 'PFIC_MTM');
+  assert.equal('usTaxVehicle' in makeSecurity({ id: 'y' }), false, 'absent stays absent (rule 2)');
+  assert.throws(() => makeSecurity({ id: 'z', usTaxVehicle: 'PFIC_1291' }), /reserved and not modelled/);
+  assert.throws(() => makeSecurity({ id: 'z', usTaxVehicle: 'pfic' }), /must be one of/);
+  assert.equal(declaresPficMtm([{ id: 'a' }, { id: 'b', usTaxVehicle: 'PFIC_MTM' }]), true);
+  assert.equal(declaresPficMtm({ a: { id: 'a', usTaxVehicle: 'DIRECT' } }), false);
+});
+
+test('PFIC-9: the unreversed sum is per share — a partial sale, a resize and a merge carry it', () => {
+  const lot = { id: 'l', allocation: 'EQUITY', marketValue: 1_000, costBasis: 800, fxBasisRate: 1.2,
+                usPficUnreversed: 100, purchaseDate: '2020-01-01' };
+  const r = consumeHoldings([lot], 250, { usSpot: 1.5 });
+  assert.equal(r.newHoldings[0].usPficUnreversed, 75);
+  assert.equal(resize(lot, 0.4).usPficUnreversed, 40);
+  // Two seasoned rebalance vintages that differ only in their unreversed sums merge, and the
+  // merged lot carries both: compaction does not key on the field (design 150 D3).
+  const vintage = { ...lot, id: 'reb-1', fxBasisRate: 1.2 };
+  const merged = compactLots([vintage, { ...vintage, id: 'reb-2', fxBasisRate: 1.6, usPficUnreversed: 20 }],
+    { asOfMs: Date.parse('2030-01-01'), policy: LOT_POLICIES.REBALANCE });
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].usPficUnreversed, 120);
+  close(merged[0].costBasis / merged[0].fxBasisRate, 800 / 1.2 + 800 / 1.6, 'the dollar bases add', 1e-3);
+  const h = Holding.fromJSON({ allocation: 'EQUITY', marketValue: 1, costBasis: 1, usPficUnreversed: 5 });
+  assert.equal(h.toJSON().usPficUnreversed, 5);
+  assert.equal('usPficUnreversed' in Holding.fromJSON({ allocation: 'EQUITY' }).toJSON(), false,
+    'absent on every other lot, so no golden gains the key');
+});
+
+test('PFIC-10: the series and reducers exist only in a plan that declares a PFIC_MTM security', () => {
+  const ctx = (securities) => ({
+    startDate: new Date('2026-01-01'), endDate: new Date('2028-01-01'), people: [], parameters: {},
+    securities,
+  });
+  const has = (c) => US_TAX.schedules(c).some(e => e.type === PFIC_MTM_YEAR_END);
+  assert.equal(has(ctx([])), false);
+  assert.equal(has(ctx([{ id: 'a', usTaxVehicle: 'DIRECT' }])), false);
+  const c = ctx([{ id: 'a', usTaxVehicle: 'PFIC_MTM' }]);
+  assert.equal(has(c), true);
+  assert.equal(US_TAX.schedules(c).find(e => e.type === PFIC_MTM_YEAR_END).order, PFIC_MTM_ORDER);
+  assert.ok(US_TAX.handlers(c).some(h => h.handledEvents?.some(e => e.type === PFIC_MTM_YEAR_END)));
+  const names = US_TAX.reducers(c).map(r => r.constructor.name);
+  assert.ok(names.includes('PficMtmApplyReducer') && names.includes('PficMtmBookReducer'));
+  assert.equal(US_TAX.reducers(ctx([])).some(r => r.constructor.name === 'PficMtmBookReducer'), false);
+});
+
+test('PFIC-11: usFxContext is what the mark reads — today\'s spot and the opening rate', () => {
+  const s = world();
+  assert.deepEqual(usFxContext(s, s.au), { usSpot: 1.40, usOpeningRate: 1.50 });
+});
+
+test('PFIC-12: in a full run, a US citizen\'s AU fund lot is marked each 31 December', () => {
+  const { sim } = loadScenarioSim({
+    params: { ...NO_STARTING_RATES },
+    mutateCfg: (cfg) => {
+      cfg.securities = [...(cfg.securities ?? []), { id: 'VAS', usTaxVehicle: 'PFIC_MTM' }];
+      cfg.accounts.find(a => a.role === 'au-stock').holdings = [{ id: 'fund', allocation: 'EQUITY',
+        securityId: 'VAS', marketValue: 100_000, costBasis: 80_000, purchaseDate: '2020-01-01' }];
+    },
+    stepTo: new Date('2027-01-02'),
+  });
+  const s = sim.state ?? sim.currentState;
+  const fund = s.auStockAccount.holdings.find(h => h.securityId === 'VAS');
+  assert.ok(fund.usPficUnreversed > 0, 'the first year end included the rise');
+  assert.notEqual(fund.fxBasisRate, s.usFxOpeningRate, 'the US basis moved');
+  assert.equal(fund.costBaseByCountry ?? null, null, 'no AU base was written');
+  close(fund.costBasis / fund.fxBasisRate - fund.usPficUnreversed, fund.costBasis / s.usFxOpeningRate,
+    'adjusted basis = the cost at the opening rate + the unreversed inclusions', 0.05);
+});

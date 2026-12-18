@@ -4,14 +4,14 @@ kind: node
 title: Security
 node: security
 panels: [config-list, securities, holdings]
-design: [94-equity-as-security-positions.md, 66-bond-fidelity.md, 93-holding-units-substrate.md]
+design: [94-equity-as-security-positions.md, 66-bond-fidelity.md, 93-holding-units-substrate.md, 150-pfic-mark-to-market.md]
 sources: [src/visualization/assets/security-editor.js]
 stamps:
   panel:config-list: c29391
   panel:securities: b9f2ef
   panel:holdings: 962055
-  node:security: 86a38d
-  src/visualization/assets/security-editor.js: b4189d
+  node:security: 9282d6
+  src/visualization/assets/security-editor.js: 7a9dff
 ---
 
 An instrument definition: what a position is a position *in*. A lot in an account
@@ -57,4 +57,5 @@ rather than an edit here.
 - `duration` — Modified duration — how far a rate move marks the price. The larger it is, the more of the plan's risk is in rates rather than equities.
 - `zeroCoupon` — No cash coupon: the price accretes to par and the accretion is imputed as ordinary income anyway, by the month under monthly earnings, so a lot accretes only while it is held. The tax arrives without the cash, which is the point of modelling it.
 - `inflationLinked` — Principal indexes to CPI, and the accretion is imputed ordinary income. Same shape as a zero: taxable before it is spendable.
+- `usTaxVehicle` — How the US taxes a holder: as a share, or as a passive foreign investment company under the mark-to-market election, which is what most Australian ETFs and managed funds are for a US person. A PFIC is marked each 31 December: the year's rise in dollar value is ordinary income, a fall is deductible only up to income already included, and the Australian cost base never moves. Silent taxes it as a share and keeps the brokerage warning.
 - `auPriceJune2027` — The security's price per unit on 30 June 2027, in its own currency. A plan that starts after that date uses it to value each holding (units × price) for Australia's 2027 deemed sale and reacquisition. Holdings without a unit count, or a security left blank, get an estimate from steady growth between the purchase and the start.

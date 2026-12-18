@@ -466,6 +466,8 @@ export function resize(h, factor) {
       out.costBaseByCountry[c] = +((v ?? 0) * f).toFixed(2);
     }
   }
+  // Design 150 — a PFIC lot's unreversed inclusions are per share, like its basis.
+  if (h.usPficUnreversed != null) out.usPficUnreversed = +(h.usPficUnreversed * f).toFixed(2);
   return syncHolding(out);
 }
 
@@ -1341,6 +1343,7 @@ function _mergeableFields(policy) {
     'pricePerUnit',
     'acquisitionPriceLevel',   // basis-weighted harmonic mean
     'auFxBasisRate',           // design 142: AU-base-weighted mean (presence is keyed below)
+    'usPficUnreversed',        // design 150: summed
   ]);
   for (const f of Object.keys(policy.blendByValue ?? {})) out.add(f);
   if (policy.sumCountryBases) { out.add('costBaseByCountry'); out.add('acquisitionDateByCountry'); }
@@ -1404,7 +1407,7 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
     for (const i of idxs) if (_purchaseTs(holdings[i]) < _purchaseTs(holdings[keep])) keep = i;
     const base = holdings[keep];
 
-    let units = 0, mv = 0, basis = 0, basisOverLevel = 0;
+    let units = 0, mv = 0, basis = 0, basisOverLevel = 0, pficUnrev = null;
     let faceSum = 0, anyFace = false;
     const blendMv = {};
     const byCountry = {}, dateByCountry = {};
@@ -1422,6 +1425,7 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
         blendMv[f] = (blendMv[f] ?? 0) + (h[f] ?? 0) * (h.marketValue ?? 0);
       }
       if (h.acquisitionPriceLevel > 0) basisOverLevel += (h.costBasis ?? 0) / h.acquisitionPriceLevel;
+      if (h.usPficUnreversed != null) pficUnrev = (pficUnrev ?? 0) + h.usPficUnreversed;
       if (policy.sumCountryBases) {
         for (const [c, v] of Object.entries(h.costBaseByCountry ?? {})) {
           byCountry[c] = +((byCountry[c] ?? 0) + (v ?? 0)).toFixed(2);
@@ -1451,6 +1455,8 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
     // Design 142 — AU-base-weighted, so the merged lot's AUD cost is the sum of its parts'.
     const auFx = mergedAuFxRate(idxs.map(i => holdings[i]));
     if (auFx !== undefined) merged[AU_FX_BASIS_RATE] = auFx;
+    // Design 150 — §1296(d) is a per-share running sum, so a merged lot carries the total.
+    if (pficUnrev != null) merged.usPficUnreversed = +pficUnrev.toFixed(2);
     // Design 149 — the USD rate: a non-debt lot's harmonic and basis-weighted, a BOND's G9
     // rate harmonic and principal-weighted (phase 3), so the merged lot's USD cost is the sum
     // of its parts'. Bonds that share one rate keep it exactly.

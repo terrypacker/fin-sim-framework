@@ -359,6 +359,10 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
       // via BOTH `agi` and `unrelatedDeductions` is what keeps the Form 1116
       // identity exact; that is the same pair usNegativeIncomeYTD uses.
       usSection988LossYTD    = 0,
+      // Design 150 — the §1296(a)(2) deduction, stored positive. "Allowable in computing
+      // adjusted gross income" (§1296(c)(1)(B)), so it takes the §988 loss's route: AGI and
+      // the unrelated deductions, never a negative in usOrdinaryIncomeYTD.
+      usPficDeductionYTD     = 0,
       // #792 — the year's signed federal bond interest (coupons + accretion), a subset
       // of usOrdinaryIncomeYTD. Absent on every state with no bond income.
       usBondInterestYTD      = 0,
@@ -462,7 +466,7 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     // loss deduction belongs in the same place (§62(a)(3)).
     const agiBeforeLosses = usOrdinaryIncomeYTD + capLoss.shortTermGain - capLoss.allowance
                             - usNegativeIncomeYTD - seDeduction - usSection988LossYTD
-                            - invInt.allowed;
+                            - usPficDeductionYTD - invInt.allowed;
     // Step 1-: §461(l) and the §172 net operating loss (design 134 step 4g). A business loss
     // over the threshold is added back and carried as an NOL; a loss the rest of the return
     // cannot absorb is carried too; last years' NOL comes off here, above the line.
@@ -753,6 +757,10 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
     const unrelatedDeductions   = belowTheLine + seDeduction + Math.max(0, usNegativeIncomeYTD)
                                   + bondDeflationLoss + nol.deduction
                                   + Math.max(0, usSection988LossYTD)
+                                  // Design 150 — the §1296 deduction. §1296(c)(2) would
+                                  // allocate it as a loss on the stock; pro rata here is the
+                                  // simplification the §988 loss makes.
+                                  + Math.max(0, usPficDeductionYTD)
                                   // §163(d) investment interest (design 86 G3 error 1).
                                   // Form 1116 would apportion it against the investment
                                   // income it definitely relates to; here it joins the
@@ -995,6 +1003,14 @@ export class UsTaxRatesBase extends BaseTaxRatesModule {
           : []),
         ...(usSection988LossYTD > 0
           ? [{ label: '§988 Exchange Loss on Foreign Debt', amount: -usSection988LossYTD }]
+          : []),
+        // Design 150 — Form 8621 Part IV. The inclusion is already inside gross ordinary
+        // income, so its line has zero effect; the deduction is its own line.
+        ...((state.usPficInclusionYTD ?? 0) > 0
+          ? [{ label: '§1296 PFIC Mark-to-Market Inclusion (in gross income)', amount: 0 }]
+          : []),
+        ...(usPficDeductionYTD > 0
+          ? [{ label: '§1296 PFIC Mark-to-Market Deduction', amount: -usPficDeductionYTD }]
           : []),
         // #792 — zero effect for the same reason as the §988 gain line: the loss is
         // already netted inside Gross Ordinary Income. It is shown because it is why

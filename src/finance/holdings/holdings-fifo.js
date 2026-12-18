@@ -514,6 +514,10 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
           partial.costBaseByCountry[c] = +(h.costBaseByCountry[c] * (remainingMv / mv)).toFixed(2);
         }
       }
+      // Design 150 — the remainder keeps its share of the lot's unreversed inclusions.
+      if (h.usPficUnreversed != null) {
+        partial.usPficUnreversed = +(h.usPficUnreversed * (remainingMv / mv)).toFixed(2);
+      }
       newHoldings.push(partial);
     }
     // If fully consumed (remainingMv ≈ 0), the holding is dropped.

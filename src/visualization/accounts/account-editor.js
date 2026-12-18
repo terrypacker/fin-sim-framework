@@ -886,6 +886,24 @@ export class AccountEditor extends BaseComponent {
       + '(US >1yr, AU >=12mo) and the AU CGT cost-base indexation. Empty means "carried in '
       + 'from before the run", which is treated as held since forever.'));
 
+    // ── Design 150 Q4 — a PFIC lot's US adjusted basis at the start of the run ──────────
+    //
+    // Position fields, so `field`. Shown only for a lot whose security is a PFIC under the
+    // §1296 election: for it, `costBasis ÷ fxBasisRate` is the US adjusted basis in dollars
+    // (the last 31 December value, if it was already being marked) and `usPficUnreversed`
+    // the inclusions not yet reversed, which cap next year's deduction. Blank rate: the
+    // plan's opening rate, so the first mark measures from cost. Blank sum: none.
+    if (sec?.usTaxVehicle === 'PFIC_MTM' && alloc !== 'BOND') {
+      parts.push(field('US basis rate',
+        `<input class="h-input h-num" type="number" step="any" min="0" data-f="fxBasisRate" value="${h.fxBasisRate ?? ''}" placeholder="opening"/>`,
+        'Units of the account\'s currency per US dollar of this lot\'s US adjusted basis: cost basis '
+        + '÷ this rate is the basis in dollars (design 150 Q4). Blank: the plan\'s opening rate.'));
+      parts.push(field('Unreversed (USD)',
+        `<input class="h-input h-num" type="number" step="0.01" min="0" data-f="usPficUnreversed" value="${h.usPficUnreversed ?? ''}" placeholder="0"/>`,
+        '§1296(d): mark-to-market income already included for this lot, less deductions already '
+        + 'taken. A later fall in value is deductible only up to this amount.'));
+    }
+
     if (incomeField) {
       const title = incomeField === 'dividendYield' ? 'Dividend yield' : 'Coupon rate';
       parts.push(instrumentField(title, incomeField,
@@ -976,7 +994,8 @@ export class AccountEditor extends BaseComponent {
   _wireHoldingRow(tr, detailTr, i) {
     // Nullable per-holding number fields: an empty input means "unset" (fall back
     // to the account/regime default), not 0.
-    const NULLABLE_NUM = new Set(['dividendYield', 'couponRate', 'duration', 'faceValue']);
+    const NULLABLE_NUM = new Set(['dividendYield', 'couponRate', 'duration', 'faceValue',
+      'fxBasisRate', 'usPficUnreversed']);
     const rows = detailTr ? [tr, detailTr] : [tr];
 
     for (const row of rows) {

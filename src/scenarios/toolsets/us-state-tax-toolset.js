@@ -8,6 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
+import { declaresPficMtm, PFIC_MTM_INCLUSION } from '../../finance/tax/us/pfic-mtm.js';
 import { StateTaxService } from '../../finance/state-tax-service.js';
 import {
   StateTaxSettleHandler, StateTaxSettleApplyReducer, StateTaxPaymentDebitReducer,
@@ -153,6 +154,9 @@ export const US_STATE_TAX = {
     return [
       ..._getStateContributions(context).reducers,
       new ChangeStateResidencyApplyReducer(),
+      // Design 150 — the §1296 mark reaches a conforming state's income, only in a plan
+      // that declares a PFIC_MTM security, so no other plan's graph changes.
+      ...(declaresPficMtm(context.securities) ? [new StateIncomeClassificationReducer(PFIC_MTM_INCLUSION)] : []),
     ];
   },
 };

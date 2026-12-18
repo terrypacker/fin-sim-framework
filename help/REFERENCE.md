@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-285 parameters · 44 farm record parameters · 37 panels · 15 node types (241 fields) · 195 action types · 108 tools · 487 state field types · 95 topics · 158 design docs
+285 parameters · 44 farm record parameters · 37 panels · 15 node types (242 fields) · 197 action types · 108 tools · 488 state field types · 95 topics · 158 design docs
 
 ---
 
@@ -865,7 +865,7 @@ menu files it under.
 
 ---
 
-## Node types (15 kinds · 241 fields)
+## Node types (15 kinds · 242 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -1325,7 +1325,7 @@ Explained in [`help/nodes`](nodes/bequest.md). 1 field(s) described by a record 
 - **`paidViaEstate`** — AU super paid via estate (no +2% Medicare) · `check` · topic
   Tick when an Australian super death benefit is paid to the estate rather than directly to the beneficiary. It avoids the additional 2% Medicare levy on the taxable component, which is the whole of the difference; the 15% (or 30%) tax on the taxable component paid to a non-dependant applies either way.
 
-### Securities — `security` (20 fields)
+### Securities — `security` (21 fields)
 
 Explained in [`help/nodes`](nodes/security.md). 0 field(s) described by a record parameter.
 
@@ -1367,6 +1367,8 @@ Explained in [`help/nodes`](nodes/security.md). 0 field(s) described by a record
   No cash coupon: the price accretes to par and the accretion is imputed as ordinary income anyway, by the month under monthly earnings, so a lot accretes only while it is held. The tax arrives without the cash, which is the point of modelling it.
 - **`inflationLinked`** — Inflation-linked (TIPS) · `check` · topic
   Principal indexes to CPI, and the accretion is imputed ordinary income. Same shape as a zero: taxable before it is spendable.
+- **`usTaxVehicle`** — US tax vehicle · `select` · topic
+  How the US taxes a holder: as a share, or as a passive foreign investment company under the mark-to-market election, which is what most Australian ETFs and managed funds are for a US person. A PFIC is marked each 31 December: the year's rise in dollar value is ordinary income, a fall is deductible only up to income already included, and the Australian cost base never moves. Silent taxes it as a share and keeps the brokerage warning.
 - **`auPriceJune2027`** — Price at 30 Jun 2027 · `number` · topic
   The security's price per unit on 30 June 2027, in its own currency. A plan that starts after that date uses it to value each holding (units × price) for Australia's 2027 deemed sale and reacquisition. Holdings without a unit count, or a security left blank, get an estimate from steady growth between the purchase and the start.
 
@@ -2182,7 +2184,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (195)
+## Journal action types (197)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2307,6 +2309,8 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `OPPORTUNISTIC_REBALANCE_APPLY` | stateKey: text, legs: any | ECONOMIC_REGIMES |
 | `OUT_OF_FUNDS` | deficit: number, currency: text | AU_RETIREMENT, US_RETIREMENT |
 | `PERSON_DIED_APPLY` | personId: text, personName: text, date: any, taxJurisdiction: text, deceasedSocialSecurityMonthly: number, incomeSupportRecipient: boolean, birthDate: any | AU_RETIREMENT, US_RETIREMENT |
+| `PFIC_MTM_APPLY` | accounts: any | US_TAX |
+| `PFIC_MTM_INCLUSION` | stateKey: text, currency: text, description: text, inclusion: currency(USD), deduction: currency(USD), net: currency(USD) | US_TAX |
 | `POOL_FLOW_APPLY` | flowId: text, from: text, to: text, amountBase: number, year: number, shapeId: text | ECONOMIC_REGIMES |
 | `PROPERTY_PURCHASE_APPLY` | stateKey: text, price: number, cashDue: number, purchaseMs: number, section988: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |
 | `PROPERTY_RETURN_STEP_APPLY` | marketDev: number, deviation: any, driftComp: any | ECONOMIC_REGIMES |
@@ -2389,7 +2393,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (487)
+## State field types (488)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2469,6 +2473,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `*.holdings.*.taxLossPartner` | text |
 | `*.holdings.*.tipsCouponMode` | text |
 | `*.holdings.*.units` | decimal |
+| `*.holdings.*.usPficUnreversed` | currency(USD) |
 | `*.interestOnlyUntil` | date |
 | `*.interestRate` | rate |
 | `*.maturityDate` | date |
@@ -2979,7 +2984,7 @@ what the in-app panel keys on.
 | [Scenario Compare](panels/scenario-compare.md) | panel | 205 | 1 panel |
 | [Searching Pool Levers](concepts/searching-pool-levers.md) | concept | 399 | design 110, 97 |
 | [Securities](panels/securities.md) | panel | 212 | 1 panel · design 94 |
-| [Security](nodes/security.md) | node | 209 | 3 panels · design 94, 66, 93 |
+| [Security](nodes/security.md) | node | 209 | 3 panels · design 94, 66, 93, 150 |
 | [Social Security](concepts/social-security.md) | concept | 391 | 2 panels · 1 param · 3 actions · design 118, 30 |
 | [Spending](panels/spending.md) | panel | 209 | 1 panel · design 89 |
 | [The Spending Rule](concepts/spending-rule.md) | concept | 393 | 1 panel · 31 params · design 89, 96 |

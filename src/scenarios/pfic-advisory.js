@@ -9,9 +9,11 @@
  * US capital-gain rates (design 115 §13.2), so a plan where a US citizen holds AU funds
  * understates US tax. Until PFIC treatment is modelled, the loader says so.
  *
- * Direct shares in an Australian company are not PFICs (an operating company fails §1297(a)),
- * and the model cannot tell shares from funds (securities record no vehicle), so the advisory is
- * worded for the account, not asserted of its holdings.
+ * Direct shares in an Australian company are not PFICs (an operating company fails §1297(a)).
+ * Design 150 D10: a security now says which it is (`usTaxVehicle`), and a declared one is
+ * taxed as declared, so the advisory names only what is still undeclared: a lot whose
+ * security declares no vehicle, or names no security at all. An account with no lots still
+ * warns, because what it will buy is not known.
  */
 import { ACCOUNT_ROLES } from '../finance/state/account-roles.js';
 
@@ -28,9 +30,15 @@ const isUsCitizen = (p) => (Array.isArray(p?.citizen) ? p.citizen : ['US']).incl
  */
 export function pficExposureWarnings(cfg) {
   const persons = cfg?.persons ?? [];
+  const secs = new Map((Array.isArray(cfg?.securities) ? cfg.securities : Object.values(cfg?.securities ?? {}))
+    .filter(s => s?.id != null).map(s => [s.id, s]));
   const out = [];
   for (const a of cfg?.accounts ?? []) {
     if (a?.role !== ACCOUNT_ROLES.AU_STOCK) continue;
+    const lots = (a.holdings ?? []).filter(h => h?.allocation !== 'CASH');
+    const undeclared = lots.filter(h => secs.get(h.securityId)?.usTaxVehicle == null);
+    if (lots.length > 0 && undeclared.length === 0) continue;
+    const named = [...new Set(undeclared.map(h => h.securityId).filter(id => id != null))];
     const owners = a.ownerId != null ? persons.filter(p => p?.id === a.ownerId) : persons;
     for (const p of owners.filter(isUsCitizen)) {
       out.push(`Person "${p.name ?? p.id}" is a US citizen and owns the Australian brokerage `
@@ -38,7 +46,10 @@ export function pficExposureWarnings(cfg) {
         + '(ETFs or managed funds), the US taxes them as PFICs: gains are ordinary income '
         + '(§1296 mark-to-market each year, or §1291 at sale with an interest charge), filed on '
         + 'Form 8621. The model taxes them at US capital-gain rates, so US tax on them is '
-        + 'understated. Direct Australian shares are not affected (issue #780).');
+        + 'understated. Direct Australian shares are not affected. Set each security\'s US tax '
+        + 'vehicle (PFIC_MTM or DIRECT) to say which it is'
+        + (named.length > 0 ? `; undeclared: ${named.join(', ')}` : '')
+        + ' (issue #780, design 150).');
     }
   }
   return out;

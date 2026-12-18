@@ -124,7 +124,7 @@ export class StateIncomeClassificationReducer extends Reducer {
 
   constructor(actionType) {
     super(`state:classify:${actionType}`, PRIORITY.TAX_CALC);
-    const route = STATE_INCOME_ROUTING[actionType];
+    const route = STATE_INCOME_ROUTING[actionType] ?? OPTIONAL_STATE_INCOME_ROUTING[actionType];
     if (!route) throw new Error(`StateIncomeClassificationReducer: no routing for '${actionType}'`);
     this.reducedActionTypes = [actionType];
     this._bucket = route.bucket;
@@ -189,6 +189,18 @@ export class StateIncomeClassificationReducer extends Reducer {
     return this.newState(state, patch);
   }
 }
+
+/**
+ * Routes a plan registers only when it needs them, so `buildStateClassificationReducers`
+ * (every state plan's graph) does not change. The reducer reads them as it reads the rest.
+ *
+ * `PFIC_MTM_INCLUSION` (design 150): the §1296 inclusion less the deduction, in USD, the
+ * net change to federal AGI that a conforming state starts from. Added by the state toolset
+ * only in a plan that declares a PFIC_MTM security.
+ */
+export const OPTIONAL_STATE_INCOME_ROUTING = Object.freeze({
+  PFIC_MTM_INCLUSION: { bucket: 'stateOrdinaryIncomeYTD', field: 'net' },
+});
 
 /** Build the full set of state-classification reducers (one per routed action type). */
 export function buildStateClassificationReducers() {
