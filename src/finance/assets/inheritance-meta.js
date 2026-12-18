@@ -34,6 +34,11 @@
  *   deceasedCostBase           — AU inherited cost base (no step-up); null ⇒ US step-up only.
  *   deceasedAcquisitionDate    — deceased's acquisition date (ms) for the AU discount/indexation clock.
  *   inheritedFromMainResidence — AU deceased main-residence 2-year CGT exemption (property).
+ *   inheritedSecurityId        — design 150 D9: the security an inherited brokerage lot is in.
+ *   deceasedUsAdjustedBasis    — design 150 D9: the decedent's §1296 adjusted basis (USD) of a
+ *                                PFIC_MTM lot, set only when the decedent was an electing US
+ *                                person; §1296(i) caps the heir's basis at it. Both are
+ *                                written only when set, so no other record gains a key.
  *
  * A promoted inherited RETIREMENT account (design 63 §15) additionally carries its
  * SECURE 10-year drawdown knobs here — they are inheritance-specific (an owned
@@ -51,6 +56,8 @@ export const INHERITANCE_META_FIELDS = Object.freeze([
   'deceasedCostBase',
   'deceasedAcquisitionDate',
   'inheritedFromMainResidence',
+  'inheritedSecurityId',
+  'deceasedUsAdjustedBasis',
   'distributionMode',
   'fillCeiling',
   'lumpYear',
@@ -71,6 +78,9 @@ export function applyInheritanceMeta(target, opts = {}) {
   target.deceasedCostBase           = opts.deceasedCostBase           ?? null;
   target.deceasedAcquisitionDate    = opts.deceasedAcquisitionDate    ?? null;
   target.inheritedFromMainResidence = opts.inheritedFromMainResidence ?? false;
+  // Design 150 D9 — only when set, so every other record is unchanged.
+  if (opts.inheritedSecurityId != null)     target.inheritedSecurityId     = opts.inheritedSecurityId;
+  if (opts.deceasedUsAdjustedBasis != null) target.deceasedUsAdjustedBasis = opts.deceasedUsAdjustedBasis;
   // Promoted inherited-RA SECURE-drawdown knobs (design 63 §15); null on every other
   // inherited/owned record.
   target.distributionMode           = opts.distributionMode           ?? null;
@@ -94,6 +104,8 @@ export function serializeInheritanceMeta(record) {
   if (record.deceasedCostBase        != null) d.deceasedCostBase        = record.deceasedCostBase;
   if (record.deceasedAcquisitionDate != null) d.deceasedAcquisitionDate = record.deceasedAcquisitionDate;
   if (record.inheritedFromMainResidence)      d.inheritedFromMainResidence = true;
+  if (record.inheritedSecurityId     != null) d.inheritedSecurityId     = record.inheritedSecurityId;
+  if (record.deceasedUsAdjustedBasis != null) d.deceasedUsAdjustedBasis = record.deceasedUsAdjustedBasis;
   // Promoted inherited-RA SECURE-drawdown knobs (design 63 §15) — emitted only when set.
   if (record.distributionMode        != null) d.distributionMode        = record.distributionMode;
   if (record.fillCeiling             != null) d.fillCeiling             = record.fillCeiling;

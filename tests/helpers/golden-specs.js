@@ -188,6 +188,31 @@ export const GOLDEN_SPECS = [
     params:   { auForexBalanceElection: true },
   },
   {
+    name:        'pfic-mark-to-market',
+    description:
+      'Design 150 (#844): a US citizen\'s AU brokerage holding an AU fund declared PFIC_MTM '
+      + 'beside a direct share. Pins the 31 December marks (the fund\'s fxBasisRate and '
+      + 'usPficUnreversed, the inclusion on the US return, the AU cost base untouched), a '
+      + 'March 2027 sale that consumes both lots (the fund\'s gain ordinary, the share\'s '
+      + 'capital), and the remainder\'s unreversed sum scaled to what is left.',
+    simStart: new Date(Date.UTC(2026, 0, 1)),
+    simEnd:   new Date(Date.UTC(2028, 0, 5)),
+    mutateCfg: (cfg) => {
+      cfg.securities = [...(cfg.securities ?? []),
+        { id: 'VAS', symbol: 'VAS', usTaxVehicle: 'PFIC_MTM' },
+        { id: 'BHP', symbol: 'BHP', usTaxVehicle: 'DIRECT' }];
+      cfg.accounts.find(a => a.role === 'au-stock').holdings = [
+        { id: 'fund', allocation: 'EQUITY', securityId: 'VAS', marketValue: 100_000,
+          costBasis: 80_000, purchaseDate: '2020-01-01' },
+        { id: 'share', allocation: 'EQUITY', securityId: 'BHP', marketValue: 20_000,
+          costBasis: 12_000, purchaseDate: '2019-01-01' },
+      ];
+      cfg.events = [...(cfg.events ?? []), { __type: 'OneOffEvent', id: 'pfic-sale',
+        name: 'Sell AU funds', type: 'AU_STOCK_WITHDRAWAL', enabled: true,
+        date: '2027-03-15T00:00:00.000Z', data: { salePrice: 110_000 } }];
+    },
+  },
+  {
     name:        'speculative-stake',
     description:
       'Design 88 phase 1 (recognition): the default plan with its private company '

@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-285 parameters · 44 farm record parameters · 37 panels · 15 node types (242 fields) · 197 action types · 108 tools · 488 state field types · 95 topics · 158 design docs
+285 parameters · 44 farm record parameters · 37 panels · 15 node types (242 fields) · 197 action types · 108 tools · 490 state field types · 96 topics · 158 design docs
 
 ---
 
@@ -2229,7 +2229,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `AU_SE_INCOME_TAX` | amount: currency(AUD), residency: text, personKey: text, workCountry: text | AU_INCOME |
 | `AU_STOCK_EARNINGS_APPLY` | amount: currency(AUD), stateKey: text, flooredLots: number | AU_BROKERAGE |
 | `AU_STOCK_WITHDRAWAL_APPLY` | salePrice: currency(AUD), costBasis: currency(AUD), residency: text | AU_BROKERAGE |
-| `AU_STOCK_WITHDRAWAL_TAX` | auDeferredGain: currency(AUD), auDeferredDiscountableGain: currency(AUD), auPost2027DiscountBase: currency(AUD), auPost2027DiscountAllowance: currency(AUD), gain: currency(AUD), auGain: currency(AUD), auIndexedGain: currency(AUD), auDiscountableGain: currency(AUD), auTraditionalGain: currency(AUD), usShortTermGain: currency(AUD), usLongTermGain: currency(AUD), auShortTermGain: currency(AUD), auLongTermGain: currency(AUD), residency: text, proceeds: currency(AUD), costBasis: currency(AUD), description: text, stateKey: text, usPficOrdinaryGain: currency(AUD), usCostBasis: currency(AUD) | AU_BROKERAGE |
+| `AU_STOCK_WITHDRAWAL_TAX` | auDeferredGain: currency(AUD), auDeferredDiscountableGain: currency(AUD), auPost2027DiscountBase: currency(AUD), auPost2027DiscountAllowance: currency(AUD), gain: currency(AUD), auGain: currency(AUD), auIndexedGain: currency(AUD), auDiscountableGain: currency(AUD), auTraditionalGain: currency(AUD), usShortTermGain: currency(AUD), usLongTermGain: currency(AUD), auShortTermGain: currency(AUD), auLongTermGain: currency(AUD), residency: text, proceeds: currency(AUD), costBasis: currency(AUD), description: text, stateKey: text, usPficOrdinaryGain: currency(AUD), usPficCapitalLoss: currency(AUD), usCostBasis: currency(AUD) | AU_BROKERAGE |
 | `AU_TAX_INSTALMENT_DEBIT` | amount: currency(AUD), quarter: number | AU_TAX |
 | `AU_TAX_PAYMENT_DEBIT` | amount: currency(AUD), escalated: boolean, section988: any | AU_TAX |
 | `AU_TAX_REFUND_CREDIT` | amount: currency(AUD) | AU_TAX |
@@ -2251,7 +2251,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `CHANGE_RESIDENCY_APPLY` | to: text, usState: text | US_AU_CROSS_BORDER |
 | `CHANGE_STATE_RESIDENCY_APPLY` | destination: text | US_STATE_TAX |
 | `COLLECTIBLE_SALE_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text, stateKey: text | US_COLLECTIBLES |
-| `COLLECTIBLE_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), isGold: boolean, currency: text, usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, stateKey: text, ownershipType: text, auCgtExempt: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text, usPficOrdinaryGain: currency(USD), usCostBasis: currency(USD) | US_COLLECTIBLES |
+| `COLLECTIBLE_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), isGold: boolean, currency: text, usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, stateKey: text, ownershipType: text, auCgtExempt: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text, usPficOrdinaryGain: currency(USD), usPficCapitalLoss: currency(USD), usCostBasis: currency(USD) | US_COLLECTIBLES |
 | `COLLECTIBLE_VALUE_CHANGE_APPLY` | change: currency(USD), stateKey: text | US_COLLECTIBLES |
 | `COMPANY_SALE_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text, stateKey: text, destinationKey: text | US_INCOME |
 | `COMPANY_SALE_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, ownershipType: text, ownerId: text, owners: any, proceeds: currency(USD), costBasis: currency(USD), description: text, currency: text, stateKey: text, usCostBasis: currency(USD) | US_INCOME |
@@ -2274,7 +2274,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `HEDGE_YEAR_END_APPLY` | rates: any, distRates: any, carriedLoss: any | ECONOMIC_REGIMES |
 | `HOUSE_REPAIR_APPLY` | stateKey: text, amount: number, capitalize: number | US_RETIREMENT |
 | `INFLATION_STEP_APPLY` | deviation: any, latent: any, floor: number, historicalYear: number, passThrough: any, primeDeviation: any, primeFloor: any | ECONOMIC_REGIMES |
-| `INHERIT_APPLY` | stateKey: text, name: text, category: text, country: text, inheritedValue: number, usCitizen: text, auResident: text, inheritanceDateMs: number | INHERITANCE |
+| `INHERIT_APPLY` | stateKey: text, name: text, category: text, country: text, inheritedValue: number, usCitizen: text, auResident: text, inheritanceDateMs: number, inheritedSecurityId: text, deceasedUsAdjustedBasis: currency(USD) | INHERITANCE |
 | `INHERITED_RA_DISTRIBUTION_APPLY` | amount: currency(USD), stateKey: text, isRoth: text, residency: text | INHERITANCE |
 | `INHERITED_RA_DISTRIBUTION_TAX` | amount: currency(USD), residency: text, stateKey: text | INHERITANCE |
 | `INTL_TRANSFER_APPLY` | targetDeficit: number, direction: text, section988: any | US_AU_CROSS_BORDER |
@@ -2310,7 +2310,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `OUT_OF_FUNDS` | deficit: number, currency: text | AU_RETIREMENT, US_RETIREMENT |
 | `PERSON_DIED_APPLY` | personId: text, personName: text, date: any, taxJurisdiction: text, deceasedSocialSecurityMonthly: number, incomeSupportRecipient: boolean, birthDate: any | AU_RETIREMENT, US_RETIREMENT |
 | `PFIC_MTM_APPLY` | accounts: any | US_TAX |
-| `PFIC_MTM_INCLUSION` | stateKey: text, currency: text, description: text, inclusion: currency(USD), deduction: currency(USD), net: currency(USD) | US_TAX |
+| `PFIC_MTM_INCLUSION` | stateKey: text, currency: text, description: text, inclusion: currency(USD), deduction: currency(USD), net: currency(USD), lines: any | US_TAX |
 | `POOL_FLOW_APPLY` | flowId: text, from: text, to: text, amountBase: number, year: number, shapeId: text | ECONOMIC_REGIMES |
 | `PROPERTY_PURCHASE_APPLY` | stateKey: text, price: number, cashDue: number, purchaseMs: number, section988: any | AU_REAL_PROPERTY, US_REAL_PROPERTY |
 | `PROPERTY_RETURN_STEP_APPLY` | marketDev: number, deviation: any, driftComp: any | ECONOMIC_REGIMES |
@@ -2358,7 +2358,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `STOCK_EARNINGS_APPLY` | amount: currency(USD), stateKey: text, flooredLots: number | US_BROKERAGE |
 | `STOCK_HARVEST_APPLY` | stateKey: text, sellAmount: number, sourceHoldingId: text, substituteHoldingId: text, substituteSecurityId: text, purpose: text, residency: text | ECONOMIC_REGIMES |
 | `STOCK_WITHDRAWAL_APPLY` | salePrice: currency(USD), costBasis: currency(USD), residency: text | US_BROKERAGE |
-| `STOCK_WITHDRAWAL_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), currency: text, gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), auDiscountableGain: currency(USD), auTraditionalGain: currency(USD), usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, proceeds: currency(USD), costBasis: currency(USD), description: text, stateKey: text, washDisallowed: currency(USD), usPficOrdinaryGain: currency(USD), usCostBasis: currency(USD), washPending: any | US_BROKERAGE |
+| `STOCK_WITHDRAWAL_TAX` | auDeferredGain: currency(USD), auDeferredDiscountableGain: currency(USD), auPost2027DiscountBase: currency(USD), auPost2027DiscountAllowance: currency(USD), currency: text, gain: currency(USD), auGain: currency(USD), auIndexedGain: currency(USD), auDiscountableGain: currency(USD), auTraditionalGain: currency(USD), usShortTermGain: currency(USD), usLongTermGain: currency(USD), auShortTermGain: currency(USD), auLongTermGain: currency(USD), residency: text, proceeds: currency(USD), costBasis: currency(USD), description: text, stateKey: text, washDisallowed: currency(USD), usPficOrdinaryGain: currency(USD), usPficCapitalLoss: currency(USD), usCostBasis: currency(USD), washPending: any | US_BROKERAGE |
 | `SUPER_CAPITAL_GAIN` | stateKey: text, discountableGain: currency(AUD), otherGain: currency(AUD), capitalLoss: currency(AUD), revenueGain: currency(AUD) | AU_RETIREMENT |
 | `SUPER_CONTRIBUTION_APPLY` | amount: currency(AUD), stateKey: text, employerFunded: boolean, deductible: boolean, personKey: text, clamps: any, carriedForward: currency(AUD), section988: any | AU_RETIREMENT |
 | `SUPER_CONTRIBUTION_TAX` | amount: currency(AUD), stateKey: text | AU_RETIREMENT |
@@ -2393,7 +2393,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (488)
+## State field types (490)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2841,6 +2841,8 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `usPassiveLossCarryforward` | currency(USD) |
 | `usPenaltyYTD` | currency(USD) |
 | `usPersonHousehold` | boolean |
+| `usPficDeductionYTD` | currency(USD) |
+| `usPficInclusionYTD` | currency(USD) |
 | `usQbiJobYTD` | currency(USD) |
 | `usQbiLossCarryforward` | currency(USD) |
 | `usQbiSstbYTD` | currency(USD) |
@@ -2893,7 +2895,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (95)
+## Topics (96)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2970,6 +2972,7 @@ what the in-app panel keys on.
 | [Paycheque](panels/paycheque.md) | panel | 197 | 1 panel · design 95, 107 |
 | [Performance](panels/perf.md) | panel | 201 | 1 panel · design 78 |
 | [Person](nodes/person.md) | node | 204 | 3 panels · design 116, 34, 95, 83 |
+| [Australian Funds for a US Person (PFIC)](concepts/pfic.md) | concept | 390 | 1 action · design 150 |
 | [Pool Shapes Over Time](concepts/pool-shapes-over-time.md) | concept | 395 | 3 params · design 109, 114, 112, 97 |
 | [Liquidity Pools](panels/pools.md) | panel | 248 | 1 panel · design 97, 124 |
 | [Randomness and Seeds](concepts/randomness-and-seeds.md) | concept | 326 | 2 panels · 2 params · design 74 |

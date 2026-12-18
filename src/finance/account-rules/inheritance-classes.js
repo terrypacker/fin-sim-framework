@@ -17,6 +17,8 @@ import { inheritedRaStrategy, INHERITED_RA_WINDOW } from './inherited-ra-distrib
 import { promoteToUnitised }  from '../holdings/holding-utils.js';
 import { resolveRateKey }     from '../holdings/default-allocations.js';
 import { usFxAssetStampRate, usFxStampRate, US_FX_BASIS_RATE } from '../holdings/us-fx-basis.js';
+import { assetCurrency } from '../holdings/au-fx-basis.js';
+import { inheritPficLot } from '../tax/us/pfic-mtm.js';
 
 /**
  * inheritance-classes.js — design 63 (Inheritance).
@@ -122,6 +124,7 @@ export class InheritApplyReducer extends Reducer {
       inheritedValue, deceasedCostBase, deceasedAcquisitionDate,
       inheritedFromMainResidence, taxableComponent, taxFreeComponent, paidViaEstate,
       usCitizen, auResident, inheritanceDateMs,
+      inheritedSecurityId, deceasedUsAdjustedBasis,
     } = action;
 
     const entry = state[stateKey];
@@ -185,9 +188,16 @@ export class InheritApplyReducer extends Reducer {
         // Brokerage: a single stepped-up lot the FIFO sale path consumes directly.
         updated.holdings = [_inheritedLot(
           stateKey, name, fmv, universalBase, auResident, inheritedBase,
-          deceasedAcquisitionDate, inheritanceDateMs, entry,
+          deceasedAcquisitionDate, inheritanceDateMs, entry, inheritedSecurityId,
         )];
         if (usFx != null) updated.holdings[0] = { ...updated.holdings[0], [US_FX_BASIS_RATE]: usFx };
+        // Design 150 D9 — §1296(i) for a PFIC whose decedent held the election.
+        if (deceasedUsAdjustedBasis != null) {
+          updated.holdings[0] = inheritPficLot(updated.holdings[0], deceasedUsAdjustedBasis, {
+            securities: state.securities ?? null, currency: assetCurrency(entry),
+            openingRate: state.usFxOpeningRate ?? null,
+          });
+        }
       }
       // Retirement carries no CGT step-up (IRD); funded pre-tax. contributionBasis
       // stays 0 so the whole balance is taxable ordinary income on distribution (P3).
@@ -389,7 +399,7 @@ function _stampAuDualBasis(record, auResident, inheritedBase, deceasedAcquisitio
  * `acquisitionDateByCountry.AU` = deceased acquisition date (consumeHoldingsFifo
  * reads exactly these — design 57/62).
  */
-function _inheritedLot(stateKey, name, fmv, universalBase, auResident, inheritedBase, deceasedAcquisitionDate, inheritanceDateMs, account = null) {
+function _inheritedLot(stateKey, name, fmv, universalBase, auResident, inheritedBase, deceasedAcquisitionDate, inheritanceDateMs, account = null, securityId = null) {
   const lot = {
     id:          `${stateKey}-inherited-lot`,
     label:       name || 'Inherited Holding',
@@ -403,6 +413,9 @@ function _inheritedLot(stateKey, name, fmv, universalBase, auResident, inherited
     // US acquisition (step-up) clock starts at the inheritance date.
     purchaseDate: inheritanceDateMs ?? null,
   };
+  // Design 150 D9 — the security the bequest says this is. Authored, so promotion below
+  // keeps it rather than naming the market's synthetic one.
+  if (securityId != null) lot.securityId = securityId;
   if (auResident) {
     lot.costBaseByCountry = { AU: inheritedBase };
     if (deceasedAcquisitionDate != null) {

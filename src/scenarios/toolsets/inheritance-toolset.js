@@ -126,6 +126,10 @@ export const INHERITANCE = {
         // The date the inheritance is RECEIVED, which is not always the journal entry's
         // own date — it seeds the IRD 10-year clock and the US step-up (design 63).
         inheritanceDateMs: ValueType.number(),
+        // Design 150 D9 — present only for an inherited lot that names a security / a PFIC
+        // whose decedent held the §1296 election.
+        inheritedSecurityId:     ValueType.text(),
+        deceasedUsAdjustedBasis: ValueType.currency('USD'),
       } },
       { type: 'INHERITED_RA_DISTRIBUTION_APPLY', fields: {
         amount:    ValueType.currency('USD'),

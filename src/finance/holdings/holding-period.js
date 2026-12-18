@@ -86,11 +86,14 @@ export function disposalTermFields(byCountryAndTerm) {
  *
  * @param {object|null} r  the `consumeHoldings` result, or null when the action names no lots
  * @param {{ collectible?: boolean }} [opts]  the gold slice's part, for COLLECTIBLE_SALE_TAX
- * @returns {{ usPficOrdinaryGain?: number }}
+ * @returns {{ usPficOrdinaryGain?: number, usPficCapitalLoss?: number }}
  */
 export function pficOrdinaryFields(r, { collectible = false } = {}) {
   const v = collectible ? r?.collectibleUsPficOrdinary : r?.usPficOrdinary;
-  return v ? { usPficOrdinaryGain: v } : {};
+  // The PFIC lots' capital remainder (Form 8621 line 14c). Already inside the us*TermGain
+  // pair; carried apart for the form only.
+  const c = collectible ? r?.collectibleUsPficCapital : r?.usPficCapital;
+  return { ...(v ? { usPficOrdinaryGain: v } : {}), ...(c ? { usPficCapitalLoss: c } : {}) };
 }
 
 /**

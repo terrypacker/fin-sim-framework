@@ -109,7 +109,10 @@ export class TaxDocumentRegistry {
       : cc === 'AU' ? _worksheetRowsFor(_extractAuDisposals(journalEntry, journal, data.fxRate, this._typeRegistry), null)
       : []
       : [];
-    const result = module.generate(taxDetail, taxYear, saleRecords, period);
+    // Design 150 phase 3 — Form 8621 Part IV, only in a year with a §1296 mark or sale.
+    const pfic = journal && cc === 'US'
+      ? _extractUsPficRecords(journalEntry, journal, data.fxRate, this._typeRegistry) : null;
+    const result = module.generate(taxDetail, taxYear, saleRecords, period, pfic);
     return Array.isArray(result)
       ? result.map(d => _withFx(d, data))
       : _withFx(result, data);
@@ -805,6 +808,59 @@ function _extractUsSaleRecords(currentEntry, journal, settleRate = null, typeReg
     });
   }
   return records;
+}
+
+/**
+ * Design 150 phase 3 — the year's Form 8621 Part IV figures, or null when there are none.
+ *
+ *   marks — lines 10a–12 per PFIC, from each 31 December `PFIC_MTM_INCLUSION` (already USD).
+ *   sales — the "multiple dispositions" lines (docs/us-tax/IRS-Form-8621-Instructions-2025.txt,
+ *           Part IV): net ordinary gains (13c), net ordinary losses (14b) and net other losses
+ *           (14c), from each disposal's `usPficOrdinaryGain` / `usPficCapitalLoss`, converted
+ *           at the rate the run held at the disposal, as Form 8949's rows are.
+ *
+ * The year runs from the previous US settle, as `_extractUsSaleRecords`'s does.
+ */
+function _extractUsPficRecords(currentEntry, journal, settleRate = null, typeRegistry = null) {
+  const currentIdx = journal.indexOf(currentEntry);
+  if (currentIdx < 0) return null;
+  let start = 0;
+  for (let i = currentIdx - 1; i >= 0; i--) {
+    if (journal[i].action?.type === 'US_TAX_SETTLE_APPLY') { start = i + 1; break; }
+  }
+  const marks = new Map();
+  const sales = { ordinaryGain: 0, ordinaryLoss: 0, otherLoss: 0, count: 0 };
+  let fx = null;
+  const isFirst = _firstEntryPerAction();
+  for (let i = start; i < currentIdx; i++) {
+    const e = journal[i];
+    const t = e.action?.type;
+    const d = e.action?.data;
+    if (t === 'PFIC_MTM_INCLUSION' && Array.isArray(d?.lines)) {
+      if (!isFirst(e)) continue;
+      for (const l of d.lines) {
+        const m = marks.get(l.securityId) ?? { securityId: l.securityId, fmv: 0, basis: 0, unreversed: 0, inclusion: 0, deduction: 0 };
+        for (const k of ['fmv', 'basis', 'unreversed', 'inclusion', 'deduction']) m[k] += l[k] ?? 0;
+        marks.set(l.securityId, m);
+      }
+    } else if (US_DISPOSAL_ACTION_TYPES.has(t) && (d?.usPficOrdinaryGain != null || d?.usPficCapitalLoss != null)) {
+      if (!isFirst(e)) continue;
+      fx ??= new FxTimeline(journal);
+      const currency = _disposalCurrency(typeRegistry, t, d);
+      const rate = currency === 'USD' ? 1 : (fx.at(i) ?? settleRate);
+      const usd  = v => convertAtRate(v ?? 0, currency, 'USD', rate);
+      const ord  = usd(d.usPficOrdinaryGain);
+      if (ord > 0) sales.ordinaryGain += ord; else sales.ordinaryLoss -= ord;
+      sales.otherLoss -= usd(d.usPficCapitalLoss);
+      sales.count++;
+    }
+  }
+  if (marks.size === 0 && sales.count === 0) return null;
+  const r2 = v => Math.round(v * 100) / 100;
+  return {
+    marks: [...marks.values()].map(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, typeof v === 'number' ? r2(v) : v]))),
+    sales: sales.count > 0 ? { ordinaryGain: r2(sales.ordinaryGain), ordinaryLoss: r2(sales.ordinaryLoss), otherLoss: r2(sales.otherLoss), count: sales.count } : null,
+  };
 }
 
 /**

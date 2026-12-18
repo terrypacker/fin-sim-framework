@@ -185,6 +185,12 @@ export class BequestEditor extends BaseComponent {
       this.listen(val, 'input', () => { a.inheritedValue = +val.value; });
       const basis = this._field(row, 'Deceased cost base (AU)', 'number', a.deceasedCostBase ?? '', true);
       this.listen(basis, 'input', () => { a.deceasedCostBase = basis.value === '' ? null : +basis.value; });
+      // Design 150 D9 — what an inherited brokerage holds, and for a PFIC under the §1296
+      // election the decedent's adjusted basis, which §1296(i) caps the heir's at.
+      const sec = this._field(row, 'Security id (brokerage)', 'text', a.inheritedSecurityId ?? '', true);
+      this.listen(sec, 'input', () => { a.inheritedSecurityId = sec.value.trim() || null; });
+      const usBasis = this._field(row, "Decedent's §1296 basis (USD)", 'number', a.deceasedUsAdjustedBasis ?? '', true);
+      this.listen(usBasis, 'input', () => { a.deceasedUsAdjustedBasis = usBasis.value === '' ? null : +usBasis.value; });
       const mode = this._select(row, 'RA strategy', STRATEGIES, a.distributionMode ?? '', true);
       this.listen(mode, 'change', () => { a.distributionMode = mode.value || undefined; });
 

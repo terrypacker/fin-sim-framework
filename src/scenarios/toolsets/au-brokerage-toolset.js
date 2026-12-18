@@ -71,7 +71,7 @@ export const AU_BROKERAGE = {
                   // the sale's (in the disposal's currency, like every money field here). Form 8949 reads it.
                   // Design 150 D6 — a PFIC_MTM lot's ordinary part of this disposal (signed, in the
                   // disposal's currency), already out of the us*TermGain pair. Absent: no PFIC lot.
-                  usPficOrdinaryGain: ValueType.currency('AUD'),
+                  usPficOrdinaryGain: ValueType.currency('AUD'), usPficCapitalLoss: ValueType.currency('AUD'),
                   usCostBasis: ValueType.currency('AUD'), } },
       { type: 'AU_DIVIDEND_FRANKED_RESIDENT_TAX',    fields: { amount: ValueType.currency('AUD'), stateKey: ValueType.text() } },
       { type: 'AU_DIVIDEND_FRANKED_NONRESIDENT_TAX', fields: { amount: ValueType.currency('AUD'), stateKey: ValueType.text() } },

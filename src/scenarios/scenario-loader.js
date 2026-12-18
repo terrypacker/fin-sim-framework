@@ -642,6 +642,9 @@ export class ScenarioLoader {
       deceasedCostBase:           asset.deceasedCostBase ?? null,
       deceasedAcquisitionDate:    asset.deceasedAcquisitionDate ?? null,
       inheritedFromMainResidence: asset.inheritedFromMainResidence ?? false,
+      // Design 150 D9 — an inherited brokerage lot's security and the decedent's §1296 basis.
+      ...(asset.inheritedSecurityId != null ? { inheritedSecurityId: asset.inheritedSecurityId } : {}),
+      ...(asset.deceasedUsAdjustedBasis != null ? { deceasedUsAdjustedBasis: asset.deceasedUsAdjustedBasis } : {}),
     };
     if (meta.category === 'real-property') {
       return { list: cfg.realProperties, rec: {

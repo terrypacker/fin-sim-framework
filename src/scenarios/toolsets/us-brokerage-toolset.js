@@ -88,7 +88,7 @@ export const US_BROKERAGE = {
           // the sale's (in the disposal's currency, like every money field here). Form 8949 reads it.
           // Design 150 D6 — a PFIC_MTM lot's ordinary part of this disposal (signed, in the
           // disposal's currency), already out of the us*TermGain pair. Absent: no PFIC lot.
-          usPficOrdinaryGain: ValueType.currency('USD'),
+          usPficOrdinaryGain: ValueType.currency('USD'), usPficCapitalLoss: ValueType.currency('USD'),
           usCostBasis: ValueType.currency('USD'),
           // Design 94 — the losses §1091 may yet disallow, settled at year end (wash-sale.js).
           washPending: ValueType.any() } },

@@ -31,10 +31,53 @@ export class UsTaxDocument2026 extends BaseTaxDocumentModule {
    * @param {object[]} [saleRecords]  - Capital gain transactions from journal mining.
    * @returns {object|object[]}  Single TaxDocument, or [Form 1040, Schedule D, Form 8949] array.
    */
-  generate(taxDetail, taxYear, saleRecords = [], period = null) {
+  generate(taxDetail, taxYear, saleRecords = [], period = null, pfic = null) {
     const form1040 = this._generateForm1040(taxDetail, taxYear, period);
-    if (!saleRecords.length) return form1040;
-    return [form1040, this._generateScheduleD(saleRecords, taxYear), this._generateForm8949(saleRecords, taxYear)];
+    const f8621 = pfic ? [this._generateForm8621(pfic, taxYear)] : [];
+    if (!saleRecords.length) return f8621.length ? [form1040, ...f8621] : form1040;
+    return [form1040, this._generateScheduleD(saleRecords, taxYear), this._generateForm8949(saleRecords, taxYear), ...f8621];
+  }
+
+  /**
+   * Design 150 phase 3 — Form 8621 Part IV, "Gain or (Loss) From a Section 1296
+   * Mark-to-Market Election" (docs/us-tax/IRS-Form-8621-Instructions-2025.txt).
+   *
+   * One section per PFIC for lines 10a–12, because the form is filed per PFIC. Sales come
+   * in the instructions' "multiple dispositions" form: "multiple" on 13a, 13b and 14a, net
+   * ordinary gains on 13c, net ordinary losses on 14b, net other losses on 14c. They are
+   * summed across PFICs, since a disposal does not say which PFIC each lot was in; a filing
+   * splits them by fund. Line 13c and line 14b go on Schedule 1's other-income line; line
+   * 14c is inside Schedule D with the account's other sales.
+   */
+  _generateForm8621(pfic, taxYear) {
+    const sections = (pfic.marks ?? []).map(m => ({
+      heading: `PFIC ${m.securityId} — held at year end (lines 10a–12)`,
+      lineItems: [
+        { label: '10a Fair market value at the end of the tax year', amount: m.fmv },
+        { label: '10b Adjusted basis', amount: m.basis },
+        { label: '10c Excess of 10a over 10b, before the line 12 cap', amount: Math.round((m.fmv - m.basis) * 100) / 100 },
+        { label: '10c / 12 Included as ordinary income', amount: m.inclusion },
+        { label: '11 Unreversed inclusions', amount: m.unreversed },
+        { label: '12 Ordinary loss allowed (up to line 11)', amount: _neg(m.deduction) },
+      ],
+    }));
+    if (pfic.sales) {
+      sections.push({
+        heading: `Dispositions — multiple (${pfic.sales.count}; lines 13–14)`,
+        lineItems: [
+          { label: '13c Net ordinary gains', amount: pfic.sales.ordinaryGain },
+          { label: '14b Net ordinary losses (up to unreversed inclusions)', amount: _neg(pfic.sales.ordinaryLoss) },
+          { label: '14c Net other losses (on Schedule D)', amount: _neg(pfic.sales.otherLoss) },
+        ],
+      });
+    }
+    return {
+      title:        `Form 8621 Part IV — ${taxYear}`,
+      country:      'US',
+      taxYear,
+      filingStatus: 'Section 1296 Mark-to-Market Election',
+      sections,
+    };
   }
 
   _generateForm1040(taxDetail, taxYear, period = null) {
@@ -548,6 +591,9 @@ export class UsTaxDocument2026 extends BaseTaxDocumentModule {
     };
   }
 }
+
+/** A deduction shown negative, without printing a zero as −0. */
+const _neg = (v) => (v ? -v : 0);
 
 function _fmtDate(date) {
   if (!date) return '—';

@@ -300,6 +300,9 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
   // collectible emitter carries its own lots' part. Zero unless such a lot was consumed.
   let pficOrd = 0;
   let collPficOrd = 0;
+  // ...and the capital remainder of those lots, never above zero: Form 8621 line 14c.
+  let pficCap = 0;
+  let collPficCap = 0;
   const pficTermsOn = termsOn && termCountries.includes('US');
   const newHoldings = [];
 
@@ -449,7 +452,8 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
           const unrev = Math.max(0, h.usPficUnreversed ?? 0) * fraction * (usOn ? usSpot : 1);
           const ord   = g >= 0 ? g : -Math.min(-g, unrev);
           bucket[c][term] -= ord;
-          if (isColl) collPficOrd += ord; else pficOrd += ord;
+          if (isColl) { collPficOrd += ord; collPficCap += g - ord; }
+          else        { pficOrd += ord;     pficCap += g - ord; }
         }
       }
     }
@@ -574,6 +578,8 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
       Object.entries(trad).map(([k, v]) => [k, +v.toFixed(2)])) } } : {}),
     ...(pficOrd !== 0 ? { usPficOrdinary: +pficOrd.toFixed(2) } : {}),
     ...(collPficOrd !== 0 ? { collectibleUsPficOrdinary: +collPficOrd.toFixed(2) } : {}),
+    ...(pficCap !== 0 ? { usPficCapital: +pficCap.toFixed(2) } : {}),
+    ...(collPficCap !== 0 ? { collectibleUsPficCapital: +collPficCap.toFixed(2) } : {}),
     realizedBasis: +realizedBasis.toFixed(2),
     realizedBasisByCountry,
     realizedIndexedBasisByCountry,

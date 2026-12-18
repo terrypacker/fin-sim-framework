@@ -1,6 +1,6 @@
 # Design 150 — §1296 mark-to-market for a US person's AU-domiciled funds (#844)
 
-**Status:** ACCEPTED 18 Dec 2026. The owner took every recommendation in §9: Q1 yes, Q2 (a), Q3 (a), Q4 as stated, Q5 file separately (#882), Q6 yes. Phases 1 and 2 BUILT (§10, §11); phase 3 next.
+**Status:** ACCEPTED 18 Dec 2026. The owner took every recommendation in §9: Q1 yes, Q2 (a), Q3 (a), Q4 as stated, Q5 file separately (#882), Q6 yes. All three phases BUILT (§10–§12).
 **Closes:** #844. **Builds on:** #780 phase 1 (the load-time advisory, `src/scenarios/pfic-advisory.js`), design 115 §13 (the PFIC chain and the look-through assumption), design 149 (a lot's USD basis, `fxBasisRate`), design 142 (the AU cost base, which this must not touch), design 146 (the NRA-spouse return share).
 
 ## 1. The defect
@@ -232,7 +232,7 @@ The ordinary part comes out of that term's US tally, leaving the capital remaind
 - The two return lines now say "mark and sale".
 
 **Unchanged:**
-- `gain` still carries the whole floored US gain, so the state routing, which taxes both parts alike, and the Form 8949 proceeds and basis read what they did. Moving the ordinary part to Form 4797 is phase 3's worksheet.
+- `gain` still carries the whole floored US gain, so the state routing, which taxes both parts alike, and the Form 8949 proceeds and basis read what they did. The ordinary part is reported on Form 8621 Part IV (§12), not Form 4797: the instructions put lines 13c and 14b on the "other income" line.
 
 **Not done:**
 - **A gold PFIC lot's capital remainder** stays on the collectible action. That remainder is never more than zero, so the only effect is that a loss beyond the unreversed inclusions nets in the 28% group, not the long-term group. D6 says such a lot is not a collectible for the US. Fixing it means splitting the collectible proceeds and basis per lot. That is left until someone holds a gold fund as a PFIC.
@@ -243,3 +243,35 @@ The ordinary part comes out of that term's US tally, leaving the capital remaind
 - `evt-pfic-mtm.test.mjs` PFIC-13 to PFIC-19 cover: §5's sale (all ordinary, with a direct share beside it staying capital); the capped loss and its half-lot share; the characterisation rule; the three bookings and the deduction; the AU resident's basket; the harvester skip, which a mutation check confirms fails without the skip; and a full run that sells a marked lot. In that run the journal keeps `usPficOrdinaryGain`, the US books it as ordinary, and Australia still measures its gain from the unmarked cost.
 - All 8,983 unit tests (goldens byte-identical) and 2,043 viz tests pass. The help gate is clean.
 - **Perf:** on the benchmark plan, two scratchpad worktrees with 4 rounds each way gave −0.5% and +0.4%. That is noise.
+
+## 12. Phase 3 as built (18 Dec 2026)
+
+**D9: inheritance.** An inherited brokerage's single lot named no security, so §1296(i) had nothing to act on. Two optional fields were added to an inherited asset, and also to a promoted inherited record's inheritance metadata:
+- `inheritedSecurityId` is the security the lot is in. It is set before the lot is unitised, so promotion keeps it and does not name the market's synthetic security. Without it the lot is exactly as before.
+- `deceasedUsAdjustedBasis` (USD) is the decedent's adjusted basis immediately before death. Giving it says the election was in force at death. `inheritPficLot` then caps the heir's US basis at it when it is below the §1014 basis (§1296(i); Reg. §1.1296-1(d)(4)). In a foreign-currency account the cap is written through D3's rate; in a USD account, through `costBasis`.
+- The lot carries no unreversed inclusions.
+- Both fields are written only when set, on the record, on the funding descriptor and on INHERIT_APPLY, where they are declared. So no plan without them changes.
+- The bequest editor's asset rows gained the two inputs.
+
+**Form 8621 Part IV.**
+- Each mark now carries `lines`: lines 10a, 10b and 11 and the amounts booked, per security, in USD.
+- Each PFIC disposal carries `usPficCapitalLoss` (line 14c) beside its ordinary part, through the same `pficOrdinaryFields` spread.
+- The registry collects a US year's marks and PFIC sales. The US document adds a "Form 8621 Part IV" with one section per PFIC for lines 10a–12. Sales use the instructions' multiple-dispositions form: net ordinary gains on 13c, net ordinary losses on 14b, net other losses on 14c.
+- **Limits:**
+  - Sales are summed across PFICs, because a disposal does not record which fund each lot was in; a filing splits them.
+  - The figures are the household's, before design 146's return share.
+  - Form 8949 keeps the PFIC lots inside the account's row, and column (g) reconciles the ordinary part, uncoded.
+
+**Help.** There is a new concept topic, `help/concepts/pfic.md`. It explains the election, the cost of the FTC timing (§8), how to declare a fund and an inheritance, and what is not modelled. The security node's field text has been there since phase 1.
+
+**Golden.** `pfic-mark-to-market` (2026 to January 2028) holds:
+- a fund declared PFIC_MTM beside a direct share;
+- two marks, including the fund's reinvested-dividend lots;
+- a March 2027 sale that takes half of each lot.
+
+The fixture shows the fund lots' rates and unreversed sums, the share unmarked, and no AU base written. PFIC_MTM_INCLUSION and PFIC_MTM_APPLY moved into the coverage manifest's COVERED. The golden also surfaced an untyped `usPficInclusionYTD`, a phase 1 gap: it and `usPficDeductionYTD` are now in the state schema.
+
+**Tests.**
+- PFIC-20 to PFIC-22 cover: §1296(i) in both currencies; the INHERIT reducer with and without the new fields; and both years' Form 8621 from a real run's journal, where line 13c equals the sale's ordinary part at the sale's rate.
+- All 8,990 unit tests pass (every earlier golden byte-identical), as do 2,043 viz tests. The help gate is clean.
+- **Perf:** −0.2% and +1.0% across the two orders, the rounds overlapping. That is within the probe's known location noise.

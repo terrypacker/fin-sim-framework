@@ -191,6 +191,9 @@ export const COVERED = [
   // household is AU-resident, so Australia's s26BB redemption result fires.
   'AU_TRADITIONAL_SECURITY_REDEMPTION',
   'AU_FOREX_REALISATION',          // design 147: Div 775 on an AU resident's USD cash
+  // Design 150 (#844): the pfic-mark-to-market golden's two 31 December marks.
+  'PFIC_MTM_INCLUSION',
+  'PFIC_MTM_APPLY',
   'SUPER_WITHDRAWAL_EARNINGS_TAX',
   'US_HOUSE_SALE_APPLY',
   'US_HOUSE_SALE_TAX',

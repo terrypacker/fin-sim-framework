@@ -53,7 +53,9 @@ export const US_TAX = {
       { type: PFIC_MTM_INCLUSION, cc: 'US',
         fields: { stateKey: ValueType.text(), currency: ValueType.text(), description: ValueType.text(),
                   inclusion: ValueType.currency('USD'), deduction: ValueType.currency('USD'),
-                  net: ValueType.currency('USD') } },
+                  net: ValueType.currency('USD'),
+                  // Form 8621 Part IV lines 10a–12 per security (design 150 phase 3).
+                  lines: ValueType.any() } },
       { type: PFIC_MTM_APPLY, cc: null, fields: { accounts: ValueType.any() } },
       { type: 'US_PERIOD_ADVANCE',  fields: { period: ValueType.any() } },
       { type: 'US_TAX_SETTLE_APPLY', family: 'TAX_SETTLE_APPLY', cc: 'US',

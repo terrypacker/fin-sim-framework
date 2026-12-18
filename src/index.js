@@ -454,7 +454,7 @@ import { TAX_SETTLE_ACTION_TYPES, settleActionTypeFor, isTaxSettleEntry, primary
 import { WORKSHEET_COLUMNS, buildTaxWorksheetRows, worksheetRowsFromDocuments, verifyWorksheetRows, toCsv, cellText, tableDocumentToCsv } from './finance/tax/tax-worksheet-export.js';
 import { taxYearLabel, auFyLabel } from './finance/tax/tax-year-label.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE, FICA_WAGE_BASE_BY_YEAR, LAST_PUBLISHED_FICA_YEAR, ficaWageBase, ficaOnWage } from './finance/tax/us/fica-rates.js';
-import { PFIC_MTM_YEAR_END, PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_ORDER, US_PFIC_UNREVERSED, declaresPficMtm, isPficMtmLot, isUsPerson, hasUsPersonOwner, markPficLot, measurePficAccount, buildPficMtmSeries, PficMtmYearEndHandler, PficMtmApplyReducer, bookPficMtm, bookPficSaleOrdinary, PficMtmBookReducer } from './finance/tax/us/pfic-mtm.js';
+import { PFIC_MTM_YEAR_END, PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_ORDER, US_PFIC_UNREVERSED, declaresPficMtm, isPficMtmLot, isUsPerson, hasUsPersonOwner, markPficLot, measurePficAccount, buildPficMtmSeries, PficMtmYearEndHandler, PficMtmApplyReducer, bookPficMtm, inheritPficLot, bookPficSaleOrdinary, PficMtmBookReducer } from './finance/tax/us/pfic-mtm.js';
 import { UsTaxFileHandler, UsTaxFileApplyReducer } from './finance/tax/us/tax-file-classes.js';
 import { reached65By, usAge65Count } from './finance/tax/us/us-age-65.js';
 import { US_CONTRIBUTION_LIMITS_BY_YEAR, FIRST_PUBLISHED_YEAR, LAST_PUBLISHED_YEAR, usContributionLimits, catchUpAllowance } from './finance/tax/us/us-contribution-limits.js';
@@ -2776,6 +2776,7 @@ export const Finance = {
   PficMtmYearEndHandler,
   PficMtmApplyReducer,
   bookPficMtm,
+  inheritPficLot,
   bookPficSaleOrdinary,
   PficMtmBookReducer,
   UsTaxFileHandler,

@@ -84,6 +84,17 @@ export function inheritedAssetMeta(type) {
  * and (b) the INHERIT + INHERITED_RA_DISTRIBUTION schedules (P2/P3, built in the
  * INHERITANCE toolset from the same expansion metadata).
  */
+/**
+ * Design 150 D9 — the inherited lot's security and the decedent's §1296 adjusted basis, on
+ * the funding descriptor only when set, so every other INHERIT event is unchanged.
+ */
+function d9Fields(src) {
+  return {
+    ...(src?.inheritedSecurityId != null ? { inheritedSecurityId: src.inheritedSecurityId } : {}),
+    ...(src?.deceasedUsAdjustedBasis != null ? { deceasedUsAdjustedBasis: src.deceasedUsAdjustedBasis } : {}),
+  };
+}
+
 export class BequestService extends BaseService {
   /**
    * @param {import('../../graph/graph.js').Graph} [graph]
@@ -307,6 +318,7 @@ export class BequestService extends BaseService {
       deceasedCostBase:           record.deceasedCostBase ?? null,
       deceasedAcquisitionDate:    record.deceasedAcquisitionDate ?? null,
       inheritedFromMainResidence: record.inheritedFromMainResidence ?? false,
+      ...d9Fields(record),
       taxFreeComponent:           null,
       taxableComponent:           null,
       relationship:               bequest.relationship ?? 'immediate',
@@ -340,6 +352,7 @@ export class BequestService extends BaseService {
       deceasedCostBase:           asset.deceasedCostBase ?? null,
       deceasedAcquisitionDate:    asset.deceasedAcquisitionDate ?? null,
       inheritedFromMainResidence: asset.inheritedFromMainResidence ?? false,
+      ...d9Fields(asset),
       // AU super death-benefit split (§6.4) — consumed in P4.
       taxFreeComponent:           asset.taxFreeComponent ?? null,
       taxableComponent:           asset.taxableComponent ?? null,

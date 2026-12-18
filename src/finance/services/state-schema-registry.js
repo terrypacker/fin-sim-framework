@@ -920,6 +920,9 @@ export class StateSchemaRegistry {
     this.register('usSection988GainYTD',           ParameterValueType.currency('USD'));
     this.register('usSection988DisallowedLossYTD', ParameterValueType.currency('USD'));
     this.register('usBondInterestYTD',             ParameterValueType.currency('USD'));
+    // Design 150 — §1296 ordinary income and ordinary loss (mark and sale).
+    this.register('usPficInclusionYTD',            ParameterValueType.currency('USD'));
+    this.register('usPficDeductionYTD',            ParameterValueType.currency('USD'));
     this.register('usStateExemptInterestYTD',      ParameterValueType.currency('USD'));   // #859
     this.registerPattern('k401ContributionsYTD.*.*', ParameterValueType.currency('USD'));
     this.registerPattern('auPersonDiscountableGainsYTD.*', ParameterValueType.currency('AUD'));

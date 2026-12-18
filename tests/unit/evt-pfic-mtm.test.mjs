@@ -19,7 +19,7 @@ import { test } from 'node:test';
 import assert   from 'node:assert/strict';
 
 import {
-  markPficLot, measurePficAccount, isUsPerson, declaresPficMtm, bookPficMtm,
+  markPficLot, measurePficAccount, inheritPficLot, isUsPerson, declaresPficMtm, bookPficMtm,
   PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer,
   PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_YEAR_END, PFIC_MTM_ORDER,
 } from '../../src/finance/tax/us/pfic-mtm.js';
@@ -36,6 +36,8 @@ import { characterizeCapitalGain } from '../../src/finance/tax/capital-gain-char
 import { pficOrdinaryFields } from '../../src/finance/holdings/holding-period.js';
 import { UsTaxModule2026 } from '../../src/finance/tax/us/us-tax-module-2026.js';
 import { AuTaxModule2027 } from '../../src/finance/tax/au/au-tax-module-2027.js';
+import { JournalReportingService } from '../../src/finance/journal-reporting-service.js';
+import { InheritApplyReducer } from '../../src/finance/account-rules/inheritance-classes.js';
 import { TaxLossHarvestHandler } from '../../src/finance/behavioral/tax-loss-harvest-handler.js';
 
 const close = (a, b, msg, tol = 0.02) => assert.ok(Math.abs((a ?? 0) - b) < tol, `${msg}: got ${a}, want ${b}`);
@@ -341,4 +343,72 @@ test('PFIC-19: in a full run, selling a marked lot books its dollar gain as ordi
   const s = sim.state;
   close(s.usPficInclusionYTD, sale.usPficOrdinaryGain / s.effectiveExchangeRates.USD_AUD, 'booked in USD as ordinary');
   assert.equal(s.usCapitalGainsYTD, 0);
+});
+
+// ── Phase 3: inheritance (D9) ─────────────────────────────────────────────────────────
+
+test('PFIC-20: §1296(i) — the heir takes the decedent\'s adjusted basis when it is lower than §1014\'s', () => {
+  const lot = { id: 'i', allocation: 'EQUITY', securityId: 'VAS', marketValue: 12_000, costBasis: 12_000, fxBasisRate: 1.50 };
+  const ctx = { securities: SECURITIES, currency: 'AUD', openingRate: 1.50 };
+  const capped = inheritPficLot(lot, 7_000, ctx);   // §1014: $8,000
+  close(capped.costBasis / capped.fxBasisRate, 7_000, 'the decedent\'s $7,000', 1e-6);
+  assert.equal(capped.costBasis, 12_000, 'the AU and generic base is untouched');
+  assert.equal(capped.usPficUnreversed, undefined, 'the inclusions were the decedent\'s');
+  assert.equal(inheritPficLot(lot, 9_000, ctx), lot, 'a higher decedent basis leaves §1014\'s');
+  assert.equal(inheritPficLot({ ...lot, securityId: 'BHP' }, 7_000, ctx).fxBasisRate, 1.50, 'a direct share keeps §1014');
+  const usd = inheritPficLot({ ...lot, fxBasisRate: undefined, costBasis: 8_000 }, 7_000, { securities: SECURITIES, currency: 'USD' });
+  assert.equal(usd.costBasis, 7_000, 'a USD account carries it in costBasis');
+});
+
+test('PFIC-21: an inherited brokerage names its security, and the INHERIT reducer applies §1296(i)', () => {
+  const state = {
+    securities: SECURITIES, usFxOpeningRate: 1.50, effectiveExchangeRates: { USD_AUD: 1.50 },
+    inh: { type: 'brokerage', name: 'Inherited', country: 'AU', currency: { code: 'AUD' }, balance: 0, holdings: [] },
+  };
+  const r = new InheritApplyReducer({});
+  const base = { type: 'INHERIT_APPLY', stateKey: 'inh', name: 'Inherited', category: 'account',
+    isRetirement: false, isSuper: false, inheritedValue: 12_000, usCitizen: true, auResident: false,
+    inheritanceDateMs: Date.UTC(2030, 5, 1) };
+  const lotOf = (a) => (r.reduce(state, a, new Date(2030, 5, 1)).state ?? state).inh.holdings[0];
+  const plain = lotOf(base);
+  assert.equal(plain.securityId, 'sec-auto-EQUITY_AU', 'without the field: the market\'s synthetic security, as before');
+  const named = lotOf({ ...base, inheritedSecurityId: 'VAS' });
+  assert.equal(named.securityId, 'VAS');
+  close(named.costBasis / named.fxBasisRate, 8_000, '§1014 FMV in dollars', 0.01);
+  const capped = lotOf({ ...base, inheritedSecurityId: 'VAS', deceasedUsAdjustedBasis: 7_000 });
+  close(capped.costBasis / capped.fxBasisRate, 7_000, '§1296(i)', 0.01);
+});
+
+test('PFIC-22: the US return carries Form 8621 Part IV — the year-end lines per PFIC, and a year\'s sales as "multiple"', () => {
+  const { sim } = loadScenarioSim({
+    params: { ...NO_STARTING_RATES },
+    mutateCfg: (cfg) => {
+      cfg.securities = [...(cfg.securities ?? []), { id: 'VAS', usTaxVehicle: 'PFIC_MTM' }];
+      cfg.accounts.find(a => a.role === 'au-stock').holdings = [{ id: 'fund', allocation: 'EQUITY',
+        securityId: 'VAS', marketValue: 100_000, costBasis: 80_000, purchaseDate: '2020-01-01' }];
+    },
+  });
+  sim.stepTo(new Date('2027-01-05'));
+  sim.schedule({ date: new Date('2027-03-15'), type: 'AU_STOCK_WITHDRAWAL', data: { salePrice: 20_000 } });
+  sim.stepTo(new Date('2028-01-05'));
+  const entries = sim.journal.journal;
+  const svc = new JournalReportingService();
+  const form = (year) => {
+    const settle = entries.find(e => e.action?.type === 'US_TAX_SETTLE_APPLY' && new Date(e.date).getUTCFullYear() === year);
+    return [svc.generate(settle, entries)].flat().find(d => d?.title === `Form 8621 Part IV — ${year}`);
+  };
+  const line = (sec, prefix) => sec.lineItems.find(l => l.label.startsWith(prefix)).amount;
+  const marks = sim.journal.getActions('PFIC_MTM_INCLUSION').map(e => e.action.data);
+
+  const f26 = form(2026);
+  assert.equal(f26.sections.length, 1, 'a mark and no sale');
+  const m26 = marks.find(m => m.inclusion > 0);
+  assert.equal(line(f26.sections[0], '10a'), m26.lines[0].fmv);
+  assert.equal(line(f26.sections[0], '10c / 12'), m26.inclusion, 'the inclusion the return booked');
+
+  const f27 = form(2027);
+  const sale = sim.journal.getActions('AU_STOCK_WITHDRAWAL_TAX').at(-1).action.data;
+  const disp = f27.sections.find(s => s.heading.startsWith('Dispositions'));
+  close(line(disp, '13c'), sale.usPficOrdinaryGain / 1.52, 'the sale\'s ordinary gain, in USD at the sale');
+  assert.equal(line(disp, '14c'), 0);
 });

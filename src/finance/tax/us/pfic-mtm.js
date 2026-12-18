@@ -140,7 +140,8 @@ export function markPficLot(h, { usSpot, usOpeningRate = null }) {
     [US_FX_BASIS_RATE]: +(cb / newBasisUsd).toFixed(10),
     [US_PFIC_UNREVERSED]: money(unreversed + inclusion - deduction),
   };
-  return { inclusion, deduction, lot };
+  // The Form 8621 Part IV figures (lines 10a, 10b and 11), beside what was booked.
+  return { inclusion, deduction, lot, fmvUsd: money(fmvUsd), basisUsd: money(basisUsd), unreversed };
 }
 
 /**
@@ -169,6 +170,8 @@ export function measurePficAccount(state, key) {
     return null;
   }
   let inclusion = 0, deduction = 0, changed = false;
+  // Design 150 phase 3 — one Form 8621 Part IV line set per security (8621 is per PFIC).
+  const bySec = new Map();
   const holdings = a.holdings.map(h => {
     if (!isPficMtmLot(h, securities)) return h;
     if (h.allocation === ALLOCATION.BOND || h.allocation === ALLOCATION.CASH) {
@@ -181,10 +184,18 @@ export function measurePficAccount(state, key) {
     inclusion += m.inclusion;
     deduction += m.deduction;
     changed = true;
+    const id = h.securityId ?? '?';
+    const l = bySec.get(id) ?? { securityId: id, fmv: 0, basis: 0, unreversed: 0, inclusion: 0, deduction: 0 };
+    l.fmv += m.fmvUsd; l.basis += m.basisUsd; l.unreversed += m.unreversed;
+    l.inclusion += m.inclusion; l.deduction += m.deduction;
+    bySec.set(id, l);
     return m.lot;
   });
   if (!changed) return null;
-  return { inclusion: money(inclusion), deduction: money(deduction), holdings };
+  const lines = [...bySec.values()].map(l => ({ securityId: l.securityId,
+    fmv: money(l.fmv), basis: money(l.basis), unreversed: money(l.unreversed),
+    inclusion: money(l.inclusion), deduction: money(l.deduction) }));
+  return { inclusion: money(inclusion), deduction: money(deduction), holdings, lines };
 }
 
 /**
@@ -233,6 +244,8 @@ export class PficMtmYearEndHandler extends HandlerEntry {
         inclusion: m.inclusion, deduction: m.deduction,
         // The net change to federal AGI: what a conforming state's routing reads.
         net: money(m.inclusion - m.deduction),
+        // Form 8621 Part IV lines 10a–12, per security, in USD.
+        lines: m.lines,
       });
     }
     if (accounts.length > 0) actions.push({ type: PFIC_MTM_APPLY, accounts });
@@ -295,6 +308,35 @@ export function bookPficMtm(state, action) {
     ...(ded > 0 ? { usPficDeductionYTD: (state.usPficDeductionYTD ?? 0) + ded } : {}),
     usNetInvestmentIncomeYTD: (state.usNetInvestmentIncomeYTD ?? 0) + net,
   };
+}
+
+/**
+ * Design 150 D9 — §1296(i): a PFIC lot inherited from a decedent whose election was in force
+ * takes the decedent's adjusted basis immediately before death, or the §1014 basis if that is
+ * lower. `decedentUsd` is that adjusted basis in dollars; the lot arrives at its §1014 basis.
+ * Written through D3's rate in a foreign-currency account, or `costBasis` itself in a USD one.
+ * The lot carries no unreversed inclusions: those were the decedent's.
+ *
+ * @param {object} lot
+ * @param {number} decedentUsd
+ * @param {{ securities?: object|null, currency?: string|null, openingRate?: number|null }} ctx
+ * @returns {object} the lot, capped, or unchanged when it is not a PFIC_MTM lot
+ */
+export function inheritPficLot(lot, decedentUsd, { securities = null, currency = null, openingRate = null } = {}) {
+  if (!isPficMtmLot(lot, securities) || !(decedentUsd >= 0)) return lot;
+  const cb = lot.costBasis ?? 0;
+  if (currency === 'USD' || currency == null) {
+    return decedentUsd < cb ? { ...lot, costBasis: money(decedentUsd) } : lot;
+  }
+  const rate = lot[US_FX_BASIS_RATE] > 0 ? lot[US_FX_BASIS_RATE] : openingRate;
+  if (!(rate > 0) || !(cb > 0)) {
+    _warnOnce(`Inherited PFIC lot '${lot.id ?? '?'}' has no US basis rate, so §1296(i) is not `
+      + 'applied to it (design 150 D9).');
+    return lot;
+  }
+  const basisUsd = cb / rate;
+  if (!(decedentUsd < basisUsd)) return lot;
+  return { ...lot, [US_FX_BASIS_RATE]: +(cb / Math.max(decedentUsd, 0.01)).toFixed(10) };
 }
 
 /**
