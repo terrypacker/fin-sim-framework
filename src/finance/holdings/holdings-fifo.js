@@ -9,7 +9,7 @@
  */
 
 import { auBaseMul, isAuOrdinaryBond } from './au-fx-basis.js';
-import { takesUsFxRate, usBaseMul } from './us-fx-basis.js';
+import { takesUsFxRate, usBaseMul, isUsDebtLot } from './us-fx-basis.js';
 import { AU_PRE2027_KEY, AU_DEEMED_SALE_MS } from '../tax/au/au-cgt-2027-constants.js';
 import { auResidencyTest, withoutDeemedSale } from '../tax/au/au-residency-tests.js';
 import { ALLOCATION, isCollectibleAllocation } from './allocation.js';
@@ -213,7 +213,8 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     // AU basis still differs from the US one once translated, so AU must be tallied.
     if (auSpot > 0 && (h?.auFxBasisRate > 0 || auOpeningRate > 0)) countries.add('AU');
     // Design 149 — a lot in a non-USD brokerage whose US basis is at its own rate.
-    if (usSpot > 0 && takesUsFxRate(h) && (h.fxBasisRate > 0 || usOpeningRate > 0)) countries.add('US');
+    // #883 — a PFIC bond fund is stock, so it takes the rate too.
+    if (usSpot > 0 && takesUsFxRate(h, securities) && (h.fxBasisRate > 0 || usOpeningRate > 0)) countries.add('US');
   }
   const usOn = countries.has('US') && usSpot > 0;
   let collectibleUsBasis = 0;
@@ -345,7 +346,7 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     const auMul = auBaseMul(h, { auSpot, auOpeningRate });
     // Design 149 — the US mirror: §1.988-2(a)(2)(iv)(B) puts the basis in at the purchase-date
     // rate, so it is re-expressed at today's: base × (spot ÷ lot rate). 1 unless `usOn`.
-    const usMul = usOn ? usBaseMul(h, { usSpot, usOpeningRate }) : 1;
+    const usMul = usOn ? usBaseMul(h, { usSpot, usOpeningRate, securities }) : 1;
     // Design 143 phase 5 (#779) — `reform` is non-null when s115-105 applies to this lot.
     // After 2027 the lot is then measured as `hm`, its deemed sale undone; the real lot
     // `h` still carries the remainder. A nominal or Div 230 bond is not a CGT asset.
@@ -478,8 +479,9 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     }
     // Design 87 G9 — the §988 principal leaving with this lot. `faceValue ?? marketValue`
     // matches `bondPrincipalUnits`; the two must agree or the amount realized on a sale
-    // and the amount realized at maturity would measure different things.
-    if (h.allocation === ALLOCATION.BOND && h.fxBasisRate > 0) {
+    // and the amount realized at maturity would measure different things. A PFIC bond
+    // fund's share is stock, not a debt instrument, and has no principal (#883).
+    if (h.allocation === ALLOCATION.BOND && h.fxBasisRate > 0 && isUsDebtLot(h, securities)) {
       const par = instrumentOf(h, securities).inflationLinked
         ? Math.max(mv, h.faceValue ?? 0)
         : (h.faceValue ?? mv);
@@ -614,11 +616,11 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
 
 /**
  * Is this lot a PFIC under the §1296 election (design 150)? A named read, not
- * `instrumentOf`: this runs once per consumed lot. Bond and cash lots are left out, as the
- * year-end mark leaves them out (#883): a bond lot's `fxBasisRate` is its §988 rate.
+ * `instrumentOf`: this runs once per consumed lot. A cash lot never is. A bond fund is
+ * (#883): its share is stock, so its `fxBasisRate` carries the §1296 basis as equity's does.
  */
 function _isPficLot(h, securities) {
-  if (h.allocation === ALLOCATION.CASH || h.allocation === ALLOCATION.BOND) return false;
+  if (h.allocation === ALLOCATION.CASH) return false;
   return instrumentFieldOf(h, securityOf(h, securities), 'usTaxVehicle') === US_TAX_VEHICLE.PFIC_MTM;
 }
 

@@ -15,7 +15,7 @@ import { ALLOCATION }                  from './allocation.js';
 import { AU_PRE2027_KEY }              from '../tax/au/au-cgt-2027-constants.js';
 import { AU_FX_BASIS_RATE, auFxStampRate, blendedAuFxRate, mergedAuFxRate } from './au-fx-basis.js';
 import { US_FX_BASIS_RATE, takesUsFxStamp, usFxStamp, blendedUsFxRate, mergedUsFxRate,
-  blendedBondFxRate, mergedBondFxRate } from './us-fx-basis.js';
+  blendedBondFxRate, mergedBondFxRate, isUsDebtLot } from './us-fx-basis.js';
 
 /**
  * ─── THE VALUE-CHANGE PRIMITIVES (design 93 §4) ───────────────────────────────
@@ -515,6 +515,9 @@ export function resize(h, factor) {
  *   rate, an unstamped lot standing at `usFxOpening`. A BOND's G9 rate blends by principal
  *   instead (`blendedBondFxRate`, design 149 phase 3).
  * @param {number|null} [opts.usFxOpening=null]
+ * @param {Object<string,object>|null} [opts.securities=null] - #883: a BOND lot whose security
+ *   is a PFIC is stock, not a debt instrument, so its rate blends by basis like equity's.
+ *   `usFxStamp` supplies it with the rate.
  * @param {number|null} [opts.priceLevel=null] - #880: the AU CPI level the added basis is
  *   bought at (`auCpiLevel`). A lot with a stamped `acquisitionPriceLevel` blends to the
  *   harmonic mean weighted by AU base, as a lot merge does, so the indexed base
@@ -522,7 +525,7 @@ export function resize(h, factor) {
  *   stamped level (back-cast from its date), keeps the level it has.
  * @returns {object} a new holding
  */
-export function addValue(h, amount, { basisDelta = amount, auFxRate = null, usFxRate = null, usFxOpening = null, priceLevel = null } = {}) {
+export function addValue(h, amount, { basisDelta = amount, auFxRate = null, usFxRate = null, usFxOpening = null, priceLevel = null, securities = null } = {}) {
   if (!h || !Number.isFinite(amount) || amount === 0) return h;
   const out = _addValueMoney(h, amount, basisDelta);
   const lvl = blendedPriceLevel(h, basisDelta, priceLevel);
@@ -532,9 +535,9 @@ export function addValue(h, amount, { basisDelta = amount, auFxRate = null, usFx
   }
   if (h[AU_FX_BASIS_RATE] > 0) out[AU_FX_BASIS_RATE] = blendedAuFxRate(h, basisDelta, auFxRate);
   if (usFxRate > 0) {
-    const us = h.allocation === ALLOCATION.BOND
+    const us = isUsDebtLot(h, securities)
       ? blendedBondFxRate(h, out, usFxRate, usFxOpening)
-      : blendedUsFxRate(h, basisDelta, usFxRate, usFxOpening);
+      : blendedUsFxRate(h, basisDelta, usFxRate, usFxOpening, securities);
     if (us !== undefined) out[US_FX_BASIS_RATE] = us;
   }
   return out;
@@ -1014,12 +1017,14 @@ export function vintageLotId(holdings, baseId) {
  *   split by while every eligible lot is empty (`lotVintage` supplies it)
  * @param {number|null} [opts.auFxRate=null] - design 142: the AUD rate stamped on a new
  *   vintage lot and blended into a topped-up one (`lotVintage` supplies it)
+ * @param {Object<string,object>|null} [opts.securities=null] - #883, for the US rate blend
+ *   (`lotVintage` supplies it with the rate)
  * @returns {Array} new holdings array
  */
 export function distributeHoldingsCredit(holdings, amount, {
   stateKey = 'acct', year = null, purchaseMs = null, priceLevel = null,
   label = 'Reinvested income', only = null, openingMix = null, auFxRate = null,
-  usFxRate = null, usFxOpening = null,
+  usFxRate = null, usFxOpening = null, securities = null,
 } = {}) {
   if (!Array.isArray(holdings) || holdings.length === 0 || amount === 0) return holdings;
   // `only` restricts which lots the credit may be weighted across and land in (design 106
@@ -1093,7 +1098,7 @@ export function distributeHoldingsCredit(holdings, amount, {
       // Same bucket, same year — the vintage lot this year's earlier payments opened.
       // Merging within a vintage is not the blend the rule forbids: no holding-period
       // test can distinguish two payments made in the same year into the same sleeve.
-      next[idx] = addValue(next[idx], share, { auFxRate, usFxRate, usFxOpening, priceLevel });
+      next[idx] = addValue(next[idx], share, { auFxRate, usFxRate, usFxOpening, priceLevel, securities });
       return;
     }
     // `promoteToUnitised` is the BIRTH stamp, not just the boundary one (design 94 §9.5c).
@@ -1152,7 +1157,7 @@ export function distributeHoldingsCredit(holdings, amount, {
   // run. Merging the seasoned ones back down is what stops §5.0a being a memory leak with
   // a tax rationale. Two vintages merge only when nothing downstream can tell them apart —
   // see `lot-compaction.js` for the conditions.
-  return purchaseMs == null ? next : compactLots(next, { asOfMs: purchaseMs, policy: LOT_POLICIES.REINVEST });
+  return purchaseMs == null ? next : compactLots(next, { asOfMs: purchaseMs, policy: LOT_POLICIES.REINVEST, securities });
 }
 
 /**
@@ -1357,10 +1362,12 @@ function _mergeableFields(policy) {
  * @param {object} opts
  * @param {number} opts.asOfMs     - now, for the seasoning test
  * @param {object} opts.policy     - one of `LOT_POLICIES`
+ * @param {Object<string,object>|null} [opts.securities=null] - #883: tells a PFIC bond fund,
+ *   whose US rate merges as equity's, from a debt instrument
  * @returns {Array<object>} the holdings, compacted — the SAME array reference when nothing
  *   merged, so a caller can skip a state write and the journal shows no churn
  */
-export function compactLots(holdings, { asOfMs, policy } = {}) {
+export function compactLots(holdings, { asOfMs, policy, securities = null } = {}) {
   if (!Array.isArray(holdings) || holdings.length < 2 || asOfMs == null || !policy) return holdings;
   const mergeable = _mergeableFields(policy);
   const blend     = policy.blendByValue ?? {};
@@ -1462,7 +1469,8 @@ export function compactLots(holdings, { asOfMs, policy } = {}) {
     // of its parts'. Bonds that share one rate keep it exactly.
     {
       const lots = idxs.map(i => holdings[i]);
-      const usFx = base.allocation === ALLOCATION.BOND ? mergedBondFxRate(lots) : mergedUsFxRate(lots);
+      // #883 — a PFIC bond fund is stock, so its rate is merged as equity's is.
+      const usFx = isUsDebtLot(base, securities) ? mergedBondFxRate(lots) : mergedUsFxRate(lots);
       if (usFx !== undefined) merged[US_FX_BASIS_RATE] = usFx;
     }
     if (isUnitised(base)) {

@@ -260,7 +260,7 @@ function applySpinOff(h, spec, ctx) {
     ...(h.auFxBasisRate > 0 ? { auFxBasisRate: h.auFxBasisRate } : {}),
     // Design 149 — and the US basis is §358(b)(2)'s allocation of the parent's, so it keeps
     // the parent's USD rate. Unstamped, it would fall back to the plan's opening rate.
-    ...(takesUsFxRate(h) && h[US_FX_BASIS_RATE] > 0 ? { [US_FX_BASIS_RATE]: h[US_FX_BASIS_RATE] } : {}),
+    ...(takesUsFxRate(h, ctx.securities ?? null) && h[US_FX_BASIS_RATE] > 0 ? { [US_FX_BASIS_RATE]: h[US_FX_BASIS_RATE] } : {}),
     ...(units == null ? {} : { units, pricePerUnit: spunValue / units }),
   });
 

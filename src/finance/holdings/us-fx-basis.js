@@ -38,15 +38,50 @@
  */
 
 import { assetCurrency } from './au-fx-basis.js';
+import { US_TAX_VEHICLE } from './security.js';
 
 /** Lot field: units of the account's currency per USD at the lot's US acquisition. */
 export const US_FX_BASIS_RATE = 'fxBasisRate';
 
 const NONE = Object.freeze({});
 
-/** Does a lot of this allocation take the §1001 basis rate? Not CASH (#869), not BOND (G9). */
-export function takesUsFxRate(h) {
-  return h != null && h.allocation !== 'CASH' && h.allocation !== 'BOND';
+/**
+ * Is this lot a PFIC under the §1296 election (design 150)? Read from the lot's security, which
+ * wins over the lot as `instrumentFieldOf` does. CASH never is. Lives here, not in
+ * `pfic-mtm.js`, because the blend and merge helpers below need it and that module imports
+ * `holding-utils.js`, which imports this one.
+ * @param {object} h
+ * @param {Object<string,object>|null} [securities]
+ */
+export function isUsPficLot(h, securities = null) {
+  if (h == null || h.allocation === 'CASH') return false;
+  const sec = h.securityId != null && securities ? (securities[h.securityId] ?? null) : null;
+  const v = sec !== null && Object.hasOwn(sec, 'usTaxVehicle') ? sec.usTaxVehicle : h.usTaxVehicle;
+  return v === US_TAX_VEHICLE.PFIC_MTM;
+}
+
+/**
+ * Is this lot a §988 debt instrument for the US, whose `fxBasisRate` is G9's principal rate?
+ * A BOND lot, unless it is a PFIC (#883): a PFIC is a foreign corporation (§1297(a)), so a
+ * bond fund's share is stock, and §988(c)(4) and Reg. §1.988-1(a)(2)(i) reach only "a bond,
+ * debenture, note, certificate or other evidence of indebtedness". Its currency movement
+ * stays inside the §1001 (and §1296) gain, as an equity fund's does.
+ * @param {object} h
+ * @param {Object<string,object>|null} [securities]
+ */
+export function isUsDebtLot(h, securities = null) {
+  return h?.allocation === 'BOND' && !isUsPficLot(h, securities);
+}
+
+/**
+ * Does a lot of this allocation take the §1001 basis rate? Not CASH (#869), not a BOND that is
+ * a debt instrument (G9). A PFIC bond fund does (#883), which only `securities` can show.
+ * @param {object} h
+ * @param {Object<string,object>|null} [securities]
+ */
+export function takesUsFxRate(h, securities = null) {
+  if (h == null || h.allocation === 'CASH') return false;
+  return h.allocation !== 'BOND' || isUsPficLot(h, securities);
 }
 
 /**
@@ -99,11 +134,17 @@ export function usFxStampRate(state, account) {
  * being topped up stands at. Empty when no stamp is due.
  * @param {object} state
  * @param {object} account
- * @returns {{ usFxRate?: number, usFxOpening?: number }}
+ * @returns {{ usFxRate?: number, usFxOpening?: number, securities?: object }}
  */
 export function usFxStamp(state, account) {
   const r = usFxStampRate(state, account);
-  return r == null ? NONE : { usFxRate: r, usFxOpening: _opening(state) };
+  if (r == null) return NONE;
+  // #883 — the registry rides along so a blend can tell a PFIC bond fund (blended by basis)
+  // from a debt instrument (by principal). Only a plan that has one carries it.
+  const securities = state.securities ?? null;
+  return securities != null
+    ? { usFxRate: r, usFxOpening: _opening(state), securities }
+    : { usFxRate: r, usFxOpening: _opening(state) };
 }
 
 /**
@@ -124,13 +165,14 @@ export function usFxContext(state, account) {
  * §1.988-2(a)(2)(iv)(A) less (iv)(B).
  *
  * The lot's rate is its own `fxBasisRate`, else the plan's opening rate (design 149 Q1).
- * Exactly 1 for a lot that takes no rate, with no rate, with no spot, or at spot.
+ * Exactly 1 for a lot that takes no rate, with no rate, with no spot, or at spot. `securities`
+ * lets a PFIC bond fund take its rate (#883).
  * @param {object} h
- * @param {{ usSpot?: number|null, usOpeningRate?: number|null }} [ctx]
+ * @param {{ usSpot?: number|null, usOpeningRate?: number|null, securities?: object|null }} [ctx]
  * @returns {number}
  */
-export function usBaseMul(h, { usSpot = null, usOpeningRate = null } = {}) {
-  if (!(usSpot > 0) || !takesUsFxRate(h)) return 1;
+export function usBaseMul(h, { usSpot = null, usOpeningRate = null, securities = null } = {}) {
+  if (!(usSpot > 0) || !takesUsFxRate(h, securities)) return 1;
   const r = h[US_FX_BASIS_RATE] > 0 ? h[US_FX_BASIS_RATE] : usOpeningRate;
   return (r > 0 && r !== usSpot) ? usSpot / r : 1;
 }
@@ -147,11 +189,12 @@ export function usBaseMul(h, { usSpot = null, usOpeningRate = null } = {}) {
  * @param {number} basisDelta - basis being added (account currency)
  * @param {number|null} rate  - the rate the addition is acquired at
  * @param {number|null} [opening=null]
+ * @param {Object<string,object>|null} [securities=null] - so a PFIC bond fund blends (#883)
  * @returns {number|undefined} the blended rate, or the lot's current one
  */
-export function blendedUsFxRate(lot, basisDelta, rate, opening = null) {
+export function blendedUsFxRate(lot, basisDelta, rate, opening = null, securities = null) {
   const own = lot?.[US_FX_BASIS_RATE];
-  if (!takesUsFxRate(lot) || !(rate > 0) || !(basisDelta > 0)) return own;
+  if (!takesUsFxRate(lot, securities) || !(rate > 0) || !(basisDelta > 0)) return own;
   const base = lot.costBasis ?? 0;
   if (!(base > 0)) return rate;
   const cur = own > 0 ? own : opening;

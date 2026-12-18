@@ -43,7 +43,8 @@
  * generalises for free to a disposal spanning several lots bought at different rates,
  * which a single-rate signature cannot express.
  *
- * Only BOND is reached. EQUITY and GOLD are on none of §988(c)(1)(B)'s clauses, so their
+ * Only BOND is reached, and not a PFIC bond fund, whose share is stock (#883;
+ * `isUsDebtLot`). EQUITY and GOLD are on none of §988(c)(1)(B)'s clauses, so their
  * currency movement stays *inside* the §1001 capital gain; booking a separate §988 item
  * on an equity sleeve would double-count the move AND recharacterise capital gain as
  * ordinary. Super is excluded wherever it appears, because a pension interest is its own
@@ -55,6 +56,7 @@ import { instrumentOf } from '../holdings/holding-utils.js';
 import { allocateGain, PERSONAL_CHARACTER } from './currency-lots.js';
 import { section988Residence } from './loan-classes.js';
 import { DEFAULT_USD_AUD_RATE } from '../fx/fx-long-run.js';
+import { isUsDebtLot } from '../holdings/us-fx-basis.js';
 
 const MS_PER_DAY = 86400000;
 
@@ -153,7 +155,8 @@ export function section988ForBondPrincipal(state, accountKey, account, tally) {
  * arithmetic lives above; what it adds is the single-lot tally.
  */
 export function section988ForRedemption(state, accountKey, account, holding, asOfMs) {
-  if (!holding || holding.allocation !== ALLOCATION.BOND) return [];
+  // A PFIC bond fund is stock, not a debt instrument (#883).
+  if (!isUsDebtLot(holding, state?.securities ?? null)) return [];
   if (!(holding.fxBasisRate > 0)) return [];
   const principal = bondPrincipalUnits(holding, state?.securities ?? null);
   if (!(principal > 0)) return [];

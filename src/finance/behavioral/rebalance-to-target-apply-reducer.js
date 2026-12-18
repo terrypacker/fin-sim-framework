@@ -386,7 +386,7 @@ export class RebalanceToTargetApplyReducer extends Reducer {
     }
 
     holdings = _sweepDust(holdings);
-    holdings = _compactSeasonedLots(holdings, purchaseMs);
+    holdings = _compactSeasonedLots(holdings, purchaseMs, state.securities ?? null);
 
     const newBalance = +holdings.reduce((s, h) => s + (h?.marketValue ?? 0), 0).toFixed(2);
     return this.newState(
@@ -978,8 +978,8 @@ const REB_LOT_PREFIX = 'reb-';
  * Kept as a named export because that is what the tests and `src/index.js` reference, and
  * because the reducer owning a name for its own policy is the point of the prefix.
  */
-export function _compactSeasonedLots(holdings, asOfMs) {
-  return compactLots(holdings, { asOfMs, policy: LOT_POLICIES.REBALANCE });
+export function _compactSeasonedLots(holdings, asOfMs, securities = null) {
+  return compactLots(holdings, { asOfMs, policy: LOT_POLICIES.REBALANCE, securities });
 }
 
 

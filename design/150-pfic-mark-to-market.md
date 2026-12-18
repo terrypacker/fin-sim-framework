@@ -275,3 +275,18 @@ The fixture shows the fund lots' rates and unreversed sums, the share unmarked, 
 - PFIC-20 to PFIC-22 cover: §1296(i) in both currencies; the INHERIT reducer with and without the new fields; and both years' Form 8621 from a real run's journal, where line 13c equals the sale's ordinary part at the sale's rate.
 - All 8,990 unit tests pass (every earlier golden byte-identical), as do 2,043 viz tests. The help gate is clean.
 - **Perf:** −0.2% and +1.0% across the two orders, the rounds overlapping. That is within the probe's known location noise.
+
+## 13. Bond funds as built (19 Dec 2026, #883)
+
+**#883: a PFIC bond fund is stock.** The issue offered two choices: a separate USD field beside G9's rate, or no G9 leg for a bond fund. The law settles it. A PFIC is a foreign corporation (§1297(a)), so a bond fund's share is stock. §988(c)(4) and Reg. §1.988-1(a)(2)(i) reach only "a bond, debenture, note, certificate or other evidence of indebtedness". A share has no §988 principal leg. The first choice would also count the currency move twice, once inside the §1296 dollar FMV and again as §988 on principal.
+- `us-fx-basis.js` gains `isUsPficLot` and `isUsDebtLot`. They read the security the way `instrumentFieldOf` does, and live there because `pfic-mtm.js` imports `holding-utils.js`, which imports `us-fx-basis.js`.
+- `takesUsFxRate`, `usBaseMul` and `blendedUsFxRate` take the registry. A BOND lot then takes the §1001 rate if it is a PFIC. With no registry they behave as before.
+- `consumeHoldings` passes its `securities` to them, and tallies no G9 principal for a PFIC bond fund. `_isPficLot` no longer excludes BOND, so the D6 split reaches it. `section988ForRedemption` returns nothing for one.
+- `addValue`, `distributeHoldingsCredit`, `compactLots`, `creditPurchase` and `_compactSeasonedLots` take `securities`, so a PFIC bond fund blends and merges by basis (harmonic), not by principal. `usFxStamp` carries `state.securities` beside the rate. Every `lotVintage` and stamp caller therefore passes it with no per-site change. Corporate actions pass `ctx.securities`.
+- The mark no longer skips BOND lots. It still skips CASH.
+- The lot editor shows a PFIC bond fund's cost basis and the two PFIC fields.
+
+**Tests.** PFIC-4 now expects a bond fund to be marked, and a CASH lot not to be. PFIC-23 to PFIC-25 cover:
+- the predicates, and the mark on a bond fund;
+- a bond fund's sale with no §988 leg, while a plain bond keeps its leg;
+- the basis-weighted blend and merge.

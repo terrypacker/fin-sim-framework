@@ -880,7 +880,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
     const idx       = next.findIndex(h => h?.id === lotId);
     if (idx >= 0 && linked) {
       // A linked vintage floats on the real curve (no coupon to blend); only the money moves.
-      next[idx] = addValue(next[idx], amount, { auFxRate, usFxRate, usFxOpening, priceLevel });
+      next[idx] = addValue(next[idx], amount, { auFxRate, usFxRate, usFxOpening, priceLevel, securities });
     } else if (idx >= 0) {
       const cur   = next[idx];
       const curMv = cur.marketValue ?? 0;
@@ -892,7 +892,7 @@ export function mergeCouponReinvestLots(holdings, { stateKey, buckets, prevailin
       // `addValue` owns the money and the par rule; this call only overrides the
       // instrument fields the blend changes (design 93 §4).
       const merged = {
-        ...addValue(cur, amount, { auFxRate, usFxRate, usFxOpening, priceLevel }),
+        ...addValue(cur, amount, { auFxRate, usFxRate, usFxOpening, priceLevel, securities }),
         couponRate:  blended,
       };
       // `addValue` also raises every per-country base by the same money (see the doc above).

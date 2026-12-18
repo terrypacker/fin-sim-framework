@@ -9,17 +9,15 @@ tools: []
 design: [150-pfic-mark-to-market.md]
 sources: [src/finance/tax/us/pfic-mtm.js]
 stamps:
-  src/finance/tax/us/pfic-mtm.js: 663712
+  src/finance/tax/us/pfic-mtm.js: e2925d
 ---
 
-Why an Australian ETF or managed fund is taxed so differently on a US return, and what the
-plan does about it.
+Why an Australian ETF or managed fund is taxed so differently on a US return.
 
 **The problem.** To the US, most Australian-domiciled funds are passive foreign investment
 companies. Left alone, a gain on one is spread back over the years it was held, taxed at the
-top rate and charged interest. The usual way out for a listed fund is the mark-to-market
-election, and that election is what the plan models. The other
-treatments are not modelled, and a security cannot declare them.
+top rate and charged interest. The plan models the usual way out for a listed fund, the
+mark-to-market election, and no other treatment.
 
 **What the election does.** Each 31 December the fund is treated as if sold. The year's rise
 in its *dollar* value is ordinary income. A fall is deductible only up to the income already
@@ -37,15 +35,17 @@ capital. The Australian cost base never moves: Australia taxes the fund only whe
 **Australian tax and the credit.** For an Australian resident, the yearly income is US-source
 and carries no Australian tax, so nothing offsets it. When the fund is finally sold, Australia
 taxes the whole gain at once, while the US taxes only the last part-year. Most of that
-Australian tax cannot be credited that year, and carries forward. That is the real cost of
-holding these funds as a US person, not a fault in the model.
+Australian tax cannot be credited that year and carries forward. That is the real cost of
+these funds, not a fault in the model.
 
 **Declaring it.** Set the security's US tax vehicle. An Australian brokerage holding an
 undeclared security keeps its warning until you say which kind it is. An inherited fund names
-its security on the inheritance. When the person who died also held the election, give their
-adjusted basis: the heir's US basis cannot be higher than it.
+its security. If the person who died held the election, give their adjusted basis: the heir's
+US basis cannot exceed it.
+
+**Bond funds.** A bond fund is marked like an equity fund: to the US it is a company share,
+not a bond, so it has no currency gain on principal.
 
 **Not modelled:**
-- bond funds (#883);
 - these funds held in a US-dollar account (#884);
 - a non-citizen who becomes a US person while holding one (#882).

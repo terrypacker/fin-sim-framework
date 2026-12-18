@@ -223,7 +223,7 @@ import { couponFederalExempt, couponStateExempt, baseDividendYield, dividendYiel
 import { consumeHoldings, consumeHoldingsFifo } from './finance/holdings/holdings-fifo.js';
 import { SLEEVE_ORDER, LOT_STRATEGY, purchaseTs, SLEEVE_ORDER_MODES, LOT_STRATEGIES, DRAWDOWN_SLEEVE_CLASSES, SLEEVE_WEIGHT_PREFIX, SLEEVE_WEIGHT_SEP, SLEEVE_WEIGHT_MODE, sleeveWeightKey, sleeveWeightsFromParams, resolveDrawdownSelection, withSleeveInclude, withRebalanceCoupling, LONG_TERM_GAIN_WEIGHT, buildHoldingsComparator } from './finance/holdings/holdings-selection.js';
 import { SECURITY_FIELDS, US_TAX_VEHICLE, US_TAX_VEHICLES, RESERVED_US_TAX_VEHICLES, makeSecurity, buildSecurityRegistry, assertAllocationMatch, identityGroupOf, SYNTHETIC_SECURITY_PREFIX, syntheticSecurityId, syntheticEquitySecurities, scenarioSecurityRegistry } from './finance/holdings/security.js';
-import { US_FX_BASIS_RATE, takesUsFxRate, takesUsFxStamp, usSpotRate, usFxStampRate, usFxStamp, usFxContext, usBaseMul, blendedUsFxRate, mergedUsFxRate, blendedBondFxRate, mergedBondFxRate, usFxAssetStampRate, usFxAssetContext, blendedAssetUsFxRate, usDisposalBases, usHarvestView } from './finance/holdings/us-fx-basis.js';
+import { US_FX_BASIS_RATE, isUsPficLot, isUsDebtLot, takesUsFxRate, takesUsFxStamp, usSpotRate, usFxStampRate, usFxStamp, usFxContext, usBaseMul, blendedUsFxRate, mergedUsFxRate, blendedBondFxRate, mergedBondFxRate, usFxAssetStampRate, usFxAssetContext, blendedAssetUsFxRate, usDisposalBases, usHarvestView } from './finance/holdings/us-fx-basis.js';
 import { JournalDataSource } from './finance/journal-data-source.js';
 import { JournalQueryApi } from './finance/journal-query-api.js';
 import { exportDrillReports } from './finance/journal-reporting/drill-report-export.js';
@@ -1837,6 +1837,8 @@ export const Finance = {
   syntheticEquitySecurities,
   scenarioSecurityRegistry,
   US_FX_BASIS_RATE,
+  isUsPficLot,
+  isUsDebtLot,
   takesUsFxRate,
   takesUsFxStamp,
   usSpotRate,

@@ -525,7 +525,7 @@ export class AccountService extends AssetService {
    * @param {number} amount - positive, in the account's own currency
    * @param {{ date?: Date|number|null, priceLevel?: number, label?: string }} [opts]
    */
-  creditPurchase(account, amount, { date = null, priceLevel = 1, label = 'Purchase', auFxRate = null, usFxRate = null, usFxOpening = null } = {}) {
+  creditPurchase(account, amount, { date = null, priceLevel = 1, label = 'Purchase', auFxRate = null, usFxRate = null, usFxOpening = null, securities = null } = {}) {
     const holdings = account?.holdings;
     const ms = date instanceof Date ? date.getTime() : (typeof date === 'number' ? date : null);
     const invested = Array.isArray(holdings)
@@ -541,7 +541,7 @@ export class AccountService extends AssetService {
       label,
       ...(openingMix ? { openingMix } : {}),
       ...(auFxRate != null ? { auFxRate } : {}),
-      ...(usFxRate != null ? { usFxRate, usFxOpening } : {}),   // design 149
+      ...(usFxRate != null ? { usFxRate, usFxOpening, securities } : {}),   // design 149; #883
     });
   }
 

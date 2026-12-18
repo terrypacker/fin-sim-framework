@@ -817,6 +817,9 @@ export class AccountEditor extends BaseComponent {
     // fields move behind the reference.
     const sec       = this._securityFor(h);
     const secLabel  = sec ? (sec.symbol || sec.name || sec.id) : '';
+    // Design 150 — a PFIC under the §1296 election. A bond fund one is stock to the US
+    // (#883), so its cost basis carries its US basis and is shown as an equity lot's is.
+    const isPfic    = sec?.usTaxVehicle === 'PFIC_MTM' && alloc !== 'CASH';
     const instrumentField = (label, fieldName, controlHtml, title = '') => {
       const override = this._instrumentOverride(h, fieldName);
       return override === undefined
@@ -832,7 +835,7 @@ export class AccountEditor extends BaseComponent {
       'The INSTRUMENT this position is held in (design 94 §4). Fields the instrument '
       + 'declares are shown inherited below — edit the security, not the lot.'));
 
-    if (showCostBasis) {
+    if (showCostBasis || isPfic) {
       parts.push(field('Cost basis',
         `<input class="h-input h-num" type="number" data-f="costBasis" value="${h.costBasis ?? 0}"/>`));
     }
@@ -893,11 +896,12 @@ export class AccountEditor extends BaseComponent {
     // (the last 31 December value, if it was already being marked) and `usPficUnreversed`
     // the inclusions not yet reversed, which cap next year's deduction. Blank rate: the
     // plan's opening rate, so the first mark measures from cost. Blank sum: none.
-    if (sec?.usTaxVehicle === 'PFIC_MTM' && alloc !== 'BOND') {
+    if (isPfic) {
       parts.push(field('US basis rate',
         `<input class="h-input h-num" type="number" step="any" min="0" data-f="fxBasisRate" value="${h.fxBasisRate ?? ''}" placeholder="opening"/>`,
         'Units of the account\'s currency per US dollar of this lot\'s US adjusted basis: cost basis '
-        + '÷ this rate is the basis in dollars (design 150 Q4). Blank: the plan\'s opening rate.'));
+        + '÷ this rate is the basis in dollars (design 150 Q4). Blank: the plan\'s opening rate. '
+        + 'Not read in a USD account, where the cost basis is the US basis (#884).'));
       parts.push(field('Unreversed (USD)',
         `<input class="h-input h-num" type="number" step="0.01" min="0" data-f="usPficUnreversed" value="${h.usPficUnreversed ?? ''}" placeholder="0"/>`,
         '§1296(d): mark-to-market income already included for this lot, less deductions already '

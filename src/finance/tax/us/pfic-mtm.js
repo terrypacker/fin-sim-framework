@@ -29,10 +29,11 @@
  *
  * **What is marked.** A lot whose security declares `usTaxVehicle: 'PFIC_MTM'`, in a
  * brokerage priced in a foreign currency, with at least one owner who is a US person that
- * year (a citizen, or anyone US-resident). Not marked, with a warning: a BOND or CASH lot
- * (G9 reads a BOND's `fxBasisRate` as its §988 principal rate, so the rate cannot carry a
- * §1296 basis), a lot in a USD account (`usBaseMul` reads no rate there), a lot with no
- * positive cost basis (no rate can carry it), and any lot in a plan with the design 149
+ * year (a citizen, or anyone US-resident). A bond fund is marked like an equity fund
+ * (#883): a PFIC is a foreign corporation, so its share is stock and not a §988 debt
+ * instrument, and its `fxBasisRate` is the §1001 rate (`isUsDebtLot`). Not marked, with a
+ * warning: a CASH lot, a lot in a USD account (`usBaseMul` reads no rate there), a lot with
+ * no positive cost basis (no rate can carry it), and any lot in a plan with the design 149
  * measure off.
  *
  * **When.** 31 December at order 70: after the year-end growth (0), the hedge stamp (0.5)
@@ -174,9 +175,9 @@ export function measurePficAccount(state, key) {
   const bySec = new Map();
   const holdings = a.holdings.map(h => {
     if (!isPficMtmLot(h, securities)) return h;
-    if (h.allocation === ALLOCATION.BOND || h.allocation === ALLOCATION.CASH) {
-      _warnOnce(`PFIC lot '${h.id ?? h.label ?? '?'}' in '${a.name ?? key}' is ${h.allocation}; `
-        + 'a bond lot\'s fxBasisRate is its §988 principal rate, so it is not marked (design 150 §10).');
+    if (h.allocation === ALLOCATION.CASH) {
+      _warnOnce(`PFIC lot '${h.id ?? h.label ?? '?'}' in '${a.name ?? key}' is CASH, which has no `
+        + 'value to mark; it is not marked (design 150 §10).');
       return h;
     }
     const m = markPficLot(h, ctx);

@@ -26,8 +26,9 @@ import {
 import { makeSecurity } from '../../src/finance/holdings/security.js';
 import { Holding } from '../../src/finance/holdings/holding.js';
 import { consumeHoldings } from '../../src/finance/holdings/holdings-fifo.js';
-import { compactLots, LOT_POLICIES, resize } from '../../src/finance/holdings/holding-utils.js';
-import { usFxContext } from '../../src/finance/holdings/us-fx-basis.js';
+import { compactLots, LOT_POLICIES, resize, addValue } from '../../src/finance/holdings/holding-utils.js';
+import { usFxContext, usFxStamp, isUsDebtLot, takesUsFxRate } from '../../src/finance/holdings/us-fx-basis.js';
+import { section988ForRedemption } from '../../src/finance/account-rules/bond-currency-basis.js';
 import { UsTaxRates2026 } from '../../src/finance/tax/us/us-tax-rates-2026.js';
 import { US_YTD_FIELDS } from '../../src/finance/tax/us/us-return-fields.js';
 import { US_TAX } from '../../src/scenarios/toolsets/us-tax-toolset.js';
@@ -104,7 +105,8 @@ test('PFIC-4: the account measure reaches PFIC lots only, for a US-person owner 
   assert.ok(measurePficAccount(resident, 'au') != null, 'a US resident is a US person whatever the citizenship');
   assert.equal(measurePficAccount(world({ currency: 'USD' }), 'au'), null, 'a USD account is not marked (§10)');
   const bond = world({ lot: { allocation: 'BOND' } });
-  assert.equal(measurePficAccount(bond, 'au'), null, 'a BOND lot\'s rate is G9\'s, so it is not marked');
+  assert.ok(measurePficAccount(bond, 'au') != null, 'a bond fund is marked as an equity fund is (#883)');
+  assert.equal(measurePficAccount(world({ lot: { allocation: 'CASH' } }), 'au'), null, 'a CASH lot is not');
   const off = { ...world(), usFxOpeningRate: undefined };
   assert.equal(measurePficAccount(off, 'au'), null, 'no design 149 measure, no mark');
   assert.equal(isUsPerson({ residency: 'AU' }), true, 'a person with no citizen list is a US citizen (person.js)');
@@ -411,4 +413,53 @@ test('PFIC-22: the US return carries Form 8621 Part IV — the year-end lines pe
   const disp = f27.sections.find(s => s.heading.startsWith('Dispositions'));
   close(line(disp, '13c'), sale.usPficOrdinaryGain / 1.52, 'the sale\'s ordinary gain, in USD at the sale');
   assert.equal(line(disp, '14c'), 0);
+});
+
+// ── #883: a PFIC bond fund is stock, not a §988 debt instrument ─────────────────────────
+
+const BOND_SECURITIES = { ...SECURITIES, VAF: makeSecurity({ id: 'VAF', usTaxVehicle: 'PFIC_MTM' }) };
+const bondFund = (over = {}) => ({ id: 'bf', allocation: 'BOND', securityId: 'VAF', marketValue: 11_000,
+  costBasis: 10_000, fxBasisRate: 1.50, purchaseDate: '2025-01-01', ...over });
+
+test('PFIC-23: a PFIC bond fund takes the §1001 rate and is no debt instrument; a plain bond keeps G9 (#883)', () => {
+  const plain = { ...bondFund(), securityId: undefined };
+  assert.equal(isUsDebtLot(bondFund(), BOND_SECURITIES), false);
+  assert.equal(takesUsFxRate(bondFund(), BOND_SECURITIES), true);
+  assert.equal(isUsDebtLot(plain, BOND_SECURITIES), true, 'a bond with no PFIC security is G9\'s');
+  assert.equal(takesUsFxRate(bondFund()), false, 'with no registry a BOND is read as before');
+  // The mark is equity's: §5's PFIC-1 figures on a bond lot.
+  const m = markPficLot(bondFund(), { usSpot: 1.40, usOpeningRate: 1.50 });
+  close(m.inclusion, 11_000 / 1.40 - 10_000 / 1.50, 'FMV less basis, in USD');
+  close(m.lot.costBasis / m.lot.fxBasisRate, 11_000 / 1.40, 'the rate carries the adjusted basis');
+});
+
+test('PFIC-24: selling a marked PFIC bond fund is all §1296 ordinary, measured from its adjusted basis, with no §988 leg (#883)', () => {
+  const lot = markPficLot(bondFund(), { usSpot: 1.40 }).lot;
+  const r = consumeHoldings([{ ...lot, marketValue: 12_000 }], 12_000,
+    { terms: TERMS, securities: BOND_SECURITIES, usSpot: 1.45, usOpeningRate: 1.50 });
+  assert.equal(r.section988, null, 'no principal leg');
+  close(r.usPficOrdinary / 1.45, 12_000 / 1.45 - 11_000 / 1.40, 'the rise since the mark, in USD');
+  close(r.realizedBasisByCountry.US / 1.45, 11_000 / 1.40, 'the US basis is the adjusted basis');
+  // The same lot under a plain bond security keeps G9's leg.
+  const g9 = consumeHoldings([{ ...bondFund(), securityId: undefined, marketValue: 12_000 }], 12_000,
+    { terms: TERMS, securities: BOND_SECURITIES, usSpot: 1.45, usOpeningRate: 1.50 });
+  assert.ok(g9.section988?.principal > 0, 'a debt instrument still has its §988 principal');
+  assert.deepEqual(section988ForRedemption({ securities: BOND_SECURITIES, effectiveExchangeRates: { USD_AUD: 1.45 } },
+    'au', { type: 'brokerage', currency: 'AUD' }, bondFund(), Date.UTC(2027, 0, 1)), [], 'nor at redemption');
+});
+
+test('PFIC-25: new money blends a PFIC bond fund\'s rate by basis, and a merge does likewise (#883)', () => {
+  const lot = bondFund({ marketValue: 20_000, costBasis: 10_000, fxBasisRate: 1.25 });
+  const stamp = usFxStamp({ securities: BOND_SECURITIES, usFxOpeningRate: 1.50, effectiveExchangeRates: { USD_AUD: 1.60 } },
+    { type: 'brokerage', currency: 'AUD' });
+  assert.equal(stamp.securities, BOND_SECURITIES, 'the stamp carries the registry');
+  const out = addValue(lot, 4_000, stamp);
+  close(out.costBasis / out.fxBasisRate, 10_000 / 1.25 + 4_000 / 1.60, 'USD basis is old plus new', 1e-6);
+  const byPrincipal = addValue(lot, 4_000, { usFxRate: 1.60, usFxOpening: 1.50 });
+  assert.notEqual(byPrincipal.fxBasisRate, out.fxBasisRate, 'without the registry it would blend by principal');
+  const asOfMs = Date.UTC(2030, 0, 1);
+  const a = { ...lot, id: 'reinvest-au-x-2025', purchaseDate: '2025-01-01' };
+  const b = { ...lot, id: 'reinvest-au-x-2026', purchaseDate: '2026-01-01', marketValue: 5_000, costBasis: 4_000, fxBasisRate: 1.60 };
+  const [merged] = compactLots([a, b], { asOfMs, policy: LOT_POLICIES.REINVEST, securities: BOND_SECURITIES });
+  close(merged.costBasis / merged.fxBasisRate, 10_000 / 1.25 + 4_000 / 1.60, 'merged by basis', 1e-6);
 });
