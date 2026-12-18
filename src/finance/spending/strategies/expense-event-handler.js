@@ -16,6 +16,16 @@ import { propertyExpenseBusinessFraction }         from '../../account-rules/cur
 import { residencePriceLevel }                    from '../expense-price-level.js';
 import { SPEND_CATEGORY, blendCapitalFraction }   from '../spend-category.js';
 import { cashFloorOf } from '../../account-rules/cash-floor.js';
+import { ACCOUNT_TYPE } from '../../assets/account.js';
+
+/**
+ * Account types a `fundFrom` pays from by SELLING (#872). A cash account (checking,
+ * savings, offset) is debited directly, as the G9 contract says; a loan is never a source.
+ */
+const SOLD_TO_FUND = new Set([
+  ACCOUNT_TYPE.BROKERAGE, ACCOUNT_TYPE.FOUR_OH_ONE_K, ACCOUNT_TYPE.ROTH,
+  ACCOUNT_TYPE.TRADITIONAL_IRA, ACCOUNT_TYPE.SUPER,
+]);
 
 const EPSILON = 1e-9;
 
@@ -90,6 +100,10 @@ export function buildExpenseEventSchedule(evt) {
  * gracefully rather than failing or silently under-spending: it contributes what it
  * has and the default path finds the rest.
  *
+ * The direct debit is for CASH (checking, savings, offset). An investment account
+ * (brokerage, IRA, 401(k), Roth, super) is SOLD instead (#872): a scoped draw into the
+ * residency savings pool, with that draw's tax actions, then the debit from savings.
+ *
  * Event data: { amount, currency?, category?, personId?, fundFrom?, propertyKey?,
  *               capitalize? }
  *
@@ -103,7 +117,7 @@ export function buildExpenseEventSchedule(evt) {
  * @param {string} [opts.auOwnerId]  Person id for AU savings (null = any owner)
  */
 export class ExpenseEventHandler extends HandlerEntry {
-  static description = 'Handles EXPENSE_EVENT one-off events: resolves the event currency, debits a nominated account directly (falling back to the residence-appropriate savings account for any remainder) and emits EXPENSE_EVENT_APPLY for tracking and capitalization.';
+  static description = 'Handles EXPENSE_EVENT one-off events: resolves the event currency, debits a nominated cash account directly or sells a nominated investment account into savings (falling back to the residence-appropriate savings account for any remainder) and emits EXPENSE_EVENT_APPLY for tracking and capitalization.';
   static type        = 'ExpenseEventHandler';
   static eventType   = 'EXPENSE_EVENT';
 
@@ -182,7 +196,26 @@ export class ExpenseEventHandler extends HandlerEntry {
 
     const fundKey  = data?.fundFrom ?? null;
     const fundAcct = fundKey ? state?.[fundKey] : null;
-    if (fundAcct) {
+    const saleTarget = fundAcct && fundKey !== defaultKey && SOLD_TO_FUND.has(fundAcct.type)
+      ? state?.[defaultKey] : null;
+    if (saleTarget) {
+      // #872 — paying from an investment account is a SALE. Debiting it like cash took
+      // the value out pro rata with no lot sold, so no gain was realised in either
+      // country. The account is sold into the residency savings pool through the scoped
+      // drawdown (design 97 §12.4), which raises the same tax actions a spending draw
+      // does, and the expense is then paid from savings. The second refill is sized when
+      // it runs: it tops savings up to its floor only if the sale raised less than asked
+      // (an IRA before 59½ raises nothing), and then it draws from the usual queue.
+      const want = convertExpenseToAccount(remaining, currency, saleTarget, state);
+      actions.push({ type: 'REPLENISH_SAVINGS', deficit: want, targetKey: defaultKey,
+                     scopedSources: [{ key: fundKey }] });
+      actions.push({ type: 'REPLENISH_SAVINGS', deficit: 0, targetKey: defaultKey, floorFor: want });
+      actions.push({ type: 'EXPENSE_DEBIT', amount: want, targetKey: defaultKey,
+                     priceLevel, spendCategory: SPEND_CATEGORY.DISCRETIONARY, capitalFraction,
+                     section988: { ...section988 } });
+      actions.push(new RecordBalanceAction(`${defaultKey}.balance`, defaultKey));
+      remaining = 0;
+    } else if (fundAcct) {
       const want      = convertExpenseToAccount(remaining, currency, fundAcct, state);
       const available = Math.max(0, (fundAcct.balance ?? 0) - cashFloorOf(fundAcct));
       const take      = Math.min(want, available);

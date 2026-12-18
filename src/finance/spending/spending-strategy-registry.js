@@ -341,6 +341,7 @@ export const SPENDING_STRATEGY_REGISTRY = {
           + '`currency` defaults to the linked property\'s, else the household expense currency — set it explicitly for a cost that is genuinely denominated in one currency (design 86 §8). '
           + '`fundFrom` is a state key debited DIRECTLY, taking only what is above that account\'s minimumBalance, with any remainder falling through to the residence-appropriate savings account; omit it for the residency default. '
           + 'It is the way to draw an out-of-queue account such as an offset WITHOUT giving that account a drawdownPriority, which would drain it against all spending. '
+          + 'An investment account (brokerage, IRA, 401(k), Roth, super) is SOLD rather than debited: its lots are sold into the residence-appropriate savings account, realising and taxing any gain as a spending draw would, and the expense is paid from there. '
           + '`propertyKey` + `capitalize` (0-1) add that fraction of the cost to the property\'s capitalizedImprovements, reducing the eventual capital gain the way capitalizeRepairs does.',
         visibleWhen: { param: 'spendingStrategy', includes: 'EXPENSE_EVENTS' },
       },

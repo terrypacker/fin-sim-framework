@@ -258,7 +258,9 @@ export const US_RETIREMENT = {
                                                  capitalFraction: ValueType.number(),
                                                  targetKey: ValueType.text(),
                                                  section988: ValueType.any() } },
-      { type: 'REPLENISH_SAVINGS',  family: 'WITHDRAWAL', fields: { deficit: ValueType.number(), targetKey: ValueType.text() } },
+      { type: 'REPLENISH_SAVINGS',  family: 'WITHDRAWAL', fields: { deficit: ValueType.number(), targetKey: ValueType.text(),
+        // #872 — an expense paid by selling the account it names.
+        scopedSources: ValueType.any(), floorFor: ValueType.number() } },
       { type: 'SET_OUT_OF_FUNDS_DATE', fields: { date: ValueType.any() } },
       { type: 'ACCUMULATE_DEFICIT',    fields: { amount: ValueType.number() } },
       { type: 'OUT_OF_FUNDS',          fields: { deficit: ValueType.number(), currency: ValueType.text() } },

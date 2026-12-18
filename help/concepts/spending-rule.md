@@ -17,7 +17,7 @@ stamps:
   param:guardrailCutPct: 661c8b
   param:guardrailRaisePct: 206297
   param:guardrailBaseCurrency: 54a932
-  param:expenseEvents: 116819
+  param:expenseEvents: 7ee476
   param:spendingAgeBands: c02dd1
   param:ageBandSpendingSlice: f610c6
   param:ageBandDeclineRate: 8017cb

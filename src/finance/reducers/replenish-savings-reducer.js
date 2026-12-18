@@ -14,6 +14,7 @@ import { RecordBalanceAction } from '../../simulation-framework/actions.js';
 import { getUsEarlyWithdrawalRules } from '../account-rules/us/us-early-withdrawal-rules.js';
 import { escalateShortfall } from '../account-rules/shortfall-escalation.js';
 import { DRAWDOWN_TAX_ACTION_TYPES } from '../tax/tax-settle-classes.js';
+import { floorTopUp } from '../account-rules/cash-floor.js';
 
 /**
  * Handles the REPLENISH_SAVINGS action.
@@ -62,12 +63,24 @@ export class ReplenishSavingsReducer extends Reducer {
   }
 
   reduce(state, action, date) {
-    const { deficit, targetKey } = action;
+    const { targetKey } = action;
     const isAu = state[targetKey]?.country === 'AU';
+    // #872 — `floorFor` resolves the deficit now rather than when it was emitted: what the
+    // target needs to stay at its floor after a debit of `floorFor`. An expense paid from a
+    // sale uses it, because the sale before it may have raised less than asked.
+    const deficit = action.floorFor != null
+      ? floorTopUp(state[targetKey], action.floorFor)
+      : action.deficit;
+    if (action.floorFor != null && !(deficit > 0)) return this.newState(state);
+    // #872 — `scopedSources` draws ONLY the named accounts (design 97 §12.4's scoped walk): a
+    // sale with its tax actions, no queue fall-through, no penalty phase, no shortfall throw.
+    const scopedSources = Array.isArray(action.scopedSources) && action.scopedSources.length
+      ? action.scopedSources : null;
 
     try {
       const { drawnKeys, pendingTaxActions, crossBorderTransfers = [] } = this.accountService.replenishSavings(
-        state, targetKey, deficit, date, this.earlyWithdrawalRulesFn
+        state, targetKey, deficit, date,
+        scopedSources ? { earlyWithdrawalRulesFn: this.earlyWithdrawalRulesFn, scopedSources } : this.earlyWithdrawalRulesFn,
       );
       const balanceActions = drawnKeys.map(k => new RecordBalanceAction(`${k}.balance`, k));
       // crossBorderTransfers are INTL_TRANSFER_RECORD markers for cash legs the
