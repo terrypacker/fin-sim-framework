@@ -17,6 +17,7 @@ import {
 import { AssetAppreciationHandler } from '../../finance/handlers/asset-appreciation-handler.js';
 import { ValueType } from '../../simulation-framework/type-registry.js';
 import { saleDateToUtc } from '../year-date-migration.js';
+import { USD, AUD }      from '../../finance/assets/account.js';
 
 const COLLECTIBLE_APPRECIATE_TYPE = 'COLLECTIBLE_APPRECIATE';
 
@@ -168,6 +169,10 @@ function _collectibleToStatePlain(col) {
     // Design 76 Gap A — owners[] outranks sole/joint; needed by P3's gain attribution.
     owners:              col.owners           ?? [],
     country:             col.country          ?? 'US',
+    // #876 — the collectible's currency, as a real property's and a company stake's are
+    // projected. Without it net worth (`currencyOf`) read an AU collectible's AUD value in
+    // the plan's base currency: A$150,000 counted as US$150,000 in a USD plan.
+    currency:            col.currency         ?? (col.country === 'AU' ? AUD : USD),
     appreciationSchedule: col.appreciationSchedule ?? null,
     // AU CGT reform (design 57 Part 2, Item C): bullion marker + AU basis/level,
     // stamped at the residency step-up and read by the sale reducer to index the

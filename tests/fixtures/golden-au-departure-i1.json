@@ -532,6 +532,10 @@
   "balanceAtResidencyChange": 103000,
   "costBasis": 60000,
   "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
   "isGold": true,
   "kind": "collectible",
   "ownerId": "primary",

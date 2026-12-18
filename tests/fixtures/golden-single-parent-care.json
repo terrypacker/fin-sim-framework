@@ -8,6 +8,10 @@
   "costBaseByCountry": null,
   "costBasis": 90000,
   "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
   "isGold": false,
   "kind": "collectible",
   "ownerId": "primary",

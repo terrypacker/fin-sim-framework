@@ -221,7 +221,9 @@ export class BequestService extends BaseService {
       name:      record.name ?? null,
       stateKey:  record.stateKey,
       country:   record.country  ?? 'US',
-      currency:  record.currency ?? null,
+      // #876 — from the country when the record names none, as `_seedPlain` does: a null
+      // currency made net worth read an AU asset in the plan's base currency.
+      currency:  record.currency ?? (record.country === 'AU' ? AUD : USD),
       ownerId:   record.ownerId  ?? null,
       inherited: true,
       bequestId: record.bequestId,

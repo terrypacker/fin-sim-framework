@@ -692,6 +692,10 @@
   },
   "costBasis": 45000,
   "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
   "isGold": false,
   "kind": "collectible",
   "ownerId": "primary",
