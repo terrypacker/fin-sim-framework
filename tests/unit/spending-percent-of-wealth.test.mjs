@@ -23,6 +23,7 @@
  * POW-9  composition: PERCENT_OF_WEALTH with another level setter is rejected at load.
  * POW-10 registry wiring and the snapshot's state-schema types.
  * POW-11 end to end, slice 'both', no floor, zero returns: it never runs out (§9).
+ * POW-12 an AUD base: wealth is reported in AUD; the spend is unchanged (#877).
  */
 
 import { test, beforeEach } from 'node:test';
@@ -30,7 +31,7 @@ import assert from 'node:assert/strict';
 
 import { PercentOfWealthSpendingReducer, vpwRate } from '../../src/finance/spending/strategies/percent-of-wealth-spending-reducer.js';
 import { annuityDueFactor } from '../../src/finance/spending/strategies/amortized-spending-reducer.js';
-import { computeWealthBasis } from '../../src/finance/spending/wealth-basis.js';
+import { computeWealthBasis, WEALTH_BASIS } from '../../src/finance/spending/wealth-basis.js';
 import { computeNetLiquidity } from '../../src/finance/derived-metrics/net-liquidity.js';
 import { computeNetWorth } from '../../src/finance/derived-metrics/net-worth.js';
 import { computeGuardrailPortfolioValue } from '../../src/finance/spending/guardrail-portfolio-value.js';
@@ -217,4 +218,14 @@ test('POW-11: slice both, no floor, zero returns: spends 10% a year and never ru
 test('POW-9b: the loader rejects PERCENT_OF_WEALTH with GUARDRAIL', () => {
   assert.throws(() => loadScenario(config({ spendingStrategy: ['PERCENT_OF_WEALTH', 'GUARDRAIL'] })),
     /PERCENT_OF_WEALTH and GUARDRAIL/);
+});
+
+test('POW-12: an AUD base reports wealth in AUD and spends the same (#877)', () => {
+  const fx = { effectiveExchangeRates: { USD_AUD: 1.5 } };
+  for (const basis of Object.values(WEALTH_BASIS)) {
+    const usd = run(reducer({ basis }), { ...makeState(), ...fx });
+    const aud = run(reducer({ basis, baseCurrency: 'AUD' }), { ...makeState(), ...fx });
+    assert.equal(aud.monthlyExpenses, usd.monthlyExpenses, basis);
+    assert.ok(Math.abs(aud.percentOfWealth.wealth - usd.percentOfWealth.wealth * 1.5) < 1e-6, basis);
+  }
 });

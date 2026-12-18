@@ -23,6 +23,7 @@
  * AMORT-9  end to end, zero returns and zero inflation: the account runs down to ~0 at the end.
  * AMORT-10 every numeric leaf of the solve snapshot is typed in the state schema. No golden runs
  *          AMORTIZED, so state-schema-coverage never sees these fields; this is their gate.
+ * AMORT-11 an AUD base: the portfolio is reported in AUD; the spend is unchanged (#877).
  */
 
 import { test, beforeEach } from 'node:test';
@@ -191,4 +192,13 @@ test('AMORT-10: every numeric leaf of amortizedSpending is typed, money tagged l
     }
   }
   assert.equal(reg.resolve('amortizedSpending.date').kind, 'date');
+});
+
+test('AMORT-11: an AUD guardrail base reports in AUD and spends the same (#877)', () => {
+  const fx = { effectiveExchangeRates: { USD_AUD: 1.5 } };
+  const usd = stateOf(run(reducer(), makeState({ fx })));
+  const aud = stateOf(run(reducer({ baseCurrency: 'AUD' }), makeState({ fx })));
+  assert.equal(aud.monthlyExpenses, usd.monthlyExpenses, 'the base is a reporting unit, not a spend lever');
+  close(aud.amortizedSpending.portfolio, 1_200_000 * 1.5);
+  assert.equal(usd.amortizedSpending.portfolio, 1_200_000);
 });

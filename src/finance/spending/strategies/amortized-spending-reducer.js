@@ -11,6 +11,7 @@
 import { Reducer, PRIORITY }              from '../../../simulation-framework/reducers.js';
 import { computeGuardrailPortfolioValue, usdToExpenseUnits } from '../guardrail-portfolio-value.js';
 import { monthIndex, claimMonthOf, ownFactor } from '../../account-rules/us/us-social-security-rules.js';
+import { toBaseCurrency }               from '../../fx/to-base-currency.js';
 
 const MS_PER_YEAR = 365.25 * 24 * 3600 * 1000;
 
@@ -107,9 +108,13 @@ export class AmortizedSpendingReducer extends Reducer {
     if (!(years > 0)) return this.newState(state);
 
     const r          = this.realRate;
-    const portfolio  = computeGuardrailPortfolioValue(state, this.baseCurrency);
+    // The resources are summed in USD, the unit usdToExpenseUnits reads; `portfolio` is then
+    // reported in baseCurrency. Summing in an AUD base and converting "from USD" overstated
+    // the portfolio by the exchange rate (#877).
+    const portfolioUsd = computeGuardrailPortfolioValue(state, 'USD');
+    const portfolio  = toBaseCurrency(portfolioUsd, 'USD', this.baseCurrency, state);
     const ssPv       = socialSecurityPv(state, dateMs, years, r);
-    const resources  = usdToExpenseUnits(portfolio + ssPv, state, this.expensesCurrency);
+    const resources  = usdToExpenseUnits(portfolioUsd + ssPv, state, this.expensesCurrency);
     const target     = resources / annuityDueFactor(r, years) / 12;
 
     const essential  = state.expenses.essential ?? 0;

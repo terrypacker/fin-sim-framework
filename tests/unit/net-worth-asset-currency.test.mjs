@@ -32,6 +32,7 @@ import { US_COLLECTIBLES } from '../../src/scenarios/toolsets/us-collectibles-to
 import { BequestService } from '../../src/finance/services/bequest-service.js';
 import { computeNetWorth } from '../../src/finance/derived-metrics/net-worth.js';
 import { AUD } from '../../src/finance/assets/account.js';
+import { toBaseCurrency } from '../../src/finance/fx/to-base-currency.js';
 
 const SPOT = 1.5;   // 1 USD = A$1.50
 
@@ -55,8 +56,18 @@ test('NWC-2: net worth converts a collectible held in the other currency', () =>
     ...project([{ stateKey: 'car', country: 'AU', value: 150_000 }]) };
   assert.equal(computeNetWorth(st, 'USD'), 100_000, 'A$150,000 at 1.5');
   assert.equal(computeNetWorth(st, 'AUD'), 150_000, 'in its own currency, as is');
-  // A USD base only: an AUD base cannot convert a USD amount yet (toBaseCurrency looks up
-  // an AUD_USD rate nothing writes; filed separately).
+});
+
+test('NWC-2b: an AUD base converts a USD amount through the inverse pair (#877)', () => {
+  const st = { effectiveExchangeRates: { USD_AUD: SPOT } };
+  assert.equal(toBaseCurrency(100, 'USD', 'AUD', st), 150, 'USD 100 at USD_AUD 1.5 is A$150');
+  assert.equal(toBaseCurrency(150, 'AUD', 'USD', st), 100, 'the direct pair is unchanged');
+  assert.equal(toBaseCurrency(100, 'USD', 'AUD', { effectiveExchangeRates: { AUD_USD: 0.5, USD_AUD: SPOT } }), 200,
+    'a direct pair, when present, wins');
+  assert.equal(toBaseCurrency(100, 'NZD', 'AUD', st), 100, 'no pair either way is par');
+  const both = { effectiveExchangeRates: { USD_AUD: SPOT },
+    ...project([{ stateKey: 'art', country: 'US', value: 100_000 }]) };
+  assert.equal(computeNetWorth(both, 'AUD'), 150_000, 'a USD collectible in an AUD base');
 });
 
 test('NWC-3: a promoted bequest record with no currency is seeded in its country\'s', () => {

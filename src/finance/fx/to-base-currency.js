@@ -52,7 +52,9 @@
 /**
  * Value `amount` of `currency` in `baseCurrency`, using the state's effective rates.
  *
- * A missing rate falls back to 1:1 rather than throwing: these are display and
+ * The direct pair `${base}_${currency}` is read first, then the inverse
+ * `${currency}_${base}` (multiplied, not divided). Only when neither exists does it
+ * fall back to 1:1 rather than throwing: these are display and
  * valuation paths, where a scenario mid-edit can legitimately hold a currency no
  * rate has been seeded for yet, and refusing to value it would take down the whole
  * readout over one account.
@@ -66,8 +68,14 @@
 export function toBaseCurrency(amount, currency, baseCurrency, state) {
   if (!Number.isFinite(amount)) return 0;
   if (!currency || currency === baseCurrency) return amount;
-  const rate = state?.effectiveExchangeRates?.[`${baseCurrency}_${currency}`] ?? 1;
-  return rate ? amount / rate : amount;
+  const rates = state?.effectiveExchangeRates;
+  const rate = rates?.[`${baseCurrency}_${currency}`];
+  if (rate) return amount / rate;
+  // The model writes only USD_AUD, so an AUD base finds no AUD_USD pair. Read the
+  // inverse pair rather than fall to par: AUD base, USD 1 at USD_AUD 1.5 is A$1.50
+  // (#877 — a guardrail on an AUD base counted every USD account at a third off).
+  const inverse = rates?.[`${currency}_${baseCurrency}`];
+  return inverse ? amount * inverse : amount;
 }
 
 /**

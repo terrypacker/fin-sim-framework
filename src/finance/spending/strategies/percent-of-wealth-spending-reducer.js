@@ -14,6 +14,7 @@ import { annuityDueFactor }     from './amortized-spending-reducer.js';
 import { computeWealthBasis, WEALTH_BASIS } from '../wealth-basis.js';
 import { residencePriceLevel, livingExpenseDeflator } from '../expense-price-level.js';
 import { getAge }               from './explicit-bands-spending-reducer.js';
+import { toBaseCurrency }       from '../../fx/to-base-currency.js';
 
 /** How the yearly rate is chosen (design 96 §5, VPW added 8 Dec 2026). */
 export const WEALTH_RATE_MODE = Object.freeze({
@@ -115,10 +116,13 @@ export class PercentOfWealthSpendingReducer extends Reducer {
       rate = vpwRate(age, { realReturn: this.vpwRealReturn, endAge: this.vpwEndAge });
     }
 
-    const wealth = computeWealthBasis(state, {
-      basis: this.basis, classes: this.classes, date: new Date(dateMs), baseCurrency: this.baseCurrency,
+    // Measured in USD, the unit usdToExpenseUnits reads; `wealth` is then reported in
+    // baseCurrency. An AUD-base sum converted "from USD" overstated it by the rate (#877).
+    const wealthUsd = computeWealthBasis(state, {
+      basis: this.basis, classes: this.classes, date: new Date(dateMs), baseCurrency: 'USD',
     });
-    const raw    = usdToExpenseUnits(rate * Math.max(0, wealth), state, this.expensesCurrency) / 12;
+    const wealth = toBaseCurrency(wealthUsd, 'USD', this.baseCurrency, state);
+    const raw    = usdToExpenseUnits(rate * Math.max(0, wealthUsd), state, this.expensesCurrency) / 12;
     const level  = this._priceLevel(state);
 
     let target = raw;
