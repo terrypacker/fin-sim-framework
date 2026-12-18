@@ -94,7 +94,7 @@ test('PFIC-3: the year\'s sale is measured from the adjusted basis (design 150 �
   close((12_000 - r.realizedBasisByCountry.US) / 1.45, 12_000 / 1.45 - 10_000 / 1.50, 'the $1,609 dollar gain');
 });
 
-test('PFIC-4: the account measure reaches PFIC lots only, for a US-person owner in a foreign-currency brokerage', () => {
+test('PFIC-4: the account measure reaches PFIC lots only, for a US-person owner, in any brokerage currency', () => {
   const s = world();
   const m = measurePficAccount(s, 'au');
   assert.equal(m.holdings[1], s.au.holdings[1], 'a DIRECT share is not marked');
@@ -103,7 +103,7 @@ test('PFIC-4: the account measure reaches PFIC lots only, for a US-person owner 
   assert.equal(measurePficAccount(nonUs, 'au'), null, 'an Australian who is not a US person');
   const resident = world({ person: { id: 'p1', residency: 'US', citizen: ['AU'] } });
   assert.ok(measurePficAccount(resident, 'au') != null, 'a US resident is a US person whatever the citizenship');
-  assert.equal(measurePficAccount(world({ currency: 'USD' }), 'au'), null, 'a USD account is not marked (§10)');
+  assert.ok(measurePficAccount(world({ currency: 'USD' }), 'au') != null, 'a USD account is marked (#884)');
   const bond = world({ lot: { allocation: 'BOND' } });
   assert.ok(measurePficAccount(bond, 'au') != null, 'a bond fund is marked as an equity fund is (#883)');
   assert.equal(measurePficAccount(world({ lot: { allocation: 'CASH' } }), 'au'), null, 'a CASH lot is not');
@@ -462,4 +462,34 @@ test('PFIC-25: new money blends a PFIC bond fund\'s rate by basis, and a merge d
   const b = { ...lot, id: 'reinvest-au-x-2026', purchaseDate: '2026-01-01', marketValue: 5_000, costBasis: 4_000, fxBasisRate: 1.60 };
   const [merged] = compactLots([a, b], { asOfMs, policy: LOT_POLICIES.REINVEST, securities: BOND_SECURITIES });
   close(merged.costBasis / merged.fxBasisRate, 10_000 / 1.25 + 4_000 / 1.60, 'merged by basis', 1e-6);
+});
+
+// ── #884: a PFIC lot in a USD brokerage ──────────────────────────────────────────────────
+
+test('PFIC-26: in a USD account the mark moves costBasis, pinning the AU base first for an AU resident (#884)', () => {
+  const s = world({ currency: 'USD', lot: { fxBasisRate: undefined } });
+  const m = measurePficAccount(s, 'au');
+  close(m.inclusion, 1_000, 'FMV $11,000 less basis $10,000');
+  const fund = m.holdings[0];
+  assert.equal(fund.costBasis, 11_000, 'the US basis rises by the inclusion');
+  assert.deepEqual(fund.costBaseByCountry, { AU: 10_000 }, 'the AU base does not');
+  assert.equal(fund.usPficUnreversed, 1_000);
+  // A US-resident owner's lot needs no pin.
+  const us = measurePficAccount(world({ currency: 'USD', person: { id: 'p1', residency: 'US', citizen: ['US'] } }), 'au');
+  assert.equal(us.holdings[0].costBaseByCountry, undefined);
+  // A fall: deductible up to the unreversed inclusions, and the basis falls by it.
+  const fall = markPficLot({ ...fund, marketValue: 9_000 }, { usd: true });
+  assert.equal(fall.deduction, 1_000, 'capped at $1,000 unreversed');
+  assert.equal(fall.lot.costBasis, 10_000);
+  // A US base a corporate action wrote is the one that moves.
+  const ca = markPficLot({ ...bondFund(), costBaseByCountry: { US: 9_500, AU: 10_000 } }, { usd: true });
+  assert.deepEqual(ca.lot.costBaseByCountry, { US: 11_000, AU: 10_000 });
+  assert.equal(ca.lot.costBasis, 10_000);
+});
+
+test('PFIC-27: selling a marked lot in a USD account is ordinary from the adjusted basis; the AU gain is from cost (#884)', () => {
+  const lot = measurePficAccount(world({ currency: 'USD', lot: { fxBasisRate: undefined } }), 'au').holdings[0];
+  const r = consumeHoldings([{ ...lot, marketValue: 12_000 }], 12_000, { terms: TERMS, securities: SECURITIES });
+  close(r.usPficOrdinary, 1_000, 'the rise since the mark');
+  close(r.realizedGainByCountryAndTerm.AU.long, 2_000, 'the AU gain from the pinned cost');
 });

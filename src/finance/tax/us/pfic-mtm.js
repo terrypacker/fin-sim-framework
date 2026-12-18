@@ -20,21 +20,26 @@
  * §985(a) puts every determination in the dollar, so FMV is the lot's value at the 31 Dec
  * spot rate and basis is its design 149 USD basis.
  *
- * **Where the adjusted basis lives (D3, Q2 (a)).** A lot's US basis is `costBasis ÷
- * fxBasisRate` dollars (design 149). After a mark the rate is re-set so that quotient is
- * the adjusted basis, which every existing reader of the US basis (`consumeHoldings`, the
- * rebalancer, the harvester, corporate actions) then sees unchanged. `usPficUnreversed`
- * (USD) keeps the §1296(d) sum, which only limits a deduction. `costBasis`,
- * `costBaseByCountry` and `auFxBasisRate` are never touched: the AU base does not move.
+ * **Where the adjusted basis lives (D3, Q2 (a)).** In a foreign-currency brokerage a lot's
+ * US basis is `costBasis ÷ fxBasisRate` dollars (design 149). After a mark the rate is
+ * re-set so that quotient is the adjusted basis, which every existing reader of the US basis
+ * (`consumeHoldings`, the rebalancer, the harvester, corporate actions) then sees unchanged.
+ * `costBasis`, `costBaseByCountry` and `auFxBasisRate` are never touched there: the AU base
+ * does not move.
+ *
+ * In a USD brokerage (#884) the US basis is `costBaseByCountry.US ?? costBasis` itself, and
+ * the mark moves whichever it is. Moving `costBasis` would move the AU base too, so the AU
+ * base is pinned first for an AU-resident owner, as a §1091 adjustment pins it
+ * (`pinAuBeforeUsAdjustment`). `usPficUnreversed` (USD) keeps the §1296(d) sum, which only
+ * limits a deduction.
  *
  * **What is marked.** A lot whose security declares `usTaxVehicle: 'PFIC_MTM'`, in a
- * brokerage priced in a foreign currency, with at least one owner who is a US person that
- * year (a citizen, or anyone US-resident). A bond fund is marked like an equity fund
- * (#883): a PFIC is a foreign corporation, so its share is stock and not a §988 debt
- * instrument, and its `fxBasisRate` is the §1001 rate (`isUsDebtLot`). Not marked, with a
- * warning: a CASH lot, a lot in a USD account (`usBaseMul` reads no rate there), a lot with
- * no positive cost basis (no rate can carry it), and any lot in a plan with the design 149
- * measure off.
+ * brokerage, with at least one owner who is a US person that year (a citizen, or anyone
+ * US-resident). A bond fund is marked like an equity fund (#883): a PFIC is a foreign
+ * corporation, so its share is stock and not a §988 debt instrument, and its `fxBasisRate`
+ * is the §1001 rate (`isUsDebtLot`). Not marked, with a warning: a CASH lot, a
+ * foreign-currency lot with no positive cost basis (no rate can carry it), and any
+ * foreign-currency lot in a plan with the design 149 measure off.
  *
  * **When.** 31 December at order 70: after the year-end growth (0), the hedge stamp (0.5)
  * and the harvests (50); before CGT event I1 (80), instalments (90) and the settle (100).
@@ -50,6 +55,7 @@ import { ALLOCATION }        from '../../holdings/allocation.js';
 import { instrumentOf }      from '../../holdings/holding-utils.js';
 import { US_TAX_VEHICLE }    from '../../holdings/security.js';
 import { usFxContext, US_FX_BASIS_RATE } from '../../holdings/us-fx-basis.js';
+import { pinAuBeforeUsAdjustment } from './wash-sale.js';
 import { assetCurrency }     from '../../holdings/au-fx-basis.js';
 import { resolveAttributionFractions } from '../../ownership-utils.js';
 import { primaryPersonKey }  from '../../residency-utils.js';
@@ -116,7 +122,8 @@ const money = (v) => +(+v).toFixed(2);
  * @param {{ usSpot: number, usOpeningRate?: number|null }} ctx  units of the lot's currency per USD
  * @returns {{ inclusion: number, deduction: number, lot: object }|null}
  */
-export function markPficLot(h, { usSpot, usOpeningRate = null }) {
+export function markPficLot(h, { usSpot, usOpeningRate = null, usd = false }) {
+  if (usd) return _markUsdLot(h);
   const mv = h?.marketValue ?? 0;
   const cb = h?.costBasis ?? 0;
   if (!(mv > 0) || !(usSpot > 0)) return null;
@@ -146,6 +153,32 @@ export function markPficLot(h, { usSpot, usOpeningRate = null }) {
 }
 
 /**
+ * #884 — one lot of a USD brokerage. The US basis is `costBaseByCountry.US ?? costBasis`, in
+ * dollars, and §1296(b) moves that figure. The caller pins the AU base first.
+ * @param {object} h
+ */
+function _markUsdLot(h) {
+  const mv = h?.marketValue ?? 0;
+  if (!(mv > 0)) return null;
+  const own = h.costBaseByCountry?.US;
+  const basisUsd = own ?? h.costBasis ?? 0;
+  if (!(basisUsd >= 0)) return null;
+  const unreversed = Math.max(0, h[US_PFIC_UNREVERSED] ?? 0);
+  const inclusion  = mv > basisUsd ? money(mv - basisUsd) : 0;
+  const deduction  = mv < basisUsd ? money(Math.min(basisUsd - mv, unreversed)) : 0;
+  if (inclusion === 0 && deduction === 0) return null;
+  const newBasisUsd = money(basisUsd + inclusion - deduction);
+  const lot = {
+    ...h,
+    ...(own != null
+      ? { costBaseByCountry: { ...h.costBaseByCountry, US: newBasisUsd } }
+      : { costBasis: newBasisUsd }),
+    [US_PFIC_UNREVERSED]: money(unreversed + inclusion - deduction),
+  };
+  return { inclusion, deduction, lot, fmvUsd: money(mv), basisUsd: money(basisUsd), unreversed };
+}
+
+/**
  * The year's mark on one account: the totals and the restamped holdings, or null when the
  * account is not reached or nothing moved. Pure; the handler and the apply reducer both
  * call it on the same state, so they cannot disagree.
@@ -161,13 +194,12 @@ export function measurePficAccount(state, key) {
   if (!a.holdings.some(h => isPficMtmLot(h, securities))) return null;
   if (!hasUsPersonOwner(state, key)) return null;
   const ccy = assetCurrency(a);
-  const ctx = usFxContext(state, a);
+  // #884 — a USD account needs no rate: the lot's basis is already in dollars.
+  const usd = ccy === 'USD' || ccy == null;
+  const ctx = usd ? { usSpot: 1, usd: true } : usFxContext(state, a);
   if (!(ctx.usSpot > 0)) {
-    _warnOnce(ccy === 'USD' || ccy == null
-      ? `Account '${a.name ?? key}' holds a PFIC_MTM security in USD; the §1296 mark is `
-        + 'modelled only in a foreign-currency brokerage and is skipped (design 150 §10).'
-      : `Account '${a.name ?? key}' holds a PFIC_MTM security, but the plan has no US basis `
-        + 'measure (design 149), so the §1296 mark is skipped.');
+    _warnOnce(`Account '${a.name ?? key}' holds a PFIC_MTM security, but the plan has no US basis `
+      + 'measure (design 149), so the §1296 mark is skipped.');
     return null;
   }
   let inclusion = 0, deduction = 0, changed = false;
@@ -180,7 +212,9 @@ export function measurePficAccount(state, key) {
         + 'value to mark; it is not marked (design 150 §10).');
       return h;
     }
-    const m = markPficLot(h, ctx);
+    // #884 — in a USD account the mark may move `costBasis`, so the AU base is pinned first.
+    const pin = usd && h.costBaseByCountry?.US == null;
+    const m = markPficLot(pin ? { ...h, ...pinAuBeforeUsAdjustment(state, key, h, false) } : h, ctx);
     if (m == null) return h;
     inclusion += m.inclusion;
     deduction += m.deduction;

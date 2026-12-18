@@ -276,7 +276,7 @@ The fixture shows the fund lots' rates and unreversed sums, the share unmarked, 
 - All 8,990 unit tests pass (every earlier golden byte-identical), as do 2,043 viz tests. The help gate is clean.
 - **Perf:** −0.2% and +1.0% across the two orders, the rounds overlapping. That is within the probe's known location noise.
 
-## 13. Bond funds as built (19 Dec 2026, #883)
+## 13. Bond funds and USD accounts as built (19 Dec 2026, #883 and #884)
 
 **#883: a PFIC bond fund is stock.** The issue offered two choices: a separate USD field beside G9's rate, or no G9 leg for a bond fund. The law settles it. A PFIC is a foreign corporation (§1297(a)), so a bond fund's share is stock. §988(c)(4) and Reg. §1.988-1(a)(2)(i) reach only "a bond, debenture, note, certificate or other evidence of indebtedness". A share has no §988 principal leg. The first choice would also count the currency move twice, once inside the §1296 dollar FMV and again as §988 on principal.
 - `us-fx-basis.js` gains `isUsPficLot` and `isUsDebtLot`. They read the security the way `instrumentFieldOf` does, and live there because `pfic-mtm.js` imports `holding-utils.js`, which imports `us-fx-basis.js`.
@@ -286,7 +286,13 @@ The fixture shows the fund lots' rates and unreversed sums, the share unmarked, 
 - The mark no longer skips BOND lots. It still skips CASH.
 - The lot editor shows a PFIC bond fund's cost basis and the two PFIC fields.
 
-**Tests.** PFIC-4 now expects a bond fund to be marked, and a CASH lot not to be. PFIC-23 to PFIC-25 cover:
+**#884: a PFIC lot in a USD account.** The US basis there is `costBaseByCountry.US ?? costBasis`, already in dollars. `_markUsdLot` moves that figure: `costBaseByCountry.US` where a corporate action wrote one, and otherwise `costBasis`. Before it moves `costBasis`, the measure applies `pinAuBeforeUsAdjustment`, the §1091 helper, so an AU-resident owner's AU base stays put. Every reader then sees the adjusted basis unchanged. A USD account needs no design 149 measure, so the "measure off" skip now applies to foreign-currency accounts only.
+
+The issue's other options were a rate path for USD accounts, or pinning without the existing helper. Both were rejected. The first would add a rate where every reader already takes `costBasis` as the US basis. The second already exists as the helper.
+
+**Tests.** PFIC-4 now expects both kinds of lot to be marked, and a CASH lot not to be. PFIC-23 to PFIC-27 cover:
 - the predicates, and the mark on a bond fund;
 - a bond fund's sale with no §988 leg, while a plain bond keeps its leg;
-- the basis-weighted blend and merge.
+- the basis-weighted blend and merge;
+- the USD mark: the pin, a US-resident owner, a deduction, and a corporate-action US base;
+- a USD sale, ordinary from the adjusted basis, with the AU gain from cost.

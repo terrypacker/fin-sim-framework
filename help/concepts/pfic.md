@@ -9,7 +9,7 @@ tools: []
 design: [150-pfic-mark-to-market.md]
 sources: [src/finance/tax/us/pfic-mtm.js]
 stamps:
-  src/finance/tax/us/pfic-mtm.js: e2925d
+  src/finance/tax/us/pfic-mtm.js: 6c78c1
 ---
 
 Why an Australian ETF or managed fund is taxed so differently on a US return.
@@ -43,9 +43,8 @@ undeclared security keeps its warning until you say which kind it is. An inherit
 its security. If the person who died held the election, give their adjusted basis: the heir's
 US basis cannot exceed it.
 
-**Bond funds.** A bond fund is marked like an equity fund: to the US it is a company share,
-not a bond, so it has no currency gain on principal.
+**Bond funds and US-dollar accounts.** A bond fund is marked like an equity fund: to the US
+it is a company share, not a bond, so it has no currency gain on principal. In a US-dollar
+account the mark moves the cost basis itself, and the Australian cost base is fixed first.
 
-**Not modelled:**
-- these funds held in a US-dollar account (#884);
-- a non-citizen who becomes a US person while holding one (#882).
+**Not modelled:** a non-citizen who becomes a US person while holding one (#882).
