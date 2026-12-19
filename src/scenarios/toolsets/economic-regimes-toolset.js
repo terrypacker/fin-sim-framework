@@ -641,6 +641,18 @@ function scheduleYieldCurveSteps(schedule, p, endDate, events) {
  * @param {object} context — compile context
  * @returns {{ statePatches: object, events: [], handlers: [], reducers: [] } | null}
  */
+/**
+ * True when the run starts on 1 January (issue #890), so its start year is a whole tax year.
+ * No start date reads as false: the gain harvest then keeps its first-full-year start.
+ *
+ * @param {Date|string|number|null|undefined} startDate
+ */
+function _startsOnJan1(startDate) {
+  if (startDate == null) return false;
+  const d = new Date(startDate);
+  return d.getUTCMonth() === 0 && d.getUTCDate() === 1;
+}
+
 function _fxProcess(context) {
   if (!regimesContributesFxProcess(context)) return null;
   if (!context._fxService) context._fxService = new FxService();
@@ -2128,12 +2140,15 @@ export const ECONOMIC_REGIMES = {
       }));
     }
 
+    // Issue #890 — the harvests used `startOffset: 1`, which skipped the start year's 31 Dec
+    // (and for a 1 Jan start the whole first tax year). The loss harvest reads only the lots
+    // it holds on the day, so it runs from the start year's 31 Dec.
     if (strats.includes('TAX_LOSS_HARVEST')) {
       events.push(new EventSeries({
         name:     'Tax-Loss Harvest',
         type:     'TAX_LOSS_HARVEST',
         interval: 'year-end',
-        startOffset: 1,
+        startOffset: 0,
         enabled:  true,
         color:    '#26A69A',
       }));
@@ -2147,7 +2162,11 @@ export const ECONOMIC_REGIMES = {
         // After 31 Dec's income (order 0), before the tax settle (100): the handler's
         // band room reads the year-to-date totals, which are only the year's from here.
         order:    50,
-        startOffset: 1,
+        // Issue #890 — the gain harvest sizes its sale from year-to-date income, and a run
+        // knows none earned before its start. So it runs in the start year only when the run
+        // starts on 1 Jan; otherwise from the first full year, rather than selling into 0%
+        // band room the household may already have used.
+        startOffset: _startsOnJan1(context.startDate) ? 0 : 1,
         enabled:  true,
         color:    '#66BB6A',
       }));

@@ -79,20 +79,21 @@ describe('the wash-sale-harvest golden reaches §1091 end to end (§8.1o)', () =
     assert.deepEqual([...new Set(filings.map(f => typeof f.taxYear))], ['number']);
   });
 
-  test('one filing DISALLOWS a loss and assesses a balance due, which is paid', () => {
+  test('one filing DISALLOWS a loss, and the loss leaves the return through the carryforward', () => {
     const washed = filings.filter(f => f.disallowed > 0);
     assert.equal(washed.length, 1, 'this plan has exactly one matched wash');
     const [f] = washed;
-    assert.ok(f.delta > 0, `removing a disallowed loss must raise the liability, got ${f.delta}`);
     assert.equal(f.ledger.length, 1);
     assert.equal(f.ledger[0].matchedFraction, 1, 'the replacement covers every unit sold');
 
-    // The money leaves the account, on the filing date rather than the settle's.
-    const paidInApril = journal.filter(e =>
-      e.action?.type === 'US_TAX_PAYMENT_DEBIT'
-      && new Date(e.date).getUTCMonth() === 3
-      && Math.abs(payload(e).amount - f.delta) < 0.005);
-    assert.equal(paidInApril.length, 1, 'the balance due is chained as an April payment');
+    // Since #890 the harvester also runs on the first 31 Dec, and that harvest takes the
+    // washed year past the \$3,000 §1211(b) allowance. Adding the disallowed loss back then
+    // costs nothing that year: every dollar of it comes off the §1212(b) carryforward
+    // instead. The other form, a balance due paid in April, is pinned on the twin below.
+    const carried = (cl) => (cl?.closingShort ?? 0) + (cl?.closingLong ?? 0);
+    assert.equal(f.delta, 0, 'a year past the allowance owes nothing more');
+    assert.equal(+(carried(f.capitalLossAsFiled) - carried(f.capitalLoss)).toFixed(2), +f.disallowed.toFixed(2),
+      'every disallowed dollar is a dollar of loss the return no longer carries');
   });
 
   test('BOTH writers reach the ledger — the harvester and the rebalancer', () => {
@@ -201,8 +202,7 @@ describe('the §1091(d) twin defers the loss into basis (§8.1p)', () => {
     // working, so either passes. Which one this plan takes moves with ordinary retuning:
     // pricing the harvest rebuy by its own security (not a blend across the account) cut
     // an over-matched \$107k disallowance to \$63k, and the year went from the first form
-    // to the second. The April payment step is covered by `wash-sale-harvest`, whose
-    // filing assesses a balance due.
+    // to the second. The April payment step is pinned by the next test.
     const [f] = twinDeferredFilings;
     const carried = (cl) => (cl?.closingShort ?? 0) + (cl?.closingLong ?? 0);
     const carryShrank = carried(f.capitalLossAsFiled) - carried(f.capitalLoss);
@@ -219,6 +219,22 @@ describe('the §1091(d) twin defers the loss into basis (§8.1p)', () => {
     } else {
       // Every disallowed dollar is a dollar of loss the return no longer carries.
       assert.equal(+carryShrank.toFixed(2), +f.disallowed.toFixed(2));
+    }
+  });
+
+  test('a wash that tips its year into tax assesses a balance due, paid the following April', () => {
+    // The payment half of the filing (design 94 §8.1l): the money leaves the account on the
+    // filing date rather than the settle's. Pinned here since #890, when `wash-sale-harvest`'s
+    // only wash moved into a year past the §1211(b) allowance and stopped owing anything.
+    const due = twinFilings.filter(f => f.disallowed > 0 && f.delta > 0);
+    assert.ok(due.length >= 1, 'some taxable wash must raise a year\'s liability');
+    for (const f of due) {
+      const paidInApril = twin.sim.journal.journal.filter(e =>
+        e.action?.type === 'US_TAX_PAYMENT_DEBIT'
+        && new Date(e.date).getUTCMonth() === 3
+        && new Date(e.date).getUTCFullYear() === f.taxYear + 1
+        && Math.abs(payload(e).amount - f.delta) < 0.005);
+      assert.equal(paidInApril.length, 1, `the ${f.taxYear} balance due is chained as an April payment`);
     }
   });
 
