@@ -23,6 +23,7 @@ import {
   measureI1Account, measureI1Scalar, isI1Property, isI1Lot, withI1Ledger, withoutI1, AU_DIV230_DEPARTURE, endAuElection,
 } from '../../src/finance/tax/au/au-cgt-event-i1.js';
 import { vintageLotId, distributeHoldingsCredit } from '../../src/finance/holdings/holding-utils.js';
+import { consumeHoldings } from '../../src/finance/holdings/holdings-fifo.js';
 import { UsTaxModule2026 } from '../../src/finance/tax/us/us-tax-module-2026.js';
 import { AuTaxSettleApplyReducer } from '../../src/finance/tax/tax-settle-classes.js';
 import { TaxDocumentRegistry }     from '../../src/finance/tax/tax-document-registry.js';
@@ -77,6 +78,27 @@ test('EVT-I1-3: a realised lot loses its AU acquisition; an elected one is pinne
   const r = new AuCgtI1ApplyReducer().reduce({ acct: account([h]) },
     { type: 'AU_CGT_I1_APPLY', ms: 7, accounts: [{ stateKey: 'acct', electors: [] }] });
   assert.equal(r.acct.holdings[0].costBaseByCountry.AU, undefined);
+});
+
+test('EVT-I1-27: an elector\'s USD lot is pinned with the rate the FIFO assumed, so its AU base carries one (design 142)', () => {
+  // A USD brokerage in a plan that started AU-resident: the unstamped lot's AU base was
+  // read at the opening rate (auBaseMul), and pinning now writes that rate beside the base.
+  const state = { auFxOpeningRate: 1.48, acct: account([lot({ id: 'a' }), lot({ id: 'b', auFxBasisRate: 1.6 }),
+    lot({ id: 'c', allocation: 'CASH' })], { currency: { code: 'USD' } }),
+    aud: account([lot({ id: 'd' })]) };
+  const r = new AuCgtI1ApplyReducer().reduce(structuredClone(state), { type: 'AU_CGT_I1_APPLY', ms: 7,
+    accounts: [{ stateKey: 'acct', electors: ['p1'] }, { stateKey: 'aud', electors: ['p1'] }] });
+  const [a, b, c] = r.acct.holdings;
+  assert.equal(a.auFxBasisRate, 1.48, 'the opening rate, which auBaseMul already used');
+  assert.equal(a.costBaseByCountry.AU, 100);
+  assert.equal(b.auFxBasisRate, 1.6, 'a stamped rate is kept');
+  assert.equal('auFxBasisRate' in c, false, 'cash carries no rate');
+  assert.equal('auFxBasisRate' in r.aud.holdings[0], false, 'an AUD account needs none');
+  // Nothing is re-measured: the AU basis a sale realises is the same with the rate written.
+  const ctx = { auSpot: 1.55, auOpeningRate: 1.48, terms: { asOfMs: Date.UTC(2028, 0, 1), countries: ['AU'] } };
+  const before = consumeHoldings([pinElected(lot({ id: 'a' }), ['p1'], 7)], 150, ctx);
+  const after  = consumeHoldings([a], 150, ctx);
+  assert.equal(after.realizedBasisByCountry.AU, before.realizedBasisByCountry.AU);
 });
 
 test('EVT-I1-4: an I1 loss and gain book signed to the person, the deferred gain beside them', () => {

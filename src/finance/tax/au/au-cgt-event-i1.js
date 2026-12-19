@@ -278,11 +278,19 @@ export function clearAuAcquisition(h) {
   return out;
 }
 
-/** The lot with its AU base pinned (the FIFO's fallback made explicit) and the electors stamped. */
-export function pinElected(h, electors, ms) {
+/**
+ * The lot with its AU base pinned (the FIFO's fallback made explicit) and the electors stamped.
+ * In a foreign-currency account the FIFO's rate fallback is made explicit too: `auRate` is the
+ * plan's AU opening rate, which `auBaseMul` already applies to a lot with no `auFxBasisRate`,
+ * so a pinned base always carries its rate (the design 142 invariant). Nothing is re-measured.
+ */
+export function pinElected(h, electors, ms, auRate = null) {
   const out = { ...h, auElected: { ...(h.auElected ?? {}) } };
   if (h.costBaseByCountry?.AU == null) {
     out.costBaseByCountry = { ...(h.costBaseByCountry ?? {}), AU: h.costBasis ?? 0 };
+  }
+  if (auRate > 0 && !(h[AU_FX_BASIS_RATE] > 0) && h.allocation !== ALLOCATION.CASH) {
+    out[AU_FX_BASIS_RATE] = auRate;
   }
   for (const k of electors) out.auElected[k] = ms;
   return out;
@@ -422,7 +430,8 @@ export class AuCgtI1ApplyReducer extends Reducer {
 
   reduce(state, action) {
     const patch = {};
-    const restamp = (x, electors) => electors.length > 0 ? pinElected(x, electors, action.ms) : clearAuAcquisition(x);
+    const restamp = (x, electors, auRate = null) => electors.length > 0
+      ? pinElected(x, electors, action.ms, auRate) : clearAuAcquisition(x);
     for (const { stateKey, electors = [], interest } of action?.accounts ?? []) {
       const a = state[stateKey];
       if (!a) continue;
@@ -435,8 +444,11 @@ export class AuCgtI1ApplyReducer extends Reducer {
         continue;
       }
       // An account's lots, or a collectible, company stake or property as one asset.
+      // A foreign-currency account's lots take the rate the FIFO would assume (pinElected).
+      const ccy = assetCurrency(a);
+      const auRate = ccy != null && ccy !== 'AUD' && state.auFxOpeningRate > 0 ? state.auFxOpeningRate : null;
       patch[stateKey] = Array.isArray(a.holdings)
-        ? { ...a, holdings: a.holdings.map(h => isI1Lot(h, state.securities ?? null) ? restamp(h, electors) : h) }
+        ? { ...a, holdings: a.holdings.map(h => isI1Lot(h, state.securities ?? null) ? restamp(h, electors, auRate) : h) }
         : restamp(a, electors);
     }
     // Phase 3 — s230-490(2)(b): each Div 230 lot is "acquired again ... for its fair value".
