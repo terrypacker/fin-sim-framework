@@ -284,7 +284,7 @@ import { SimulatedAnnealingSolver } from './finance/optimization/solvers/simulat
 import { SOLVER_REGISTRY, createSolver } from './finance/optimization/solvers/solver-registry.js';
 import { makeSeededRng, presentEntries, EvalLedger } from './finance/optimization/solvers/solver-support.js';
 import { ownershipFractions, splitByOwnership, resolveAttributionAsset, resolveAttributionFractions, accumulateByOwnership } from './finance/ownership-utils.js';
-import { CANCELLED, defaultPoolSize, WorkerPool } from './finance/parallel/worker-pool.js';
+import { CANCELLED, workerError, defaultPoolSize, WorkerPool } from './finance/parallel/worker-pool.js';
 import { isParamVisible, visibleWhenControllers, isParamInert, inertWhenControllers, controllableVariables, scenarioParamValues, primeRatesOf, marketRatesOf, paramSchemaDefaults, indexParamSchema, resolveSweepVariables, groupWithAliasSuccessor, SWEEP_KINDS, sweepKindOf, harvestSweepVariables } from './finance/param-schema-utils.js';
 import { auFinancialYearOf, monthlyAuSuper } from './finance/payroll/au-super-caps.js';
 import { BUSINESS_INCOME_KINDS, DEFAULT_PAYMENT_DAY, validateBusinessIncome, validateBusinessIncomePaths, validateUsPriorReturns, businessIncomeDates, businessIncomeAmounts } from './finance/payroll/business-income.js';
@@ -2112,6 +2112,7 @@ export const Finance = {
   resolveAttributionFractions,
   accumulateByOwnership,
   CANCELLED,
+  workerError,
   defaultPoolSize,
   WorkerPool,
   isParamVisible,

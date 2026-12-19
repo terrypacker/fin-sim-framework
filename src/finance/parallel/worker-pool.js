@@ -17,6 +17,28 @@ const MAX_POOL = 8;
  */
 export const CANCELLED = Object.freeze({ cancelled: true });
 
+/**
+ * Turn whatever a worker's `error` event delivered into an Error that says what happened.
+ *
+ * A browser worker reports two different things on `error`. An exception thrown inside
+ * it arrives as an `ErrorEvent` carrying a message, file and line. A script that never
+ * loaded (the module fetch failed, as it does when the dev server has stopped or
+ * restarted under an open page) arrives as a bare `Event` with no message at all, which
+ * `String()` renders as the useless "[object Event]".
+ */
+export function workerError(err) {
+  if (err instanceof Error) return err;
+  if (err?.message) {
+    const where = err.filename ? ` (${err.filename}:${err.lineno ?? '?'})` : '';
+    return new Error(`Worker error: ${err.message}${where}`);
+  }
+  if (err && typeof err === 'object' && 'type' in err) {
+    return new Error('A worker failed to start: its script did not load. If the dev server '
+      + 'was stopped or restarted since this page loaded, reload the page.');
+  }
+  return new Error(`Worker error: ${String(err)}`);
+}
+
 /** Pool size: one worker per core, capped, with a conservative fallback. */
 export function defaultPoolSize() {
   const c = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4;
@@ -41,9 +63,13 @@ export function defaultPoolSize() {
  *      order. A domain that wants completion-order feedback asks for it explicitly
  *      via `onSettled`, which fires as each result lands.
  *
- * A worker-level error poisons the pool: every pending and queued task rejects, and
- * so does everything submitted afterwards. That is deliberate — a worker that failed
- * to build its resident context would otherwise return quietly wrong answers.
+ * A worker-level error fails the pool: every pending and queued task rejects, and so
+ * does everything submitted afterwards. That is deliberate — a worker that failed to
+ * build its resident context would otherwise return quietly wrong answers. The dead
+ * workers are terminated at once, and the next `setContext` clears the failure and
+ * spawns fresh ones, so a long-lived owner recovers on its next run instead of failing
+ * until the page reloads. Only `setContext` recovers: a fresh worker holds no context,
+ * so tasks without a new broadcast would run against nothing.
  */
 export class WorkerPool {
   constructor({ size, spawn } = {}) {
@@ -56,7 +82,7 @@ export class WorkerPool {
     this._pending = new Map();       // taskId → { resolve, reject, handle }
     this._taskId  = 0;
     this._context = null;
-    this._fatal   = null;            // a worker-level error poisons the pool
+    this._fatal   = null;            // a worker-level error fails the pool until setContext
   }
 
   /** Number of workers this pool will run (spawned lazily on first use). */
@@ -68,14 +94,19 @@ export class WorkerPool {
     for (let i = 0; i < this._size; i++) {
       const h = this._spawn();
       h.onMessage((msg) => this._onMessage(h, msg));
-      h.onError?.((err) => this._onError(err));
+      h.onError?.((err) => this._onError(err, h));
       this._handles.push(h);
       this._idle.push(h);
     }
   }
 
-  /** Broadcast the shared context; every worker rebuilds its resident state. */
+  /**
+   * Broadcast the shared context; every worker rebuilds its resident state. After a
+   * worker-level error this is also the recovery: it clears the failure, and `_start`
+   * spawns fresh workers in place of the terminated ones.
+   */
   setContext(ctx) {
+    this._fatal   = null;
     this._context = ctx;
     this._start();
     for (const h of this._handles) h.postMessage({ type: 'init', ctx });
@@ -100,7 +131,8 @@ export class WorkerPool {
    *        for a cancelled task, and the pool stays usable.
    */
   mapTasks(payloads, kind, { opts, onSettled, onResult, signal } = {}) {
-    this._start();
+    // A failed pool spawns nothing here: fresh workers would hold no context.
+    if (!this._fatal) this._start();
     const total = payloads.length;
     let done = 0;
     const batch = {};
@@ -159,13 +191,15 @@ export class WorkerPool {
     this._pump();
   }
 
-  _onError(err) {
-    const e = err instanceof Error ? err : new Error(String(err?.message ?? err));
+  _onError(err, handle) {
+    // Every worker of a pool whose script failed to load reports it; only the first
+    // counts, and a late one from an already-terminated set must not fail a fresh one.
+    if (handle && !this._handles?.includes(handle)) return;
+    const e = workerError(err);
+    const jobs = [...this._pending.values(), ...this._queue];
+    this.terminate();               // drop the dead workers; setContext respawns
     this._fatal = e;
-    for (const [, job] of this._pending) job.reject(e);
-    for (const job of this._queue) job.reject(e);
-    this._pending.clear();
-    this._queue = [];
+    for (const job of jobs) job.reject(e);
   }
 
   /** Tear down all workers. Subclasses that memoize context must clear it here. */

@@ -21,7 +21,13 @@ export function browserMcSpawn() {
     return {
       postMessage: (m)  => w.postMessage(m),
       onMessage:   (cb) => w.addEventListener('message', (e) => cb(e.data)),
-      onError:     (cb) => w.addEventListener('error', cb),
+      // `messageerror`: a result that cannot be deserialized would otherwise leave
+      // its task pending forever.
+      onError:     (cb) => {
+        w.addEventListener('error', cb);
+        w.addEventListener('messageerror', () =>
+          cb(new Error('A MC worker sent a message that could not be deserialized.')));
+      },
       terminate:   ()   => w.terminate(),
     };
   };

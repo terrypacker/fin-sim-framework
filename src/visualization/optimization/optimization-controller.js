@@ -88,16 +88,10 @@ export class OptimizationController {
     });
 
     const solver = createSolver(solverKey, solverOptions);
-    let solved;
-    try {
-      solved = await solver.solve(problem, { onProgress, workerPool: this._workerPool() });
-    } catch (err) {
-      // A worker-level error poisons the pool for good; drop it so the next Run
-      // respawns instead of failing instantly on the same dead workers.
-      this.destroy();
-      throw err;
-    }
-    const { candidates, best, evaluations } = solved;
+    // A worker-level error fails this run only: the pool drops its dead workers, and
+    // the next run's `setProblem` re-broadcasts and respawns (WorkerPool `_onError`).
+    const { candidates, best, evaluations } =
+      await solver.solve(problem, { onProgress, workerPool: this._workerPool() });
 
     return {
       candidates,
