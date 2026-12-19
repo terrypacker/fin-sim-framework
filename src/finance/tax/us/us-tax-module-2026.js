@@ -1219,9 +1219,14 @@ export class UsTaxModule2026 extends BaseTaxModule {
         const nativeChar = characterizeCapitalGain(action, gain);
         const char = { short: toUSD(nativeChar.short, saleCcy, state),
                        long:  toUSD(nativeChar.long,  saleCcy, state) };
+        // Design 150 D6 — a gold PFIC lot is stock, not a collectible (§1(h)(5)(A) reaches a
+        // collectible, and §408(m) defines it; a share in a foreign corporation is neither).
+        // Its long-term capital remainder is ordinary long-term gain, out of the 28% group.
+        const pficLong = toUSD(action.usPficLongTermCapital ?? 0, saleCcy, state);
         let next = {
           ...state,
-          usCollectibleGainsYTD: (state.usCollectibleGainsYTD ?? 0) + char.long,
+          usCollectibleGainsYTD: (state.usCollectibleGainsYTD ?? 0) + char.long - pficLong,
+          ...(pficLong !== 0 ? { usCapitalGainsYTD: state.usCapitalGainsYTD + pficLong } : {}),
           ...(char.short !== 0
             ? { usShortTermCapitalGainsYTD: (state.usShortTermCapitalGainsYTD ?? 0) + char.short }
             : {}),

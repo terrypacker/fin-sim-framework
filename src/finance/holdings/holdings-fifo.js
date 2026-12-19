@@ -301,9 +301,14 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
   // collectible emitter carries its own lots' part. Zero unless such a lot was consumed.
   let pficOrd = 0;
   let collPficOrd = 0;
-  // ...and the capital remainder of those lots, never above zero: Form 8621 line 14c.
+  // ...and their "other" loss, Form 8621 line 14c: the §1296-measured loss beyond the
+  // unreversed inclusions, never above zero. Without a §1296(l) step-up (#882) it is the
+  // capital remainder; with one, the remainder can be a gain that line 14c never sees.
   let pficCap = 0;
   let collPficCap = 0;
+  // A gold PFIC lot is stock, not a collectible, for the US (D6): its LONG-term capital
+  // remainder rides on the gold action but is taken out of the 28% group at the booking.
+  let collPficLongCap = 0;
   const pficTermsOn = termsOn && termCountries.includes('US');
   const newHoldings = [];
 
@@ -456,9 +461,14 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
           // §1296(l) step-up (Reg. §1.1296-1(d)(5) Example); the rest of g stays capital.
           const g1296 = g - Math.max(0, h.usPficStepUp ?? 0) * toCcy;
           const ord   = g1296 >= 0 ? g1296 : -Math.min(-g1296, unrev);
+          const other = g1296 < 0 ? g1296 - ord : 0;
           bucket[c][term] -= ord;
-          if (isColl) { collPficOrd += ord; collPficCap += g - ord; }
-          else        { pficOrd += ord;     pficCap += g - ord; }
+          if (isColl) {
+            collPficOrd += ord; collPficCap += other;
+            if (term === 'long') collPficLongCap += g - ord;
+          } else {
+            pficOrd += ord; pficCap += other;
+          }
         }
       }
     }
@@ -589,6 +599,7 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
     ...(collPficOrd !== 0 ? { collectibleUsPficOrdinary: +collPficOrd.toFixed(2) } : {}),
     ...(pficCap !== 0 ? { usPficCapital: +pficCap.toFixed(2) } : {}),
     ...(collPficCap !== 0 ? { collectibleUsPficCapital: +collPficCap.toFixed(2) } : {}),
+    ...(collPficLongCap !== 0 ? { collectibleUsPficLongTermCapital: +collPficLongCap.toFixed(2) } : {}),
     realizedBasis: +realizedBasis.toFixed(2),
     realizedBasisByCountry,
     realizedIndexedBasisByCountry,

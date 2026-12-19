@@ -647,7 +647,8 @@ const US_DISPOSAL_ACTION_TYPES = new Set([
 const US_1250_FIELD  = 'usUnrecaptured1250GainYTD';
 /** Schedule D line 7's accumulator — one OF `US_GAIN_FIELDS`, tallied again on its own. */
 const US_SHORT_FIELD = 'usShortTermCapitalGainsYTD';
-const US_GAIN_FIELDS = ['usCapitalGainsYTD', US_SHORT_FIELD, 'usCollectibleGainsYTD'];
+const US_COLLECTIBLE_FIELD = 'usCollectibleGainsYTD';
+const US_GAIN_FIELDS = ['usCapitalGainsYTD', US_SHORT_FIELD, US_COLLECTIBLE_FIELD];
 
 /**
  * Column (a) fallback when the emitter sends no `description` and the row has no
@@ -804,6 +805,9 @@ function _extractUsSaleRecords(currentEntry, journal, settleRate = null, typeReg
       // than re-derived from the code letter in the document module: the code is a
       // presentation detail of column (f), the 28%-rate character is the fact.
       collectible:  t === 'COLLECTIBLE_SALE_TAX',
+      // Worksheet line 1's share of the row: what the disposal booked into the 28% group.
+      // Absent when it booked nothing, so the document falls back to gain less short-term.
+      ...(t === 'COLLECTIBLE_SALE_TAX' && booked.any ? { collectibleGain: booked.collectible } : {}),
       ..._saleAdjustment(t, proceeds, costBasis, gain),
     });
   }
@@ -880,7 +884,7 @@ function _extractUsPficRecords(currentEntry, journal, settleRate = null, typeReg
 function _usGainDeltas(entry, byInstance) {
   const id      = entry.action?.instanceId;
   const entries = id == null ? [entry] : (byInstance.get(id) ?? [entry]);
-  let gain = 0, unrecap1250 = 0, shortTerm = 0, any = false;
+  let gain = 0, unrecap1250 = 0, shortTerm = 0, collectible = 0, any = false;
   for (const e of entries) {
     for (const f of e.stateDiff ?? []) {
       const isGain = US_GAIN_FIELDS.includes(f.field);
@@ -894,7 +898,10 @@ function _usGainDeltas(entry, byInstance) {
       // need a per-term `proceeds`, which no disposal payload carries — one sale can
       // consume both seasoned and fresh lots and reports a single sale price.
       if (f.field === US_SHORT_FIELD) shortTerm += delta;
+      // The 28% group's own delta. A collectible row's long slice was all of it until a
+      // gold PFIC lot (stock, not a collectible: design 150 D6) put long-term gain beside it.
+      if (f.field === US_COLLECTIBLE_FIELD) collectible += delta;
     }
   }
-  return { gain, unrecap1250, shortTerm, any };
+  return { gain, unrecap1250, shortTerm, collectible, any };
 }

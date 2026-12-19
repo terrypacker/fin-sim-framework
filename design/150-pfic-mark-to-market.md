@@ -411,3 +411,22 @@ The regulation's example becomes a unit test, figure for figure. A full run with
 - All 9,002 unit tests (every golden byte-identical) and 2,044 viz tests pass. The help gate is clean.
 - The golden coverage manifest waives `PFIC_ARRIVAL_BASIS_APPLY` as a known gap: `pfic-mark-to-market` holds a citizen. A variant with a non-citizen household moving to the US would clear it.
 - **Perf:** on the benchmark plan, two scratchpad worktrees with 4 rounds each way gave −0.5% and +0.7%, with the rounds overlapping. That is noise. Both trees ran 10,824 events and 66,843 reducer runs.
+
+## 15. A gold PFIC lot's capital remainder, as built (19 Dec 2026)
+
+This closes §11's "Not done". D6 says a PFIC_MTM lot with `isGold` is stock, not a collectible: §1(h)(5)(A) reaches a collectible as §408(m) defines it, and a share in a foreign corporation is not one. Before §14 the gap was small. A gold PFIC lot's capital remainder could only be a loss, and that loss netted in the 28% group. With a §1296(l) step-up the remainder can be a gain, and it was being taxed at 28%.
+
+The lot stays on the gold action, because its proceeds, its basis and the AU side all belong there. Only the US character moves:
+- `consumeHoldings` tallies a gold PFIC lot's **long-term** capital remainder as `collectibleUsPficLongTermCapital`. The short-term part needs nothing, because the booking already treats a gold action's short slice as ordinary short-term gain.
+- `pficOrdinaryFields(r, { collectible: true })` carries it as `usPficLongTermCapital`. It is declared on COLLECTIBLE_SALE_TAX. Every gold emitter already spreads the helper, so no emitter changed.
+- The US booking takes it out of `usCollectibleGainsYTD` and adds it to `usCapitalGainsYTD`.
+- The Schedule D 28% worksheet now reads each collectible row's own `usCollectibleGainsYTD` delta (`collectibleGain` on the sale record), rather than `gain − shortTerm`. The two are equal for every row without a PFIC lot. Form 8949 still codes the whole gold row C.
+
+**Form 8621 line 14c (a fix to §14).** The instructions on disk define line 14c as the line 13c loss, measured from the §1296 basis, beyond the unreversed inclusions. The tally was the lot's capital remainder, which equals that only without a step-up. With a step-up a positive remainder would have printed as a negative loss. Per lot it is now `g1296 − ord` when `g1296 < 0`, and otherwise 0. Without a step-up this is the same figure as before.
+
+**Tests.**
+- PFIC-35: a gold PFIC lot sold beside a bullion lot. The fund's step-up gain books as long-term, the bullion stays 28%, and a plain gold sale is unchanged.
+- PFIC-36: line 14c with and without a step-up.
+- TWE-44: Schedule D line 18 for such a row, with the 1040 tie checked.
+- All 9,005 unit tests (every golden byte-identical) and 2,044 viz tests pass. The help gate is clean.
+- **Perf:** −1.0% and +0.7% across the two orders, with identical work counts. That is noise.

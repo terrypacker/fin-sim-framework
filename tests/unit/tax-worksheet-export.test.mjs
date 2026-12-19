@@ -428,6 +428,23 @@ test('TWE-41: Schedule D transfers exactly what the 1040 states as capital gain'
   assert.deepEqual(verifyWorksheetRows(rows).failures, []);
 });
 
+test('TWE-44: a gold row holding a PFIC fund restates only its collectible delta on line 18 (design 150 D6)', () => {
+  // One gold sale: bullion $30 of collectible gain and a PFIC gold fund's $50 of long-term
+  // gain, which is stock and books as ordinary long-term gain.
+  const detail = new UsTaxRates2025().computeTax({
+    usOrdinaryIncomeYTD: 90_000, usCapitalGainsYTD: 50, usCollectibleGainsYTD: 30,
+  });
+  const saleRecords = [
+    { description: 'Gold', dateAcquired: 'Various', dateSold: new Date(Date.UTC(2025, 6, 1)),
+      proceeds: 220, costBasis: 140, gain: 80, depreciationGain: 0, shortTermGain: 0,
+      collectible: true, collectibleGain: 30, adjustment: 0, code: 'C' },
+  ];
+  const rows = worksheetRowsFromDocuments(new UsTaxDocument2026().generate(detail, 2025, saleRecords));
+  const line18 = rows.find(r => r.form === 'Schedule D' && /^28% Rate Gain/.test(r.label));
+  assert.equal(line18?.amount, 30, 'only the bullion');
+  assert.deepEqual(verifyWorksheetRows(rows).failures, []);
+});
+
 test('TWE-42: a Schedule D that under-reports the 1040 is a failure, not a silent pass', () => {
   // The working detector. Without it TWE-41 passes on a verifier that never ran the
   // check at all — which is precisely the state this file was in before F4.

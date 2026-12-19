@@ -82,6 +82,9 @@ export const US_COLLECTIBLES = {
                   // Design 150 D6 — a PFIC_MTM lot's ordinary part of this disposal (signed, in the
                   // disposal's currency), already out of the us*TermGain pair. Absent: no PFIC lot.
                   usPficOrdinaryGain: ValueType.currency('USD'), usPficCapitalLoss: ValueType.currency('USD'),
+                  // A gold PFIC lot's long-term capital remainder, inside usLongTermGain: stock, so
+                  // the US books it as long-term gain, not collectible (design 150 D6).
+                  usPficLongTermCapital: ValueType.currency('USD'),
                   usCostBasis: ValueType.currency('USD'), } },
       // `change` (the signed revaluation) and `stateKey` (which collectible), the two
       // fields CollectibleValueChangeHandler actually emits. The manifest previously

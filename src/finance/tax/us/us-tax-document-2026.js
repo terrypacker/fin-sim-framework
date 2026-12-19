@@ -473,7 +473,10 @@ export class UsTaxDocument2026 extends BaseTaxDocumentModule {
     // Worksheet line 1 is collectibles gain from Form 8949 **Part II** only: §1(h)(5)(A)
     // reaches a collectible held more than a year, so a row's short-term slice (line 7,
     // below) is ordinary gain and stays out of the 28% group.
-    const rateGain28      = Math.max(0, collectibles.reduce((s, r) => s + r.gain - (r.shortTermGain ?? 0), 0));
+    // A gold PFIC lot's long-term gain sits on a collectible row but is no collectible
+    // (design 150 D6), so the row's own 28%-group delta is read where it was booked.
+    const rateGain28      = Math.max(0, collectibles.reduce((s, r) =>
+      s + (r.collectibleGain ?? (r.gain - (r.shortTermGain ?? 0))), 0));
     // Line 19, the §1250 counterpart of line 18. Same partitioning rule: the slice is
     // already inside the Part II totals, and this restates it so the Schedule D Tax
     // Worksheet can rate it at its own 25% ceiling.

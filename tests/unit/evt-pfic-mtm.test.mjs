@@ -646,3 +646,45 @@ test('PFIC-34: in a full run, a non-citizen moving to the US has the step-up sta
   close(stepNow / line.stepUp, basisNow / line.basis, 'the step-up is on the lots, per share', 2e-3);
   assert.equal(fund.costBaseByCountry?.AU ?? null, null, 'no AU base was written');
 });
+
+// ── A gold PFIC lot's capital remainder is long-term gain, not collectible (design 150 D6) ──
+
+test('PFIC-35: a gold PFIC lot\'s long-term capital remainder leaves the 28% group; a bullion lot beside it stays', () => {
+  const secs = { ...SECURITIES, GOLDF: makeSecurity({ id: 'GOLDF', usTaxVehicle: 'PFIC_MTM' }) };
+  // USD account. The fund: §1001 basis $60, step-up $50, unreversed $10, sold for $120.
+  // The bullion: basis $70, sold for $100.
+  const fund = { id: 'gf', allocation: 'GOLD', securityId: 'GOLDF', marketValue: 120, costBasis: 60,
+                 usPficStepUp: 50, usPficUnreversed: 10, purchaseDate: '2020-01-01' };
+  const bar  = { id: 'bar', allocation: 'GOLD', marketValue: 100, costBasis: 70, purchaseDate: '2020-01-01' };
+  const r = consumeHoldings([fund, bar], 220, { terms: TERMS, securities: secs });
+  close(r.collectibleUsPficOrdinary, 10, 'the §1296 gain is ordinary');
+  close(r.collectibleUsPficLongTermCapital, 50, 'the step-up part is capital');
+  close(r.collectibleGainByCountryAndTerm.US.long, 80, 'both lots\' capital ride the gold action');
+  const f = pficOrdinaryFields(r, { collectible: true });
+  assert.equal(f.usPficLongTermCapital, r.collectibleUsPficLongTermCapital);
+  assert.equal(f.usPficCapitalLoss, undefined, 'a step-up gain is no line 14c loss');
+  const US = new UsTaxModule2026().getReducerFns();
+  const out = US.get('COLLECTIBLE_SALE_TAX')(usState(), { type: 'COLLECTIBLE_SALE_TAX', currency: 'USD',
+    isGold: true, residency: 'US', gain: 90, usShortTermGain: 0, usLongTermGain: 80, ...f });
+  close(out.usCollectibleGainsYTD, 30, 'only the bullion is collectible gain');
+  close(out.usCapitalGainsYTD, 50, 'the fund\'s remainder is long-term gain');
+  close(out.usOrdinaryIncomeYTD, 10, 'and its §1296 part ordinary');
+  // Without a PFIC lot the gold booking is as before.
+  const plain = US.get('COLLECTIBLE_SALE_TAX')(usState(), { type: 'COLLECTIBLE_SALE_TAX', currency: 'USD',
+    isGold: true, residency: 'US', gain: 30, usShortTermGain: 0, usLongTermGain: 30 });
+  close(plain.usCollectibleGainsYTD, 30, 'bullion');
+  close(plain.usCapitalGainsYTD, 0, 'nothing else');
+});
+
+test('PFIC-36: Form 8621 line 14c is the §1296 loss beyond the unreversed inclusions, not the §1001 remainder (#882)', () => {
+  // §1296 basis $110 (unreversed $10), §1001 basis $60, sold for $90: line 13c −20, 14b −10, 14c −10,
+  // while the return books an ordinary loss of $10 and a capital gain of $40.
+  const lot = exampleLot({ marketValue: 90, costBasis: 60, usPficStepUp: 50, usPficUnreversed: 10 });
+  const r = consumeHoldings([lot], 90, { terms: TERMS, securities: SECURITIES });
+  close(r.usPficCapital, -10, 'line 14c');
+  // No step-up: 14c is the capital remainder, as before.
+  const plain = consumeHoldings([exampleLot({ marketValue: 90, costBasis: 110, usPficUnreversed: 10 })], 90,
+    { terms: TERMS, securities: SECURITIES });
+  close(plain.usPficCapital, -10, 'unchanged');
+  close(plain.realizedGainByCountryAndTerm.US.long, -10, 'the same capital loss');
+});
