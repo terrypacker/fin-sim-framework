@@ -110,7 +110,7 @@ import { isDrawdownAccessible, computeNetLiquidity, deriveNetLiquidity } from '.
 import { computeNetWorth, computeNetWorthInclSpeculative, computeMsbsUnfundedBenefit, deriveNetWorth } from './finance/derived-metrics/net-worth.js';
 import { computeOffsetCapacity, deriveOffsetCapacity } from './finance/derived-metrics/offset-capacity.js';
 import { AddRegimeReducer } from './finance/economic-regimes/add-regime-reducer.js';
-import { BOND_MATURITY_ORDER, BOND_MATURITY_EVENT, BondMaturityReducer, nextBondMaturityWakeMs, buildBondMaturitySeed, BondMaturityHandler } from './finance/economic-regimes/bond-maturity-reducer.js';
+import { BOND_MATURITY_ORDER, BOND_MATURITY_EVENT, BOND_REDEEMED_TO_CASH, bondRedeemedToCashRecordReducer, BondMaturityReducer, nextBondMaturityWakeMs, buildBondMaturitySeed, BondMaturityHandler } from './finance/economic-regimes/bond-maturity-reducer.js';
 import { BondPriceAdjustReducer } from './finance/economic-regimes/bond-price-adjust-reducer.js';
 import { HISTORICAL_LAST_YEAR, HISTORICAL_FIRST_YEAR, MIN_BOOTSTRAP_WINDOW_YEARS, LATEST_BOOTSTRAP_FROM, JOINT_FIRST_YEAR, authoredBootstrapFrom, bootstrapActive, bootstrapWindowName, bootstrapWindowWarning, describeBootstrapWindow, authoredBootstrapStart, bootstrapPinnedRun, describeBootstrapStart, bootstrapStartWarning, ROLLING_SHADE_YEARS, rollingStartYears, applyRollingStart, pinnedHistorySpan } from './finance/economic-regimes/bootstrap-window.js';
 import { BOND_YEAR_MS, yearsToMaturity, couponlessYield } from './finance/economic-regimes/couponless-yield.js';
@@ -1279,6 +1279,8 @@ export const Finance = {
   AddRegimeReducer,
   BOND_MATURITY_ORDER,
   BOND_MATURITY_EVENT,
+  BOND_REDEEMED_TO_CASH,
+  bondRedeemedToCashRecordReducer,
   BondMaturityReducer,
   nextBondMaturityWakeMs,
   buildBondMaturitySeed,

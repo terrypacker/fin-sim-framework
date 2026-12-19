@@ -25,6 +25,7 @@ import { ALLOCATION }         from '../../src/finance/holdings/allocation.js';
 import { isHeldToMaturity, bookHoldings } from '../../src/finance/holdings/holding-utils.js';
 import { consumeHoldings }    from '../../src/finance/holdings/holdings-fifo.js';
 import { BondLadderReducer }  from '../../src/finance/behavioral/bond-ladder-reducer.js';
+import { RebalanceToTargetReducer, ALLOCATION_LOCATION } from '../../src/finance/behavioral/rebalance-to-target-reducer.js';
 import { RATE_KEYS }          from '../../src/finance/economic-regimes/rate-keys.js';
 import { ACCOUNT_ROLES }      from '../../src/finance/state/account-roles.js';
 import { loadScenarioSim }    from '../helpers/scenario-harness.js';
@@ -82,15 +83,15 @@ const PARAMS = {
 const BOND = { id: 'short-tips', allocation: 'BOND', marketValue: 50_000, costBasis: 50_000, faceValue: 50_000,
   maturityDate: MAT, rateKey: 'FIXED_INCOME_US', couponRate: 0.03, taxExemption: 'state', purchaseDate: '2025-12-01T00:00:00.000Z' };
 
-function run(flag, stepTo) {
+function run(flag, stepTo, params = PARAMS) {
   let key = null;
-  const { sim } = loadScenarioSim({ ...RUN, stepTo, params: PARAMS, mutateCfg: (cfg) => {
+  const { sim } = loadScenarioSim({ ...RUN, stepTo, params, mutateCfg: (cfg) => {
     const a = (cfg.accounts ?? []).find(x => x.role === ACCOUNT_ROLES.US_STOCK);
     key = a.stateKey;
     a.holdings = [...a.holdings, { ...BOND, ...(flag ? { holdToMaturity: true } : {}) }];
     a.balance += BOND.marketValue;
   } });
-  return { sim, lot: sim.state[key].holdings.find(h => h.id === BOND.id) };
+  return { sim, key, lot: sim.state[key].holdings.find(h => h.id === BOND.id) };
 }
 
 test('HTM-4: through the full load path, a held bond survives the rebalance and redeems to plain cash', () => {
@@ -103,12 +104,44 @@ test('HTM-4: through the full load path, a held bond survives the rebalance and 
   assert.equal(before.lot.holdToMaturity, true);
   assert.ok(before.lot.marketValue >= BOND.marketValue - 1, 'nothing was sold from it');
 
-  const after = run(true, '2027-07-20');
+  // Without a rebalancer the redeemed cash stays put, so the redemption itself is visible.
+  const after = run(true, '2027-07-20', {});
   assert.equal(after.lot?.allocation, ALLOCATION.CASH, 'it redeems on its maturity date');
   assert.ok(!('holdToMaturity' in after.lot), 'and the cash carries no flag');
+  assert.ok(!after.sim.unreducedActionTypes.has('BOND_REDEEMED_TO_CASH'),
+    'with no rebalancer the redemption record is still reduced, not dropped');
 });
 
-test('HTM-5: the redeemed cash rejoins the book at the next rebalance', () => {
-  const { lot } = run(true, '2028-01-05');
-  assert.ok(!lot || lot.marketValue < 1, 'the 1 Jan 2028 rebalance invests the proceeds');
+test('HTM-5 (#889): the redeemed cash is reinvested on its maturity date, not at the next period start', () => {
+  const before = run(true, '2027-07-14');
+  assert.equal(before.lot?.allocation, ALLOCATION.BOND, 'still held the day before');
+
+  const { sim, key, lot } = run(true, '2027-07-16');
+  assert.ok(!lot || lot.marketValue < 1, 'the proceeds were invested on 15 Jul, not left for 1 Jan 2028');
+  const acct = sim.state[key];
+  const cash = acct.holdings.filter(h => h.allocation === ALLOCATION.CASH).reduce((s, h) => s + h.marketValue, 0);
+  assert.ok(cash / acct.balance < 0.02, `the account is back inside its band (cash ${cash.toFixed(0)})`);
+});
+
+test('HTM-6 (#889): a maturity rebalances only the accounts its cash landed in, and never a hold-only one', () => {
+  const reducer = new RebalanceToTargetReducer({
+    accounts: [{ stateKey: 'a', role: ACCOUNT_ROLES.US_STOCK }, { stateKey: 'b', role: ACCOUNT_ROLES.US_STOCK },
+      { stateKey: 'h', role: ACCOUNT_ROLES.US_STOCK }],
+    targetAllocation: { EQUITY: 0.9, BOND: 0.1, CASH: 0, GOLD: 0 },
+    driftBandTaxable: 0.02, locationMode: ALLOCATION_LOCATION.PER_ACCOUNT,
+  });
+  const drifted = () => ({ role: ACCOUNT_ROLES.US_STOCK, balance: 100,
+    holdings: [equity(50), { id: 'c', allocation: ALLOCATION.CASH, marketValue: 50, costBasis: 50 }] });
+  const state = { currentPeriods: { US: { startMs: Date.UTC(2027, 0, 1) } },
+    a: drifted(), b: drifted(), h: { ...drifted(), rebalanceExcluded: true } };
+
+  const period = reducer.reduce(state, { type: 'US_PERIOD_ADVANCE' });
+  assert.deepEqual(period.next.map(x => x.stateKey).sort(), ['a', 'b'], 'the period advance trades every drifted account');
+
+  const day = reducer.reduce(state, { type: 'BOND_REDEEMED_TO_CASH', stateKeys: ['b'] }, new Date(MAT));
+  assert.deepEqual(day.next.map(x => x.stateKey), ['b'], 'the maturity trades only the account it paid into');
+  assert.equal(day.a, state.a, 'the other account is not even re-stamped');
+
+  const held = reducer.reduce(state, { type: 'BOND_REDEEMED_TO_CASH', stateKeys: ['h'] }, new Date(MAT));
+  assert.ok(!(held.next ?? []).length, 'a hold-only account keeps its maturity cash');
 });

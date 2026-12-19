@@ -96,6 +96,7 @@ export const COVERED = [
   'BOND_COUPON_CASH_APPLY',
   'BOND_COUPON_TAX',
   'BOND_MATURITY_APPLY',      // issue #799 — dated maturity wake (bond-par-conservation, tips-ladder-conservation)
+  'BOND_REDEEMED_TO_CASH',    // issue #889 — the redemption record; no golden has a rebalancer react to it (HTM-5 does)
   'DEPENDENT_CARE_PAID',      // design 144 phase 4 — single-parent-care
   // A deemed sale after 1 July 2027 (design 146's goldens start in 2030 with pre-2027 assets).
   'AU_CGT_DEEMED_SALE_LATE',

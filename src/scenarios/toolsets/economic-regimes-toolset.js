@@ -30,7 +30,7 @@ import { AddRegimeReducer }               from '../../finance/economic-regimes/a
 import { RemoveRegimeReducer }            from '../../finance/economic-regimes/remove-regime-reducer.js';
 import { RevalueAssetReducer }            from '../../finance/economic-regimes/revalue-asset-reducer.js';
 import { BondPriceAdjustReducer }         from '../../finance/economic-regimes/bond-price-adjust-reducer.js';
-import { BondMaturityReducer, BondMaturityHandler, buildBondMaturitySeed } from '../../finance/economic-regimes/bond-maturity-reducer.js';
+import { BondMaturityReducer, BondMaturityHandler, buildBondMaturitySeed, bondRedeemedToCashRecordReducer } from '../../finance/economic-regimes/bond-maturity-reducer.js';
 import { YieldCurveReducer }              from '../../finance/economic-regimes/yield-curve-reducer.js';
 import { YieldCurveStepReducer }          from '../../finance/economic-regimes/yield-curve-step-reducer.js';
 import { YieldCurveTickHandler }          from '../../finance/economic-regimes/yield-curve-tick-handler.js';
@@ -844,6 +844,8 @@ export const ECONOMIC_REGIMES = {
       { type: 'MARKET_INDEX_STEP_APPLY', fields: { periodsPerYear: ValueType.number() } },
       // Issue #799 — the dated maturity wake; the reducer reads the date, the action carries nothing.
       { type: 'BOND_MATURITY_APPLY', fields: {} },
+      // Issue #889 — a maturity paid cash into these accounts; the rebalancer reinvests it that day.
+      { type: 'BOND_REDEEMED_TO_CASH', fields: { stateKeys: ValueType.any() } },
       // ── Behavioral strategy action types (design/29) ──────────────────────
       {
         type: 'STOCK_HARVEST_APPLY',
@@ -2373,6 +2375,8 @@ export const ECONOMIC_REGIMES = {
       new BondPriceAdjustReducer(),
       // Design 125 — the same expectation spec the BOND_LADDER build carries.
       new BondMaturityReducer({ inflationExpectation: tipsExpectationSpec(context.parameters ?? {}) }),
+      // Issue #889 — the redemption record; the rebalancer, when selected, also reduces it.
+      bondRedeemedToCashRecordReducer(),
       // FX rate composition (design 47): refresh, process, step — when the FX layer is here.
       ...(_fxProcess(context)?.reducers ?? []),
       ...(_hedgeYearEndActive(context) ? [new HedgeYearEndReducer()] : []),

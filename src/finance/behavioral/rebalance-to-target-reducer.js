@@ -16,6 +16,7 @@ import { planLocatedTargets, roleCanHold, restrictMixForRole } from './allocatio
 import { toBaseCurrency, currencyOf } from '../fx/to-base-currency.js';
 import { instrumentOf, bookHoldings } from '../holdings/holding-utils.js';
 import { EQUITY_MARKETS_BY_COUNTRY } from '../holdings/default-allocations.js';
+import { BOND_REDEEMED_TO_CASH } from '../economic-regimes/bond-maturity-reducer.js';
 
 const ACTION_KEY = 'rebalance_to_target';
 
@@ -273,6 +274,14 @@ export function resolveRegimeTarget(regimeTargets, activeRegimes, fallback) {
  * Like its Phase-1 predecessor it also fires on PANIC_SELL_TRIGGER / ECONOMIC_STRESS
  * regime entry (idempotent per shockId). Per-account, one portfolio target — true
  * cross-account location is Lever D (Phase 4).
+ *
+ * **Maturity cash (issue #889).** It also reduces BOND_REDEEMED_TO_CASH, on the maturity
+ * date, so a bond's redemption is reinvested the day it arrives rather than idling until the
+ * next period start (a 15 Jul maturity used to wait for 1 January). The whole book is
+ * planned as usual, but only the accounts the cash landed in are drift-checked, stamped and
+ * traded, each against its own band: a maturity is not a reason to move an account the cash
+ * never reached. Regime rebalances and the pool-clamp stamp stay with the period advance.
+ * A hold-only account is outside the book, so its maturity cash stays put, as it is meant to.
  */
 export class RebalanceToTargetReducer extends Reducer {
   static type        = 'RebalanceToTargetReducer';
@@ -308,7 +317,7 @@ export class RebalanceToTargetReducer extends Reducer {
                 poolGraph = null, locationEligibility = null, classRestrictions = null,
                 intlShare = null } = {}) {
     super('Rebalance To Target', PRIORITY.PRE_PROCESS + 4);
-    this.reducedActionTypes   = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE'];
+    this.reducedActionTypes   = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE', BOND_REDEEMED_TO_CASH];
     this.generatedActionTypes = ['REBALANCE_TO_TARGET_APPLY'];
     this.accounts             = accounts;
     this.targetAllocation     = targetAllocation;
@@ -787,12 +796,20 @@ export class RebalanceToTargetReducer extends Reducer {
     return this._targetAllocationOf(state);
   }
 
-  reduce(state, action) {
+  reduce(state, action, currentDate) {
+    // Issue #889 — a maturity's cash: rebalance only the accounts it landed in, as of today.
+    const only = action?.type === BOND_REDEEMED_TO_CASH ? new Set(action.stateKeys ?? []) : null;
+    if (only) {
+      const hit = this.accounts.some(({ stateKey }) => only.has(stateKey)
+        && state[stateKey]?.rebalanceExcluded !== true);
+      if (!hit) return this.newState(state);
+      if (action.date == null && currentDate != null) action = { ...action, date: currentDate };
+    }
     const regimes = state.activeRegimes ?? [];
     const entry   = state.regimeActions?.[ACTION_KEY] ?? { firedForShocks: [] };
     const alreadyFired = new Set(entry.firedForShocks);
 
-    const qualifyingRegimes = regimes.filter(r =>
+    const qualifyingRegimes = only ? [] : regimes.filter(r =>
       (r.tags?.includes(REGIME_TAG.PANIC_SELL_TRIGGER) ||
        r.tags?.includes(REGIME_TAG.ECONOMIC_STRESS)) &&
       !alreadyFired.has(r.shockId),
@@ -877,7 +894,7 @@ export class RebalanceToTargetReducer extends Reducer {
           stats: locationStats,
         })
       : null;
-    if (locationStats && this.locationEligibility) {
+    if (locationStats && this.locationEligibility && !only) {
       this._eligibilityRelaxed += locationStats.relaxed ?? 0;
       this._eligibilityBook    += bookBase;
       this._eligibilityCalls   += 1;
@@ -893,6 +910,7 @@ export class RebalanceToTargetReducer extends Reducer {
     const stampPatch = {};
 
     for (const { stateKey, role, total } of present) {
+      if (only && !only.has(stateKey)) continue;
       const account = state[stateKey];
       const taxable = TAXABLE_ROLES.has(role);
       const band    = taxable ? this.driftBandTaxable : this.driftBandSheltered;
@@ -949,7 +967,7 @@ export class RebalanceToTargetReducer extends Reducer {
       });
     }
 
-    if (locationStats && this.classRestrictions) {
+    if (locationStats && this.classRestrictions && !only) {
       this._restrictedDollars += locationStats.restricted ?? 0;
       this._overPlacedDollars += locationStats.overPlaced ?? 0;
     }
@@ -960,6 +978,7 @@ export class RebalanceToTargetReducer extends Reducer {
     // the drawdown sees a fresh target between rebalances. Merge in the fired-shock
     // ledger only when a regime rebalance fired.
     const patch = { ...stampPatch };
+    if (only) return this.newState(state, patch, rebalanceActions);
 
     // Design 97 §23.2 — stamp each clamped pool's shortfall onto its own cube entry.
     //

@@ -10,6 +10,7 @@
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { HandlerEntry }       from '../../simulation-framework/handlers.js';
+import { ReducerBuilder }     from '../../simulation-framework/builders/reducer-builder.js';
 import { OneOffEvent }        from '../../simulation-framework/events/one-off-event.js';
 import { ALLOCATION }         from '../holdings/allocation.js';
 import { resolveYield, tipsRealYield } from './yield-curve.js';
@@ -35,6 +36,22 @@ export const BOND_MATURITY_ORDER = -0.2;
 
 /** The dated maturity wake (issue #799). */
 export const BOND_MATURITY_EVENT = 'BOND_MATURITY';
+
+/**
+ * Issue #889 — emitted when a maturity pays out as CASH (not a roll), naming the accounts
+ * the cash landed in (`stateKeys`). `RebalanceToTargetReducer` reduces it to reinvest that
+ * cash on the day it arrives, instead of leaving it idle until the next period-start
+ * rebalance. Plans without the rebalancer reduce it with `bondRedeemedToCashRecordReducer`,
+ * a no-op: the action is then a journal record of the redemption.
+ */
+export const BOND_REDEEMED_TO_CASH = 'BOND_REDEEMED_TO_CASH';
+
+/** The no-op reducer for BOND_REDEEMED_TO_CASH, so a plan without a rebalancer drops nothing. */
+export function bondRedeemedToCashRecordReducer() {
+  const r = ReducerBuilder.noOp().name('Bond Redeemed To Cash Record').build();
+  r.reducedActionTypes = [BOND_REDEEMED_TO_CASH];
+  return r;
+}
 
 /**
  * BondMaturityReducer — redeems individual bonds that have reached maturity
@@ -119,7 +136,7 @@ export class BondMaturityReducer extends Reducer {
     super('Bond Maturity', PRIORITY.PRE_PROCESS + 3);
     this.inflationExpectation = inflationExpectation;
     this.reducedActionTypes = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE', 'BOND_MATURITY_APPLY'];
-    this.generatedActionTypes = ['SUPER_CAPITAL_GAIN', AU_TRADITIONAL_SECURITY_REDEMPTION];
+    this.generatedActionTypes = ['SUPER_CAPITAL_GAIN', AU_TRADITIONAL_SECURITY_REDEMPTION, BOND_REDEEMED_TO_CASH];
   }
 
   reduce(state, action, currentDate) {
@@ -131,6 +148,8 @@ export class BondMaturityReducer extends Reducer {
     const accountUpdates = {};
     const s988Actions    = [];
     const securities     = state.securities ?? null;
+    // Issue #889 — the accounts a maturity paid cash into, in state-key order.
+    const cashKeys       = [];
 
     for (const key of Object.keys(state)) {
       const account = state[key];
@@ -186,6 +205,10 @@ export class BondMaturityReducer extends Reducer {
         return h.rollAtMaturity ? { ...out, costBasis: par } : out;
       });
       accountUpdates[key] = _syncBalance({ ...account, holdings: nextHoldings });
+      if (account.holdings.some(h => !h.rollAtMaturity && (h.marketValue ?? 0) > 0.005
+          && isMatured(h, instrumentOf(h, securities), asOfMs))) {
+        cashKeys.push(key);
+      }
       if (au.any) {
         const trad = +au.trad.toFixed(2);
         if (trad !== 0 || au.hasDeferred) {
@@ -207,6 +230,7 @@ export class BondMaturityReducer extends Reducer {
       }
     }
 
+    if (cashKeys.length > 0) s988Actions.push({ type: BOND_REDEEMED_TO_CASH, stateKeys: cashKeys });
     return this.newState(state, accountUpdates, s988Actions);
   }
 }
