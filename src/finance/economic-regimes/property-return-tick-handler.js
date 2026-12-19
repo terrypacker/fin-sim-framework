@@ -11,6 +11,7 @@
 import { HandlerEntry }                    from '../../simulation-framework/handlers.js';
 import { FX_PROCESS_MODELS, gaussianFrom } from '../fx/fx-process-models.js';
 import { PROPERTY_SLEEVES, DEFAULT_RE_BETA, DEFAULT_RE_IDIO } from './rate-keys.js';
+import { drawYear }                        from './draw-year.js';
 
 /**
  * PropertyReturnTickHandler — stochastic real-property RETURN PATH (design 75 §4). The
@@ -96,7 +97,7 @@ export class PropertyReturnTickHandler extends HandlerEntry {
     // Design 107 §15.5 — draw from this process's OWN year-keyed substream, so an unrelated
     // process drawing more or fewer times cannot shift which year this value lands on. Falls
     // back to the shared cursor unless `useRngStreams` is on, so default runs are unchanged.
-    const rng = sim.rngStream?.('property', (sim.currentDate ?? new Date()).getUTCFullYear()) ?? sim.rng;
+    const rng = sim.rngStream?.('property', drawYear(sim.currentDate)) ?? sim.rng;
 
     // Systematic market factor: reuse the equity path's shock (perfect co-movement) or, when
     // equity is off, draw our own so the house still has systematic variance (design 75 §4.4).

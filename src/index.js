@@ -114,6 +114,7 @@ import { BOND_MATURITY_ORDER, BOND_MATURITY_EVENT, BondMaturityReducer, nextBond
 import { BondPriceAdjustReducer } from './finance/economic-regimes/bond-price-adjust-reducer.js';
 import { HISTORICAL_LAST_YEAR, HISTORICAL_FIRST_YEAR, MIN_BOOTSTRAP_WINDOW_YEARS, LATEST_BOOTSTRAP_FROM, JOINT_FIRST_YEAR, authoredBootstrapFrom, bootstrapActive, bootstrapWindowName, bootstrapWindowWarning, describeBootstrapWindow, authoredBootstrapStart, bootstrapPinnedRun, describeBootstrapStart, bootstrapStartWarning, ROLLING_SHADE_YEARS, rollingStartYears, applyRollingStart, pinnedHistorySpan } from './finance/economic-regimes/bootstrap-window.js';
 import { BOND_YEAR_MS, yearsToMaturity, couponlessYield } from './finance/economic-regimes/couponless-yield.js';
+import { drawYear, drawsCurrentYear } from './finance/economic-regimes/draw-year.js';
 import { EconomicRecoveryTickHandler } from './finance/economic-regimes/economic-recovery-tick-handler.js';
 import { EconomicShockHandler } from './finance/economic-regimes/economic-shock-handler.js';
 import { EQUITY_NEAR_TERM_BASES, EQUITY_NEAR_TERM_BASIS_LABELS, DEFAULT_EQUITY_NEAR_TERM_YEARS, DEFAULT_EQUITY_ANCHOR_GLIDE_YEARS, DEFAULT_EQUITY_ANCHOR_NEAR_SHARE, anchorWeight, capeFitReal, valuationGap, equityAnchorPlan, anchorRatesFor, EquityAnchorReducer } from './finance/economic-regimes/equity-anchor.js';
@@ -1304,6 +1305,8 @@ export const Finance = {
   BOND_YEAR_MS,
   yearsToMaturity,
   couponlessYield,
+  drawYear,
+  drawsCurrentYear,
   EconomicRecoveryTickHandler,
   EconomicShockHandler,
   EQUITY_NEAR_TERM_BASES,

@@ -282,7 +282,9 @@ describe('stochastic seed sweep — the §904 invariant on paths that form pools
   // Vol 0.30 and the raised expense line are both load-bearing: the default plan realizes
   // almost no disposals at all (3 in 24 years), so without forced drawdown there is
   // nothing to realize a loss on.
-  const SEEDS = [1, 2, 3, 4, 5];
+  // Seeds that pool. Re-picked when issue #888 made the start year random: 1, 3 and 5 no
+  // longer form one, and 2 and 4 only barely (pools of $613 and $920).
+  const SEEDS = [8, 11, 14, 15, 18];
 
   test('pools form on every seed, and no seed violates the partition', async (t) => {
     const { ServiceRegistry } = await import('../../src/services/service-registry.js');

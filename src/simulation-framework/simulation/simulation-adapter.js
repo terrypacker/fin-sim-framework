@@ -24,7 +24,13 @@ export const intervalFns = {
   quarterly:  d => DateUtils.addMonths(d, 3),
   annually:   d => DateUtils.addYears(d, 1),
   'month-end': d => DateUtils.endOfMonth(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))),
-  'year-end':  d => DateUtils.endOfYear(DateUtils.addYears(d, 1)),
+  // The next 31 Dec strictly after `d`. From a 31 Dec that is a year on, as it always was;
+  // from any other day it is the same year's (issue #888: a series that fires at the run
+  // start must still fire on that year's 31 Dec).
+  'year-end':  d => {
+    const end = DateUtils.endOfYear(d);
+    return end > d ? end : DateUtils.endOfYear(DateUtils.addYears(d, 1));
+  },
   // Semi-annual, anchored to the two half-year ends (Jun 30 / Dec 31). Computed from
   // the calendar half rather than day-preserving addMonths (which overflows Jun 31 →
   // Jul 1) so firings land exactly on the period boundary every step. Design 66 §G10a.
@@ -158,6 +164,17 @@ export class SimulationAdapter {
         sim.schedule({ ...series, date: intervalFn(date) });
       }));
       this._registeredRecurringTypes.set(series.type, series);
+    }
+
+    // A series that also fires at the run start (issue #888) is first queued on the start
+    // day itself; its recurrence then walks on from there. Only on a fresh schedule: a series
+    // re-applied mid-run falls through to the ordinary snap.
+    if (series.fireAtStart) {
+      const at = this.sim.normalizeDate(this.simStart);
+      if (at >= this.sim.normalizeDate(this.sim.currentDate)) {
+        this.sim.schedule({ ...series, date: at });
+        return;
+      }
     }
 
     let start = series.startOffset

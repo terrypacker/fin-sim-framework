@@ -10,7 +10,7 @@ stamps:
   panel:config-list: c29391
   panel:config-graph: 82a0c7
   node:event: 7c3ccb
-  src/simulation-framework/events/event-series.js: 3395d4
+  src/simulation-framework/events/event-series.js: e5e235
 ---
 
 A dated moment at which something is due to happen: a payday, a month boundary, a

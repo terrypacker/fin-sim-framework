@@ -13,6 +13,7 @@ import { FX_PROCESS_MODELS, FX_PROCESS_MODEL_IDS, gaussianFrom } from '../fx/fx-
 import { RATE_KEYS, EQUITY_SLEEVES, DEFAULT_EQUITY_BETA, DEFAULT_EQUITY_IDIO } from './rate-keys.js';
 import { HISTORICAL_EQUITY_RETURNS }       from './historical-equity-returns.js';
 import { HISTORICAL_GOLD_RETURNS }         from './historical-gold.js';
+import { drawYear, drawsCurrentYear }      from './draw-year.js';
 
 /**
  * The equity market-factor processes: the shared FX process library (design 47) plus the
@@ -265,7 +266,7 @@ export class EquityReturnTickHandler extends HandlerEntry {
     // Design 127 §4.7 — under MONTHLY equity earnings, also emit the shape of the months
     // inside the drawn year. Off under ANNUAL, so its runs gain no draw and no state.
     this.monthShape           = monthShape;
-    this.generatedActionTypes = ['EQUITY_RETURN_STEP_APPLY'];
+    this.generatedActionTypes = ['EQUITY_RETURN_STEP_APPLY', 'RECOMPUTE_REGIMES'];
   }
 
   static fromJSON(d) {
@@ -305,7 +306,7 @@ export class EquityReturnTickHandler extends HandlerEntry {
     // Design 107 §15.5 — draw from this process's OWN year-keyed substream, so an unrelated
     // process drawing more or fewer times cannot shift which year this value lands on. Falls
     // back to the shared cursor unless `useRngStreams` is on, so default runs are unchanged.
-    const rng = sim.rngStream?.('equity', (sim.currentDate ?? new Date()).getUTCFullYear()) ?? sim.rng;
+    const rng = sim.rngStream?.('equity', drawYear(sim.currentDate)) ?? sim.rng;
 
     const bootstrapping = this.model === 'HISTORICAL_BOOTSTRAP';
     let marketDev, marketVar, bootstrap = null, zMarket = null;
@@ -397,7 +398,7 @@ export class EquityReturnTickHandler extends HandlerEntry {
     // and equity is history's rather than a fitted coefficient's. No ε is drawn: the stream
     // is keyed, so skipping it shifts nothing else.
     if (this.gold?.vol > 0) {
-      const year    = (sim.currentDate ?? new Date()).getUTCFullYear();
+      const year    = drawYear(sim.currentDate);
       const goldIdx = bootstrapping && this.gold.replay ? goldIndex(bootstrap.year) : -1;
       if (goldIdx >= 0) {
         const s   = this.gold.vol / HISTORICAL_GOLD_SERIES.sd;
@@ -479,16 +480,22 @@ export class EquityReturnTickHandler extends HandlerEntry {
     // its exact pre-design-102 shape.
     if (bootstrap) out.bootstrap = bootstrap;
     // Design 120 §5.4 — the shock this draw puts on the market, standardized, labelled with
-    // the calendar year it drives. A draw on 31 Dec of Y is folded onto the growth rates at
-    // the next period advance and is what the 31 Dec growth of Y + 1 applies, so every FX
-    // tick of Y + 1 runs AFTER it and can read it from state: no keyed stream, no peeking
-    // ahead, and the bootstrap's year is as readable as a Gaussian draw. The innovation for
-    // the Gaussian models (the persistence of MEAN_REVERTING is not news); the replayed
-    // year's deviation in units of the market vol for the bootstrap.
+    // the calendar year it drives (`drawYear`). A draw on 31 Dec of Y is folded onto the
+    // growth rates at the next period advance and is what the 31 Dec growth of Y + 1 applies,
+    // so every FX tick of Y + 1 runs AFTER it and can read it from state: no keyed stream, no
+    // peeking ahead, and the bootstrap's year is as readable as a Gaussian draw. The run
+    // start's draw labels the start year, and every FX tick of the stub follows it. The
+    // innovation for the Gaussian models (the persistence of MEAN_REVERTING is not news); the
+    // replayed year's deviation in units of the market vol for the bootstrap.
     if (this.stampMarketShock) {
-      const year = (sim.currentDate ?? new Date()).getUTCFullYear() + 1;
+      const year = drawYear(sim.currentDate);
       out.marketShock = { year, z: bootstrapping ? marketDev / this.vol : zMarket };
     }
+    // Issue #888 — the run start's draw is for the year already under way, so it goes live
+    // now rather than at the next period advance. Under MONTHLY the stub's month-ends then
+    // credit the last months of this year's shape, which is what gives the stub a random
+    // walk's spread without any scaling.
+    if (drawsCurrentYear(sim.currentDate)) return [out, { type: 'RECOMPUTE_REGIMES' }];
     return [out];
   }
 
@@ -512,7 +519,7 @@ export class EquityReturnTickHandler extends HandlerEntry {
    * @private
    */
   _monthShape({ sim, bootstrap, auIdx, sleeveLoad }) {
-    const year  = (sim.currentDate ?? new Date()).getUTCFullYear();
+    const year  = drawYear(sim.currentDate);
     const keyed = label => sim.keyedRng?.(label, year) ?? sim.rng;
     const zero  = () => Array(12).fill(0);
     const scale = (xs, k) => xs.map(x => x * k);
@@ -563,7 +570,7 @@ export class EquityReturnTickHandler extends HandlerEntry {
     // Design 107 §15.5 — its own substream. A separate label from the `equity` one the
     // WHITE_NOISE/OU path uses: only one of the two draws in any given run, so sharing a label
     // would be harmless today and would silently couple them the moment a mode drew both.
-    const rng = sim.rngStream?.('equity-bootstrap', (sim.currentDate ?? new Date()).getUTCFullYear()) ?? sim.rng;
+    const rng = sim.rngStream?.('equity-bootstrap', drawYear(sim.currentDate)) ?? sim.rng;
     // The cursor's `index` is a SERIES index; the window maps it to its own deviations.
     // Under FULL (start 0) this is design 102's arithmetic exactly. A prior cursor outside
     // the window (never, within one run) starts a fresh block rather than reading off it.

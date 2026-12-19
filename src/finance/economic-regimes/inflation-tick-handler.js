@@ -12,6 +12,7 @@ import { HandlerEntry }     from '../../simulation-framework/handlers.js';
 import { gaussianFrom }     from '../fx/fx-process-models.js';
 import { HISTORICAL_MACRO } from './historical-macro.js';
 import { DEFAULT_INFLATION_ANCHOR } from './market-returns.js';
+import { drawYear, drawsCurrentYear } from './draw-year.js';
 
 const COUNTRIES = ['US', 'AU'];
 
@@ -281,7 +282,7 @@ export class InflationTickHandler extends HandlerEntry {
     this.passThrough          = passThrough;           // add the deviation to nominal equity (joint mode)
     this.prime                = prime;                 // design 104 link: { beta, rho, noise, floor } per country, or null
     this.dt                   = dt;                    // tick interval in years (annual)
-    this.generatedActionTypes = ['INFLATION_STEP_APPLY'];
+    this.generatedActionTypes = ['INFLATION_STEP_APPLY', 'RECOMPUTE_REGIMES'];
   }
 
   static fromJSON(d) {
@@ -307,7 +308,7 @@ export class InflationTickHandler extends HandlerEntry {
     // Design 107 §15.5 — draw from this process's OWN year-keyed substream, so an unrelated
     // process drawing more or fewer times cannot shift which year this value lands on. Falls
     // back to the shared cursor unless `useRngStreams` is on, so default runs are unchanged.
-    const rng = sim.rngStream?.('inflation', (sim.currentDate ?? new Date()).getUTCFullYear()) ?? sim.rng;
+    const rng = sim.rngStream?.('inflation', drawYear(sim.currentDate)) ?? sim.rng;
 
     const joint = this.model === 'HISTORICAL_JOINT';
     const w     = Math.min(1, Math.max(0, (joint ? this.globalShareJoint : this.globalShare) ?? 0));
@@ -365,6 +366,9 @@ export class InflationTickHandler extends HandlerEntry {
       out.primeDeviation = primeDeviation;
       out.primeFloor     = { ...(this.prime.floor ?? {}) };
     }
+    // Issue #888 — the run start's draw is for the year already under way: live now, not at
+    // the next period advance.
+    if (drawsCurrentYear(sim.currentDate)) return [out, { type: 'RECOMPUTE_REGIMES' }];
     return [out];
   }
 }

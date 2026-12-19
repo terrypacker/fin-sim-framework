@@ -2057,6 +2057,12 @@ export const ECONOMIC_REGIMES = {
     // Optional yield-curve path (design 67 §6) → scheduled curve twists.
     scheduleYieldCurveSteps(p.yieldCurveSchedule, p, context.endDate, events);
 
+    // Issue #888 — every market tick below also fires on the run's start day. A 31 Dec tick
+    // draws the year AHEAD, so without that the start year ran at the anchor on every path
+    // (the first draw landed a year after the start). The start-day draw is the start year's
+    // own, unscaled: under MONTHLY earnings the stub credits that year's last months, whose
+    // shape already gives it a random walk's spread (`draw-year.js`).
+    //
     // Optional stochastic curve evolution (design 67 §6) — an annual tick series that
     // drives the seeded-RNG level walk. Scheduled only when on, so default runs draw
     // no randomness and stay byte-identical.
@@ -2069,7 +2075,7 @@ export const ECONOMIC_REGIMES = {
         name:     'Yield Curve Tick',
         type:     'YIELD_CURVE_TICK',
         interval: 'year-end',
-        startOffset: 1,
+        fireAtStart: true,   // issue #888 — the start year's draw, then each 31 Dec's
         ...(joint || stockBondCorrelationActive(p) ? { order: 3 } : {}),
         enabled:  true,
         color:    '#7E57C2',
@@ -2084,7 +2090,7 @@ export const ECONOMIC_REGIMES = {
         name:     'Inflation Tick',
         type:     'INFLATION_TICK',
         interval: 'year-end',
-        startOffset: 1,
+        fireAtStart: true,   // issue #888 — the start year's draw, then each 31 Dec's
         order:    2,
         enabled:  true,
         color:    '#FFA726',
@@ -2099,7 +2105,7 @@ export const ECONOMIC_REGIMES = {
         name:     'Equity Return Tick',
         type:     'EQUITY_RETURN_TICK',
         interval: 'year-end',
-        startOffset: 1,
+        fireAtStart: true,   // issue #888 — the start year's draw, then each 31 Dec's
         enabled:  true,
         color:    '#EF5350',
       }));
@@ -2115,7 +2121,7 @@ export const ECONOMIC_REGIMES = {
         name:     'Property Return Tick',
         type:     'PROPERTY_RETURN_TICK',
         interval: 'year-end',
-        startOffset: 1,
+        fireAtStart: true,   // issue #888 — the start year's draw, then each 31 Dec's
         order:    1,
         enabled:  true,
         color:    '#8D6E63',
