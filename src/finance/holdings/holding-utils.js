@@ -106,6 +106,36 @@ export function instrumentOf(h, securities = null) {
 }
 
 /**
+ * #886 — true for a BOND lot the plan holds to maturity: flagged `holdToMaturity` and dated.
+ * Such a lot is outside every trade until it matures: the rebalancer's book, the bond
+ * ladder's rebuild and absorb, and every sale that goes through `consumeHoldings` (spending
+ * drawdowns included). Maturity redeems it to CASH, which this predicate never matches, so
+ * the proceeds rejoin the book with no further wiring. A flag on an undated bond (a fund) or
+ * on a non-BOND lot is inert.
+ *
+ * The flag is the POSITION's, not the instrument's: two lots of one security can differ.
+ *
+ * @param {object} h
+ * @param {Object<string,object>|null} [securities] - `state.securities`, for a lot whose
+ *   maturity date lives on its security
+ * @returns {boolean}
+ */
+export function isHeldToMaturity(h, securities = null) {
+  if (h?.holdToMaturity !== true || h.allocation !== ALLOCATION.BOND) return false;
+  return instrumentOf(h, securities)?.maturityDate != null;
+}
+
+/**
+ * #886 — the holdings a rebalance or ladder pass trades: all of them, less any bond held to maturity.
+ * Returns the array itself when nothing is held, so the common case allocates nothing.
+ */
+export function bookHoldings(holdings, securities = null) {
+  let any = false;
+  for (const h of holdings) if (h?.holdToMaturity === true) { any = true; break; }
+  return any ? holdings.filter(h => !isHeldToMaturity(h, securities)) : holdings;
+}
+
+/**
  * The security a holding names, or null (no `securityId`, no registry, or an id the
  * registry does not hold — exactly the cases where `instrumentOf` returns the holding).
  *

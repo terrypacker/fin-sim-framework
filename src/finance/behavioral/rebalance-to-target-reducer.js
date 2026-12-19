@@ -14,7 +14,7 @@ import { ALLOCATION, totalizeMix, assertTotalMix } from '../holdings/allocation.
 import { ACCOUNT_ROLES }       from '../state/account-roles.js';
 import { planLocatedTargets, roleCanHold, restrictMixForRole } from './allocation-location.js';
 import { toBaseCurrency, currencyOf } from '../fx/to-base-currency.js';
-import { instrumentOf }        from '../holdings/holding-utils.js';
+import { instrumentOf, bookHoldings } from '../holdings/holding-utils.js';
 import { EQUITY_MARKETS_BY_COUNTRY } from '../holdings/default-allocations.js';
 
 const ACTION_KEY = 'rebalance_to_target';
@@ -813,12 +813,14 @@ export class RebalanceToTargetReducer extends Reducer {
       // authority on a loaded plan. Its holdings still count toward any pool that claims it
       // (see `_heldOutside`), which is what keeps a TreasuryDirect I bond in the buffer.
       if (account.rebalanceExcluded === true) continue;
-      const total = account.holdings.reduce((s, h) => s + (h?.marketValue ?? 0), 0);
+      // #886 — a bond held to maturity is outside the book, as a hold-only account is.
+      const book  = bookHoldings(account.holdings, state.securities ?? null);
+      const total = book.reduce((s, h) => s + (h?.marketValue ?? 0), 0);
       if (total <= 0) continue;
       // What it holds now, by class: the located planner gives a same-role tie to the current
       // holder, so a class does not shuttle between two brokerage accounts at each rebalance.
       const held = {};
-      for (const h of account.holdings) {
+      for (const h of book) {
         if (h?.allocation) held[h.allocation] = (held[h.allocation] ?? 0) + (h.marketValue ?? 0);
       }
       present.push({ stateKey, role, total, held });
@@ -839,7 +841,7 @@ export class RebalanceToTargetReducer extends Reducer {
       let grossTotal = 0;
       for (const { stateKey } of present) {
         const account = state[stateKey];
-        for (const h of account.holdings ?? []) {
+        for (const h of bookHoldings(account.holdings ?? [], state.securities ?? null)) {
           const v = toBaseCurrency(h?.marketValue ?? 0, currencyOf(account, this.baseCurrency), this.baseCurrency, state);
           byClass[h.allocation] = (byClass[h.allocation] ?? 0) + v;
           grossTotal += v;
@@ -911,7 +913,7 @@ export class RebalanceToTargetReducer extends Reducer {
 
       // Actual allocation fractions.
       const actual = {};
-      for (const h of account.holdings) {
+      for (const h of bookHoldings(account.holdings, state.securities ?? null)) {
         // Every holding carries a valid allocation (enforced in Holding's constructor).
         actual[h.allocation] = (actual[h.allocation] ?? 0) + (h?.marketValue ?? 0);
       }

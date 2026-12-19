@@ -2915,7 +2915,7 @@ what the in-app panel keys on.
 | [Action Detail](panels/action-detail.md) | panel | 172 | 1 panel · design 91 |
 | [Age 65](concepts/age-65.md) | concept | 280 | — |
 | [Allocation](panels/allocation.md) | panel | 185 | 1 panel · design 82 |
-| [Allocation and Rebalancing](concepts/allocation-and-rebalancing.md) | concept | 399 | 2 panels · 17 params · design 61, 82, 115 |
+| [Allocation and Rebalancing](concepts/allocation-and-rebalancing.md) | concept | 400 | 2 panels · 17 params · design 61, 82, 115 |
 | [AU Tax and PAYG Instalments](concepts/au-tax.md) | concept | 236 | 2 panels · 6 params · design 107 |
 | [Behavioral Strategies](concepts/behavioral-strategies.md) | concept | 232 | 2 panels · 5 params · design 29 |
 | [Inheritance](nodes/bequest.md) | node | 233 | 2 panels · design 63 |

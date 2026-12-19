@@ -22,7 +22,7 @@ import { Holding } from '../holdings/holding.js';
 import { ALLOCATION } from '../holdings/allocation.js';
 import { buyForward } from '../behavioral/forward-ladder.js';
 import { resolveDefaultAllocation, resolveRateKey, resolveEquityMarketMix } from '../holdings/default-allocations.js';
-import { rescaleHoldingsToBalance, instrumentOf, distributeHoldingsCredit, openingMixOf, openingMixShares } from '../holdings/holding-utils.js';
+import { rescaleHoldingsToBalance, instrumentOf, distributeHoldingsCredit, openingMixOf, openingMixShares, isHeldToMaturity } from '../holdings/holding-utils.js';
 import { deriveEarningsBasis } from '../assets/investment-account.js';
 import { consumeHoldings } from '../holdings/holdings-fifo.js';
 import { disposalTermFields, pficOrdinaryFields, auCpiRate } from '../holdings/holding-period.js';
@@ -1847,11 +1847,21 @@ export class AccountService extends AssetService {
       // account's holdings silently stop summing to its balance — the desync class this
       // codebase has paid for before. The cap is the pool boundary made arithmetic.
       const include  = selection?.sleeveInclude ?? null;
+      // #886 — a bond held to maturity is not drawable: `consumeHoldings` will not sell it, so
+      // its value comes off both caps for the same reason the pool cap exists.
+      let heldMv = 0;
+      if (account.type === ACCOUNT_TYPE.BROKERAGE) {
+        for (const h of account.holdings ?? []) {
+          if (h?.holdToMaturity === true && isHeldToMaturity(h, state?.securities ?? null)) heldMv += h.marketValue ?? 0;
+        }
+      }
       const poolCap  = include
         ? (account.holdings ?? []).reduce((sum, h) => sum + (include.has(h?.allocation) ? (h?.marketValue ?? 0) : 0), 0)
+          - (include.has(ALLOCATION.BOND) ? heldMv : 0)
         : Infinity;
       if (poolCap <= 0) return 0;
-      const withdraw = Math.min(wantSrc, drawable, poolCap); // source currency
+      const withdraw = Math.min(wantSrc, drawable - heldMv, poolCap); // source currency
+      if (withdraw <= 0) return 0;
       const credited = withdraw * fx - fee;                // target currency, net of fee
       if (credited <= 0) return 0;                         // draw too small to clear the fee
 

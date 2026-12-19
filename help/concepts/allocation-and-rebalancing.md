@@ -34,8 +34,8 @@ continuous weights the optimizer can search. The second form exists so the mix c
 an *answer* rather than an input.
 
 **How does it change over time?** It can hold still, glide between anchors by age, or
-switch by economic regime. Gliding is the common case: a static mix means the portfolio
-is as aggressive at eighty as at fifty, which nobody would choose deliberately.
+switch by economic regime. Gliding is the common case: a static mix is as aggressive at
+eighty as at fifty.
 
 **Where does each class live?** A whole-portfolio mix says nothing about which
 account holds the bonds, and that placement is worth real money — putting the
@@ -56,7 +56,7 @@ where a US citizen owns super gets a warning until you decide.
 **Rebalancing** is separate again, and the band is the lever. The taxable band
 defaults *wider* than the sheltered one, because a taxable rebalance realises gains,
 and a wide band gives up little tracking accuracy for a large saving in tax. A hold-only
-account is never rebalanced.
+account is never rebalanced, nor a *Hold to maturity* bond before it matures.
 
 *Which* lots go matters as much: the same sale from a decade-old fund or from last
 year's purchase can differ tenfold in realised gain, for the same final mix.

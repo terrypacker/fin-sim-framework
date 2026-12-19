@@ -15,7 +15,7 @@ import { auResidencyTest, withoutDeemedSale } from '../tax/au/au-residency-tests
 import { ALLOCATION, isCollectibleAllocation } from './allocation.js';
 import { buildHoldingsComparator } from './holdings-selection.js';
 import { isLongTerm, YEAR_MS }     from './holding-period.js';
-import { instrumentOf, instrumentFieldOf, securityOf } from './holding-utils.js';
+import { instrumentOf, instrumentFieldOf, securityOf, isHeldToMaturity } from './holding-utils.js';
 import { US_TAX_VEHICLE } from './security.js';
 
 /**
@@ -200,7 +200,17 @@ function _emptyTermTally(countries) {
   return out;
 }
 
-export function consumeHoldings(holdings, amount, { indexation = null, selection = null, terms = null, securities = null, auSpot = null, auOpeningRate = null, usSpot = null, usOpeningRate = null } = {}) {
+export function consumeHoldings(holdings, amount, opts = {}) {
+  // #886 — a lot held to maturity is never sold: it is set aside, the sale runs on the rest,
+  // and the lot is handed back unchanged at the end of `newHoldings`. A caller that needs
+  // more than the rest can give sees `consumed` short of `amount`, as for any other shortfall.
+  if (Array.isArray(holdings) && holdings.some(h => isHeldToMaturity(h, opts.securities ?? null))) {
+    const held = [], rest = [];
+    for (const h of holdings) (isHeldToMaturity(h, opts.securities ?? null) ? held : rest).push(h);
+    const r = consumeHoldings(rest, amount, opts);
+    return { ...r, newHoldings: [...r.newHoldings, ...held] };
+  }
+  const { indexation = null, selection = null, terms = null, securities = null, auSpot = null, auOpeningRate = null, usSpot = null, usOpeningRate = null } = opts;
   if (!Array.isArray(holdings) || holdings.length === 0 || amount <= 0) {
     return { realizedBasis: 0, realizedBasisByCountry: {}, realizedIndexedBasisByCountry: {}, realizedDiscountableGainByCountry: {}, realizedGainByCountryAndTerm: {}, collectibleGainByCountryAndTerm: {}, collectibleProceeds: 0, collectibleBasis: 0, collectibleBasisByCountry: {}, collectibleIndexedBasisByCountry: {}, section988: null, newHoldings: holdings ?? [], consumed: 0 };
   }

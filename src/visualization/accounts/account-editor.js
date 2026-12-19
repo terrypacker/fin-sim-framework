@@ -975,6 +975,9 @@ export class AccountEditor extends BaseComponent {
       // income). Both step up basis and are excluded from the fixed-face pull-to-par.
       parts.push(`<label class="h-df-check" title="Zero-coupon / OID: no cash coupon; price accretes to par; annual OID is imputed ordinary income (design 66 §G6)"><input class="h-input h-check" type="checkbox" data-f="zeroCoupon"${h.zeroCoupon ? ' checked' : ''}/>Zero-coupon</label>`);
       parts.push(`<label class="h-df-check" title="TIPS / inflation-linked: principal indexes to CPI; the accretion is imputed ordinary income; coupon pays on the adjusted principal (design 66 §G5)"><input class="h-input h-check" type="checkbox" data-f="inflationLinked"${h.inflationLinked ? ' checked' : ''}/>TIPS</label>`);
+      // #886 — held to maturity: outside the rebalance and the bond ladder, and never sold,
+      // until it matures; the redeemed cash is then ordinary cash. Needs a maturity date.
+      parts.push(`<label class="h-df-check" title="Hold to maturity: the rebalancer, the bond ladder and spending drawdowns leave this bond alone until it matures; its proceeds are then ordinary cash that the next rebalance invests. Needs a maturity date."><input class="h-input h-check" type="checkbox" data-f="holdToMaturity"${h.holdToMaturity ? ' checked' : ''}/>Hold to maturity</label>`);
     }
 
     if (showPartner) {

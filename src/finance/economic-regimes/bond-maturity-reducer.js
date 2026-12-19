@@ -419,7 +419,8 @@ function redeem(h, inst, asOfMs, effectiveRates, yieldCurve = {}, spot = null, s
     // `indexedRedemptionValue` reads it only when `inflationLinked`, and exactly the kind
     // of field that stops being inert when someone later reads it. Dropped rather than
     // nulled, so a bond that never had one does not gain a key (design 93 §5a).
-    const { cpiIndexRatio: _stale, ...rolling } = h;
+    // #886 — a roll is a new purchase, so the hold-to-maturity flag ends with the old bond.
+    const { cpiIndexRatio: _stale, holdToMaturity: _htm, ...rolling } = h;
     const matMs      = toMs(inst.maturityDate);
     // design 66 §G8 — roll target term. A ladder rung carries `rollTermYears` (the
     // ladder length): every rung rolls into a bond of that SAME fixed term, so a
@@ -528,7 +529,8 @@ function redeem(h, inst, asOfMs, effectiveRates, yieldCurve = {}, spot = null, s
   // would put four new keys on every redeemed sleeve in every fixture.
   // Design 142 — `auFxBasisRate` goes too: a cash sleeve carries no per-lot AU basis (USD
   // cash under Div 775 is #835), and dropping it keeps an unstamped plan's bytes unchanged.
-  const { units: _u, parPerUnit: _p, pricePerUnit: _pp, cpiIndexRatio: _cpi, auFxBasisRate: _afx, ...scalar } = h;
+  // #886 — `holdToMaturity` goes too: it has done its job, and the cash is ordinary cash.
+  const { units: _u, parPerUnit: _p, pricePerUnit: _pp, cpiIndexRatio: _cpi, auFxBasisRate: _afx, holdToMaturity: _htm, ...scalar } = h;
   // par-reviewed: redemption to CASH changes the allocation and clears every bond field
   // including faceValue, so there is no par left to desynchronise.
   return {

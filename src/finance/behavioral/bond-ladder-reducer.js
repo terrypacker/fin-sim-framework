@@ -13,7 +13,7 @@ import { ALLOCATION }         from '../holdings/allocation.js';
 import { _syncBalance }       from '../holdings/holding-reducers.js';
 import { resolveRateKey }     from '../holdings/default-allocations.js';
 import { resolveYield, tipsRealYield } from '../economic-regimes/yield-curve.js';
-import { unitiseBond, instrumentOf } from '../holdings/holding-utils.js';
+import { unitiseBond, instrumentOf, isHeldToMaturity } from '../holdings/holding-utils.js';
 import { compactLots, LOT_POLICIES } from '../holdings/holding-utils.js';
 import { AU_FX_BASIS_RATE, auFxStampRate, mergedAuFxRate } from '../holdings/au-fx-basis.js';
 import { US_FX_BASIS_RATE, usFxStampRate, mergedBondFxRate } from '../holdings/us-fx-basis.js';
@@ -162,7 +162,11 @@ export class BondLadderReducer extends Reducer {
     const N = Math.max(2, Math.min(30, Math.round(this._targetRungsOf(state) ?? 5)));
     const rateKey = resolveRateKey(this.country === 'AU' ? 'AU' : 'US', ALLOCATION.BOND, null);
 
-    const bondHoldings = account.holdings.filter(h => h?.allocation === ALLOCATION.BOND);
+    // #886 — a bond held to maturity is not the ladder's: it is neither rebuilt nor absorbed,
+    // and rides along with the non-bond holdings below.
+    const securities   = state.securities ?? null;
+    const laddered     = h => h?.allocation === ALLOCATION.BOND && !isHeldToMaturity(h, securities);
+    const bondHoldings = account.holdings.filter(laddered);
     const bondValue    = +bondHoldings.reduce((s, h) => s + (h?.marketValue ?? 0), 0).toFixed(2);
     // Nothing to ladder ⇒ inert, but the intent is still stamped (design 128 §3.1), so the
     // first bond buy into this account is routed into the ladder's instrument. With no anchor
@@ -198,7 +202,7 @@ export class BondLadderReducer extends Reducer {
         usFxRate: usFxStampRate(state, account), usFxOpening: state.usFxOpeningRate ?? null,   // design 149 phase 3
         levelNow: state.cpiAccumulator?.AU ?? state.inflationAccumulator?.AU ?? 1,
       });
-      const others   = account.holdings.filter(h => h?.allocation !== ALLOCATION.BOND);
+      const others   = account.holdings.filter(h => !laddered(h));
       return this.newState(state, {
         [this.stateKey]: _syncBalance({
           ...account,
@@ -234,7 +238,7 @@ export class BondLadderReducer extends Reducer {
       carry: ladderCarryover(bondHoldings, auLevel, { usFxOpening: state.usFxOpeningRate ?? null }),
     });
 
-    const nonBond     = account.holdings.filter(h => h?.allocation !== ALLOCATION.BOND);
+    const nonBond     = account.holdings.filter(h => !laddered(h));
     const nextAccount = _syncBalance({
       ...account, holdings: [...nonBond, ...rungs], _bondLadderRungs: N,
       // A (re)materialization re-anchors the grid: rung k matures at asOf + (k+1)·spacing.

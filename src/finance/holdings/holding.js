@@ -245,6 +245,12 @@ export class Holding {
    *                                                  principal, not the original face) and redeems at
    *                                                  max(adjustedPrincipal, faceValue) — the deflation floor. Ignored for
    *                                                  non-BOND allocations.
+   * @param {boolean}     [opts.holdToMaturity=false] - BOND holdings with a maturity date only (#886): the bond is
+   *                                                  held until it matures. The rebalancer leaves it out of the
+   *                                                  book and never trades it, the bond ladder leaves it alone, and
+   *                                                  no sale (a spending drawdown included) consumes it. At maturity it
+   *                                                  redeems to the account's cash as usual, and that cash is part of
+   *                                                  the book. Stored only when true.
    */
   constructor({
     id                   = null,
@@ -278,6 +284,7 @@ export class Holding {
     usPficUnreversed     = null,
     // #882 (design 150 §14) — a PFIC_MTM lot's §1296(l) step-up, in USD; absent otherwise.
     usPficStepUp         = null,
+    holdToMaturity       = false,
     // Design 121 §8 — a ladder-built TIPS rung's roll rule ('MARKET' | 'PINNED'); absent otherwise.
     tipsCouponMode       = null,
     // ── design 93 §5 (Option A): the UNITISED representation, bonds first ──────────
@@ -353,6 +360,7 @@ export class Holding {
     if (auFxBasisRate != null) this.auFxBasisRate = auFxBasisRate;
     if (usPficUnreversed != null) this.usPficUnreversed = usPficUnreversed;
     if (usPficStepUp != null) this.usPficStepUp = usPficStepUp;
+    if (holdToMaturity === true) this.holdToMaturity = true;
   }
 
   toJSON() {
@@ -405,6 +413,7 @@ export class Holding {
       ...(this.auFxBasisRate != null ? { auFxBasisRate: this.auFxBasisRate } : {}),
       ...(this.usPficUnreversed != null ? { usPficUnreversed: this.usPficUnreversed } : {}),
       ...(this.usPficStepUp != null ? { usPficStepUp: this.usPficStepUp } : {}),
+      ...(this.holdToMaturity === true ? { holdToMaturity: true } : {}),
       ...(this.tipsCouponMode != null ? { tipsCouponMode: this.tipsCouponMode } : {}),
     };
   }
@@ -458,6 +467,7 @@ export class Holding {
       auFxBasisRate:   d.auFxBasisRate   ?? null,
       usPficUnreversed: d.usPficUnreversed ?? null,
       usPficStepUp:     d.usPficStepUp     ?? null,
+      holdToMaturity:   d.holdToMaturity === true,
     });
   }
 }

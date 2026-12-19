@@ -17,7 +17,7 @@ import { consumeHoldings }      from '../holdings/holdings-fifo.js';
 import { LOT_STRATEGIES }       from '../holdings/holdings-selection.js';
 import { disposalTermFields, pficOrdinaryFields, auCpiRate, isLongTerm } from '../holdings/holding-period.js';
 import { ACCOUNT_ROLES }        from '../state/account-roles.js';
-import { compactLots, LOT_POLICIES, promoteToUnitised, prevailingPrice, instrumentOf } from '../holdings/holding-utils.js';
+import { compactLots, LOT_POLICIES, promoteToUnitised, prevailingPrice, instrumentOf, bookHoldings, isHeldToMaturity } from '../holdings/holding-utils.js';
 import { resolveRateKey, resolveEquityMarketMix, EQUITY_MARKETS_BY_COUNTRY } from '../holdings/default-allocations.js';
 import { RATE_KEY_META }        from '../economic-regimes/rate-keys.js';
 import { resolveYield }         from '../economic-regimes/yield-curve.js';
@@ -160,7 +160,11 @@ export class RebalanceToTargetApplyReducer extends Reducer {
     const purchaseMs = eventMs ?? state.currentPeriods?.[country]?.startMs
                     ?? state.currentPeriods?.US?.startMs ?? null;
 
-    let holdings = [...account.holdings];
+    // #886 — a bond held to maturity takes no part: it is set aside here and handed back
+    // unchanged after the legs, dust sweep and compaction have run on the rest.
+    const book      = bookHoldings(account.holdings, state.securities ?? null);
+    const heldAside = book === account.holdings ? [] : account.holdings.filter(h => isHeldToMaturity(h, state.securities ?? null));
+    let holdings = [...book];
     // The equity MARKET target (flag 28 option 2): when the action carries `intlShare`, the
     // EQUITY leg is planned per market up front — a sheltered account trades to the share
     // exactly, a taxable one only steers the sale or buy it was already making. An EQUITY leg
@@ -387,6 +391,7 @@ export class RebalanceToTargetApplyReducer extends Reducer {
 
     holdings = _sweepDust(holdings);
     holdings = _compactSeasonedLots(holdings, purchaseMs, state.securities ?? null);
+    if (heldAside.length > 0) holdings = [...holdings, ...heldAside];
 
     const newBalance = +holdings.reduce((s, h) => s + (h?.marketValue ?? 0), 0).toFixed(2);
     return this.newState(
