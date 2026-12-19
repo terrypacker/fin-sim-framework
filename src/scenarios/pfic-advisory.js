@@ -16,6 +16,7 @@
  * warns, because what it will buy is not known.
  */
 import { ACCOUNT_ROLES } from '../finance/state/account-roles.js';
+import { resolveResidencyMoves } from '../finance/residency-moves.js';
 
 // Person's own default: a record with no citizen list is a US citizen (person.js).
 const isUsCitizen = (p) => (Array.isArray(p?.citizen) ? p.citizen : ['US']).includes('US');
@@ -50,6 +51,43 @@ export function pficExposureWarnings(cfg) {
         + 'vehicle (PFIC_MTM or DIRECT) to say which it is'
         + (named.length > 0 ? `; undeclared: ${named.join(', ')}` : '')
         + ' (issue #780, design 150).');
+    }
+  }
+  return out;
+}
+
+/**
+ * #882 (design 150 §14 D14) — a §1296(l) step-up the model cannot stamp. The year end before
+ * an arrival stamps it, so a move to the US in the plan's first calendar year has none to do
+ * it. One message per PFIC_MTM lot, in an account no US citizen owns, with no authored
+ * `usPficStepUp`.
+ *
+ * @param {object} cfg - a scenario config (accounts, persons, securities, residencyMoves, simStart)
+ * @returns {string[]}
+ */
+export function pficArrivalWarnings(cfg) {
+  const persons = cfg?.persons ?? [];
+  if (persons.every(isUsCitizen) || cfg?.simStart == null) return [];
+  const startYear = new Date(cfg.simStart).getUTCFullYear();
+  if (!Number.isFinite(startYear)) return [];
+  const params = cfg.parameters ?? {};
+  const firstYearArrival = (params.startingResidency ?? 'US') !== 'US'
+    && resolveResidencyMoves(cfg.residencyMoves, params)
+      .some(m => m.country === 'US' && Number(m.date.slice(0, 4)) === startYear);
+  if (!firstYearArrival) return [];
+  const pfic = new Set((Array.isArray(cfg?.securities) ? cfg.securities : Object.values(cfg?.securities ?? {}))
+    .filter(s => s?.usTaxVehicle === 'PFIC_MTM').map(s => s.id));
+  const out = [];
+  for (const a of cfg?.accounts ?? []) {
+    const owners = a.ownerId != null ? persons.filter(p => p?.id === a.ownerId) : persons;
+    if (owners.length === 0 || owners.some(isUsCitizen)) continue;
+    for (const h of a.holdings ?? []) {
+      if (!pfic.has(h?.securityId) || h.allocation === 'CASH' || h.usPficStepUp != null) continue;
+      out.push(`Lot "${h.id ?? h.securityId}" in "${a.name ?? a.stateKey ?? a.id}" is a PFIC_MTM fund `
+        + `whose owner becomes a US person in ${startYear}, the plan's first year. §1296(l) measures `
+        + 'its first mark from its value on 1 January if that is above its US basis, but the run has '
+        + 'no earlier 31 December to record it on. Give the lot\'s §1296(l) step-up (USD) by hand, '
+        + 'or the first mark will tax the rise since purchase (#882, design 150 §14).');
     }
   }
   return out;

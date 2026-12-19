@@ -276,6 +276,8 @@ export class Holding {
     auFxBasisRate        = null,
     // Design 150 — a PFIC_MTM lot's §1296(d) unreversed inclusions, in USD; absent otherwise.
     usPficUnreversed     = null,
+    // #882 (design 150 §14) — a PFIC_MTM lot's §1296(l) step-up, in USD; absent otherwise.
+    usPficStepUp         = null,
     // Design 121 §8 — a ladder-built TIPS rung's roll rule ('MARKET' | 'PINNED'); absent otherwise.
     tipsCouponMode       = null,
     // ── design 93 §5 (Option A): the UNITISED representation, bonds first ──────────
@@ -350,6 +352,7 @@ export class Holding {
     if (tipsCouponMode != null) this.tipsCouponMode = tipsCouponMode;
     if (auFxBasisRate != null) this.auFxBasisRate = auFxBasisRate;
     if (usPficUnreversed != null) this.usPficUnreversed = usPficUnreversed;
+    if (usPficStepUp != null) this.usPficStepUp = usPficStepUp;
   }
 
   toJSON() {
@@ -401,6 +404,7 @@ export class Holding {
       ...(this.securityId    != null ? { securityId:    this.securityId }    : {}),
       ...(this.auFxBasisRate != null ? { auFxBasisRate: this.auFxBasisRate } : {}),
       ...(this.usPficUnreversed != null ? { usPficUnreversed: this.usPficUnreversed } : {}),
+      ...(this.usPficStepUp != null ? { usPficStepUp: this.usPficStepUp } : {}),
       ...(this.tipsCouponMode != null ? { tipsCouponMode: this.tipsCouponMode } : {}),
     };
   }
@@ -453,6 +457,7 @@ export class Holding {
       tipsCouponMode:  d.tipsCouponMode  ?? null,
       auFxBasisRate:   d.auFxBasisRate   ?? null,
       usPficUnreversed: d.usPficUnreversed ?? null,
+      usPficStepUp:     d.usPficStepUp     ?? null,
     });
   }
 }

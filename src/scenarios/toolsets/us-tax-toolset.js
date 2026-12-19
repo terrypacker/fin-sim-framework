@@ -22,8 +22,9 @@ import { ValueType } from '../../simulation-framework/type-registry.js';
 import { DEFAULT_BRACKET_INDEX_SPREADS } from '../../finance/tax/inflation-adjusted-tax-rates.js';
 import { usFilingStatusPatch, usNraSpouseRecord, US_NRA_SPOUSE_ELECTION } from '../../finance/tax/us/us-filing-status.js';
 import { resolveResidencyMoves } from '../../finance/residency-moves.js';
-import { PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer, buildPficMtmSeries,
-  declaresPficMtm, PFIC_MTM_INCLUSION, PFIC_MTM_APPLY } from '../../finance/tax/us/pfic-mtm.js';
+import { PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer, PficArrivalApplyReducer,
+  buildPficMtmSeries, declaresPficMtm, usPficArrivalsRecord,
+  PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_ARRIVAL_BASIS_APPLY } from '../../finance/tax/us/pfic-mtm.js';
 
 /**
  * US_TAX toolset — declarative shell around TaxService.
@@ -45,7 +46,7 @@ export const US_TAX = {
   types: {
     handlers: [UsPeriodAdvanceHandler, UsTaxSettleHandler, UsTaxFileHandler, PficMtmYearEndHandler],
     reducers: [UsPeriodAdvanceReducer, UsTaxSettleApplyReducer, UsTaxPaymentDebitReducer, BalanceSnapshotReducer, UsTaxFileApplyReducer,
-      PficMtmApplyReducer, PficMtmBookReducer],
+      PficMtmApplyReducer, PficMtmBookReducer, PficArrivalApplyReducer],
     actions: [
       // Design 150 — one account's §1296 year, in USD: the inclusion, the deduction, and
       // their net (what a conforming state reads). Declared because pickPayload keeps only
@@ -57,6 +58,9 @@ export const US_TAX = {
                   // Form 8621 Part IV lines 10a–12 per security (design 150 phase 3).
                   lines: ValueType.any() } },
       { type: PFIC_MTM_APPLY, cc: null, fields: { accounts: ValueType.any() } },
+      // #882 — the §1296(l) step-ups stamped the 31 December before a non-citizen arrives.
+      { type: PFIC_ARRIVAL_BASIS_APPLY, cc: null,
+        fields: { accounts: ValueType.any(), year: ValueType.number(), lines: ValueType.any() } },
       { type: 'US_PERIOD_ADVANCE',  fields: { period: ValueType.any() } },
       { type: 'US_TAX_SETTLE_APPLY', family: 'TAX_SETTLE_APPLY', cc: 'US',
         // fxRate — USD/AUD in force at the settle, reported on the return
@@ -190,8 +194,14 @@ export const US_TAX = {
       ? Boolean(context.parameters.usFilingSingle)
       : context.people.length <= 1;
     const params = context.parameters ?? {};
+    const startingResidency = params.startingResidency ?? context.people.find(p => p?.residency)?.residency ?? 'US';
     const nraSpouse = filingSingle ? null : usNraSpouseRecord(context.people, params.usNraSpouseElection, {
-      startingResidency: params.startingResidency ?? context.people.find(p => p?.residency)?.residency ?? 'US',
+      startingResidency,
+      moves: resolveResidencyMoves(context.residencyMoves, params),
+    });
+    // #882 — when a non-citizen holding a PFIC may become a US person: the §1296(l) step-up.
+    const pficArrivals = usPficArrivalsRecord(context.people, {
+      securities: context.securities, startingResidency,
       moves: resolveResidencyMoves(context.residencyMoves, params),
     });
     return {
@@ -224,6 +234,8 @@ export const US_TAX = {
       // Design 146 — a citizen married to a non-citizen, with no §6013(g) election. Only then,
       // so every other plan gains no key and pays nothing (us-return-share.js).
       ...(nraSpouse ? { usNraSpouse: nraSpouse } : {}),
+      // Design 150 §14 (#882) — only with a PFIC, a non-citizen and a move to the US.
+      ...(pficArrivals ? { usPficArrivals: pficArrivals } : {}),
       // Phase 3 of design 144 — with dependents (or design 146's spouse), the first year's
       // filing status too; UsPeriodAdvanceReducer sets every later year's.
       ...(context.dependents?.length > 0 || nraSpouse ? usFilingStatusPatch({
@@ -324,7 +336,7 @@ function _pficMtm(context) {
   const handler = new PficMtmYearEndHandler();
   handler.handledEvents.push(series);
   context._pficMtm = { events: [series], handlers: [handler],
-    reducers: [new PficMtmApplyReducer(), new PficMtmBookReducer()] };
+    reducers: [new PficMtmApplyReducer(), new PficMtmBookReducer(), new PficArrivalApplyReducer()] };
   return context._pficMtm;
 }
 

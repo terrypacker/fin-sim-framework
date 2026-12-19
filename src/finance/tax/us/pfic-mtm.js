@@ -71,6 +71,14 @@ export const PFIC_MTM_APPLY = 'PFIC_MTM_APPLY';
 export const PFIC_MTM_ORDER = 70;
 /** Lot field: §1296(d) unreversed inclusions, USD. */
 export const US_PFIC_UNREVERSED = 'usPficUnreversed';
+/**
+ * Lot field (#882, design 150 §14 D11): the §1296(l) step-up, USD, ≥ 0. The lot's §1296 basis
+ * is its §1001 basis (`costBasis ÷ fxBasisRate`, or the USD basis) plus this. Read only by the
+ * mark and by the sale's ordinary split.
+ */
+export const US_PFIC_STEP_UP = 'usPficStepUp';
+/** #882 — the year-end restamp of the lots a non-citizen brings into the US next year. */
+export const PFIC_ARRIVAL_BASIS_APPLY = 'PFIC_ARRIVAL_BASIS_APPLY';
 
 /**
  * Does any security in this list declare `PFIC_MTM`? Decides whether the series exists.
@@ -99,11 +107,15 @@ export function isUsPerson(p) {
 
 /** Does any owner of `state[key]` count as a US person? The primary person when unowned. */
 export function hasUsPersonOwner(state, key) {
+  return _ownersOf(state, key).some(k => isUsPerson(state.people?.[k]));
+}
+
+/** The person keys owning `state[key]`: the primary person when unowned. */
+function _ownersOf(state, key) {
   const f = resolveAttributionFractions(state, { stateKey: key }, key);
-  const owners = f != null && f.length > 0
+  return f != null && f.length > 0
     ? f.filter(o => o.fraction > 0).map(o => o.personKey)
     : [primaryPersonKey(state)].filter(k => k != null);
-  return owners.some(k => isUsPerson(state.people?.[k]));
 }
 
 const _warned = new Set();
@@ -137,10 +149,13 @@ export function markPficLot(h, { usSpot, usOpeningRate = null, usd = false }) {
   const basisUsd   = cb / rate;
   const fmvUsd     = mv / usSpot;
   const unreversed = Math.max(0, h[US_PFIC_UNREVERSED] ?? 0);
+  // #882 — measured from the §1296 basis: the §1001 basis plus the §1296(l) step-up.
+  const basis1296  = basisUsd + pficStepUp(h);
   // §1296(a)(1) / (a)(2), rounded to the cent as the return is.
-  const inclusion  = fmvUsd > basisUsd ? money(fmvUsd - basisUsd) : 0;
-  const deduction  = fmvUsd < basisUsd ? money(Math.min(basisUsd - fmvUsd, unreversed)) : 0;
+  const inclusion  = fmvUsd > basis1296 ? money(fmvUsd - basis1296) : 0;
+  const deduction  = fmvUsd < basis1296 ? money(Math.min(basis1296 - fmvUsd, unreversed)) : 0;
   if (inclusion === 0 && deduction === 0) return null;
+  // (d)(1) moves both bases alike, so the §1001 basis moves and the step-up stays.
   const newBasisUsd = basisUsd + inclusion - deduction;
   const lot = {
     ...h,
@@ -149,7 +164,12 @@ export function markPficLot(h, { usSpot, usOpeningRate = null, usd = false }) {
     [US_PFIC_UNREVERSED]: money(unreversed + inclusion - deduction),
   };
   // The Form 8621 Part IV figures (lines 10a, 10b and 11), beside what was booked.
-  return { inclusion, deduction, lot, fmvUsd: money(fmvUsd), basisUsd: money(basisUsd), unreversed };
+  return { inclusion, deduction, lot, fmvUsd: money(fmvUsd), basisUsd: money(basis1296), unreversed };
+}
+
+/** A lot's §1296(l) step-up in USD (#882): 0 when none. */
+export function pficStepUp(h) {
+  return Math.max(0, h?.[US_PFIC_STEP_UP] ?? 0);
 }
 
 /**
@@ -164,8 +184,9 @@ function _markUsdLot(h) {
   const basisUsd = own ?? h.costBasis ?? 0;
   if (!(basisUsd >= 0)) return null;
   const unreversed = Math.max(0, h[US_PFIC_UNREVERSED] ?? 0);
-  const inclusion  = mv > basisUsd ? money(mv - basisUsd) : 0;
-  const deduction  = mv < basisUsd ? money(Math.min(basisUsd - mv, unreversed)) : 0;
+  const basis1296  = basisUsd + pficStepUp(h);
+  const inclusion  = mv > basis1296 ? money(mv - basis1296) : 0;
+  const deduction  = mv < basis1296 ? money(Math.min(basis1296 - mv, unreversed)) : 0;
   if (inclusion === 0 && deduction === 0) return null;
   const newBasisUsd = money(basisUsd + inclusion - deduction);
   const lot = {
@@ -175,7 +196,7 @@ function _markUsdLot(h) {
       : { costBasis: newBasisUsd }),
     [US_PFIC_UNREVERSED]: money(unreversed + inclusion - deduction),
   };
-  return { inclusion, deduction, lot, fmvUsd: money(mv), basisUsd: money(basisUsd), unreversed };
+  return { inclusion, deduction, lot, fmvUsd: money(mv), basisUsd: money(basis1296), unreversed };
 }
 
 /**
@@ -234,6 +255,125 @@ export function measurePficAccount(state, key) {
 }
 
 /**
+ * #882 (design 150 §14 D14) — the compile-time record of when the household lives in the US,
+ * for the §1296(l) step-up. Design 146's pattern: the resolved moves as a plain timeline.
+ * Only when a security declares PFIC_MTM, someone is not a US citizen, and a move goes to the
+ * US, so every other plan gains no state key. A non-citizen is a US person exactly while the
+ * household lives in the US (§7701(b), as design 146 takes it).
+ *
+ * @param {Array<object>} people  the plan's person records
+ * @param {object} o
+ * @param {Array<object>|Object<string,object>|null} o.securities
+ * @param {string} [o.startingResidency='US']
+ * @param {Array<{date: string, country: string}>} [o.moves]  `resolveResidencyMoves` output
+ * @returns {{ startingResidency: string, timeline: Array<[number, string]> }|null}
+ */
+export function usPficArrivalsRecord(people, { securities = null, startingResidency = 'US', moves = [] } = {}) {
+  if (!declaresPficMtm(securities)) return null;
+  const nonCitizen = (people ?? []).some(p => !(Array.isArray(p?.citizen) ? p.citizen : ['US']).includes('US'));
+  if (!nonCitizen) return null;
+  const timeline = [];
+  for (const m of moves ?? []) {
+    const ms = Date.parse(m.date);
+    if (Number.isFinite(ms)) timeline.push([ms, m.country]);
+  }
+  if (!timeline.some(([, c]) => c === 'US')) return null;
+  timeline.sort((a, b) => a[0] - b[0]);
+  return { startingResidency: startingResidency ?? 'US', timeline };
+}
+
+/** Does the household live in the US at any time in calendar `year`? */
+export function householdInUsDuring(record, year) {
+  if (!record || year == null) return false;
+  const from = Date.UTC(year, 0, 1);
+  const to   = Date.UTC(year + 1, 0, 1);
+  const tl = record.timeline ?? [];
+  let start = -Infinity;
+  let country = record.startingResidency ?? 'US';
+  for (let i = 0; i <= tl.length; i++) {
+    const end = i < tl.length ? tl[i][0] : Infinity;
+    if (end > from && start < to && country === 'US') return true;
+    if (i < tl.length) { start = tl[i][0]; country = tl[i][1]; }
+  }
+  return false;
+}
+
+/**
+ * #882 — one lot's §1296(l) step-up for an owner who becomes a US person next year, or null
+ * when the lot's value is not above its §1296 basis. Reg. §1.1296-1(d)(5)(i): the §1296 basis
+ * on the first day of that year is the greater of FMV and the adjusted basis; the 31 December
+ * value stands for 1 January's. A step-up already there is added to (a second arrival), never
+ * replaced. Pure.
+ *
+ * @param {object} h
+ * @param {{ usSpot?: number, usOpeningRate?: number|null, usd?: boolean }} ctx
+ * @returns {{ stepUp: number, fmvUsd: number, basisUsd: number, lot: object }|null}
+ */
+export function pficArrivalStepUp(h, { usSpot = 1, usOpeningRate = null, usd = false }) {
+  const mv = h?.marketValue ?? 0;
+  if (!(mv > 0)) return null;
+  let basisUsd, fmvUsd;
+  if (usd) {
+    basisUsd = h.costBaseByCountry?.US ?? h.costBasis ?? 0;
+    fmvUsd   = mv;
+  } else {
+    const cb   = h.costBasis ?? 0;
+    const rate = h[US_FX_BASIS_RATE] > 0 ? h[US_FX_BASIS_RATE] : usOpeningRate;
+    if (!(rate > 0) || !(cb > 0) || !(usSpot > 0)) return null;
+    basisUsd = cb / rate;
+    fmvUsd   = mv / usSpot;
+  }
+  const prior = pficStepUp(h);
+  const step  = money(fmvUsd - (basisUsd + prior));
+  if (!(step > 0)) return null;
+  return { stepUp: step, fmvUsd: money(fmvUsd), basisUsd: money(basisUsd + prior),
+    lot: { ...h, [US_PFIC_STEP_UP]: money(prior + step) } };
+}
+
+/**
+ * #882 — the step-ups on one account at the 31 December before `arrivalYear`, or null. The
+ * account is reached when it holds PFIC_MTM lots, no owner is a US person today, and the
+ * household lives in the US during `arrivalYear` (so a non-citizen owner becomes one). D16:
+ * the mark is whole-lot, so an account a US person already owns is never stepped up. Pure;
+ * the handler and the apply reducer both call it.
+ *
+ * @param {object} state
+ * @param {string} key
+ * @param {number} arrivalYear
+ * @returns {{ holdings: Array<object>, lines: Array<object> }|null}
+ */
+export function measurePficArrival(state, key, arrivalYear) {
+  const record = state?.usPficArrivals;
+  if (record == null || !householdInUsDuring(record, arrivalYear)) return null;
+  const a = state[key];
+  if (a?.type !== ACCOUNT_TYPE.BROKERAGE || !Array.isArray(a.holdings)) return null;
+  const securities = state.securities ?? null;
+  if (!a.holdings.some(h => isPficMtmLot(h, securities))) return null;
+  if (_ownersOf(state, key).length === 0 || hasUsPersonOwner(state, key)) return null;
+  const ccy = assetCurrency(a);
+  const usd = ccy === 'USD' || ccy == null;
+  const ctx = usd ? { usd: true } : usFxContext(state, a);
+  if (!usd && !(ctx.usSpot > 0)) return null;
+  const bySec = new Map();
+  let changed = false;
+  const holdings = a.holdings.map(h => {
+    if (!isPficMtmLot(h, securities) || h.allocation === ALLOCATION.CASH) return h;
+    const m = pficArrivalStepUp(h, ctx);
+    if (m == null) return h;
+    changed = true;
+    const id = h.securityId ?? '?';
+    const l = bySec.get(id) ?? { securityId: id, fmv: 0, basis: 0, stepUp: 0 };
+    l.fmv += m.fmvUsd; l.basis += m.basisUsd; l.stepUp += m.stepUp;
+    bySec.set(id, l);
+    return m.lot;
+  });
+  if (!changed) return null;
+  const lines = [...bySec.values()].map(l => ({ securityId: l.securityId,
+    fmv: money(l.fmv), basis: money(l.basis), stepUp: money(l.stepUp) }));
+  return { holdings, lines };
+}
+
+/**
  * The 31 December series (annual even under design 127's monthly cadence: the election
  * marks at the close of the taxable year).
  * @returns {EventSeries}
@@ -257,7 +397,7 @@ export class PficMtmYearEndHandler extends HandlerEntry {
 
   constructor() {
     super(null, 'PFIC Mark to Market');
-    this.generatedActionTypes = [PFIC_MTM_INCLUSION, PFIC_MTM_APPLY];
+    this.generatedActionTypes = [PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_ARRIVAL_BASIS_APPLY];
   }
 
   static fromJSON(d) {
@@ -266,8 +406,22 @@ export class PficMtmYearEndHandler extends HandlerEntry {
     return h;
   }
 
-  call({ state } = {}) {
+  call({ state, date } = {}) {
     const actions = [];
+    // #882 — a non-citizen owner who becomes a US person next year: the §1296(l) step-up,
+    // stamped from today's value before the year turns. No tax effect.
+    if (state?.usPficArrivals != null && date != null) {
+      const year = new Date(date).getUTCFullYear() + 1;
+      const arriving = [];
+      const lines = [];
+      for (const key of Object.keys(state)) {
+        const m = measurePficArrival(state, key, year);
+        if (m == null) continue;
+        arriving.push(key);
+        lines.push(...m.lines.map(l => ({ stateKey: key, ...l })));
+      }
+      if (arriving.length > 0) actions.push({ type: PFIC_ARRIVAL_BASIS_APPLY, accounts: arriving, year, lines });
+    }
     const accounts = [];
     for (const key of Object.keys(state ?? {})) {
       const m = measurePficAccount(state, key);
@@ -305,6 +459,29 @@ export class PficMtmApplyReducer extends Reducer {
     const patch = {};
     for (const key of action?.accounts ?? []) {
       const m = measurePficAccount(state, key);
+      if (m != null) patch[key] = { ...state[key], holdings: m.holdings };
+    }
+    return this.newState(state, patch);
+  }
+}
+
+/** #882 — writes the §1296(l) step-ups the year-end measured onto the arriving accounts' lots. */
+export class PficArrivalApplyReducer extends Reducer {
+  static description = 'Before a non-citizen owner becomes a US person: adds to each PFIC_MTM lot\'s usPficStepUp the amount by which its value exceeds its §1296 basis, so the next mark is measured from the greater of the two (§1296(l), design 150 §14). No tax effect.';
+  static type        = 'PficArrivalApplyReducer';
+  static actionType  = PFIC_ARRIVAL_BASIS_APPLY;
+
+  constructor() {
+    super('PFIC Arrival Basis Apply', PRIORITY.PRE_PROCESS);
+    this.reducedActionTypes = [PFIC_ARRIVAL_BASIS_APPLY];
+  }
+
+  static fromJSON(d) { const r = new PficArrivalApplyReducer(); r.id = d.id; return r; }
+
+  reduce(state, action) {
+    const patch = {};
+    for (const key of action?.accounts ?? []) {
+      const m = measurePficArrival(state, key, action.year);
       if (m != null) patch[key] = { ...state[key], holdings: m.holdings };
     }
     return this.newState(state, patch);

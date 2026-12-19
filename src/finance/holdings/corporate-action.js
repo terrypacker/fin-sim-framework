@@ -215,6 +215,8 @@ function applySpinOff(h, spec, ctx) {
     // Design 150 — a PFIC lot's unreversed inclusions shrink with its basis. The spun-off
     // lot is stock in another corporation, so none of them travels with it.
     ...(h.usPficUnreversed != null ? { usPficUnreversed: money(h.usPficUnreversed * (1 - f)) } : {}),
+    // #882 — so does its §1296(l) step-up; none travels with the spun-off lot either.
+    ...(h.usPficStepUp != null ? { usPficStepUp: money(h.usPficStepUp * (1 - f)) } : {}),
   };
 
   const sec   = spec.newSecurity;

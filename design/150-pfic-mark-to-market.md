@@ -380,3 +380,34 @@ The regulation's example becomes a unit test, figure for figure. A full run with
 - **Q8 (D14) — the trigger.** The compile-time arrival record, stamped at the year-end before the arrival year, plus an authored value and a warning for an arrival in the first year? Recommended yes.
 - **Q9 (D13) — a §1296 loss beside a §1001 gain.** Book the ordinary loss, capped at the unreversed inclusions, and capital for the rest? The regulation's example shows only a gain. This reading applies (c)(2) and (c)(4) to the §1296 figure, as the example does, and treats everything else as §1001 character. Recommended yes.
 - **Q10 (D16) — joint accounts.** Accept the co-owner gap and document it? Recommended yes. Fixing it means per-owner bases on a lot, which no plan needs today.
+
+### 14.6 As built (19 Dec 2026)
+
+**The field.** `usPficStepUp` is carried exactly as `usPficUnreversed` is: by `Holding`, on a FIFO partial, by `resize`, on a spin-off parent (never the child), and summed on compaction, where it is mergeable and not a key. It is typed USD in the state schema and written only when present, so no golden gains the key.
+
+**The mark.** `markPficLot` and the USD path measure against `basisUsd + usPficStepUp`, and move only the §1001 basis. `basisUsd` in the Form 8621 lines is now the §1296 basis.
+
+**The sale.** The split in `consumeHoldings` takes the lot's share of the step-up, at the sale's spot, off `g` before the D6 test. That is one more field read, on a PFIC lot only.
+
+**The trigger.**
+- `usPficArrivalsRecord` (in `pfic-mtm.js`) builds `usPficArrivals: { startingResidency, timeline }` in US_TAX's state. A non-citizen is a US person exactly while the household lives in the US, so the record does not need to name people. At run time the owners are tested with `hasUsPersonOwner`.
+- `PficMtmYearEndHandler` now reads the event's `date`. With the record present, it first measures `measurePficArrival(state, key, year + 1)` on each account and emits `PFIC_ARRIVAL_BASIS_APPLY { accounts, year, lines }` (declared in the manifest), which `PficArrivalApplyReducer` writes.
+- With no record, the handler is exactly as before.
+
+**First-year arrivals.** `pficArrivalWarnings` in `pfic-advisory.js` warns, at load, for each PFIC lot in an account no citizen owns, when the household starts outside the US, moves there in the plan's first calendar year, and the lot has no `usPficStepUp` given. The lot editor shows "§1296(l) step-up (USD)" beside the Q4 fields.
+
+**Help.** `concepts/pfic.md` replaces its "not modelled" line with the arrival rule and the D16 gap.
+
+**Tests.**
+- PFIC-28 to PFIC-34 cover:
+  - the regulation's example figure for figure, in a USD account and in an AUD one;
+  - Q9's mixed case;
+  - the arrival gates: no arrival that year, a citizen owner, value below basis, a second arrival, and the record's conditions;
+  - the handler and its reducer;
+  - the field carriers;
+  - the loader warning;
+  - a full run in which a non-citizen household moves to the US in July 2027, and the 31 December 2026 restamp records the step-up on the fund's lots without moving either base.
+- The viz test covers the editor input.
+- All 9,002 unit tests (every golden byte-identical) and 2,044 viz tests pass. The help gate is clean.
+- The golden coverage manifest waives `PFIC_ARRIVAL_BASIS_APPLY` as a known gap: `pfic-mark-to-market` holds a citizen. A variant with a non-citizen household moving to the US would clear it.
+- **Perf:** on the benchmark plan, two scratchpad worktrees with 4 rounds each way gave −0.5% and +0.7%, with the rounds overlapping. That is noise. Both trees ran 10,824 events and 66,843 reducer runs.

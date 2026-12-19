@@ -63,11 +63,24 @@ describe('holdings editor — PFIC lot fields', () => {
     expect(editor._readForm(editor._rootEl).holdings[0].usPficUnreversed).toBeNull();
   });
 
+  test('a PFIC_MTM lot takes a §1296(l) step-up, blank meaning none (#882)', () => {
+    const editor = editorFor('VAS');
+    const step = cell(editor._rootEl, 'usPficStepUp');
+    expect(step).not.toBeNull();
+    step.value = '50';
+    step.dispatchEvent(new window.Event('input'));
+    expect(editor._readForm(editor._rootEl).holdings[0].usPficStepUp).toBe(50);
+    step.value = '';
+    step.dispatchEvent(new window.Event('input'));
+    expect(editor._readForm(editor._rootEl).holdings[0].usPficStepUp).toBeNull();
+  });
+
   test('a DIRECT share, or a lot with no security, shows neither field', () => {
     for (const id of ['BHP', null]) {
       const root = editorFor(id)._rootEl;
       expect(cell(root, 'fxBasisRate')).toBeNull();
       expect(cell(root, 'usPficUnreversed')).toBeNull();
+      expect(cell(root, 'usPficStepUp')).toBeNull();
     }
   });
 });

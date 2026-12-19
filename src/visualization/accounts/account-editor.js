@@ -906,6 +906,12 @@ export class AccountEditor extends BaseComponent {
         `<input class="h-input h-num" type="number" step="0.01" min="0" data-f="usPficUnreversed" value="${h.usPficUnreversed ?? ''}" placeholder="0"/>`,
         '§1296(d): mark-to-market income already included for this lot, less deductions already '
         + 'taken. A later fall in value is deductible only up to this amount.'));
+      // #882 — given by hand only for an arrival before the plan's first 31 December.
+      parts.push(field('§1296(l) step-up (USD)',
+        `<input class="h-input h-num" type="number" step="0.01" min="0" data-f="usPficStepUp" value="${h.usPficStepUp ?? ''}" placeholder="0"/>`,
+        '§1296(l): for an owner who became a US person while holding this lot, how far its value on '
+        + '1 January of that year exceeded its US basis. The mark measures from the US basis plus '
+        + 'this; a sale\'s capital gain does not. The model stamps it itself for a move during the run.'));
     }
 
     if (incomeField) {
@@ -999,7 +1005,7 @@ export class AccountEditor extends BaseComponent {
     // Nullable per-holding number fields: an empty input means "unset" (fall back
     // to the account/regime default), not 0.
     const NULLABLE_NUM = new Set(['dividendYield', 'couponRate', 'duration', 'faceValue',
-      'fxBasisRate', 'usPficUnreversed']);
+      'fxBasisRate', 'usPficUnreversed', 'usPficStepUp']);
     const rows = detailTr ? [tr, detailTr] : [tr];
 
     for (const row of rows) {

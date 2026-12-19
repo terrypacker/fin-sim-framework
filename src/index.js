@@ -454,7 +454,7 @@ import { TAX_SETTLE_ACTION_TYPES, settleActionTypeFor, isTaxSettleEntry, primary
 import { WORKSHEET_COLUMNS, buildTaxWorksheetRows, worksheetRowsFromDocuments, verifyWorksheetRows, toCsv, cellText, tableDocumentToCsv } from './finance/tax/tax-worksheet-export.js';
 import { taxYearLabel, auFyLabel } from './finance/tax/tax-year-label.js';
 import { FICA_SS_RATE, FICA_MEDICARE_RATE, FICA_WAGE_BASE_BY_YEAR, LAST_PUBLISHED_FICA_YEAR, ficaWageBase, ficaOnWage } from './finance/tax/us/fica-rates.js';
-import { PFIC_MTM_YEAR_END, PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_ORDER, US_PFIC_UNREVERSED, declaresPficMtm, isPficMtmLot, isUsPerson, hasUsPersonOwner, markPficLot, measurePficAccount, buildPficMtmSeries, PficMtmYearEndHandler, PficMtmApplyReducer, bookPficMtm, inheritPficLot, bookPficSaleOrdinary, PficMtmBookReducer } from './finance/tax/us/pfic-mtm.js';
+import { PFIC_MTM_YEAR_END, PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_ORDER, US_PFIC_UNREVERSED, US_PFIC_STEP_UP, PFIC_ARRIVAL_BASIS_APPLY, declaresPficMtm, isPficMtmLot, isUsPerson, hasUsPersonOwner, markPficLot, pficStepUp, measurePficAccount, usPficArrivalsRecord, householdInUsDuring, pficArrivalStepUp, measurePficArrival, buildPficMtmSeries, PficMtmYearEndHandler, PficMtmApplyReducer, PficArrivalApplyReducer, bookPficMtm, inheritPficLot, bookPficSaleOrdinary, PficMtmBookReducer } from './finance/tax/us/pfic-mtm.js';
 import { UsTaxFileHandler, UsTaxFileApplyReducer } from './finance/tax/us/tax-file-classes.js';
 import { reached65By, usAge65Count } from './finance/tax/us/us-age-65.js';
 import { US_CONTRIBUTION_LIMITS_BY_YEAR, FIRST_PUBLISHED_YEAR, LAST_PUBLISHED_YEAR, usContributionLimits, catchUpAllowance } from './finance/tax/us/us-contribution-limits.js';
@@ -492,7 +492,7 @@ import { WHOLE_NUMBER_RECORD_FIELDS, DATE_RECORD_FIELDS, roundRecordField } from
 import { BALANCE_TARGET, ACCOUNT_PARAM_TEMPLATES, PERSON_PARAM_TEMPLATE, JOB_PARAM_TEMPLATE, RESIDENCY_MOVE_PARAM_TEMPLATE, JOB_DATE_PARAM_FIELDS, REAL_PROPERTY_PARAM_TEMPLATE, COLLECTIBLE_PARAM_TEMPLATE, COMPANY_EQUITY_PARAM_TEMPLATE, BEQUEST_PARAM_TEMPLATE, INHERITED_RA_PARAM_TEMPLATE, FARM_PARAM_TEMPLATES, FARM_PARAM_TABLES } from './scenarios/params/record-param-templates.js';
 import { decodeGeneratedParamKey, ScenarioParamGenerator } from './scenarios/params/scenario-param-generator.js';
 import { fillScenarioSchemaBag } from './scenarios/params/scenario-schema-bag.js';
-import { pficExposureWarnings } from './scenarios/pfic-advisory.js';
+import { pficExposureWarnings, pficArrivalWarnings } from './scenarios/pfic-advisory.js';
 import { STATE_KEYED_RECORD_FIELDS, recordStateKeys, paramRecordStateKey, pruneRecordReferences, orphanRecordReferences } from './scenarios/prune-record-references.js';
 import { RECORD_FIELDS, RECORD_PARAM_PREFIXES, isRecordParamKey, mergeRecordEdits } from './scenarios/record-edits.js';
 import { RETIRED_RATE_PARAMS, INTEREST_DEFAULTS, retireRateParams } from './scenarios/retired-rate-params.js';
@@ -2768,15 +2768,23 @@ export const Finance = {
   PFIC_MTM_APPLY,
   PFIC_MTM_ORDER,
   US_PFIC_UNREVERSED,
+  US_PFIC_STEP_UP,
+  PFIC_ARRIVAL_BASIS_APPLY,
   declaresPficMtm,
   isPficMtmLot,
   isUsPerson,
   hasUsPersonOwner,
   markPficLot,
+  pficStepUp,
   measurePficAccount,
+  usPficArrivalsRecord,
+  householdInUsDuring,
+  pficArrivalStepUp,
+  measurePficArrival,
   buildPficMtmSeries,
   PficMtmYearEndHandler,
   PficMtmApplyReducer,
+  PficArrivalApplyReducer,
   bookPficMtm,
   inheritPficLot,
   bookPficSaleOrdinary,
@@ -3048,6 +3056,7 @@ export const Scenarios = {
   ScenarioParamGenerator,
   fillScenarioSchemaBag,
   pficExposureWarnings,
+  pficArrivalWarnings,
   STATE_KEYED_RECORD_FIELDS,
   recordStateKeys,
   paramRecordStateKey,

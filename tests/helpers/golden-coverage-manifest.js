@@ -232,6 +232,13 @@ export const COVERED = [
  * this file exists to prevent.
  */
 export const KNOWN_GAPS = [
+  // ── #882 — the §1296(l) step-up. Fires only on the 31 December before a non-citizen
+  // household holding a PFIC_MTM fund moves to the US. `pfic-mark-to-market` holds a US
+  // citizen, who is a US person all run. A variant with a non-citizen owner starting in
+  // Australia and a residency-move row to the US would clear it. Unit-tested in
+  // evt-pfic-mtm.test.mjs PFIC-28 to PFIC-34 (PFIC-34 is a full run).
+  'PFIC_ARRIVAL_BASIS_APPLY',
+
   // ── Design 134 step 4f — a state REFUND. Fires only when a refundable credit (Nebraska's
   // community-college credit) exceeds the year's state tax, which no golden household does:
   // us-farm-operator's W-2 wage keeps its Nebraska tax far above the credit. A farm

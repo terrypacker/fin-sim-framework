@@ -424,6 +424,10 @@ export class StateSchemaRegistry {
     this.register('usNraSpouse.startingResidency', ParameterValueType.text());
     this.registerPattern('usNraSpouse.timeline.*.0', ParameterValueType.date());
     this.registerPattern('usNraSpouse.timeline.*.1', ParameterValueType.text());
+    // Design 150 §14 (#882) — when the household lives in the US, for the §1296(l) step-up.
+    this.register('usPficArrivals.startingResidency', ParameterValueType.text());
+    this.registerPattern('usPficArrivals.timeline.*.0', ParameterValueType.date());
+    this.registerPattern('usPficArrivals.timeline.*.1', ParameterValueType.text());
     this.registerPattern('usOffReturnPersons.*',     ParameterValueType.text());
     // Design 144 — the authored dependent rows, copied into state by US_TAX. `careExpenseAnnual`
     // is today's money in the expense figure's currency and is never indexed in place (the
@@ -739,6 +743,8 @@ export class StateSchemaRegistry {
     this.registerPattern('*.holdings.*.fxBasisRate',   ParameterValueType.fxRate());
     // Design 150 — a PFIC lot's §1296(d) unreversed inclusions, always USD.
     this.registerPattern('*.holdings.*.usPficUnreversed', ParameterValueType.currency('USD'));
+    // #882 — a PFIC lot's §1296(l) step-up, always USD.
+    this.registerPattern('*.holdings.*.usPficStepUp', ParameterValueType.currency('USD'));
 
     // Account / asset settings that are not money.
     this.registerPattern('*.drawdownPriority',      ParameterValueType.integer());

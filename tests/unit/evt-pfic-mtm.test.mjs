@@ -22,7 +22,10 @@ import {
   markPficLot, measurePficAccount, inheritPficLot, isUsPerson, declaresPficMtm, bookPficMtm,
   PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer,
   PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_MTM_YEAR_END, PFIC_MTM_ORDER,
+  pficArrivalStepUp, measurePficArrival, usPficArrivalsRecord, householdInUsDuring,
+  PficArrivalApplyReducer, PFIC_ARRIVAL_BASIS_APPLY,
 } from '../../src/finance/tax/us/pfic-mtm.js';
+import { pficArrivalWarnings } from '../../src/scenarios/pfic-advisory.js';
 import { makeSecurity } from '../../src/finance/holdings/security.js';
 import { Holding } from '../../src/finance/holdings/holding.js';
 import { consumeHoldings } from '../../src/finance/holdings/holdings-fifo.js';
@@ -492,4 +495,154 @@ test('PFIC-27: selling a marked lot in a USD account is ordinary from the adjust
   const r = consumeHoldings([{ ...lot, marketValue: 12_000 }], 12_000, { terms: TERMS, securities: SECURITIES });
   close(r.usPficOrdinary, 1_000, 'the rise since the mark');
   close(r.realizedGainByCountryAndTerm.AU.long, 2_000, 'the AU gain from the pinned cost');
+});
+
+// ── #882: §1296(l), a non-citizen who becomes a US person (design 150 §14) ──────────────
+
+/** Reg. §1.1296-1(d)(5) Example: bought for $50, worth $100 on the arrival year's 1 January. */
+const exampleLot = (extra = {}) => ({ id: 'fx', allocation: 'EQUITY', securityId: 'VAS',
+  marketValue: 100, costBasis: 50, purchaseDate: '1995-01-01', ...extra });
+
+test('PFIC-28: the regulation\'s example, figure for figure — $10 included, $60 for §1001, then $10 ordinary and $50 capital (D11–D13)', () => {
+  // The step-up: value $100 over basis $50, in a USD account.
+  const arrival = pficArrivalStepUp(exampleLot(), { usd: true });
+  assert.equal(arrival.stepUp, 50);
+  assert.equal(arrival.lot.costBasis, 50, 'the §1001 basis does not move on arrival');
+  // 31 December: $110. Measured from the §1296 basis of $100.
+  const m = markPficLot({ ...arrival.lot, marketValue: 110 }, { usd: true });
+  assert.equal(m.inclusion, 10);
+  assert.equal(m.basisUsd, 100, 'Form 8621 line 10b is the §1296 basis');
+  assert.equal(m.lot.costBasis, 60, '"and to $60 for all other tax purposes"');
+  assert.equal(m.lot.usPficStepUp, 50, 'the step-up is unchanged by the mark');
+  // Sold for $120: §1001 gain $60, of which $10 ordinary and $50 long-term capital.
+  const r = consumeHoldings([{ ...m.lot, marketValue: 120 }], 120, { terms: TERMS, securities: SECURITIES });
+  close(r.usPficOrdinary, 10, 'ordinary from the §1296 basis of $110');
+  close(r.realizedGainByCountryAndTerm.US.long, 50, 'capital from the §1001 basis of $60');
+  close(r.usPficOrdinary + r.realizedGainByCountryAndTerm.US.long, 60, 'the §1001 gain');
+  // The same lot in an AUD account at 1.50 (A$150 = $100), the step-up carried through the rate.
+  const aud = pficArrivalStepUp(exampleLot({ marketValue: 150, costBasis: 75, fxBasisRate: 1.50 }), { usSpot: 1.50 });
+  close(aud.stepUp, 50, 'USD step-up');
+  const am = markPficLot({ ...aud.lot, marketValue: 165 }, { usSpot: 1.50 });
+  close(am.inclusion, 10, 'included');
+  close(am.lot.costBasis / am.lot.fxBasisRate, 60, 'the §1001 basis is $60');
+  const ar = consumeHoldings([{ ...am.lot, marketValue: 180 }], 180,
+    { terms: TERMS, securities: SECURITIES, usSpot: 1.50, usOpeningRate: 1.50 });
+  close(ar.usPficOrdinary / 1.50, 10, 'ordinary $10');
+  close(ar.realizedGainByCountryAndTerm.US.long / 1.50, 50, 'capital $50');
+});
+
+test('PFIC-29: a §1296 loss beside a §1001 gain — an ordinary loss to the unreversed sum, the rest capital (Q9)', () => {
+  // §1296 basis $110 (unreversed $10), §1001 basis $60; sold for $90.
+  const lot = exampleLot({ marketValue: 90, costBasis: 60, usPficStepUp: 50, usPficUnreversed: 10 });
+  const r = consumeHoldings([lot], 90, { terms: TERMS, securities: SECURITIES });
+  close(r.usPficOrdinary, -10, 'the §1296 loss of $20, capped at the $10 unreversed');
+  close(r.realizedGainByCountryAndTerm.US.long, 40, 'the §1001 gain of $30 less the ordinary loss');
+});
+
+test('PFIC-30: the step-up is stamped only for an account no US person owns, the year before the household arrives', () => {
+  const nonUs = { id: 'p1', residency: 'AU', citizen: ['AU'] };
+  const record = { startingResidency: 'AU', timeline: [[Date.UTC(2027, 6, 1), 'US']] };
+  assert.equal(householdInUsDuring(record, 2026), false);
+  assert.equal(householdInUsDuring(record, 2027), true);
+  assert.equal(householdInUsDuring({ startingResidency: 'US', timeline: [[Date.UTC(2026, 6, 1), 'AU']] }, 2027), false);
+  const s = { ...world({ person: nonUs }), usPficArrivals: record };
+  const m = measurePficArrival(s, 'au', 2027);
+  close(m.holdings[0].usPficStepUp, 11_000 / 1.40 - 10_000 / 1.50, 'FMV over basis, in USD');
+  assert.equal(m.holdings[1], s.au.holdings[1], 'a DIRECT share gets none');
+  assert.equal(m.lines[0].securityId, 'VAS');
+  assert.equal(measurePficArrival(s, 'au', 2026), null, 'no arrival that year');
+  assert.equal(measurePficArrival({ ...world(), usPficArrivals: record }, 'au', 2027), null,
+    'a citizen already marks the lot (D16)');
+  assert.equal(measurePficArrival({ ...world({ person: nonUs, mv: 9_000 }), usPficArrivals: record }, 'au', 2027),
+    null, 'value below basis: the basis is already the greater');
+  // A second arrival adds to the step-up, measured from the §1296 basis already there.
+  const again = pficArrivalStepUp({ ...m.holdings[0], marketValue: 12_000 }, { usSpot: 1.40 });
+  close(again.stepUp, 1_000 / 1.40, 'only the rise above the earlier §1296 basis');
+  close(again.lot.usPficStepUp, 12_000 / 1.40 - 10_000 / 1.50, 'summed');
+  // The record: a PFIC, a non-citizen and a move to the US, or nothing.
+  const sec = [{ id: 'VAS', usTaxVehicle: 'PFIC_MTM' }];
+  const moves = [{ date: '2027-07-01', country: 'US' }];
+  assert.deepEqual(usPficArrivalsRecord([nonUs], { securities: sec, startingResidency: 'AU', moves }), record);
+  assert.equal(usPficArrivalsRecord([{ id: 'c' }], { securities: sec, moves }), null, 'all citizens');
+  assert.equal(usPficArrivalsRecord([nonUs], { securities: [], moves }), null, 'no PFIC');
+  assert.equal(usPficArrivalsRecord([nonUs], { securities: sec, moves: [{ date: '2027-07-01', country: 'AU' }] }), null);
+});
+
+test('PFIC-31: the year-end handler emits the arrival restamp, and its reducer writes it', () => {
+  const s = { ...world({ person: { id: 'p1', residency: 'AU', citizen: ['AU'] } }),
+    usPficArrivals: { startingResidency: 'AU', timeline: [[Date.UTC(2027, 0, 1), 'US']] } };
+  const actions = new PficMtmYearEndHandler().call({ state: s, date: new Date(Date.UTC(2026, 11, 31)) });
+  assert.deepEqual(actions.map(a => a.type), [PFIC_ARRIVAL_BASIS_APPLY], 'no mark: no US person yet');
+  assert.equal(actions[0].year, 2027);
+  assert.deepEqual(actions[0].accounts, ['au']);
+  const out = new PficArrivalApplyReducer().reduce(structuredClone(s), actions[0]);
+  assert.ok(out.au.holdings[0].usPficStepUp > 0);
+  assert.equal(out.au.holdings[0].costBasis, 10_000, 'no basis moves');
+  assert.equal(out.au.holdings[0].fxBasisRate, 1.50);
+  // Without the record the handler does exactly what it did before.
+  assert.deepEqual(new PficMtmYearEndHandler().call({ state: world(), date: new Date(Date.UTC(2026, 11, 31)) })
+    .map(a => a.type), [PFIC_MTM_INCLUSION, PFIC_MTM_APPLY]);
+});
+
+test('PFIC-32: the step-up is per share — a partial sale, a resize and a merge carry it', () => {
+  assert.equal(Holding.fromJSON({ allocation: 'EQUITY', marketValue: 1, costBasis: 1, usPficStepUp: 40 })
+    .toJSON().usPficStepUp, 40, 'Holding keeps the field');
+  assert.equal('usPficStepUp' in Holding.fromJSON({ allocation: 'EQUITY' }).toJSON(), false, 'absent otherwise');
+  const lot = { id: 'l', allocation: 'EQUITY', marketValue: 1_000, costBasis: 800, fxBasisRate: 1.2,
+                usPficStepUp: 40, purchaseDate: '2020-01-01' };
+  assert.equal(consumeHoldings([lot], 250, { usSpot: 1.5 }).newHoldings[0].usPficStepUp, 30, 'three quarters remain');
+  assert.equal(resize(lot, 0.5).usPficStepUp, 20);
+  const vintage = { ...lot, id: 'reb-1' };
+  const merged = compactLots([vintage, { ...vintage, id: 'reb-2', usPficStepUp: 10 }],
+    { asOfMs: Date.parse('2030-01-01'), policy: LOT_POLICIES.REBALANCE });
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].usPficStepUp, 50, 'summed, and not a key');
+});
+
+test('PFIC-33: the loader warns of a first-year arrival with no step-up given', () => {
+  const cfg = { simStart: '2027-01-01', parameters: { startingResidency: 'AU' },
+    persons: [{ id: 'p1', name: 'Kim', citizen: ['AU'] }],
+    securities: [{ id: 'VAS', usTaxVehicle: 'PFIC_MTM' }],
+    residencyMoves: [{ id: 'm', date: '2027-07-01', country: 'US' }],
+    accounts: [{ name: 'Broker', holdings: [{ id: 'f', securityId: 'VAS', allocation: 'EQUITY' }] }] };
+  assert.equal(pficArrivalWarnings(cfg).length, 1);
+  assert.deepEqual(pficArrivalWarnings({ ...cfg, accounts: [{ name: 'Broker',
+    holdings: [{ id: 'f', securityId: 'VAS', allocation: 'EQUITY', usPficStepUp: 0 }] }] }), [], 'given');
+  assert.deepEqual(pficArrivalWarnings({ ...cfg, simStart: '2026-01-01' }), [], 'an earlier 31 December stamps it');
+  assert.deepEqual(pficArrivalWarnings({ ...cfg, persons: [{ id: 'p1' }] }), [], 'a citizen');
+});
+
+test('PFIC-34: in a full run, a non-citizen moving to the US has the step-up stamped on the 31 December before', () => {
+  const { sim } = loadScenarioSim({
+    params: { ...NO_STARTING_RATES },
+    mutateCfg: (cfg) => {
+      delete cfg.parameters.moveDate;
+      cfg.parameters.startingResidency = 'AU';
+      for (const p of cfg.persons) p.citizen = ['AU'];
+      cfg.residencyMoves = [{ id: 'm', date: '2027-07-01', country: 'US' }];
+      cfg.securities = [...(cfg.securities ?? []), { id: 'VAS', usTaxVehicle: 'PFIC_MTM' }];
+      cfg.accounts.find(a => a.role === 'au-stock').holdings = [{ id: 'fund', allocation: 'EQUITY',
+        securityId: 'VAS', marketValue: 100_000, costBasis: 80_000, purchaseDate: '2020-01-01' }];
+    },
+    stepTo: new Date('2027-01-02'),
+  });
+  const s = sim.state;
+  assert.ok(s.usPficArrivals != null, 'the compile wrote the arrival record');
+  const arrival = sim.journal.getActions(PFIC_ARRIVAL_BASIS_APPLY).map(e => e.action.data);
+  assert.equal(arrival.length, 1, 'one restamp, at the end of 2026');
+  assert.equal(arrival[0].year, 2027);
+  const line = arrival[0].lines[0];
+  assert.equal(line.securityId, 'VAS');
+  close(line.stepUp, line.fmv - line.basis, 'FMV over the US basis');
+  assert.ok(line.stepUp > 0);
+  assert.equal(sim.journal.getActions(PFIC_MTM_INCLUSION).length, 0, 'no US person in 2026: no mark');
+  // The line sums the fund's lots (reinvested dividends make more). A sale since may have taken
+  // part of them; the step-up and the §1001 basis shrink together.
+  const lots = s.auStockAccount.holdings.filter(h => h.securityId === 'VAS');
+  const fund = lots[0];
+  const stepNow  = lots.reduce((t, h) => t + (h.usPficStepUp ?? 0), 0);
+  const basisNow = lots.reduce((t, h) => t + h.costBasis / (h.fxBasisRate ?? s.usFxOpeningRate), 0);
+  assert.ok(basisNow <= line.basis + 0.05, 'the §1001 basis did not rise with the stamp');
+  close(stepNow / line.stepUp, basisNow / line.basis, 'the step-up is on the lots, per share', 2e-3);
+  assert.equal(fund.costBaseByCountry?.AU ?? null, null, 'no AU base was written');
 });

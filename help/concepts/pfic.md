@@ -9,34 +9,30 @@ tools: []
 design: [150-pfic-mark-to-market.md]
 sources: [src/finance/tax/us/pfic-mtm.js]
 stamps:
-  src/finance/tax/us/pfic-mtm.js: 6c78c1
+  src/finance/tax/us/pfic-mtm.js: 6366e4
 ---
 
 Why an Australian ETF or managed fund is taxed so differently on a US return.
 
 **The problem.** To the US, most Australian-domiciled funds are passive foreign investment
-companies. Left alone, a gain on one is spread back over the years it was held, taxed at the
-top rate and charged interest. The plan models the usual way out for a listed fund, the
-mark-to-market election, and no other treatment.
+companies. Left alone, a gain is taxed at the top rate with interest. The plan models only
+the usual way out for a listed fund, the mark-to-market election.
 
-**What the election does.** Each 31 December the fund is treated as if sold. The year's rise
-in its *dollar* value is ordinary income. A fall is deductible only up to the income already
-taken on that holding. The US basis moves with each mark, so a later sale is measured from it.
-The whole gain on a sale is ordinary too. Only a loss beyond the income already taken is
-capital. The Australian cost base never moves: Australia taxes the fund only when it is sold.
+**What the election does.** Each 31 December the year's rise in the fund's *dollar* value is
+ordinary income. A fall is deductible only up to the income already taken on it. The US basis
+moves with each mark. A sale's gain is ordinary too; only a loss beyond the income already
+taken is capital. The Australian cost base never moves.
 
 **What you see.**
 - A US person who has never sold pays US tax every year on Australian funds.
 - A currency move alone can produce income or a deduction.
-- The harvesters leave these funds alone, because the year-end mark already turns the
-  movement into ordinary income.
+- The harvesters leave these funds alone: the mark already makes the movement ordinary.
 - The US return gains a Form 8621 Part IV for each fund.
 
-**Australian tax and the credit.** For an Australian resident, the yearly income is US-source
-and carries no Australian tax, so nothing offsets it. When the fund is finally sold, Australia
-taxes the whole gain at once, while the US taxes only the last part-year. Most of that
-Australian tax cannot be credited that year and carries forward. That is the real cost of
-these funds, not a fault in the model.
+**Australian tax and the credit.** For an Australian resident the yearly income is US-source
+with no Australian tax to offset it. At sale Australia taxes the whole gain while the US taxes
+only the last part-year, so most of that Australian tax carries forward uncredited. That is
+the real cost of these funds, not a fault in the model.
 
 **Declaring it.** Set the security's US tax vehicle. An Australian brokerage holding an
 undeclared security keeps its warning until you say which kind it is. An inherited fund names
@@ -47,4 +43,8 @@ US basis cannot exceed it.
 it is a company share, not a bond, so it has no currency gain on principal. In a US-dollar
 account the mark moves the cost basis itself, and the Australian cost base is fixed first.
 
-**Not modelled:** a non-citizen who becomes a US person while holding one (#882).
+**Moving to the US as a non-citizen.** The election starts from the fund's 1 January value
+if that is above its basis, but a sale's capital gain is still measured from cost. The model
+records the step-up on the 31 December before the move; for a move in the plan's first year,
+give it on the lot (the loader warns). A newcomer co-owning an account a citizen already
+marks gets none.

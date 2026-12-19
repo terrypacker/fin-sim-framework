@@ -450,8 +450,12 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
         if (c === 'US' && pficTermsOn && _isPficLot(h, securities)) {
           // The unreversed sum is USD; this tally is in the account's currency.
           const g     = take - cbShare;
-          const unrev = Math.max(0, h.usPficUnreversed ?? 0) * fraction * (usOn ? usSpot : 1);
-          const ord   = g >= 0 ? g : -Math.min(-g, unrev);
+          const toCcy = fraction * (usOn ? usSpot : 1);
+          const unrev = Math.max(0, h.usPficUnreversed ?? 0) * toCcy;
+          // #882 — the character test uses the §1296 basis, the §1001 basis plus the
+          // §1296(l) step-up (Reg. §1.1296-1(d)(5) Example); the rest of g stays capital.
+          const g1296 = g - Math.max(0, h.usPficStepUp ?? 0) * toCcy;
+          const ord   = g1296 >= 0 ? g1296 : -Math.min(-g1296, unrev);
           bucket[c][term] -= ord;
           if (isColl) { collPficOrd += ord; collPficCap += g - ord; }
           else        { pficOrd += ord;     pficCap += g - ord; }
@@ -538,7 +542,10 @@ export function consumeHoldings(holdings, amount, { indexation = null, selection
           partial.costBaseByCountry[c] = +(h.costBaseByCountry[c] * (remainingMv / mv)).toFixed(2);
         }
       }
-      // Design 150 — the remainder keeps its share of the lot's unreversed inclusions.
+      // Design 150 — the remainder keeps its share of the lot's unreversed inclusions and (#882) its §1296(l) step-up.
+      if (h.usPficStepUp != null) {
+        partial.usPficStepUp = +(h.usPficStepUp * (remainingMv / mv)).toFixed(2);
+      }
       if (h.usPficUnreversed != null) {
         partial.usPficUnreversed = +(h.usPficUnreversed * (remainingMv / mv)).toFixed(2);
       }

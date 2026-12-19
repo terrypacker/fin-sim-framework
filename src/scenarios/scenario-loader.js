@@ -17,7 +17,7 @@ import { retireRateParams }        from './retired-rate-params.js';
 import { retireBehavioralStrategies } from './retired-strategies.js';
 import { retireRothConversionDate } from './retired-roth-conversion-date.js';
 import { stockBondCorrelationWarnings } from '../finance/economic-regimes/stock-bond-correlation.js';
-import { pficExposureWarnings }  from './pfic-advisory.js';
+import { pficExposureWarnings, pficArrivalWarnings } from './pfic-advisory.js';
 import { nraSpouseWarnings } from './nra-spouse-advisory.js';
 import { spendingStrategyConflicts } from '../finance/spending/spending-strategy-registry.js';
 import { StateRegistry }          from '../finance/services/state-registry.js';
@@ -249,7 +249,8 @@ export class ScenarioLoader {
     this._warnOrphanRecordReferences(cfg);
     // Issue #780 — PFIC treatment is not modelled; a US citizen's AU funds are under-taxed.
     // Design 146 phase 3 — a citizen filing without a non-citizen spouse's income.
-    for (const msg of [...pficExposureWarnings(cfg), ...nraSpouseWarnings(cfg)]) {
+    // #882 — a §1296(l) step-up on a first-year arrival, which only the author can give.
+    for (const msg of [...pficExposureWarnings(cfg), ...pficArrivalWarnings(cfg), ...nraSpouseWarnings(cfg)]) {
       if (_warnedOnce.has(msg)) continue;
       _warnedOnce.add(msg);
       console.warn(msg);

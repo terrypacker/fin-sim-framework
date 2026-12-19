@@ -118,6 +118,8 @@ export const COVERED = [
   'AuCgtI1ApplyReducer',
   // §1296 mark-to-market (design 150 phase 1) — evt-pfic-mtm.test.mjs
   'PficMtmApplyReducer', 'PficMtmBookReducer',
+  // §1296(l) arrival step-up (design 150 §14, #882) — evt-pfic-mtm.test.mjs PFIC-31, PFIC-34
+  'PficArrivalApplyReducer',
 
   // D — top-level finance (reducer-postconditions-finance.test.mjs)
   'ExpenseDebitReducer', 'ReplenishSavingsReducer', 'InflationAdjustReducer',

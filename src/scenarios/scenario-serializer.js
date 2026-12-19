@@ -96,7 +96,7 @@ import { BondSleeveCouponApplyReducer } from '../finance/reducers/bond-sleeve-co
 import { BondAccretionApplyReducer }    from '../finance/reducers/bond-accretion-apply-reducer.js';
 import { ChangeResidencyApplyReducer }    from '../finance/reducers/change-residency-apply-reducer.js';
 import { AuCgtEventI1Handler, AuCgtI1ApplyReducer } from '../finance/tax/au/au-cgt-event-i1.js';
-import { PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer } from '../finance/tax/us/pfic-mtm.js';
+import { PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer, PficArrivalApplyReducer } from '../finance/tax/us/pfic-mtm.js';
 import { ChangeStateResidencyApplyReducer } from '../finance/reducers/change-state-residency-apply-reducer.js';
 import { PersonDiedApplyReducer }        from '../finance/reducers/person-died-apply-reducer.js';
 import { SocialSecuritySurvivorApplyReducer } from '../finance/reducers/social-security-survivor-apply-reducer.js';
@@ -366,7 +366,7 @@ const _ALL_CLASSES = [
   // hedge stamp, which a monthly graph schedules every month-end.
   MarketIndexStepHandler, EquityYearOpenHandler, HedgeYearEndHandler, HedgeYearEndReducer, BondMaturityHandler,
   // Design 150 — the §1296 year end.
-  PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer,
+  PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer, PficArrivalApplyReducer,
   // Asset appreciation (design 28)
   AssetAppreciationHandler, AssetAppreciateReducer,
 ];
