@@ -24,6 +24,12 @@
   gap: 4px;
 }
 
+/* .toolbar-select carries a margin-left for spacing in the header toolbar; inside a
+   full-width form field that margin pushes the select past the pane's right edge. */
+.opt-controls .toolbar-select {
+  margin-left: 0;
+}
+
 .opt-controls-row {
   display: flex;
   gap: 6px;

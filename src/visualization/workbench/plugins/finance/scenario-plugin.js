@@ -11,8 +11,10 @@ import { hostPanePlugin } from './host-pane-plugin.js';
  */
 export const SCENARIO_PANEL_TEMPLATE = `
     <div class="node-header">Scenario</div>
-    <div class="node-field">
-      <select id="scenarioSelect" class="wb-full-width"></select>
+    <div class="node-body">
+      <div class="node-field">
+        <select id="scenarioSelect" class="wb-full-width"></select>
+      </div>
     </div>
     <div class="wb-scenario-btn-row">
       <button class="btn btn-sm" id="loadScenarioBtn">Load</button>
@@ -27,17 +29,21 @@ export const SCENARIO_PANEL_TEMPLATE = `
               title="Replace this scenario's persons, accounts, properties, and parameters with the reference defaults. The scenario record (name, id) is preserved.">Reset to Defaults</button>
     </div>
     <div class="node-header">Name</div>
-    <div class="node-field">
-      <input id="scenarioName" placeholder="Scenario name" />
+    <div class="node-body">
+      <div class="node-field">
+        <input id="scenarioName" placeholder="Scenario name" />
+      </div>
     </div>
     <div class="node-header">Simulation Period</div>
-    <div class="node-field">
-      <label>Start</label>
-      <input type="date" id="simStartInput"/>
-    </div>
-    <div class="node-field">
-      <label>End</label>
-      <input type="date" id="simEndInput"/>
+    <div class="node-body">
+      <div class="node-field">
+        <label>Start</label>
+        <input type="date" id="simStartInput"/>
+      </div>
+      <div class="node-field">
+        <label>End</label>
+        <input type="date" id="simEndInput"/>
+      </div>
     </div>
     <div class="node-header">Storage</div>
     <div class="node-body">
