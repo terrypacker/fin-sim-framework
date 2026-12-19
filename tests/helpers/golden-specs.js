@@ -207,10 +207,37 @@ export const GOLDEN_SPECS = [
         { id: 'share', allocation: 'EQUITY', securityId: 'BHP', marketValue: 20_000,
           costBasis: 12_000, purchaseDate: '2019-01-01' },
       ];
-      cfg.events = [...(cfg.events ?? []), { __type: 'OneOffEvent', id: 'pfic-sale',
-        name: 'Sell AU funds', type: 'AU_STOCK_WITHDRAWAL', enabled: true,
-        date: '2027-03-15T00:00:00.000Z', data: { salePrice: 110_000 } }];
     },
+    // Queued after load: an event pushed onto cfg.events is dropped by the compile, which is
+    // how this sale went missing from the fixture until the arrival golden found it.
+    schedule: [{ date: '2027-03-15', type: 'AU_STOCK_WITHDRAWAL', data: { salePrice: 35_000 } }],
+  },
+  {
+    name:        'pfic-arrival-step-up',
+    description:
+      'Design 150 §14 (#882): a household of non-citizens, AU-resident in 2026, moves to the '
+      + 'US on 1 January 2027 holding an AU fund declared PFIC_MTM, deferring I1. Pins the '
+      + '31 December 2026 §1296(l) step-up (PFIC_ARRIVAL_BASIS_APPLY: usPficStepUp on the '
+      + 'lots, neither basis moved), the 2027 mark measured from the step-up, and a March '
+      + '2028 sale whose US result splits into the §1296 ordinary part and a capital part '
+      + 'measured from the original cost, with the AU gain measured from the AU cost base. '
+      + 'Also the first golden in which a household defers I1 on leaving Australia.',
+    simStart: new Date(Date.UTC(2026, 0, 1)),
+    simEnd:   new Date(Date.UTC(2028, 3, 1)),
+    mutateCfg: (cfg) => {
+      delete cfg.parameters.moveDate;
+      cfg.parameters.startingResidency = 'AU';
+      for (const p of cfg.persons) p.citizen = ['AU'];
+      cfg.residencyMoves = [{ id: 'arrive', date: '2027-01-01', country: 'US',
+        i1Electors: cfg.persons.map(p => p.id) }];
+      cfg.securities = [...(cfg.securities ?? []),
+        { id: 'VAS', symbol: 'VAS', usTaxVehicle: 'PFIC_MTM' }];
+      cfg.accounts.find(a => a.role === 'au-stock').holdings = [
+        { id: 'fund', allocation: 'EQUITY', securityId: 'VAS', marketValue: 100_000,
+          costBasis: 60_000, purchaseDate: '2020-01-01' },
+      ];
+    },
+    schedule: [{ date: '2028-03-15', type: 'AU_STOCK_WITHDRAWAL', data: { salePrice: 30_000 } }],
   },
   {
     name:        'speculative-stake',

@@ -162,6 +162,13 @@ export function runGolden(spec) {
   });
   scenario.buildSim({ telemetry: 'journal' });
   new ScenarioLoader().load(cfg, services);
+  // One-off events a plan's config cannot author: the loader rebuilds `cfg.events` from the
+  // toolsets, so an event pushed onto it in `mutateCfg` is silently dropped. A spec lists
+  // them here instead, `{ date, type, data }`, and they are queued before the run, as the
+  // unit tests queue them with `sim.schedule`.
+  for (const ev of spec.schedule ?? []) {
+    scenario.sim.schedule({ date: new Date(ev.date), type: ev.type, data: ev.data ?? {} });
+  }
 
   // The simulation narrates OUT_OF_FUNDS and similar to console; a golden run is
   // expected to be noisy and the noise is not the assertion.

@@ -612,40 +612,7 @@ test('PFIC-33: the loader warns of a first-year arrival with no step-up given', 
   assert.deepEqual(pficArrivalWarnings({ ...cfg, persons: [{ id: 'p1' }] }), [], 'a citizen');
 });
 
-test('PFIC-34: in a full run, a non-citizen moving to the US has the step-up stamped on the 31 December before', () => {
-  const { sim } = loadScenarioSim({
-    params: { ...NO_STARTING_RATES },
-    mutateCfg: (cfg) => {
-      delete cfg.parameters.moveDate;
-      cfg.parameters.startingResidency = 'AU';
-      for (const p of cfg.persons) p.citizen = ['AU'];
-      cfg.residencyMoves = [{ id: 'm', date: '2027-07-01', country: 'US' }];
-      cfg.securities = [...(cfg.securities ?? []), { id: 'VAS', usTaxVehicle: 'PFIC_MTM' }];
-      cfg.accounts.find(a => a.role === 'au-stock').holdings = [{ id: 'fund', allocation: 'EQUITY',
-        securityId: 'VAS', marketValue: 100_000, costBasis: 80_000, purchaseDate: '2020-01-01' }];
-    },
-    stepTo: new Date('2027-01-02'),
-  });
-  const s = sim.state;
-  assert.ok(s.usPficArrivals != null, 'the compile wrote the arrival record');
-  const arrival = sim.journal.getActions(PFIC_ARRIVAL_BASIS_APPLY).map(e => e.action.data);
-  assert.equal(arrival.length, 1, 'one restamp, at the end of 2026');
-  assert.equal(arrival[0].year, 2027);
-  const line = arrival[0].lines[0];
-  assert.equal(line.securityId, 'VAS');
-  close(line.stepUp, line.fmv - line.basis, 'FMV over the US basis');
-  assert.ok(line.stepUp > 0);
-  assert.equal(sim.journal.getActions(PFIC_MTM_INCLUSION).length, 0, 'no US person in 2026: no mark');
-  // The line sums the fund's lots (reinvested dividends make more). A sale since may have taken
-  // part of them; the step-up and the §1001 basis shrink together.
-  const lots = s.auStockAccount.holdings.filter(h => h.securityId === 'VAS');
-  const fund = lots[0];
-  const stepNow  = lots.reduce((t, h) => t + (h.usPficStepUp ?? 0), 0);
-  const basisNow = lots.reduce((t, h) => t + h.costBasis / (h.fxBasisRate ?? s.usFxOpeningRate), 0);
-  assert.ok(basisNow <= line.basis + 0.05, 'the §1001 basis did not rise with the stamp');
-  close(stepNow / line.stepUp, basisNow / line.basis, 'the step-up is on the lots, per share', 2e-3);
-  assert.equal(fund.costBaseByCountry?.AU ?? null, null, 'no AU base was written');
-});
+// PFIC-34 (a full run that stamps the step-up) is now the golden `pfic-arrival-step-up`.
 
 // ── A gold PFIC lot's capital remainder is long-term gain, not collectible (design 150 D6) ──
 

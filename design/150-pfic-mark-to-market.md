@@ -406,7 +406,7 @@ The regulation's example becomes a unit test, figure for figure. A full run with
   - the handler and its reducer;
   - the field carriers;
   - the loader warning;
-  - a full run in which a non-citizen household moves to the US in July 2027, and the 31 December 2026 restamp records the step-up on the fund's lots without moving either base.
+  - a full run in which a non-citizen household moves to the US in July 2027, and the 31 December 2026 restamp records the step-up on the fund's lots without moving either base. That test was later replaced by the golden in §16.
 - The viz test covers the editor input.
 - All 9,002 unit tests (every golden byte-identical) and 2,044 viz tests pass. The help gate is clean.
 - The golden coverage manifest waives `PFIC_ARRIVAL_BASIS_APPLY` as a known gap: `pfic-mark-to-market` holds a citizen. A variant with a non-citizen household moving to the US would clear it.
@@ -430,3 +430,30 @@ The lot stays on the gold action, because its proceeds, its basis and the AU sid
 - TWE-44: Schedule D line 18 for such a row, with the 1040 tie checked.
 - All 9,005 unit tests (every golden byte-identical) and 2,044 viz tests pass. The help gate is clean.
 - **Perf:** −1.0% and +0.7% across the two orders, with identical work counts. That is noise.
+
+## 16. The arrival golden, and the phase 3 golden's missing sale (19 Dec 2026)
+
+**`pfic-arrival-step-up`** replaces PFIC-34 and takes `PFIC_ARRIVAL_BASIS_APPLY` out of the golden KNOWN_GAPS. In it, a household of non-citizens, AU-resident in 2026, moves to the US on 1 January 2027 and defers I1. The golden pins:
+- the 31 December 2026 step-up on the lots held that day. The 2027 reinvested-dividend lots were bought after arrival, and they have none;
+- the 2027 mark, measured from the step-up;
+- a March 2028 sale. Its US result splits into the §1296 ordinary part and a long-term capital part from the original cost, and the AU gain is measured from the AU cost base.
+
+It runs in about 90 ms, the same as the unit test it replaces.
+
+It is also the first golden in which a household makes the s104-165 election on leaving Australia, and it exposed a gap in design 143's `pinElected`. That function wrote an elector's AU base (`costBaseByCountry.AU = costBasis`) but no `auFxBasisRate`. Design 142 requires the rate on every non-cash lot with an AU base in a foreign-currency account, and the golden invariant in `au-fx-basis.test.mjs` failed on six USD lots.
+- The FIFO had been reading such a lot at the plan's `auFxOpeningRate` (`auBaseMul`'s fallback). `AuCgtI1ApplyReducer` now writes that same rate beside the pinned base, in a non-AUD account, on a non-cash lot that has none, so nothing is re-measured.
+- EVT-I1-27 checks the stamp, the kept rate, cash, an AUD account, and that a sale realises the same AU basis either way.
+- Without the election the golden would lose its purpose: the fund leaves the AU account before the 2028 sale.
+
+**The phase 3 golden never sold.** `pfic-mark-to-market` added its March 2027 sale by pushing a OneOffEvent onto `cfg.events` in `mutateCfg`. The loader rebuilds `cfg.events` from the toolsets, so the event was dropped, and the fixture §12 describes never held the sale. A golden spec now takes a `schedule` list (`{ date, type, data }`), which `runGolden` queues after load, as the unit tests do with `sim.schedule`.
+
+The sale price, A\$110,000, had been sized for the authored lots. The scenario scales the account down to about A\$68,000, so that price would have emptied it. It is now A\$35,000:
+- FIFO sells the 2019 share in full and about half the fund lot;
+- the fund lot's remainder keeps its share of the unreversed sum, scaled with its basis (52.5% of each).
+
+That golden's fixture was regolded, and the diff was read before it was accepted.
+
+**Coverage.**
+- `AU_STOCK_WITHDRAWAL_APPLY` and `AU_STOCK_WITHDRAWAL_TAX` move from KNOWN_GAPS to COVERED, as does `PFIC_ARRIVAL_BASIS_APPLY`.
+- All 9,009 unit tests and 2,044 viz tests pass. Every other golden is byte-identical.
+- **Perf:** −0.9% and +0.5%, which is noise.

@@ -194,6 +194,10 @@ export const COVERED = [
   // Design 150 (#844): the pfic-mark-to-market golden's two 31 December marks.
   'PFIC_MTM_INCLUSION',
   'PFIC_MTM_APPLY',
+  'PFIC_ARRIVAL_BASIS_APPLY',   // pfic-arrival-step-up (#882)
+  // The scheduled AU fund sale in pfic-mark-to-market and pfic-arrival-step-up (golden `schedule`).
+  'AU_STOCK_WITHDRAWAL_APPLY',
+  'AU_STOCK_WITHDRAWAL_TAX',
   'SUPER_WITHDRAWAL_EARNINGS_TAX',
   'US_HOUSE_SALE_APPLY',
   'US_HOUSE_SALE_TAX',
@@ -232,13 +236,6 @@ export const COVERED = [
  * this file exists to prevent.
  */
 export const KNOWN_GAPS = [
-  // ── #882 — the §1296(l) step-up. Fires only on the 31 December before a non-citizen
-  // household holding a PFIC_MTM fund moves to the US. `pfic-mark-to-market` holds a US
-  // citizen, who is a US person all run. A variant with a non-citizen owner starting in
-  // Australia and a residency-move row to the US would clear it. Unit-tested in
-  // evt-pfic-mtm.test.mjs PFIC-28 to PFIC-34 (PFIC-34 is a full run).
-  'PFIC_ARRIVAL_BASIS_APPLY',
-
   // ── Design 134 step 4f — a state REFUND. Fires only when a refundable credit (Nebraska's
   // community-college credit) exceeds the year's state tax, which no golden household does:
   // us-farm-operator's W-2 wage keeps its Nebraska tax far above the credit. A farm
@@ -382,8 +379,6 @@ export const KNOWN_GAPS = [
   // nothing *plans* a stock sale. The handler/reducer pair is reachable by wiring one
   // in the ConfigBuilder (and is the deferred taxable branch of PanicSellReducer). A
   // golden needs an authored STOCK_WITHDRAWAL event, not an engine change.
-  // AU_STOCK_WITHDRAWAL_* is absent for a third reason again: no AU-domiciled
-  // brokerage account. See design/inconsistencies.md §4.11.
   'AU_DIVIDEND_UNFRANKED_NONRESIDENT_APPLY',
   'AU_DIVIDEND_UNFRANKED_NONRESIDENT_TAX',
   // The cash sibling of the unfranked reinvest branch: every golden that holds an ex-AU
@@ -391,8 +386,6 @@ export const KNOWN_GAPS = [
   'AU_DIVIDEND_UNFRANKED_RESIDENT_CASH_APPLY',
   'AU_SAVINGS_CONTRIBUTION_APPLY',
   'AU_SAVINGS_WITHDRAWAL_APPLY',
-  'AU_STOCK_WITHDRAWAL_APPLY',
-  'AU_STOCK_WITHDRAWAL_TAX',
   'STOCK_WITHDRAWAL_APPLY',
 
   // ── Self-employment and bonus income (designs 69, 73, 76)
