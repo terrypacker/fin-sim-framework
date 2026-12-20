@@ -788,16 +788,30 @@ function normalizeTrigger(raw, flowId) {
 function normalizeAmount(raw, flowId) {
   const spec = raw ?? {};
   if (typeof spec !== 'object') err(`flow '${flowId}' amount must be an object`);
+  // Design 151 §16 — move the SOURCE's balance above its own target, whatever the destination
+  // asks: surplus rung cash beyond a floor-year into the fun bucket. Written only when set, so
+  // every other flow normalizes exactly as before.
+  const excess = spec.excessOverTarget === true;
+  if (spec.excessOverTarget != null && typeof spec.excessOverTarget !== 'boolean') {
+    err(`flow '${flowId}' amount.excessOverTarget must be true or false`);
+  }
+  if (excess && spec.fractionOfSource != null) {
+    err(`flow '${flowId}' amount sets both excessOverTarget and fractionOfSource; they are two different sizes`);
+  }
+  if (excess && spec.toTarget === true) {
+    err(`flow '${flowId}' amount sets both excessOverTarget and toTarget; one sizes by the source, the other by the destination`);
+  }
   const out = {
-    toTarget:        spec.toTarget !== false && spec.fractionOfSource == null,
+    toTarget:        spec.toTarget !== false && spec.fractionOfSource == null && !excess,
     fractionOfSource: spec.fractionOfSource != null
       ? num(spec.fractionOfSource, `flow '${flowId}' amount.fractionOfSource`, { min: 0, max: 1 })
       : null,
     max: spec.max != null ? num(spec.max, `flow '${flowId}' amount.max`, { min: 0 }) : null,
     min: spec.min != null ? num(spec.min, `flow '${flowId}' amount.min`, { min: 0 }) : null,
   };
-  if (!out.toTarget && out.fractionOfSource == null) {
-    err(`flow '${flowId}' amount says neither toTarget nor fractionOfSource; it can never move anything`);
+  if (excess) out.excessOverTarget = true;
+  if (!out.toTarget && out.fractionOfSource == null && !excess) {
+    err(`flow '${flowId}' amount says neither toTarget, fractionOfSource nor excessOverTarget; it can never move anything`);
   }
   return out;
 }
@@ -924,6 +938,12 @@ function assignExecutors(pools, flows, byKey) {
             + 'shift in the target mix, and across two classes there is no unique split.');
         }
       }
+    }
+    // Design 151 §16 — an excess move is a real debit and credit. Inside the portfolio the
+    // rebalancer already holds every pool at its target, so there is no excess to move.
+    if (f.amount.excessOverTarget && f.executor !== FLOW_EXECUTOR.TRANSFER) {
+      err(`flow '${f.id}' moves '${f.from}''s excess over its target inside the portfolio. The rebalancer `
+        + 'already holds an in-portfolio pool at its target; an excess move needs a cash-like account at one end.');
     }
     if (f.executor === FLOW_EXECUTOR.TRANSFER && !depositKeyFor(to, byKey) && !purchaseTargetFor(to, byKey)) {
       err(`flow '${f.id}' has to move CASH into '${f.to}', and that pool is neither of the two `
@@ -1171,6 +1191,14 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
   // no size". Caught here because it is exactly the believable-wrong-config class.
   const targetById = new Map(pools.map(p => [p.id, p.target]));
   for (const f of flows) {
+    if (f.amount.excessOverTarget && !targetById.get(f.from)) {
+      err(`flow '${f.id}' moves '${f.from}''s excess over its target, but '${f.from}' has no \`target\`. `
+        + 'Give the source pool a target: the excess is what it holds above that.');
+    }
+    if (f.amount.excessOverTarget && f.trigger) {
+      err(`flow '${f.id}' moves the source's excess, so a trigger on the DESTINATION's level means nothing; `
+        + 'remove the trigger (a gate still applies).');
+    }
     if (f.amount.toTarget && !targetById.get(f.to)) {
       err(`flow '${f.id}' fills '${f.to}' to its target, but '${f.to}' has no \`target\` — it would `
         + 'move nothing, every period. Give the pool a target or give the flow an `amount.fractionOfSource`.');

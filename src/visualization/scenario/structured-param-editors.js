@@ -1004,6 +1004,8 @@ const CADENCE_OPTIONS = Object.freeze([
 const AMOUNT_OPTIONS = Object.freeze([
   ['toTarget',         'fill to target'],
   ['fractionOfSource', 'fraction of source'],
+  // Design 151 §16 — sized by the SOURCE: what it holds above its own target.
+  ['excessOverTarget', 'source excess over its target'],
 ]);
 
 /** Account options as `[stateKey, label]`, from the live account list. */
@@ -2272,10 +2274,11 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
       cadence: (f?.cadence === 'ANNUAL' || f?.cadence === 'PAYCHECK') ? f.cadence : 'PERIOD',
       triggerKind, triggerValue,
       rawGate: rows == null ? (f?.gate ?? null) : null,
-      amountKind:  f?.amount?.fractionOfSource != null ? 'fractionOfSource' : 'toTarget',
+      amountKind:  f?.amount?.fractionOfSource != null ? 'fractionOfSource'
+        : f?.amount?.excessOverTarget === true ? 'excessOverTarget' : 'toTarget',
       amountValue: f?.amount?.fractionOfSource ?? null,
       // Carried, not drawn — see `extraKeys`.
-      amountExtra:  extraKeys(f?.amount, ['toTarget', 'fractionOfSource']),
+      amountExtra:  extraKeys(f?.amount, ['toTarget', 'fractionOfSource', 'excessOverTarget']),
       triggerExtra: extraKeys(f?.trigger?.below, ['mode', 'value']),
       // Round-tripped untouched, exactly as a pool's is. `normalizeLiquidityGraph` carries
       // `raw.ui` on flows as well as pools, so an edge CAN hold a layout; until CTRL-1 the
@@ -3015,6 +3018,8 @@ function buildFlow(f, clauses = []) {
   if (f.cadence === 'ANNUAL' || f.cadence === 'PAYCHECK') out.cadence = f.cadence;
   if (f.amountKind === 'fractionOfSource' && f.amountValue != null) {
     out.amount = { fractionOfSource: f.amountValue, ...(f.amountExtra ?? {}) };
+  } else if (f.amountKind === 'excessOverTarget') {
+    out.amount = { excessOverTarget: true, ...(f.amountExtra ?? {}) };
   } else if (f.amountExtra) {
     out.amount = { ...f.amountExtra };
   }

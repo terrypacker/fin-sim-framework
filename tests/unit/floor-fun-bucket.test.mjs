@@ -371,3 +371,52 @@ test('FFB-15: a years-of-spend target holds no more years than the plan has left
   assert.equal(allPoolMetrics(s, g, poolContext(s, { asOf })).float.target, 120_000, 'no horizon: unchanged');
 });
 
+// ── §16: a source's excess over its own target (surplus rung cash → the bucket) ─────────────
+
+const EX_ACCOUNTS = [...ACCOUNTS, { stateKey: 'ladderCashAccount', type: ACCOUNT_TYPE.SAVINGS }];
+function excessGraph({ amount = { excessOverTarget: true }, target = { mode: 'AMOUNT', value: 50_000 }, trigger, gate } = {}) {
+  return normalizeLiquidityGraph({
+    pools: [
+      { id: 'ladder', spendOrder: 5, claims: [{ key: 'ladderCashAccount' }], ...(target ? { target } : {}) },
+      { id: 'fun', spendOrder: 10, claims: [{ key: 'funAccount' }], target: { mode: 'AMOUNT', value: 10_000 } },
+      { id: 'growth', spendOrder: 20, claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+    ],
+    flows: [{ id: 'surplus', from: 'ladder', to: 'fun', cadence: 'ANNUAL', amount,
+              ...(trigger ? { trigger } : {}), ...(gate ? { gate } : {}) }],
+  }, EX_ACCOUNTS);
+}
+
+test('FFB-16: excessOverTarget — validation', () => {
+  const f = excessGraph().flows[0];
+  assert.equal(f.amount.excessOverTarget, true);
+  assert.equal(f.amount.toTarget, false);
+  assert.ok(!('excessOverTarget' in graphWith(AY).flows[0].amount), 'absent elsewhere: no flow changes shape');
+  assert.throws(() => excessGraph({ target: null }), /'ladder' has no `target`/);
+  assert.throws(() => excessGraph({ amount: { excessOverTarget: true, fractionOfSource: 0.5 } }), /both excessOverTarget and fractionOfSource/);
+  assert.throws(() => excessGraph({ amount: { excessOverTarget: true, toTarget: true } }), /both excessOverTarget and toTarget/);
+  assert.throws(() => excessGraph({ amount: { excessOverTarget: 'yes' } }), /must be true or false/);
+  assert.throws(() => excessGraph({ trigger: { below: { mode: 'AMOUNT', value: 1 } } }), /remove the trigger/);
+  // Inside the portfolio there is no excess to move: the rebalancer holds the target.
+  assert.throws(() => normalizeLiquidityGraph({
+    pools: [
+      { id: 'bonds', spendOrder: 5, claims: [{ key: 'usStockAccount', sleeves: ['BOND'] }], target: { mode: 'AMOUNT', value: 1 } },
+      { id: 'growth', spendOrder: 20, claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+    ],
+    flows: [{ id: 'x', from: 'bonds', to: 'growth', amount: { excessOverTarget: true } }],
+  }, ACCOUNTS), /inside the portfolio/);
+});
+
+test('FFB-17: an excess flow moves what the source holds above its target, whatever the destination wants', () => {
+  const run = (ladderCash, gate) => {
+    const s = { ...state(), ladderCashAccount: new CheckingAccount(ladderCash, { country: 'US', currency: USD }),
+      ...(gate ? { liquidityPools: { ladder: { marketReturn: -0.2, marketReturnYear: 2029 } } } : {}) };
+    return new PoolFlowReducer({ graph: excessGraph({ gate }) })
+      .reduce(s, { type: 'US_PERIOD_ADVANCE', date: '2030-01-01' }, D(2030))
+      .next.filter(a => a.type === 'POOL_FLOW_APPLY');
+  };
+  const [moved] = run(180_000);
+  assert.ok(Math.abs(moved.amountBase - 130_000) < 0.01, `the excess, not fun's 10k shortfall: ${moved.amountBase}`);
+  assert.equal(run(40_000).length, 0, 'under its target: nothing');
+  assert.equal(run(180_000, { sourceReturnOver: 0 }).length, 0, 'a gate still applies');
+});
+

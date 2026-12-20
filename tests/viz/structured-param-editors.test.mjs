@@ -1466,6 +1466,22 @@ test('LiquidityGraph: fields no column draws are carried, not deleted by an edit
   assert.strictEqual(param.value.flows[0].trigger.below.spendBasis, 'TRAILING');
 });
 
+test('LiquidityGraph: an excess-over-target flow shows as that kind and survives an edit (design 151 §16)', () => {
+  const param = { name: 'liquidityGraph', value: {
+    pools: [
+      { id: 'ladder', spendOrder: 10, target: { mode: 'YEARS_OF_SPEND', value: 1, spendBasis: 'ESSENTIAL' },
+        claims: [{ key: 'usStockAccount', sleeves: ['CASH'] }] },
+      { id: 'fun', spendOrder: 20, claims: [{ key: 'usSavingsAccount' }] },
+    ],
+    flows: [{ id: 'surplus', from: 'ladder', to: 'fun', cadence: 'ANNUAL', amount: { excessOverTarget: true } }],
+  } };
+  const host = mount(buildLiquidityGraphEditor(param, ACCOUNTS));
+  assert.strictEqual(cell(host, 'amountKind').value, 'excessOverTarget');
+  type(cell(host, 'priority'), '3', 'change');
+  assert.deepStrictEqual(param.value.flows[0].amount, { excessOverTarget: true });
+  assert.strictEqual(param.value.pools.find(p => p.id === 'ladder').target.spendBasis, 'ESSENTIAL');
+});
+
 test('LiquidityGraph: an AMOUNT capacity is authorable, so the graph it writes builds', async () => {
   const { normalizeLiquidityGraph } = await import('../../src/finance/pools/liquidity-graph.js');
   // Selecting a non-derived capacity mode used to write `{ mode: 'AMOUNT' }` with no value,

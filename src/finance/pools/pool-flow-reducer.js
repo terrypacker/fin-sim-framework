@@ -612,7 +612,11 @@ export class PoolFlowReducer extends Reducer {
         // it: two sources into one pool must SHARE the shortfall, not each fill it.
         const promised = inflow[flow.to] ?? 0;
         const destNow  = { ...dest, balance: dest.balance + promised, shortfall: Math.max(0, dest.shortfall - promised) };
-        const want     = this._demand(flow, graph.pools.find(p => p.id === flow.to), destNow, ctx, prior[flow.to]);
+        // Design 151 §16 — an excess flow is sized by its SOURCE: what it holds above its own
+        // target, less what earlier edges already promised out of it this period.
+        const want     = flow.amount.excessOverTarget
+          ? (Number.isFinite(src.target) ? Math.max(0, src.balance - (outflow[flow.from] ?? 0) - src.target) : 0)
+          : this._demand(flow, graph.pools.find(p => p.id === flow.to), destNow, ctx, prior[flow.to]);
 
         if (coverFloor != null) {
           const level = coverLevel - (dest.balance + (inflow[flow.to] ?? 0));

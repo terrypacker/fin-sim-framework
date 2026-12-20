@@ -1,7 +1,7 @@
 # 151 — Floor and fun bucket: a laddered floor, with gains harvested into a bucket that discretionary spending draws down
 
 **Status:** ACCEPTED 20 Dec 2026. The owner took every recommendation in §11 (Q1–Q6, decisions recorded there).
-Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. Phase 2 (§4.3) BUILT 20 Dec 2026, see §13. The PLAN basis and the planned inflow BUILT 20 Dec 2026, see §14. The end-of-plan fix BUILT 20 Dec 2026, see §15. §4.4 is #892.
+Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. Phase 2 (§4.3) BUILT 20 Dec 2026, see §13. The PLAN basis and the planned inflow BUILT 20 Dec 2026, see §14. The end-of-plan fix BUILT 20 Dec 2026, see §15. The excess-over-target flow BUILT 20 Dec 2026, see §16. §4.4 is #892.
 **Related:** design 96 (PERCENT_OF_WEALTH spending), design 97 (liquidity pools: §12.4a pool-flow purchases,
 §20 gates), design 135 (forward ladder, `REAL_AMOUNT`, cover-floor gates), #889 (maturity cash reinvested on the
 day). Raised by a study that found AMORTIZED spending and "floor and upside" are different strategies (the
@@ -359,4 +359,37 @@ nothing routes that surplus anywhere. Whichever cash source the paycheck reaches
 The fix is a design question (§16, to come). One option is to size the ladder net of SS. The other is to move a
 source's EXCESS over its own target, ladder cash beyond a floor-year, into the bucket. The owner's Q3 answer has the
 surplus rung proceeds going to the bucket or equity.
+
+## 16. A source's excess over its target (20 Dec 2026)
+
+**`amount: { excessOverTarget: true }`** is a flow sized by its SOURCE: what the source holds above its own resolved
+target, less what earlier edges already took from it this period. It is capped like any flow, by what the source can
+give, the destination's headroom, `max` and a cover cap. The destination's demand is not consulted. The owner's Q3
+answer is the case: surplus rung proceeds go to the bucket.
+
+Refused:
+- without a target on the source;
+- together with `toTarget` or `fractionOfSource`;
+- with a `trigger` (a trigger reads the destination's level, which this size ignores);
+- between two in-portfolio pools. The rebalancer already holds those at target, so there is no excess for a flow to
+  move.
+
+A gate still applies. The key is written only when set, so no other flow changes shape. In the editor it is a third
+amount kind, "source excess over its target".
+
+In the study arm, the ladder's cash keeps one floor-year (`YEARS_OF_SPEND` 1, `ESSENTIAL`, capped at the time left
+by §15), and an ANNUAL flow sends the excess to the bucket.
+
+**What the deterministic run showed.** The surplus was not where §15 assumed.
+- On 1 January the ladder's cash is rarely above a floor-year. The excess flow empties it at the horizon, but adds
+  little before then.
+- The Social Security surplus sits in the BUCKET. The paycheck spends the ladder's cash and the swept US float (SS)
+  first, so the bucket is drawn by fun − SS, not by fun. About a year of SS stays idle in it.
+- Moving the bucket ahead of the ladder's cash in the paycheck is worse. The ladder then keeps a floor-year of cash
+  on top of its rungs.
+
+The likely fix is §17's question: buy the ladder net of SS once SS starts. The rungs then pay floor − SS, SS pays the
+rest, and the bucket pays all of the fun.
+
+Tests: FFB-16 (validation) and FFB-17 (sizing, the gate), plus a viz round trip.
 
