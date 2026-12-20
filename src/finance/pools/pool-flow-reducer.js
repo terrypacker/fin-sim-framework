@@ -271,7 +271,8 @@ export class PoolFlowReducer extends Reducer {
    * Returns `{ open, reason }` — the reason is carried into the cube so a closed gate is a
    * recorded event rather than an absence.
    */
-  _leafClauses(g, flow, { metrics, highs, indices, indexHighs, decayHighs, state, asOfMs, priorYearReturns, ignoreCover = false, yieldGate = null }) {
+  _leafClauses(g, flow, { metrics, highs, indices, indexHighs, decayHighs, state, asOfMs, priorYearReturns, ignoreCover = false, yieldGate = null,
+                          annualEssential = 0 }) {
 
     // Design 135 §3.2 — decided in `_evalNode` (it carries a latch); applied here.
     if (g.realYieldOver != null && yieldGate?.shut) {
@@ -360,9 +361,14 @@ export class PoolFlowReducer extends Reducer {
     if (g.targetCoverUnder != null) {
       // `ignoreCover` asks "would the gate be open WITHOUT its cover floor?" (see `release`).
       if (ignoreCover) return { open: false, reason: 'cover floor ignored' };
-      const cover = metrics[flow.to]?.yearsOfCover;
+      // Design 151 §4.3 — in floor-years when the clause says so: what the destination can
+      // spend (ACCESSIBLE, as `yearsOfCover`) over the essential slice alone.
+      const essential = g.spendBasis === POOL_SPEND_BASIS.ESSENTIAL;
+      const cover = essential
+        ? (annualEssential > 0 && metrics[flow.to] ? metrics[flow.to].accessible / annualEssential : null)
+        : metrics[flow.to]?.yearsOfCover;
       if (cover == null || cover >= g.targetCoverUnder) {
-        return { open: false, reason: `destination ${flow.to} holds ${cover == null ? 'no spend line' : cover.toFixed(1) + ' years'}, not under ${g.targetCoverUnder}` };
+        return { open: false, reason: `destination ${flow.to} holds ${cover == null ? 'no spend line' : cover.toFixed(1) + (essential ? ' floor-years' : ' years')}, not under ${g.targetCoverUnder}` };
       }
     }
     if (g.notInRegime) {
@@ -462,7 +468,8 @@ export class PoolFlowReducer extends Reducer {
     const t = flow.trigger;
     if (t?.below) {
       const level = t.below.mode === POOL_TARGET_MODE.YEARS_OF_SPEND
-        ? t.below.value * (t.below.spendBasis === POOL_SPEND_BASIS.TRAILING ? (ctx.trailingSpend ?? ctx.annualSpend) : ctx.annualSpend)
+        ? t.below.value * (t.below.spendBasis === POOL_SPEND_BASIS.TRAILING ? (ctx.trailingSpend ?? ctx.annualSpend)
+          : t.below.spendBasis === POOL_SPEND_BASIS.ESSENTIAL ? (ctx.annualEssential ?? 0) : ctx.annualSpend)
         : t.below.mode === POOL_TARGET_MODE.PERCENT ? t.below.value * ctx.bookBase
         : t.below.mode === POOL_TARGET_MODE.REAL_AMOUNT ? t.below.value * priceLevelFor(t.below, ctx)
         : t.below.value;
@@ -569,7 +576,7 @@ export class PoolFlowReducer extends Reducer {
         if (flow.cadence === 'ANNUAL' && prior[flow.to]?.lastFired?.[flow.id] === yearOf) continue;
 
         const gateCtx = { metrics, highs, indices, indexHighs, decayHighs, state, asOfMs,
-                          priorYearReturns, streaksIn, streaksOut, yearOf };
+                          priorYearReturns, streaksIn, streaksOut, yearOf, annualEssential: ctx.annualEssential ?? 0 };
         let gate = this._gateOpen(flow, gateCtx);
         // A gate opened ONLY by its cover floor (`targetCoverUnder`) refills the destination up
         // to that floor, not to its full target: the market clause is still saying "do not sell
@@ -579,16 +586,17 @@ export class PoolFlowReducer extends Reducer {
         // sell through the veto. Re-evaluated without streak writes, so dwells count once.
         // A cross-account TRANSFER has no veto to keep, so it simply stays open with its
         // amount capped at the floor (`coverCap`).
-        let coverFloor = null, coverCap = Infinity;
+        let coverFloor = null, coverLevel = null, coverCap = Infinity;
         if (gate.open) {
-          const years = _maxCoverFloor(flow.gate);
-          if (years != null && !this._gateOpen(flow, { ...gateCtx, streaksOut: null, ignoreCover: true }).open) {
-            const level = years * (ctx.annualSpend ?? 0)
-              - (metrics[flow.to].balance + (inflow[flow.to] ?? 0));
+          // Design 151 §4.3 — the floor in MONEY, each clause in its own spend line.
+          const floorMoney = _maxCoverLevel(flow.gate, ctx);
+          if (floorMoney != null && !this._gateOpen(flow, { ...gateCtx, streaksOut: null, ignoreCover: true }).open) {
+            const level = floorMoney - (metrics[flow.to].balance + (inflow[flow.to] ?? 0));
             if (flow.executor === FLOW_EXECUTOR.TRANSFER) coverCap = Math.max(0, level);
             else {
-              coverFloor = years;
-              gate = { open: false, reason: `only the ${years}-year cover floor is open` };
+              coverFloor = _maxCoverFloor(flow.gate);
+              coverLevel = floorMoney;
+              gate = { open: false, reason: `only the ${coverFloor}-year cover floor is open` };
             }
           }
         }
@@ -601,7 +609,7 @@ export class PoolFlowReducer extends Reducer {
         const want     = this._demand(flow, graph.pools.find(p => p.id === flow.to), destNow, ctx, prior[flow.to]);
 
         if (coverFloor != null) {
-          const level = coverFloor * (ctx.annualSpend ?? 0) - (dest.balance + (inflow[flow.to] ?? 0));
+          const level = coverLevel - (dest.balance + (inflow[flow.to] ?? 0));
           if (level > 0.01) {
             release.push({ from: flow.from, to: flow.to, amountBase: +level.toFixed(2) });
             inflow[flow.to] = (inflow[flow.to] ?? 0) + level;
@@ -880,6 +888,25 @@ function _gateHalfLives(graph) {
   };
   for (const flow of (graph?.flows ?? [])) walk(flow.gate);
   return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * Design 151 §4.3 — the largest cover floor in a gate tree as MONEY (base currency): each
+ * `targetCoverUnder` times the spend line its clause counts in. Null when there is none. With
+ * every clause on the live line this is `_maxCoverFloor × annualSpend`, exactly.
+ */
+function _maxCoverLevel(node, ctx) {
+  if (!node || typeof node !== 'object') return null;
+  let best = null;
+  if (Number.isFinite(node.targetCoverUnder)) {
+    const spend = node.spendBasis === POOL_SPEND_BASIS.ESSENTIAL ? (ctx.annualEssential ?? 0) : (ctx.annualSpend ?? 0);
+    best = node.targetCoverUnder * spend;
+  }
+  for (const kid of [...(node.allOf ?? []), ...(node.anyOf ?? []), ...(node.not ? [node.not] : [])]) {
+    const k = _maxCoverLevel(kid, ctx);
+    if (k != null && (best == null || k > best)) best = k;
+  }
+  return best;
 }
 
 /** The largest `targetCoverUnder` anywhere in a gate tree, or null when it has none. */

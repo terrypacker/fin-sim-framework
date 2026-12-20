@@ -1,7 +1,7 @@
 # 151 — Floor and fun bucket: a laddered floor, with gains harvested into a bucket that discretionary spending draws down
 
 **Status:** ACCEPTED 20 Dec 2026. The owner took every recommendation in §11 (Q1–Q6, decisions recorded there).
-Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. §4.4 is #892.
+Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. Phase 2 (§4.3) BUILT 20 Dec 2026, see §13. §4.4 is #892.
 **Related:** design 96 (PERCENT_OF_WEALTH spending), design 97 (liquidity pools: §12.4a pool-flow purchases,
 §20 gates), design 135 (forward ladder, `REAL_AMOUNT`, cover-floor gates), #889 (maturity cash reinvested on the
 day). Raised by a study that found AMORTIZED spending and "floor and upside" are different strategies (the
@@ -262,4 +262,28 @@ not tied to `POOL`: "the floor, plus a share of the equity on top" can use it to
 
 Tests: `tests/unit/floor-fun-bucket.test.mjs` FFB-1..7. FFB-7 runs the whole load path, because a horizon or pool id
 that never reached the reducers would pass every unit test.
+
+## 13. Phase 2 as built (20 Dec 2026)
+
+**`POOL_SPEND_BASIS.ESSENTIAL`.**
+- It is `state.expenses.essential × 12`, converted to base currency exactly as `annualSpendBase` converts the whole line
+  (`annualEssentialBase`, carried on the pool context as `annualEssential`).
+- `YEARS_OF_SPEND` targets and capacities accept it through `spendForSpec`, and so does a `trigger.below` sized in years.
+
+**The cover clause.** `targetCoverUnder` takes an optional `spendBasis`, LIVE (the default, never written) or ESSENTIAL.
+TRAILING is refused on a clause, because it is a target's smoothing kept on pool state. An ESSENTIAL clause reads
+the destination's ACCESSIBLE value over the essential line, the same numerator `yearsOfCover` uses.
+
+**The cover-only refill** is sized in money: `_maxCoverLevel` takes the largest of each clause's years times its own
+spend line. With every clause on the live line, that equals `_maxCoverFloor × annualSpend`, so existing plans are
+unchanged and no golden moved.
+
+**Departure from §4.3.** The cube's `yearsOfCover` stays on the live line. Floor-years are computed in the gate, per
+clause, because two flows into one pool may count cover differently, and a single pool figure would have to pick one.
+
+**The editor.** It draws neither the clause's `spendBasis` nor a target's. A target's rides `targetExtra`. A gate
+whose clause carries it is kept verbatim in `rawGate`, as every gate the table cannot draw already is. Drawing both
+is phase 4.
+
+Tests: FFB-8..11.
 

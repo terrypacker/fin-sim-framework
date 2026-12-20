@@ -224,3 +224,59 @@ test('FFB-7: through the full load path, the bucket fills to its amortized targe
   assert.ok(Math.abs(pow.rate - 1 / 3) < 1e-12, `rate ${pow.rate}`);
   assert.ok(pow.wealth >= 0);
 });
+
+// ── phase 2: cover in floor-years (§4.3) ────────────────────────────────────────────────────
+
+function floorFixture({ gate, ladder = 100_000, essential = 6_000, discretionary = 10_000, prior = null,
+                        target = { mode: 'AMOUNT', value: 500_000 } } = {}) {
+  const graph = normalizeLiquidityGraph({
+    pools: [
+      { id: 'growth', spendOrder: 20, claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+      { id: 'floor', spendOrder: 10, claims: [{ key: 'funAccount' }], target },
+    ],
+    flows: [{ id: 'refill', from: 'growth', to: 'floor', cadence: 'ANNUAL', gate }],
+  }, ACCOUNTS);
+  const s = { ...state({ equity: 1_000_000, fun: ladder }),
+    expenses: { essential, discretionary }, monthlyExpenses: essential + discretionary,
+    ...(prior ? { liquidityPools: prior } : {}) };
+  const out = new PoolFlowReducer({ graph }).reduce(s, { type: 'US_PERIOD_ADVANCE', date: '2030-01-01' }, new Date('2030-01-01'));
+  return { graph, flows: out.next.filter(a => a.type === 'POOL_FLOW_APPLY'), plan: out.poolRefillPlan };
+}
+
+test('FFB-8: a cover clause\'s spendBasis — validation', () => {
+  const g = (gate) => floorFixture({ gate }).graph.flows[0].gate;
+  assert.equal(g({ targetCoverUnder: 1, spendBasis: 'ESSENTIAL' }).spendBasis, 'ESSENTIAL');
+  assert.ok(!('spendBasis' in g({ targetCoverUnder: 1, spendBasis: 'LIVE' })), 'LIVE is the default and is not written');
+  assert.throws(() => g({ sourceReturnOver: 0, spendBasis: 'ESSENTIAL' }), /only beside targetCoverUnder/);
+  assert.throws(() => g({ targetCoverUnder: 1, spendBasis: 'TRAILING' }), /must be LIVE or ESSENTIAL/);
+});
+
+test('FFB-9: cover in floor-years ignores the optional part of spending', () => {
+  // 100k held; floor 72k/yr = 1.39 floor-years; whole line 192k/yr = 0.52 years.
+  const essential = floorFixture({ gate: { targetCoverUnder: 1, spendBasis: 'ESSENTIAL' } });
+  assert.equal(essential.flows.length, 0, 'over a floor-year: shut');
+  assert.match(essential.plan.gated[0].reason, /holds 1\.4 floor-years, not under 1/);
+  assert.equal(floorFixture({ gate: { targetCoverUnder: 1 } }).flows.length, 1, 'the live line reads it as under a year');
+  // The optional part moving does not move a floor-years cover.
+  assert.equal(floorFixture({ gate: { targetCoverUnder: 1, spendBasis: 'ESSENTIAL' }, discretionary: 0 }).flows.length, 0);
+  assert.equal(floorFixture({ gate: { targetCoverUnder: 1, spendBasis: 'ESSENTIAL' }, ladder: 50_000 }).flows.length, 1,
+    'under a floor-year: open');
+});
+
+test('FFB-10: a cover-only refill after a down year stops at the floor, counted in the essential slice', () => {
+  const prior = { growth: { marketReturn: -0.2, marketReturnYear: 2029 } };
+  const gate = { anyOf: [{ sourceReturnOver: 0 }, { targetCoverUnder: 1, spendBasis: 'ESSENTIAL' }] };
+  const { flows } = floorFixture({ gate, ladder: 50_000, prior });
+  assert.equal(flows.length, 1);
+  assert.ok(Math.abs(flows[0].amountBase - (72_000 - 50_000)) < 0.01, `one floor-year, not the target: ${flows[0].amountBase}`);
+  // After an up year the market clause opens it, and it fills to the target.
+  const up = floorFixture({ gate, ladder: 50_000, prior: { growth: { marketReturn: 0.1, marketReturnYear: 2029 } } });
+  assert.ok(Math.abs(up.flows[0].amountBase - 450_000) < 0.01);
+});
+
+test('FFB-11: a YEARS_OF_SPEND target can be sized in floor-years', () => {
+  const g = graphWith({ mode: 'YEARS_OF_SPEND', value: 5, spendBasis: 'ESSENTIAL' });
+  const s = { ...state({ fun: 0 }), expenses: { essential: 6_000, discretionary: 10_000 }, monthlyExpenses: 16_000 };
+  const m = allPoolMetrics(s, g, poolContext(s));
+  assert.equal(m.fun.target, 5 * 72_000);
+});

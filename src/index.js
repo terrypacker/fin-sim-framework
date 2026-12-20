@@ -304,7 +304,7 @@ import { PoolFlowApplyReducer } from './finance/pools/pool-flow-apply-reducer.js
 import { PoolFlowReducer } from './finance/pools/pool-flow-reducer.js';
 import { GATE_KEY_PREFIX, GATE_AXIS_FIELD, GATE_DWELL_DEFAULT, GATE_THRESHOLD_RANGES, GATE_DWELL_RANGE, GATE_CLAUSE_ID_RE, gateAxisKey, parseGateAxisKey, gateOverridesFrom, applyGateOverridesToGate, applyGateOverridesToGraph, applyGateOverridesToShapes, gateClauseAxes, gateAxisLabel, resolveGateAxisCenters } from './finance/pools/pool-gate-axis.js';
 import { POOL_CUBE_FIELDS, POOL_EVENT_KIND, buildPoolHistory, poolHistoryRows, poolShapeSpans, poolTargetScaleSteps, poolTopology, poolSeries, reserveSeries, tiePoolHistory, latestPools } from './finance/pools/pool-history.js';
-import { poolMarketReturn, householdSleeveReturn, graphAccountKeys, claimValueNative, loanForOffset, loansForOffset, annualSpendBase, priceLevelFor, poolMetrics, allPoolMetrics, poolContext, RESERVE_CLASSES, householdReserve } from './finance/pools/pool-metrics.js';
+import { poolMarketReturn, householdSleeveReturn, graphAccountKeys, claimValueNative, loanForOffset, loansForOffset, annualSpendBase, annualEssentialBase, priceLevelFor, poolMetrics, allPoolMetrics, poolContext, RESERVE_CLASSES, householdReserve } from './finance/pools/pool-metrics.js';
 import { SESSION_END, authoredFactorAt, authoredShapeAt, sessionTails, describeSessionTail, lastSessionYear, endSessionRows } from './finance/pools/pool-session-end.js';
 import { BASE_SHAPE_ID, ShapeExpansionError, isDeltaShape, expandLiquidityShapes, applyShapeDelta, shapeLineage, liquidityShapeIds, expandedShapesOf, poolGraphEntries, poolGraphFor, sameGraphValue, shapeDeltaAgainst } from './finance/pools/pool-shape-expansion.js';
 import { PoolShapeScheduleReducer, liquidityStateAt } from './finance/pools/pool-shape-schedule-reducer.js';
@@ -2262,6 +2262,7 @@ export const Finance = {
   loanForOffset,
   loansForOffset,
   annualSpendBase,
+  annualEssentialBase,
   priceLevelFor,
   poolMetrics,
   allPoolMetrics,

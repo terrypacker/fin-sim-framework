@@ -311,6 +311,18 @@ export function annualSpendBase(state, { expensesCurrency = 'RESIDENCE', baseCur
 }
 
 /**
+ * Design 151 §4.3 — the annual ESSENTIAL slice in base currency, converted exactly as
+ * `annualSpendBase` converts the whole line (the slice is a price in the same units). Zero
+ * when the plan states no essential slice, which makes an ESSENTIAL cover unmeasurable.
+ */
+export function annualEssentialBase(state, { expensesCurrency = 'RESIDENCE', baseCurrency = 'USD' } = {}) {
+  const monthly = Number(state?.expenses?.essential);
+  if (!Number.isFinite(monthly) || monthly <= 0) return 0;
+  const ccy = (expensesCurrency === 'RESIDENCE') ? baseCurrency : expensesCurrency;
+  return toBaseCurrency(monthly * 12, ccy, baseCurrency, state);
+}
+
+/**
  * The spend line a YEARS_OF_SPEND spec reads (design 97 §12.2).
  *
  * `LIVE` is what §9 built and measured and stays the default. `TRAILING` is
@@ -320,6 +332,7 @@ export function annualSpendBase(state, { expensesCurrency = 'RESIDENCE', baseCur
  * window that predates the run's start is not knowable from the journal.
  */
 function spendForSpec(spec, ctx, poolState) {
+  if (spec?.spendBasis === POOL_SPEND_BASIS.ESSENTIAL) return ctx.annualEssential ?? 0;
   if (spec?.spendBasis !== POOL_SPEND_BASIS.TRAILING) return ctx.annualSpend;
   const hist = poolState?.spendHistory;
   if (!Array.isArray(hist) || hist.length === 0) return ctx.annualSpend;
@@ -655,6 +668,8 @@ export function poolContext(state, { expensesCurrency = 'RESIDENCE', baseCurrenc
     // locked rather than guessing.
     asOf: asOf ?? (state?.currentPeriods?.US?.startMs ?? state?.currentPeriods?.AU?.startMs ?? null),
     annualSpend: annualSpendBase(state, { expensesCurrency, baseCurrency }),
+    // Design 151 §4.3 — the essential slice alone, in the same units (`spendBasis: ESSENTIAL`).
+    annualEssential: annualEssentialBase(state, { expensesCurrency, baseCurrency }),
     // Read LIVE, every evaluation, and off the same person the spending path resolves its
     // transaction account from (`MonthlyExpensesHandler`). A residency captured at build time
     // would be the starting residency for the whole run — the exact shape of defect this repo

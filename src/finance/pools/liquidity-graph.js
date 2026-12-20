@@ -165,6 +165,12 @@ export const POOL_SPEND_BASIS = Object.freeze({
   LIVE:     'LIVE',
   /** a trailing average, so a guardrail cut does not shrink the reserve when it is needed. */
   TRAILING: 'TRAILING',
+  /**
+   * Design 151 §4.3 — the ESSENTIAL slice only (`state.expenses.essential`). For a reserve that
+   * pays the floor while something else pays the optional part: measured against the whole
+   * line, its cover would move every time the optional part did.
+   */
+  ESSENTIAL: 'ESSENTIAL',
 });
 
 /**
@@ -556,6 +562,16 @@ function normalizeGate(raw, flowId, depth = 0, where = 'gate') {
   // the escape a market gate needs, because after a deep bust a drawdown test can stay shut
   // for over a decade while the reserve is spent to zero.
   if (raw.targetCoverUnder != null) out.targetCoverUnder = num(raw.targetCoverUnder, `flow '${flowId}' ${where}.targetCoverUnder`, { min: 0, max: 50 });
+  // Design 151 §4.3 — which spend line the cover is counted in: the whole line (LIVE, the
+  // default) or the essential slice (ESSENTIAL), "under one year of the FLOOR". TRAILING is a
+  // target's smoothing, kept on pool state, and is not offered on a clause.
+  if (raw.spendBasis != null) {
+    if (out.targetCoverUnder == null) err(`flow '${flowId}' ${where}.spendBasis applies only beside targetCoverUnder`);
+    if (![POOL_SPEND_BASIS.LIVE, POOL_SPEND_BASIS.ESSENTIAL].includes(raw.spendBasis)) {
+      err(`flow '${flowId}' ${where}.spendBasis must be LIVE or ESSENTIAL, got ${JSON.stringify(raw.spendBasis)}`);
+    }
+    if (raw.spendBasis !== POOL_SPEND_BASIS.LIVE) out.spendBasis = raw.spendBasis;
+  }
   // ── design 135 §3.2 — the real-yield clause ─────────────────────────────────────────
   //
   // Open while the market REAL yield at a tenor is at least the threshold: the nominal curve
