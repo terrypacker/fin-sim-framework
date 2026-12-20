@@ -56,6 +56,16 @@ const _warnedClassRestrictionProblems = new Set();
  * reader, was retired — design 115 §12). Nothing here throws: every problem describes what
  * the compiled run does anyway (see `collectClassRestrictionProblems`).
  */
+/**
+ * Design 151 §14 (F1) — the pool a POOL-basis PERCENT_OF_WEALTH spending rule reads, as a
+ * one-element list, or null. Read from the params bag the spending registry reads.
+ */
+function spendingPoolOf(p) {
+  const strat = p?.spendingStrategy;
+  const pow = Array.isArray(strat) ? strat.includes('PERCENT_OF_WEALTH') : strat === 'PERCENT_OF_WEALTH';
+  return pow && p.wealthSpendBasis === 'POOL' && p.wealthSpendPool ? [p.wealthSpendPool] : null;
+}
+
 function _classRestrictionsFor(context) {
   const p = context.parameters ?? {};
   for (const { message } of collectClassRestrictionProblems(
@@ -753,6 +763,9 @@ export const BEHAVIORAL_STRATEGY_REGISTRY = {
           inflationExpectation: graphUsesRealYield(graph, schedule) ? tipsExpectationSpec(p) : null,
           // Design 151 §4.2 — only when a pool is sized AMORTIZED_YEARS, for the same reason.
           horizonEnd: graphUsesAmortizedTarget(graph, schedule) ? (context.endDate ?? null) : null,
+          // Design 151 §14 (F1) — the pool a POOL-basis spending rule reads, so the plan can
+          // tell it what this period's refill will add before the money moves.
+          pendingPools: spendingPoolOf(p),
         }),
         new PoolFlowApplyReducer({ accountService: context.accountService, graph, schedule, accounts,
           // Design 135 §3.3 — only when some account is a forward ladder, so every other

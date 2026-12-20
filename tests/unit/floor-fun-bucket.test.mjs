@@ -29,7 +29,7 @@ import { Holding }           from '../../src/finance/holdings/holding.js';
 import { ALLOCATION }        from '../../src/finance/holdings/allocation.js';
 import { annuityDueFactor }  from '../../src/finance/spending/strategies/amortized-spending-reducer.js';
 import { computeWealthBasis, poolWealth, WEALTH_BASIS } from '../../src/finance/spending/wealth-basis.js';
-import { PercentOfWealthSpendingReducer, WEALTH_RATE_MODE, yearsRate }
+import { PercentOfWealthSpendingReducer, WEALTH_RATE_MODE, yearsRate, pendingInflowUsd }
   from '../../src/finance/spending/strategies/percent-of-wealth-spending-reducer.js';
 import { SPENDING_STRATEGY_REGISTRY } from '../../src/finance/spending/spending-strategy-registry.js';
 import { loadScenarioSim }   from '../helpers/scenario-harness.js';
@@ -222,7 +222,9 @@ test('FFB-7: through the full load path, the bucket fills to its amortized targe
   const pow = sim.state.percentOfWealth;
   assert.ok(pow, 'PERCENT_OF_WEALTH ran');
   assert.ok(Math.abs(pow.rate - 1 / 3) < 1e-12, `rate ${pow.rate}`);
-  assert.ok(pow.wealth >= 0);
+  // §14 (F1): the advance's own refill is counted, so the first year spends from a full bucket
+  // rather than the empty one the refill had not yet reached.
+  assert.ok(pow.wealth > 0, `the first year saw the planned refill: wealth ${pow.wealth}`);
 });
 
 // ── phase 2: cover in floor-years (§4.3) ────────────────────────────────────────────────────
@@ -280,3 +282,71 @@ test('FFB-11: a YEARS_OF_SPEND target can be sized in floor-years', () => {
   const m = allPoolMetrics(s, g, poolContext(s));
   assert.equal(m.fun.target, 5 * 72_000);
 });
+
+// ── §14: the PLAN basis (F2) and the planned inflow (F1) ───────────────────────────────────
+
+const PLAN = { mode: 'AMORTIZED_YEARS', value: 3, basis: 'PLAN', realRate: 0.02 };
+
+test('FFB-12: an AMORTIZED_YEARS target with basis PLAN — validation', () => {
+  const t = graphWith(PLAN).pools.find(p => p.id === 'fun').target;
+  assert.equal(t.basis, 'PLAN');
+  assert.ok(!('over' in t));
+  assert.throws(() => graphWith({ ...PLAN, over: ['growth'] }), /does not apply with basis PLAN/);
+  assert.throws(() => graphWith({ ...PLAN, basis: 'ALL' }), /basis must be POOLS or PLAN/);
+  assert.throws(() => graphWith({ mode: 'AMOUNT', value: 1, basis: 'PLAN' }), /apply only to an AMORTIZED_YEARS target/);
+  assert.ok(!('basis' in graphWith(AY).pools.find(p => p.id === 'fun').target), 'POOLS is the default and is not written');
+});
+
+test('FFB-13: basis PLAN sizes M years of the AMORTIZED level less the floor, counting the floor once', () => {
+  const g = graphWith(PLAN);
+  // 1.1M over 20 years at 2% is ~65.9k a year; a 36k floor leaves ~29.9k to harvest.
+  const s = { ...state({ equity: 1_000_000, fun: 100_000 }), expenses: { essential: 3_000, discretionary: 4_000 } };
+  s.usStockAccount.drawdownPriority = 5;      // in the AMORTIZED portfolio
+  s.funAccount.drawdownPriority = null;       // the bucket is not: its claim is added
+  const asOf = D(2030).getTime();
+  const ctx = poolContext(s, { asOf, horizonMs: asOf + 20 * YEAR_MS });
+  const want = 3 * (1_100_000 / annuityDueFactor(0.02, 20) - 36_000);
+  const m = allPoolMetrics(s, g, ctx);
+  assert.ok(Math.abs(m.fun.target - want) < 1e-6, `${m.fun.target} vs ${want}`);
+
+  // A bucket that IS in the portfolio is not counted twice.
+  s.funAccount.drawdownPriority = 0;
+  assert.ok(Math.abs(allPoolMetrics(s, g, ctx).fun.target - want) < 1e-6);
+  // A floor the resources cannot cover leaves nothing to harvest, never a negative target.
+  s.expenses.essential = 6_000;
+  assert.equal(allPoolMetrics(s, g, ctx).fun.target, 0);
+  // The POOLS basis on the same state counts growth whole, the floor included.
+  s.expenses.essential = 3_000;
+  const pools = allPoolMetrics(s, graphWith(AY), ctx).fun.target;
+  assert.ok(pools > want, 'which is the double count PLAN removes');
+});
+
+test('FFB-14: the plan publishes the refill it will move, and spending counts it on that action only', () => {
+  const asOf = D(2030);
+  const fresh = () => ({ ...state({ equity: 1_000_000, fun: 0 }), expenses: { essential: 6_000, discretionary: 4_000 },
+    liquidityPools: { growth: { marketReturn: 0.1, marketReturnYear: 2029 } } });
+  const s = fresh();
+  const horizonEnd = new Date(asOf.getTime() + 20 * YEAR_MS);
+  const act = { type: 'US_PERIOD_ADVANCE', date: '2030-01-01' };
+  const plain = new PoolFlowReducer({ graph: graphWith(AY), horizonEnd }).reduce(fresh(), act, asOf);
+  assert.ok(!('pending' in plain.poolRefillPlan), 'no POOL-basis spending rule: no state key');
+
+  const out = new PoolFlowReducer({ graph: graphWith(AY), horizonEnd, pendingPools: ['fun'] }).reduce(s, act, asOf);
+  const moved = out.next.filter(a => a.type === 'POOL_FLOW_APPLY' && a.to === 'fun').reduce((t, a) => t + a.amountBase, 0);
+  assert.ok(moved > 0);
+  const pending = out.poolRefillPlan.pending;
+  assert.equal(pending.action, 'US_PERIOD_ADVANCE');
+  assert.equal(pending.ccy, 'USD');
+  assert.ok(Math.abs(pending.byPool.fun - moved) < 0.01);
+
+  const st = { ...s, poolRefillPlan: out.poolRefillPlan };
+  assert.ok(Math.abs(pendingInflowUsd(st, 'fun', 'US_PERIOD_ADVANCE', asOf.getTime()) - moved) < 0.01);
+  assert.equal(pendingInflowUsd(st, 'fun', 'SPENDING_REFILL', asOf.getTime()), 0, 'another action: already applied');
+  assert.equal(pendingInflowUsd(st, 'fun', 'US_PERIOD_ADVANCE', D(2031).getTime()), 0, 'a stale plan');
+
+  const pow = new PercentOfWealthSpendingReducer({ basis: WEALTH_BASIS.POOL, poolId: 'fun',
+    rateMode: WEALTH_RATE_MODE.YEARS, years: 3, slice: 'additional', horizonEnd });
+  const spent = pow.reduce({ ...st, liquidityGraph: graphWith(AY) }, act, asOf);
+  assert.ok(Math.abs(spent.percentOfWealth.wealth - moved) < 0.01, 'the bucket as it will stand after the refill');
+});
+

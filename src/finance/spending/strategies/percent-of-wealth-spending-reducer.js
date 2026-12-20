@@ -31,6 +31,19 @@ const MS_PER_YEAR = 365.25 * 24 * 3600 * 1000;
  * leave the last M years' tail unspent. One year or less left spends it all; no horizon (a
  * hand-built reducer) falls back to 1/M.
  */
+/**
+ * Design 151 §14 (F1) — the flow plan's net transfer into `poolId` on this same action, in USD;
+ * 0 when the plan is from another action (already applied) or is absent. The plan is in the
+ * graph's base currency.
+ */
+export function pendingInflowUsd(state, poolId, actionType, dateMs) {
+  const p = state.poolRefillPlan?.pending;
+  if (!p || p.action !== actionType || !(Math.abs((p.at ?? NaN) - dateMs) < 86_400_000)) return 0;
+  const base = p.ccy ?? 'USD';
+  const amt  = p.byPool?.[poolId] ?? 0;
+  return base === 'USD' ? amt : toBaseCurrency(amt, base, 'USD', state);
+}
+
 export function yearsRate(years, dateMs, horizonMs) {
   const left = Number.isFinite(horizonMs) ? (horizonMs - dateMs) / MS_PER_YEAR : Infinity;
   return 1 / Math.max(1, Math.min(years, left));
@@ -142,9 +155,12 @@ export class PercentOfWealthSpendingReducer extends Reducer {
 
     // Measured in USD, the unit usdToExpenseUnits reads; `wealth` is then reported in
     // baseCurrency. An AUD-base sum converted "from USD" overstated it by the rate (#877).
-    const wealthUsd = computeWealthBasis(state, {
+    let wealthUsd = computeWealthBasis(state, {
       basis: this.basis, classes: this.classes, date: new Date(dateMs), baseCurrency: 'USD', poolId: this.poolId,
     });
+    // Design 151 §14 (F1) — the refill planned on THIS advance (+3) lands after this rule (+5)
+    // runs. Without it every harvest is spent a year late, and the first year spends nothing.
+    if (this.basis === WEALTH_BASIS.POOL) wealthUsd += pendingInflowUsd(state, this.poolId, action?.type, dateMs);
     const wealth = toBaseCurrency(wealthUsd, 'USD', this.baseCurrency, state);
     const raw    = usdToExpenseUnits(rate * Math.max(0, wealthUsd), state, this.expensesCurrency) / 12;
     const level  = this._priceLevel(state);

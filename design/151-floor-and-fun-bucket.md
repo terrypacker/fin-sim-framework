@@ -1,7 +1,7 @@
 # 151 — Floor and fun bucket: a laddered floor, with gains harvested into a bucket that discretionary spending draws down
 
 **Status:** ACCEPTED 20 Dec 2026. The owner took every recommendation in §11 (Q1–Q6, decisions recorded there).
-Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. Phase 2 (§4.3) BUILT 20 Dec 2026, see §13. §4.4 is #892.
+Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. Phase 2 (§4.3) BUILT 20 Dec 2026, see §13. The PLAN basis and the planned inflow BUILT 20 Dec 2026, see §14. §4.4 is #892.
 **Related:** design 96 (PERCENT_OF_WEALTH spending), design 97 (liquidity pools: §12.4a pool-flow purchases,
 §20 gates), design 135 (forward ladder, `REAL_AMOUNT`, cover-floor gates), #889 (maturity cash reinvested on the
 day). Raised by a study that found AMORTIZED spending and "floor and upside" are different strategies (the
@@ -286,4 +286,47 @@ whose clause carries it is kept verbatim in `rawGate`, as every gate the table c
 is phase 4.
 
 Tests: FFB-8..11.
+
+## 14. Two corrections from the first deterministic check (20 Dec 2026)
+
+The first deterministic run of the arm found two defects in §4.1–§4.2 as built. Both are corrected here.
+
+**F2 — the floor was counted twice.**
+- Under §4.2 the target amortizes the `over` pools as if all of them were discretionary money.
+- But in this plan those same pools also buy every future ladder rung, so they pay for the floor as well.
+- Spending therefore front-loaded and then declined, where AMORTIZED's rose.
+
+The correction is a second basis for the target:
+
+```
+basis: 'PLAN'
+  D      = (portfolio + this pool + SS PV) / annuityDue(realRate, years) − essential × 12
+  target = min(M, years) × D
+```
+
+- `portfolio` is exactly what the AMORTIZED rule amortizes (`computeGuardrailPortfolioValue`, every drawdown-priority
+  account). SS PV is its `socialSecurityPv`.
+- This pool's claims are added only for accounts that sum leaves out, so a bucket with no drawdown priority is
+  counted once.
+- The subtraction is done in expense units, where the essential slice is stated.
+
+So the bucket's level is AMORTIZED's discretionary level, and the floor is paid out of the same resources once.
+`basis` defaults to `POOLS` (§4.2, unchanged, not written), and PLAN takes no `over`.
+
+**F1 — every harvest was spent a year late.**
+- The spending rule (+5) read the bucket before the same advance's refill, planned at +3 and applied at
+  POSITION_UPDATE, had moved.
+- So year 1 paid only the floor, and every later year spent the previous year's bucket. This departs from Q2's
+  "accept the lag", because the lag turned out not to be small.
+
+The correction has two halves:
+- **In the flow reducer.** When it is given `pendingPools` (the pool a POOL-basis PERCENT_OF_WEALTH rule names; the
+  behavioral registry passes it), it publishes `poolRefillPlan.pending = { action, at, ccy, byPool }`. That is the
+  net cross-account transfer planned into each named pool.
+- **In the spending rule.** It adds that transfer only when the plan was made by the same action on the same day.
+  By any later action the transfer is already in the balance.
+
+Without a POOL-basis rule the key is absent, so no golden moved.
+
+Tests: FFB-12..14, and FFB-7 now checks that the first year sees the refill.
 

@@ -9,14 +9,15 @@
  */
 
 import { toBaseCurrency, currencyOf } from '../fx/to-base-currency.js';
-import { POOL_TARGET_MODE, POOL_CAPACITY_MODE, POOL_SPEND_BASIS, isRemainderTarget } from './liquidity-graph.js';
+import { POOL_TARGET_MODE, POOL_CAPACITY_MODE, POOL_SPEND_BASIS, AMORTIZED_BASIS, isRemainderTarget } from './liquidity-graph.js';
 import { ACCOUNT_TYPE }           from '../assets/account.js';
 import { findLoansForProperty, offsetApplies, loanClock } from '../account-rules/loan-classes.js';
 import { getResidency, primaryPersonKey, getBirthDate } from '../residency-utils.js';
 import { hasAgeGate, isAgeEligible, penaltyFreeSliceOf, penaltyBearingSliceOf,
   decimalAgeAt, unlocksAt as gateOpensAt } from '../account-rules/penalty-free-availability.js';
 import { POOL_ACCESS_MODE } from './liquidity-graph.js';
-import { annuityDueFactor } from '../spending/strategies/amortized-spending-reducer.js';
+import { annuityDueFactor, socialSecurityPv } from '../spending/strategies/amortized-spending-reducer.js';
+import { computeGuardrailPortfolioValue, usdToExpenseUnits } from '../spending/guardrail-portfolio-value.js';
 
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;
 
@@ -603,7 +604,7 @@ export function allPoolMetrics(state, graph, ctx) {
   for (const pool of pools) out[pool.id] = poolMetrics(state, pool, c);
   // §12.2b — remainder targets read the pass above, so they resolve after all of it.
   resolveRemainderTargets(out, pools, ctx);
-  resolveAmortizedTargets(out, pools, ctx);
+  resolveAmortizedTargets(out, pools, ctx, state);
   return out;
 }
 
@@ -620,7 +621,7 @@ export function allPoolMetrics(state, graph, ctx) {
  * @param {Array}  pools - the graph's normalized pools
  * @param {object} ctx   - the metrics context (`horizonMs`, `asOf`)
  */
-function resolveAmortizedTargets(out, pools, ctx) {
+function resolveAmortizedTargets(out, pools, ctx, state) {
   for (const pool of pools) {
     const spec = pool.target;
     if (spec?.mode !== POOL_TARGET_MODE.AMORTIZED_YEARS) continue;
@@ -635,15 +636,51 @@ function resolveAmortizedTargets(out, pools, ctx) {
       if (!(years > 0)) {
         m.target = 0;
       } else {
-        let resources = m.balance;
-        for (const ref of spec.over) resources += out[ref]?.balance ?? 0;
-        const annual = Math.max(0, resources) / annuityDueFactor(spec.realRate, years);
+        const annual = spec.basis === AMORTIZED_BASIS.PLAN
+          ? planDiscretionaryBase(state, pool, ctx, years, spec.realRate)
+          : poolsAnnual(out, m, spec, years);
         m.target = capToBook(Math.min(spec.value, years) * annual, spec, ctx);
       }
     }
     m.shortfall = Math.max(0, m.target - m.balance);
     m.yearsOfCoverTarget = ctx.annualSpend > 0 ? m.target / ctx.annualSpend : null;
   }
+}
+
+/** The POOLS basis: this pool and the `over` pools, amortized. Base currency, per year. */
+function poolsAnnual(out, m, spec, years) {
+  let resources = m.balance;
+  for (const ref of spec.over) resources += out[ref]?.balance ?? 0;
+  return Math.max(0, resources) / annuityDueFactor(spec.realRate, years);
+}
+
+/**
+ * Design 151 §14 — the PLAN basis: the AMORTIZED spending rule's annual level, less the
+ * essential slice, in base currency per year.
+ *
+ * The resources are the AMORTIZED rule's own (every drawdown-priority account, plus the PV of
+ * Social Security still to come), summed in USD and converted to expense units exactly as it
+ * converts them, plus this pool's claims on any account that sum leaves out (a bucket account
+ * with no drawdown priority). The essential slice is subtracted in expense units, where it is
+ * stated, and the remainder converted back. The floor is therefore paid out of the same
+ * resources once, not twice.
+ */
+function planDiscretionaryBase(state, pool, ctx, years, r) {
+  const portfolioUsd = computeGuardrailPortfolioValue(state, 'USD');
+  let ownUsd = 0;
+  for (const c of pool.claims ?? []) {
+    const acct = state[c.key];
+    if (!acct || acct.drawdownPriority != null) continue;       // already in the portfolio
+    ownUsd += toBaseCurrency(claimValueNative(acct, c.sleeves ?? null), currencyOf(acct, 'USD'), 'USD', state);
+  }
+  const ssPv = socialSecurityPv(state, ctx.asOf, years, r);
+  const resourcesUsd = portfolioUsd + ownUsd + ssPv;
+  const unitsPerUsd = usdToExpenseUnits(1, state, ctx.expensesCurrency);
+  if (!(unitsPerUsd > 0)) return 0;
+  const annualUnits = usdToExpenseUnits(Math.max(0, resourcesUsd), state, ctx.expensesCurrency) / annuityDueFactor(r, years);
+  const essentialUnits = 12 * (Number(state?.expenses?.essential) || 0);
+  const discUsd = Math.max(0, annualUnits - essentialUnits) / unitsPerUsd;
+  return toBaseCurrency(discUsd, 'USD', ctx.baseCurrency, state);
 }
 
 /**

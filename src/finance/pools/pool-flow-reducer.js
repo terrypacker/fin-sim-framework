@@ -72,7 +72,8 @@ export class PoolFlowReducer extends Reducer {
    * @param {string}  [opts.expensesCurrency='RESIDENCE']
    */
   constructor({ graph, schedule = null, flowsEnabled = true, baseCurrency = 'USD',
-                expensesCurrency = 'RESIDENCE', inflationExpectation = null, horizonEnd = null } = {}) {
+                expensesCurrency = 'RESIDENCE', inflationExpectation = null, horizonEnd = null,
+                pendingPools = null } = {}) {
     super('Pool Flows', PRIORITY.PRE_PROCESS + 3);   // before RebalanceToTarget (+4)
     this.graph              = graph;
     // Design 109 §6.1 — the shape SCHEDULE, when the plan has one. `graph` stays the fallback
@@ -89,6 +90,11 @@ export class PoolFlowReducer extends Reducer {
     // Design 151 §4.2 — the plan end an AMORTIZED_YEARS target runs its pools to zero at. Set
     // only when some pool uses that mode, so every other graph serializes as before.
     this.horizonEnd = horizonEnd == null ? null : new Date(horizonEnd).toISOString();
+    // Design 151 §14 (F1) — pools whose spending rule reads their balance (`wealthSpendBasis:
+    // POOL`). For these the plan publishes this evaluation's net cross-account transfer, which
+    // the apply reducer moves only after the spending rule (+5) has run. Null for every other
+    // plan, so no state key appears.
+    this.pendingPools = Array.isArray(pendingPools) && pendingPools.length ? [...pendingPools] : null;
     // `SPENDING_REFILL` is design 107 §5.1's paycheck. It runs THIS evaluator rather than a
     // second one: the demand, the gates, the shortfall sharing and the scoped draw are all
     // decisions, and two derivations of one decision is how they come to disagree. What it
@@ -859,6 +865,7 @@ export class PoolFlowReducer extends Reducer {
         adjust:    Object.fromEntries(Object.entries(adjust).map(([k, v]) => [k, +v.toFixed(2)])),
         // Cover-floor refills the rebalancer may sell through a veto; absent when none.
         ...(release.length ? { release } : {}),
+        ...(this.pendingPools ? { pending: _pendingFor(this.pendingPools, transfers, action?.type, asOfMs, this.baseCurrency) } : {}),
       },
     }, transfers);
   }
@@ -867,7 +874,8 @@ export class PoolFlowReducer extends Reducer {
     return { ...super.toJSON(), graph: this.graph, flowsEnabled: this.flowsEnabled,
              baseCurrency: this.baseCurrency, expensesCurrency: this.expensesCurrency,
              ...(this.inflationExpectation != null ? { inflationExpectation: this.inflationExpectation } : {}),
-             ...(this.horizonEnd != null ? { horizonEnd: this.horizonEnd } : {}) };
+             ...(this.horizonEnd != null ? { horizonEnd: this.horizonEnd } : {}),
+             ...(this.pendingPools ? { pendingPools: this.pendingPools } : {}) };
   }
 
   static fromJSON(d) {
@@ -888,6 +896,22 @@ function _gateHalfLives(graph) {
   };
   for (const flow of (graph?.flows ?? [])) walk(flow.gate);
   return [...out].sort((a, b) => a - b);
+}
+
+/**
+ * Design 151 §14 (F1) — the net cross-account transfer this evaluation PLANS into each named
+ * pool, in base currency. Stamped with the action and instant it was planned on: a reader
+ * counts it only on that same action, because by any later one the apply reducer has moved it
+ * into the balance and counting it again would be twice.
+ */
+function _pendingFor(poolIds, transfers, actionType, asOfMs, ccy) {
+  const byPool = Object.fromEntries(poolIds.map(id => [id, 0]));
+  for (const t of transfers) {
+    if (t.to in byPool)   byPool[t.to]   += t.amountBase;
+    if (t.from in byPool) byPool[t.from] -= t.amountBase;
+  }
+  for (const id of poolIds) byPool[id] = +byPool[id].toFixed(2);
+  return { action: actionType ?? null, at: asOfMs, ccy, byPool };
 }
 
 /**

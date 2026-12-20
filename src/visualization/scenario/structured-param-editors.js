@@ -825,7 +825,7 @@ const TARGET_MODE_OPTIONS = Object.freeze([
   // inflation, this one grows with the CPI of its price index.
   ['REAL_AMOUNT',              "real amount (today's money)"],
   // Design 151 §4.2. Listed so a plan that uses it keeps its mode through an edit; its `over`
-  // pools and `realRate` are not drawn yet and ride `targetExtra`, untouched.
+  // pools, `basis` (PLAN, §14) and `realRate` are not drawn yet and ride `targetExtra`, untouched.
   ['AMORTIZED_YEARS',          'years of amortized spend (harvest bucket)'],
 ]);
 

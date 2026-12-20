@@ -121,6 +121,16 @@ export const POOL_TARGET_MODE = Object.freeze({
    *   D      = (Σ balance(over) + balance(this)) / annuityDue(realRate, years to horizon)
    *   target = min(M, years to horizon) × D
    *
+   * `basis: 'PLAN'` (design 151 §14) sizes D from the AMORTIZED spending rule's own sum
+   * instead, net of the floor, and takes no `over`:
+   *
+   *   D      = (portfolio + this pool + SS PV) / annuityDue(realRate, years) − essential
+   *
+   * where `portfolio` is every drawdown-priority account (what AMORTIZED amortizes) and this
+   * pool's claims are added only where that sum leaves them out. Under the POOLS basis the
+   * pools named in `over` also pay for every future floor purchase, so the floor is counted
+   * twice and spending front-loads.
+   *
    * The case it exists for: a "fun bucket" that harvests equity gains after up years and is
    * spent over about M years. Recomputed from balances every period, so the first up year
    * after a slump refills the whole gap without a counter of skipped years, and the bucket
@@ -128,6 +138,14 @@ export const POOL_TARGET_MODE = Object.freeze({
    * §12.2b, because it reads other pools' balances. Null when the run has no horizon.
    */
   AMORTIZED_YEARS: 'AMORTIZED_YEARS',
+});
+
+/** Design 151 — what an AMORTIZED_YEARS target amortizes (see the mode's comment). */
+export const AMORTIZED_BASIS = Object.freeze({
+  /** The pools named in `over`, plus this one. */
+  POOLS: 'POOLS',
+  /** §14 — the AMORTIZED rule's resources (every drawdown account, this pool, SS PV), net of essential. */
+  PLAN: 'PLAN',
 });
 
 /**
@@ -335,17 +353,26 @@ function sizeSpec(raw, what, allowed, defaultMode, { allowMaxFraction = false, a
   if (mode === POOL_TARGET_MODE.AMORTIZED_YEARS) {
     if (!allowAmortized) err(`${what} cannot use AMORTIZED_YEARS; it is a pool target mode only`);
     if (!(out.value > 0) || out.value > 50) err(`${what}.value is a number of years in (0, 50], got ${out.value}`);
-    const over = spec.over;
-    if (!Array.isArray(over) || over.length === 0) {
-      err(`${what} needs a non-empty \`over\` naming the pools whose balances it amortizes `
-        + '(the equity it harvests from). Without one it amortizes only itself.');
+    const basis = spec.basis ?? AMORTIZED_BASIS.POOLS;
+    if (!Object.values(AMORTIZED_BASIS).includes(basis)) {
+      err(`${what}.basis must be ${Object.values(AMORTIZED_BASIS).join(' or ')}, got ${JSON.stringify(spec.basis)}`);
     }
-    if (over.some(id => typeof id !== 'string' || !id)) err(`${what}.over must be pool ids`);
-    if (new Set(over).size !== over.length) err(`${what}.over names the same pool twice, which would count it twice`);
-    out.over = [...over];
+    if (basis === AMORTIZED_BASIS.PLAN) {
+      if (spec.over != null) err(`${what}.over does not apply with basis PLAN, which amortizes every drawdown account`);
+      out.basis = basis;
+    } else {
+      const over = spec.over;
+      if (!Array.isArray(over) || over.length === 0) {
+        err(`${what} needs a non-empty \`over\` naming the pools whose balances it amortizes `
+          + '(the equity it harvests from), or basis PLAN. Without one it amortizes only itself.');
+      }
+      if (over.some(id => typeof id !== 'string' || !id)) err(`${what}.over must be pool ids`);
+      if (new Set(over).size !== over.length) err(`${what}.over names the same pool twice, which would count it twice`);
+      out.over = [...over];
+    }
     out.realRate = num(spec.realRate ?? 0.03, `${what}.realRate`, { min: -0.05, max: 0.1 });
-  } else if (spec.over != null || spec.realRate != null) {
-    err(`${what}.over and .realRate apply only to an AMORTIZED_YEARS target`);
+  } else if (spec.over != null || spec.realRate != null || spec.basis != null) {
+    err(`${what}.over, .basis and .realRate apply only to an AMORTIZED_YEARS target`);
   }
   if (mode === POOL_TARGET_MODE.YEARS_OF_SPEND_REMAINDER
       || (mode === POOL_TARGET_MODE.REAL_AMOUNT && spec.after != null)) {
@@ -1057,7 +1084,7 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
   // resolution order cannot change the answer.
   for (const pool of pools) {
     if (pool.target?.mode !== POOL_TARGET_MODE.AMORTIZED_YEARS) continue;
-    for (const ref of pool.target.over) {
+    for (const ref of pool.target.over ?? []) {
       if (ref === pool.id) {
         err(`pool '${pool.id}' names itself in its AMORTIZED_YEARS \`over\`; its own balance is always counted.`);
       }
