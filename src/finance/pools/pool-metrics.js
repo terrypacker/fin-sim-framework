@@ -332,6 +332,18 @@ export function annualEssentialBase(state, { expensesCurrency = 'RESIDENCE', bas
  * trailing series is kept on pool state (`spendHistory`) rather than recomputed, because a
  * window that predates the run's start is not knowable from the journal.
  */
+/**
+ * Design 151 §15 (F3) — a years-of-spend size never holds more years than the plan has left.
+ * A paycheck that funds a year on the last July of a plan ending in January leaves half of it
+ * unspent at the horizon. Applies only where the context knows the horizon, which today is a
+ * graph with an AMORTIZED_YEARS target (the die-with-zero plans); everywhere else `years`
+ * passes through unchanged and no golden moves.
+ */
+function yearsToHorizon(years, ctx) {
+  if (!Number.isFinite(ctx?.horizonMs) || !Number.isFinite(ctx?.asOf)) return years;
+  return Math.min(years, Math.max(0, (ctx.horizonMs - ctx.asOf) / YEAR_MS));
+}
+
 function spendForSpec(spec, ctx, poolState) {
   if (spec?.spendBasis === POOL_SPEND_BASIS.ESSENTIAL) return ctx.annualEssential ?? 0;
   if (spec?.spendBasis !== POOL_SPEND_BASIS.TRAILING) return ctx.annualSpend;
@@ -379,7 +391,7 @@ function resolveSizeUncapped(spec, ctx, poolState) {
   // nothing.
   if (spec.whenResident != null && ctx.residency !== spec.whenResident) return 0;
   switch (spec.mode) {
-    case POOL_TARGET_MODE.YEARS_OF_SPEND: return spec.value * spendForSpec(spec, ctx, poolState);
+    case POOL_TARGET_MODE.YEARS_OF_SPEND: return yearsToHorizon(spec.value, ctx) * spendForSpec(spec, ctx, poolState);
     case POOL_TARGET_MODE.PERCENT:        return spec.value * (ctx.bookBase ?? 0);
     case POOL_TARGET_MODE.AMOUNT:         return spec.value;
     // Design 135 §3.1. A residual (`after`) is resolved by the second pass, like §12.2b.

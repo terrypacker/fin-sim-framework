@@ -139,11 +139,13 @@ test('FFB-3: the harvest fills the bucket after an up year, holds after a down o
   assert.ok(Math.abs(refill.amountBase - (target - 10_000)) < 0.01, `${refill.amountBase} vs ${target - 10_000}`);
 });
 
-test('FFB-4: yearsRate is 1 / min(M, years left), never above 1', () => {
+test('FFB-4: yearsRate is 1 / min(M, years left); in the last partial year, over the months left', () => {
   const t0 = D(2030).getTime();
   assert.equal(yearsRate(3, t0, t0 + 20 * YEAR_MS), 1 / 3);
   assert.equal(yearsRate(3, t0, t0 + 2 * YEAR_MS), 1 / 2);
-  assert.equal(yearsRate(3, t0, t0 + 0.4 * YEAR_MS), 1, 'under a year left: spend it all');
+  // §15 (F3): 0.4 years left is an annual rate of 2.5, i.e. the whole basis over ~4.8 months.
+  assert.ok(Math.abs(yearsRate(3, t0, t0 + 0.4 * YEAR_MS) - 2.5) < 1e-12, 'under a year left: spend it by the horizon');
+  assert.equal(yearsRate(3, t0, t0 - YEAR_MS), 12, 'at or past the horizon: a month, never infinite');
   assert.equal(yearsRate(3, t0, null), 1 / 3, 'no horizon: 1/M');
 });
 
@@ -348,5 +350,24 @@ test('FFB-14: the plan publishes the refill it will move, and spending counts it
     rateMode: WEALTH_RATE_MODE.YEARS, years: 3, slice: 'additional', horizonEnd });
   const spent = pow.reduce({ ...st, liquidityGraph: graphWith(AY) }, act, asOf);
   assert.ok(Math.abs(spent.percentOfWealth.wealth - moved) < 0.01, 'the bucket as it will stand after the refill');
+});
+
+// ── §15: nothing funded past the horizon (F3) ──────────────────────────────────────────────
+
+test('FFB-15: a years-of-spend target holds no more years than the plan has left, where the horizon is known', () => {
+  const g = normalizeLiquidityGraph({
+    pools: [
+      { id: 'growth', spendOrder: 20, claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+      { id: 'float', spendOrder: 0, claims: [{ key: 'funAccount' }], target: { mode: 'YEARS_OF_SPEND', value: 1 } },
+    ],
+    flows: [],
+  }, ACCOUNTS);
+  const s = state();                                   // monthlyExpenses 10k: a year is 120k
+  const asOf = D(2069, 6, 1).getTime();
+  const half = allPoolMetrics(s, g, poolContext(s, { asOf, horizonMs: D(2070).getTime() }));
+  const left = (D(2070).getTime() - asOf) / YEAR_MS;
+  assert.ok(Math.abs(half.float.target - left * 120_000) < 1e-6, `${half.float.target}: ~half a year, not a year`);
+  assert.equal(allPoolMetrics(s, g, poolContext(s, { asOf, horizonMs: D(2080).getTime() })).float.target, 120_000);
+  assert.equal(allPoolMetrics(s, g, poolContext(s, { asOf })).float.target, 120_000, 'no horizon: unchanged');
 });
 

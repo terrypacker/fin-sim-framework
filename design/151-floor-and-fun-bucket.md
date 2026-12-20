@@ -1,7 +1,7 @@
 # 151 — Floor and fun bucket: a laddered floor, with gains harvested into a bucket that discretionary spending draws down
 
 **Status:** ACCEPTED 20 Dec 2026. The owner took every recommendation in §11 (Q1–Q6, decisions recorded there).
-Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. Phase 2 (§4.3) BUILT 20 Dec 2026, see §13. The PLAN basis and the planned inflow BUILT 20 Dec 2026, see §14. §4.4 is #892.
+Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. Phase 2 (§4.3) BUILT 20 Dec 2026, see §13. The PLAN basis and the planned inflow BUILT 20 Dec 2026, see §14. The end-of-plan fix BUILT 20 Dec 2026, see §15. §4.4 is #892.
 **Related:** design 96 (PERCENT_OF_WEALTH spending), design 97 (liquidity pools: §12.4a pool-flow purchases,
 §20 gates), design 135 (forward ladder, `REAL_AMOUNT`, cover-floor gates), #889 (maturity cash reinvested on the
 day). Raised by a study that found AMORTIZED spending and "floor and upside" are different strategies (the
@@ -329,4 +329,34 @@ The correction has two halves:
 Without a POOL-basis rule the key is absent, so no golden moved.
 
 Tests: FFB-12..14, and FFB-7 now checks that the first year sees the refill.
+
+## 15. Nothing funded past the horizon (20 Dec 2026)
+
+**M = 1.** The owner's intent is that an up year funds the next year's fun and nothing more. With M > 1 the bucket
+holds M years in cash to spend one. That came from my reading of "smooth the spending" at Q1, and the owner has
+corrected it. With M = 1, a down year leaves the next year on the floor. The money not spent stays invested and comes
+back through later, larger refills.
+
+**F3, the last partial year.** The plan ends on a date that the annual resets do not line up with. On the last reset,
+two things still funded a whole year, and whatever fell past the horizon was stranded:
+- **The YEARS rate.** It now spends over the months actually left. The rate is 1 / min(M, years left), floored at one
+  month rather than one year, so with half a year to go it is an annual rate of 2.
+- **A YEARS_OF_SPEND size** (a target or a floor) now holds at most the years left, wherever the context knows the
+  horizon.
+  - Today the horizon is known only for a graph with an AMORTIZED_YEARS target, so no other plan, and no golden,
+    moves.
+  - Extending it to every plan is a separate decision.
+
+Tests: FFB-4 (rewritten) and FFB-15.
+
+**Still open, and not a timing defect.** Social Security lands on top of a ladder sized to the whole floor, and
+nothing routes that surplus anywhere. Whichever cash source the paycheck reaches last keeps it.
+- With the bucket last, the bucket keeps it. It holds about a year of fun once SS starts, and strands it at the
+  horizon.
+- With the bucket ahead of the ladder's cash, the ladder's cash and the US float keep it. This was tried, and left
+  ~\$1M and \$2.2M idle.
+
+The fix is a design question (§16, to come). One option is to size the ladder net of SS. The other is to move a
+source's EXCESS over its own target, ladder cash beyond a floor-year, into the bucket. The owner's Q3 answer has the
+surplus rung proceeds going to the bucket or equity.
 

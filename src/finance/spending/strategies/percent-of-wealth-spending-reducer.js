@@ -44,9 +44,16 @@ export function pendingInflowUsd(state, poolId, actionType, dateMs) {
   return base === 'USD' ? amt : toBaseCurrency(amt, base, 'USD', state);
 }
 
+/**
+ * The YEARS rate (design 151 §4.1): spend the basis over min(M, years left), as an ANNUAL
+ * rate. Design 151 §15 (F3) — in the final partial year it is the basis over the months that
+ * are actually left, so a rate above 1 is the point: with half a year to go the monthly level
+ * is the whole basis over six months. Before, it never spent over less than a year, and the
+ * last year stranded the rest past the horizon. Floored at one month, the cadence it is paid at.
+ */
 export function yearsRate(years, dateMs, horizonMs) {
   const left = Number.isFinite(horizonMs) ? (horizonMs - dateMs) / MS_PER_YEAR : Infinity;
-  return 1 / Math.max(1, Math.min(years, left));
+  return 1 / Math.max(1 / 12, Math.min(years, left));
 }
 
 /**
