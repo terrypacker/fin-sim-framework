@@ -19,6 +19,7 @@ import { AmortizedSpendingReducer } from './strategies/amortized-spending-reduce
 import { PercentOfWealthSpendingReducer, WEALTH_RATE_MODE } from './strategies/percent-of-wealth-spending-reducer.js';
 import { WEALTH_BASIS, WEALTH_CLASS_CHOICES } from './wealth-basis.js';
 import { lastWorkDate } from '../payroll/employment.js';
+import { resolveLiquidityGraph } from '../pools/liquidity-graph.js';
 
 /**
  * Whole years of age as of asOfDate (matches the RMD handlers' _getAge).
@@ -75,6 +76,36 @@ function _wealthSpendStart(context) {
  * writer wins is not a policy, so the loader rejects the pair.
  */
 const LEVEL_SETTERS = ['PERCENT_OF_WEALTH', 'GUARDRAIL', 'EXPLICIT_BANDS', 'AMORTIZED'];
+
+/**
+ * Design 151 §4.1 — a POOL basis must name a pool the plan's liquidity graph has, and takes no
+ * class filter. Checked where params become reducer config, because a missing pool would
+ * otherwise read as an empty one and quietly hold spending at the essential slice for the run.
+ */
+function _assertWealthSpendPool(p, accounts) {
+  const years = p.wealthSpendYears ?? 3;
+  if ((p.wealthSpendRateMode ?? 'FIXED_RATE') === WEALTH_RATE_MODE.YEARS && !(Number(years) >= 1)) {
+    throw new Error(`Wealth Spend Years must be at least 1, got ${JSON.stringify(years)}.`);
+  }
+  if ((p.wealthSpendBasis ?? WEALTH_BASIS.NET_LIQUIDITY) !== WEALTH_BASIS.POOL) return;
+  const id = p.wealthSpendPool;
+  if (typeof id !== 'string' || !id) {
+    throw new Error('Wealth Spend Basis is POOL but Wealth Spend Pool names no pool (design 151 §4.1).');
+  }
+  if ((p.wealthSpendSlice ?? 'discretionary') !== 'additional') {
+    throw new Error('Wealth Spend Basis POOL needs Wealth Spend Slice \'additional\': the pool pays the discretionary '
+      + 'slice on top of the essential one, and any other slice would net the essential slice out of it (design 151 §4.1).');
+  }
+  if (Array.isArray(p.wealthSpendClasses) && p.wealthSpendClasses.length > 0) {
+    throw new Error('Wealth Spend Basis POOL takes no Wealth Spend Classes: the pool\'s claims already say what it holds (design 151 §4.1).');
+  }
+  const graph = resolveLiquidityGraph(p, accounts);
+  const ids = (graph?.pools ?? []).map(x => x.id);
+  if (!ids.includes(id)) {
+    throw new Error(`Wealth Spend Pool '${id}' is not a pool in the liquidity graph`
+      + (ids.length ? ` (pools: ${ids.join(', ')})` : ' (the plan has no liquidity graph)') + '.');
+  }
+}
 
 /**
  * The conflicts in a `spendingStrategy` list, one message each; empty when it is valid.
@@ -214,6 +245,7 @@ export const SPENDING_STRATEGY_REGISTRY = {
   PERCENT_OF_WEALTH: {
     reducers: (context) => {
       const p = context.parameters;
+      _assertWealthSpendPool(p, context.accounts ?? []);
       return [new PercentOfWealthSpendingReducer({
         rateMode:           p.wealthSpendRateMode ?? WEALTH_RATE_MODE.FIXED_RATE,
         rate:               p.wealthSpendRate ?? 0.04,
@@ -230,6 +262,10 @@ export const SPENDING_STRATEGY_REGISTRY = {
         realFloor:          p.wealthSpendRealFloor ?? null,
         expensesCurrency:   p.monthlyExpensesCurrency ?? 'RESIDENCE',
         baseCurrency:       p.guardrailBaseCurrency ?? 'USD',
+        // Design 151 §4.1.
+        poolId:             p.wealthSpendPool ?? null,
+        years:              p.wealthSpendYears ?? 3,
+        horizonEnd:         context.endDate ?? null,
       })];
     },
     paramSchema: () => {
@@ -239,7 +275,7 @@ export const SPENDING_STRATEGY_REGISTRY = {
           key: 'wealthSpendRateMode', label: 'Wealth Spend Rate Mode',
           type: 'Enum', group: 'Spending', mc: false, opt: true,
           options: Object.values(WEALTH_RATE_MODE), defaultValue: WEALTH_RATE_MODE.FIXED_RATE,
-          description: 'How the PERCENT_OF_WEALTH rate is chosen each year: FIXED_RATE uses Wealth Spend Rate; VPW (variable percentage withdrawal) uses the payment that would run the wealth to zero at the VPW end age at the VPW real return, so the rate rises with the primary person\'s age',
+          description: 'How the PERCENT_OF_WEALTH rate is chosen each year: FIXED_RATE uses Wealth Spend Rate; VPW (variable percentage withdrawal) uses the payment that would run the wealth to zero at the VPW end age at the VPW real return, so the rate rises with the primary person\'s age; YEARS spends the basis over Wealth Spend Years, or over the years left to the plan end when fewer remain, so it runs to zero at the end',
           visibleWhen: when,
         },
         {
@@ -267,8 +303,22 @@ export const SPENDING_STRATEGY_REGISTRY = {
           key: 'wealthSpendBasis', label: 'Wealth Spend Basis',
           type: 'Enum', group: 'Spending', mc: false, opt: true,
           options: Object.values(WEALTH_BASIS), defaultValue: WEALTH_BASIS.NET_LIQUIDITY,
-          description: 'What the rate is a percentage of. NET_LIQUIDITY = drawdown accounts the owner can reach now; DRAWDOWN_POOL = every drawdown account, age-locked ones included; NET_WORTH = everything, loans subtracted and speculative assets at zero, so a house sale that is spent can cut spending. Valued at spot, so under this strategy an exchange-rate move changes spending',
+          description: 'What the rate is a percentage of. NET_LIQUIDITY = drawdown accounts the owner can reach now; DRAWDOWN_POOL = every drawdown account, age-locked ones included; NET_WORTH = everything, loans subtracted and speculative assets at zero, so a house sale that is spent can cut spending; POOL = what one liquidity pool holds (Wealth Spend Pool), such as a bucket that gains are harvested into. Valued at spot, so under this strategy an exchange-rate move changes spending',
           visibleWhen: when,
+        },
+        {
+          key: 'wealthSpendPool', label: 'Wealth Spend Pool',
+          type: 'Text', group: 'Spending', mc: false, opt: false,
+          defaultValue: null,
+          description: 'Under the POOL basis, the id of the liquidity pool whose holdings spending is paid from. It must be a pool in the liquidity graph',
+          visibleWhen: { param: 'wealthSpendBasis', equals: 'POOL' },
+        },
+        {
+          key: 'wealthSpendYears', label: 'Wealth Spend Years',
+          type: 'Number', group: 'Spending', mc: false, opt: true,
+          defaultValue: 3,
+          description: 'Under the YEARS rate, how many years the basis is spread over (3 = a third of it each year). Longer is smoother and slower to follow the basis',
+          visibleWhen: { param: 'wealthSpendRateMode', equals: 'YEARS' },
         },
         {
           key: 'wealthSpendClasses', label: 'Wealth Spend Classes',
@@ -280,8 +330,8 @@ export const SPENDING_STRATEGY_REGISTRY = {
         {
           key: 'wealthSpendSlice', label: 'Wealth Spend Slice',
           type: 'Enum', group: 'Spending', mc: false, opt: true,
-          options: ['discretionary', 'both'], defaultValue: 'discretionary',
-          description: "Which expense slice the level sets: 'discretionary' keeps the essential slice where inflation left it, so spending never falls below it; 'both' splits the level by Discretionary Share",
+          options: ['discretionary', 'both', 'additional'], defaultValue: 'discretionary',
+          description: "Which expense slice the level sets: 'discretionary' keeps the essential slice where inflation left it, so spending never falls below it; 'both' splits the level by Discretionary Share; 'additional' makes the level the discretionary slice on top of the essential one, for when different money pays each (the POOL basis requires it)",
           visibleWhen: when,
         },
         {

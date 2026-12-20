@@ -824,6 +824,9 @@ const TARGET_MODE_OPTIONS = Object.freeze([
   // Design 135 §3.1. "today's money" is the whole meaning: AMOUNT is nominal and shrinks with
   // inflation, this one grows with the CPI of its price index.
   ['REAL_AMOUNT',              "real amount (today's money)"],
+  // Design 151 §4.2. Listed so a plan that uses it keeps its mode through an edit; its `over`
+  // pools and `realRate` are not drawn yet and ride `targetExtra`, untouched.
+  ['AMORTIZED_YEARS',          'years of amortized spend (harvest bucket)'],
 ]);
 
 /**
@@ -1102,6 +1105,8 @@ const SIZE_BOUNDS = Object.freeze({
   AMOUNT:         { min: '0', max: null, step: '1000', title: 'A figure in the valuation base currency.' },
   REAL_AMOUNT:    { min: '0', max: null, step: '1000',
     title: "A figure in today's money (sim-start prices), grown each year by the CPI of its price index." },
+  AMORTIZED_YEARS: { min: '1', max: '50', step: '0.5',
+    title: 'Years of the spend that runs this pool and its source pools to zero at the plan end.' },
   BALANCE:        null,
   OFFSET_CAP:     null,
   '':             null,

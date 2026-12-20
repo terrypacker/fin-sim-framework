@@ -72,7 +72,7 @@ export class PoolFlowReducer extends Reducer {
    * @param {string}  [opts.expensesCurrency='RESIDENCE']
    */
   constructor({ graph, schedule = null, flowsEnabled = true, baseCurrency = 'USD',
-                expensesCurrency = 'RESIDENCE', inflationExpectation = null } = {}) {
+                expensesCurrency = 'RESIDENCE', inflationExpectation = null, horizonEnd = null } = {}) {
     super('Pool Flows', PRIORITY.PRE_PROCESS + 3);   // before RebalanceToTarget (+4)
     this.graph              = graph;
     // Design 109 §6.1 — the shape SCHEDULE, when the plan has one. `graph` stays the fallback
@@ -86,6 +86,9 @@ export class PoolFlowReducer extends Reducer {
     // same one a TIPS ladder's rungs are priced with (design 125), so the gate and the purchase
     // read one real yield. Null = trailing (design 121), as for the ladder.
     this.inflationExpectation = inflationExpectation;
+    // Design 151 §4.2 — the plan end an AMORTIZED_YEARS target runs its pools to zero at. Set
+    // only when some pool uses that mode, so every other graph serializes as before.
+    this.horizonEnd = horizonEnd == null ? null : new Date(horizonEnd).toISOString();
     // `SPENDING_REFILL` is design 107 §5.1's paycheck. It runs THIS evaluator rather than a
     // second one: the demand, the gates, the shortfall sharing and the scoped draw are all
     // decisions, and two derivations of one decision is how they come to disagree. What it
@@ -502,6 +505,7 @@ export class PoolFlowReducer extends Reducer {
       // gates and the telemetry below already run on, so a period cannot report a wrapper as
       // locked while deciding on a date that says it is open.
       asOf:             asOfMs,
+      horizonMs:        this.horizonEnd != null ? Date.parse(this.horizonEnd) : null,
     });
 
     const prior   = state.liquidityPools ?? {};
@@ -854,7 +858,8 @@ export class PoolFlowReducer extends Reducer {
   toJSON() {
     return { ...super.toJSON(), graph: this.graph, flowsEnabled: this.flowsEnabled,
              baseCurrency: this.baseCurrency, expensesCurrency: this.expensesCurrency,
-             ...(this.inflationExpectation != null ? { inflationExpectation: this.inflationExpectation } : {}) };
+             ...(this.inflationExpectation != null ? { inflationExpectation: this.inflationExpectation } : {}),
+             ...(this.horizonEnd != null ? { horizonEnd: this.horizonEnd } : {}) };
   }
 
   static fromJSON(d) {

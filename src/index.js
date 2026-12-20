@@ -298,7 +298,7 @@ import { buildMonthPeriod, buildUsCalendarYear, buildAuFiscalYear, applyTo } fro
 import { Period, PeriodRelationship, PeriodService } from './finance/period/period-service.js';
 import { Person, PAYROLL_ELECTION_FIELDS } from './finance/person.js';
 import { LIQUIDITY_AXIS_TARGET_PARAMS, isLiquidityAxisKey, bakeLiquidityAxes } from './finance/pools/liquidity-axis-bake.js';
-import { POOL_TARGET_MODE, graphUsesRealYield, isRemainderTarget, POOL_SPEND_BASIS, POOL_ACCESS_MODE, POOL_CAPACITY_MODE, FLOW_CADENCE, POOL_DRAWDOWN_BASIS, POOL_GATE_SCOPE, PROBLEM_SEVERITY, blockingProblems, FLOW_EXECUTOR, depositKeyFor, purchaseTargetFor, normalizeLiquidityGraph, compileToDrawdownSequence, poolsClaimingClass, resolveLiquidityGraph, collectAuthoredGraphProblems, resolveLiquidityGraphSchedule, activeGraphAt } from './finance/pools/liquidity-graph.js';
+import { POOL_TARGET_MODE, graphUsesRealYield, graphUsesAmortizedTarget, isRemainderTarget, POOL_SPEND_BASIS, POOL_ACCESS_MODE, POOL_CAPACITY_MODE, FLOW_CADENCE, POOL_DRAWDOWN_BASIS, POOL_GATE_SCOPE, PROBLEM_SEVERITY, blockingProblems, FLOW_EXECUTOR, depositKeyFor, purchaseTargetFor, normalizeLiquidityGraph, compileToDrawdownSequence, poolsClaimingClass, resolveLiquidityGraph, collectAuthoredGraphProblems, resolveLiquidityGraphSchedule, activeGraphAt } from './finance/pools/liquidity-graph.js';
 import { POOL_AXIS_PROBLEM_KIND, poolAxisProblems, targetVocabularyProblems } from './finance/pools/pool-axis-hygiene.js';
 import { PoolFlowApplyReducer } from './finance/pools/pool-flow-apply-reducer.js';
 import { PoolFlowReducer } from './finance/pools/pool-flow-reducer.js';
@@ -369,11 +369,11 @@ import { GUARDRAIL_MIN_CHECK_GAP_MS, GuardrailAnnualCheckReducer } from './finan
 import { GuardrailBaselineApplyReducer } from './finance/spending/strategies/guardrail-baseline-apply-reducer.js';
 import { LateLifeCareApplyReducer } from './finance/spending/strategies/late-life-care-apply-reducer.js';
 import { LateLifeCareHandler } from './finance/spending/strategies/late-life-care-handler.js';
-import { WEALTH_RATE_MODE, vpwRate, PercentOfWealthSpendingReducer } from './finance/spending/strategies/percent-of-wealth-spending-reducer.js';
+import { WEALTH_RATE_MODE, yearsRate, vpwRate, PercentOfWealthSpendingReducer } from './finance/spending/strategies/percent-of-wealth-spending-reducer.js';
 import { RegimeAwareSpendingReducer } from './finance/spending/strategies/regime-aware-spending-reducer.js';
 import { RetirementDateHandler } from './finance/spending/strategies/retirement-date-handler.js';
 import { lastFullYear, finalYearStartMs, usesAmortized, failureExcusedFrom, isExcusedShortfall } from './finance/spending/terminal-shortfall.js';
-import { WEALTH_BASIS, WEALTH_CLASS_CHOICES, computeWealthBasis } from './finance/spending/wealth-basis.js';
+import { WEALTH_BASIS, poolWealth, WEALTH_CLASS_CHOICES, computeWealthBasis } from './finance/spending/wealth-basis.js';
 import { createBalanceSampler, withBalances, buildAccountFlows, checkJournalContinuity, checkFlowTiesToStock, checkFlowInvariant } from './finance/spending-reporting/account-flow-tie.js';
 import { SPEND_TIER, REPORT_CATEGORY, CATEGORY_TIER, classifyDebit, classifiedActionTypes } from './finance/spending-reporting/spending-classification.js';
 import { loanBalanceKeys, buildSpendingCube, SpendingCubeBuilder, checkClassificationTotal, spendingSummary, categoriesByValue } from './finance/spending-reporting/spending-cube.js';
@@ -2204,6 +2204,7 @@ export const Finance = {
   bakeLiquidityAxes,
   POOL_TARGET_MODE,
   graphUsesRealYield,
+  graphUsesAmortizedTarget,
   isRemainderTarget,
   POOL_SPEND_BASIS,
   POOL_ACCESS_MODE,
@@ -2435,6 +2436,7 @@ export const Finance = {
   LateLifeCareApplyReducer,
   LateLifeCareHandler,
   WEALTH_RATE_MODE,
+  yearsRate,
   vpwRate,
   PercentOfWealthSpendingReducer,
   RegimeAwareSpendingReducer,
@@ -2445,6 +2447,7 @@ export const Finance = {
   failureExcusedFrom,
   isExcusedShortfall,
   WEALTH_BASIS,
+  poolWealth,
   WEALTH_CLASS_CHOICES,
   computeWealthBasis,
   createBalanceSampler,

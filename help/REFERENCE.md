@@ -9,11 +9,11 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-285 parameters · 44 farm record parameters · 37 panels · 15 node types (242 fields) · 199 action types · 108 tools · 494 state field types · 96 topics · 158 design docs
+287 parameters · 44 farm record parameters · 37 panels · 15 node types (242 fields) · 199 action types · 108 tools · 494 state field types · 96 topics · 159 design docs
 
 ---
 
-## Parameters (285)
+## Parameters (287)
 
 Every configurable parameter, from `IntlRetirementScenario.buildFullParamSchema()`, then
 the other scenario classes' own params (`via SCENARIO (<scenarioId>)`).
@@ -496,7 +496,7 @@ scenario's own schema), which is where to go to change it.
   First year to convert; null = primary person's retirement year
   *Not read: the Roth Conversion Schedule is non-empty and in REPLACE mode, so it decides every year. Empty the schedule or switch its mode to OVERLAY to use this.*
 
-### Spending (55)
+### Spending (57)
 
 - **`ageBandDeclineRate`** — Age-Band Decline Rate · `Number` · default — · sweep: mc+opt · conditional · via US_RETIREMENT
   Convenience: a single real %/yr decline anchored at the primary person's retirement age. When set, overrides Spending Age Bands with a synthesized one-band glide (e.g. -0.01 = Blanchett's ~1%/yr smile)
@@ -582,22 +582,24 @@ scenario's own schema), which is where to go to change it.
   Absolute monthly spend per age band: each band is { startAge, monthlyAmount } in base-year currency; compounded to nominal by the residence price level at band transitions. The lever for "optimal monthly expense amount per age band" (design 38 §6.1).
 - **`spendingStrategy`** — Spending Strategy · `EnumMulti` · default `FIXED` · one of `FIXED`, `REGIME_AWARE`, `GUARDRAIL`, `EXPENSE_EVENTS`, `AGE_BANDED`, `EXPLICIT_BANDS`, `AMORTIZED`, `PERCENT_OF_WEALTH` · sweep: opt · via US_RETIREMENT
   Active spending strategies; FIXED = inflation-adjusted scalar (default), REGIME_AWARE = cut discretionary under economic-stress regimes, GUARDRAIL = Guyton-Klinger withdrawal-rate bands, EXPENSE_EVENTS = dated one-off expenses in a chosen currency, optionally funded from a nominated account (design 86 G8/G9; supersedes HEALTHCARE, which is now the `healthcare` category), AGE_BANDED = age-driven real spending smile (go-go/slow-go/no-go), EXPLICIT_BANDS = absolute monthly amount per age band (design 38 §6.1), AMORTIZED = each year spend what runs the portfolio plus remaining Social Security to zero at the plan end, never below the essential slice, PERCENT_OF_WEALTH = each year spend a percentage (fixed, or VPW by age) of a chosen wealth measure (design 96)
-- **`wealthSpendBasis`** — Wealth Spend Basis · `Enum` · default `NET_LIQUIDITY` · one of `NET_LIQUIDITY`, `DRAWDOWN_POOL`, `NET_WORTH` · sweep: opt · conditional · via US_RETIREMENT
-  What the rate is a percentage of. NET_LIQUIDITY = drawdown accounts the owner can reach now; DRAWDOWN_POOL = every drawdown account, age-locked ones included; NET_WORTH = everything, loans subtracted and speculative assets at zero, so a house sale that is spent can cut spending. Valued at spot, so under this strategy an exchange-rate move changes spending
+- **`wealthSpendBasis`** — Wealth Spend Basis · `Enum` · default `NET_LIQUIDITY` · one of `NET_LIQUIDITY`, `DRAWDOWN_POOL`, `NET_WORTH`, `POOL` · sweep: opt · conditional · via US_RETIREMENT
+  What the rate is a percentage of. NET_LIQUIDITY = drawdown accounts the owner can reach now; DRAWDOWN_POOL = every drawdown account, age-locked ones included; NET_WORTH = everything, loans subtracted and speculative assets at zero, so a house sale that is spent can cut spending; POOL = what one liquidity pool holds (Wealth Spend Pool), such as a bucket that gains are harvested into. Valued at spot, so under this strategy an exchange-rate move changes spending
 - **`wealthSpendCeilingPct`** — Wealth Spend Ceiling % · `Number` · default — · sweep: opt · conditional · via US_RETIREMENT
   Largest real rise in a year (0.05 = 5%); empty = no cap
 - **`wealthSpendClasses`** — Wealth Spend Classes · `EnumMulti` · default — · one of `EQUITY`, `BOND`, `CASH`, `GOLD`, `REAL_ESTATE`, `PRIVATE_EQUITY`, `COLLECTIBLE` · conditional · via US_RETIREMENT
   Asset classes the basis counts; empty counts all. With a filter set, a basis holding value the model cannot classify stops the run with an error rather than guess. Under NET_WORTH, loans are always subtracted
 - **`wealthSpendFloorPct`** — Wealth Spend Floor % · `Number` · default — · sweep: opt · conditional · via US_RETIREMENT
   Largest real cut in a year (0.025 = 2.5%); empty = no limit
+- **`wealthSpendPool`** — Wealth Spend Pool · `Text` · default — · conditional · via US_RETIREMENT
+  Under the POOL basis, the id of the liquidity pool whose holdings spending is paid from. It must be a pool in the liquidity graph
 - **`wealthSpendRate`** — Wealth Spend Rate · `Number` · default `0.04` · sweep: mc+opt · conditional · via US_RETIREMENT
   Fraction of the wealth basis spent each year under FIXED_RATE (0.04 = 4%), re-derived yearly from current wealth, so spending follows the portfolio and the plan does not run out unless an essential floor holds spending up
-- **`wealthSpendRateMode`** — Wealth Spend Rate Mode · `Enum` · default `FIXED_RATE` · one of `FIXED_RATE`, `VPW` · sweep: opt · conditional · via US_RETIREMENT
-  How the PERCENT_OF_WEALTH rate is chosen each year: FIXED_RATE uses Wealth Spend Rate; VPW (variable percentage withdrawal) uses the payment that would run the wealth to zero at the VPW end age at the VPW real return, so the rate rises with the primary person's age
+- **`wealthSpendRateMode`** — Wealth Spend Rate Mode · `Enum` · default `FIXED_RATE` · one of `FIXED_RATE`, `VPW`, `YEARS` · sweep: opt · conditional · via US_RETIREMENT
+  How the PERCENT_OF_WEALTH rate is chosen each year: FIXED_RATE uses Wealth Spend Rate; VPW (variable percentage withdrawal) uses the payment that would run the wealth to zero at the VPW end age at the VPW real return, so the rate rises with the primary person's age; YEARS spends the basis over Wealth Spend Years, or over the years left to the plan end when fewer remain, so it runs to zero at the end
 - **`wealthSpendRealFloor`** — Wealth Spend Real Floor · `Number` · default — · sweep: opt · conditional · via US_RETIREMENT
   Monthly spending never set below this, in today's money in the expense currency; empty = none
-- **`wealthSpendSlice`** — Wealth Spend Slice · `Enum` · default `discretionary` · one of `discretionary`, `both` · sweep: opt · conditional · via US_RETIREMENT
-  Which expense slice the level sets: 'discretionary' keeps the essential slice where inflation left it, so spending never falls below it; 'both' splits the level by Discretionary Share
+- **`wealthSpendSlice`** — Wealth Spend Slice · `Enum` · default `discretionary` · one of `discretionary`, `both`, `additional` · sweep: opt · conditional · via US_RETIREMENT
+  Which expense slice the level sets: 'discretionary' keeps the essential slice where inflation left it, so spending never falls below it; 'both' splits the level by Discretionary Share; 'additional' makes the level the discretionary slice on top of the essential one, for when different money pays each (the POOL basis requires it)
 - **`wealthSpendSmoothing`** — Wealth Spend Smoothing · `Number` · default `0` · sweep: opt · conditional · via US_RETIREMENT
   Weight kept on last year's level, re-priced for inflation, 0 to 0.99 (0 = follow wealth fully; about 0.7 is the endowment convention)
 - **`wealthSpendStart`** — Wealth Spend Start · `Date` · default — · conditional · via US_RETIREMENT
@@ -606,6 +608,8 @@ scenario's own schema), which is where to go to change it.
   Age of the primary person at which the VPW rate would have spent the wealth to zero. The rate is never above 100%
 - **`wealthSpendVpwRealReturn`** — VPW Real Return · `Number` · default `0.04` · sweep: opt · conditional · via US_RETIREMENT
   Real return the VPW rate assumes (0.04 = 4%). Higher gives a higher rate at every age
+- **`wealthSpendYears`** — Wealth Spend Years · `Number` · default `3` · sweep: opt · conditional · via US_RETIREMENT
+  Under the YEARS rate, how many years the basis is spread over (3 = a third of it each year). Longer is smoother and slower to follow the basis
 - **`withinTierDraw`** — Within-Tier Draw · `Enum` · default `SEQUENTIAL` · one of `SEQUENTIAL`, `EQUAL`, `PROPORTIONAL` · sweep: opt · via SCENARIO
   How accounts sharing one drawdown tier (equal priority) split a withdrawal. SEQUENTIAL drains one member fully before the next (default). EQUAL splits the tier's draw evenly across members (residual redistributes when one is capped). PROPORTIONAL splits by each member's available balance — e.g. draw two Roths together pro-rata.
 
@@ -2996,7 +3000,7 @@ what the in-app panel keys on.
 | [Security](nodes/security.md) | node | 209 | 3 panels · design 94, 66, 93, 150 |
 | [Social Security](concepts/social-security.md) | concept | 391 | 2 panels · 1 param · 3 actions · design 118, 30 |
 | [Spending](panels/spending.md) | panel | 209 | 1 panel · design 89 |
-| [The Spending Rule](concepts/spending-rule.md) | concept | 393 | 1 panel · 31 params · design 89, 96 |
+| [The Spending Rule](concepts/spending-rule.md) | concept | 397 | 1 panel · 33 params · design 89, 96 |
 | [Starting Conditions](concepts/starting-conditions.md) | concept | 387 | 16 params · 1 tool · design 141, 99 |
 | [State](panels/state-panel.md) | panel | 181 | 1 panel |
 | [Stochastic Return Paths](concepts/stochastic-return-paths.md) | concept | 400 | 2 panels · 23 params · design 74, 90, 102, 121, 129, 131, 133 |
@@ -3010,7 +3014,7 @@ what the in-app panel keys on.
 
 ---
 
-## Design documents (158)
+## Design documents (159)
 
 Tier 3 — the full argument behind each mechanic, in `design/`. The title is each
 file's own H1, read out of it; there is no summary column, because a one-line precis
@@ -3174,6 +3178,7 @@ between 10 and 11.
 | [`148-au-forex-on-brokerage-cash-sleeves.md`](../design/148-au-forex-on-brokerage-cash-sleeves.md) | Design 148 — Div 775 on the USD cash sleeve of an AU resident's investment account (#865) |
 | [`149-us-basis-of-foreign-currency-lots.md`](../design/149-us-basis-of-foreign-currency-lots.md) | Design 149 — The USD basis of a US person's foreign-currency lots (#871) |
 | [`150-pfic-mark-to-market.md`](../design/150-pfic-mark-to-market.md) | Design 150 — §1296 mark-to-market for a US person's AU-domiciled funds (#844) |
+| [`151-floor-and-fun-bucket.md`](../design/151-floor-and-fun-bucket.md) | 151 — Floor and fun bucket: a laddered floor, with gains harvested into a bucket that discretionary spending draws down |
 | [`bus-unification-plan.md`](../design/bus-unification-plan.md) | Bus Unification Plan |
 | [`inconsistencies.md`](../design/inconsistencies.md) | Inconsistencies, Rework Candidates, and Open Questions |
 | [`requirements.md`](../design/requirements.md) | Requirements Tracker |

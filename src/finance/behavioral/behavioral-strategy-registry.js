@@ -27,7 +27,7 @@ import { ACCOUNT_ROLES }                       from '../state/account-roles.js';
 import { PoolFlowReducer }                     from '../pools/pool-flow-reducer.js';
 import { SpendingRefillHandler }               from '../handlers/spending-refill-handler.js';
 import { PoolFlowApplyReducer }                from '../pools/pool-flow-apply-reducer.js';
-import { resolveLiquidityGraph, resolveLiquidityGraphSchedule, graphUsesRealYield } from '../pools/liquidity-graph.js';
+import { resolveLiquidityGraph, resolveLiquidityGraphSchedule, graphUsesRealYield, graphUsesAmortizedTarget } from '../pools/liquidity-graph.js';
 import {
   ALLOCATION_OPTIMIZED_MODE, synthesizeTargetAllocation, presentAllocations,
   buildAllocWeightSchema, DEFAULT_ALLOC_WEIGHTS,
@@ -751,6 +751,8 @@ export const BEHAVIORAL_STRATEGY_REGISTRY = {
           // Design 135 §3.2 — only when a `realYieldOver` clause reads it, so a graph
           // without one serializes exactly as before.
           inflationExpectation: graphUsesRealYield(graph, schedule) ? tipsExpectationSpec(p) : null,
+          // Design 151 §4.2 — only when a pool is sized AMORTIZED_YEARS, for the same reason.
+          horizonEnd: graphUsesAmortizedTarget(graph, schedule) ? (context.endDate ?? null) : null,
         }),
         new PoolFlowApplyReducer({ accountService: context.accountService, graph, schedule, accounts,
           // Design 135 §3.3 — only when some account is a forward ladder, so every other

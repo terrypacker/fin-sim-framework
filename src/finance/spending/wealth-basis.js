@@ -13,6 +13,8 @@ import { computeNetWorth } from '../derived-metrics/net-worth.js';
 import { computeGuardrailPortfolioValue } from './guardrail-portfolio-value.js';
 import { buildAllocationCube, CUBE_SOURCE } from '../allocation-reporting/allocation-cube.js';
 import { ASSET_CLASS } from '../allocation-reporting/asset-class.js';
+import { claimValueNative } from '../pools/pool-metrics.js';
+import { toBaseCurrency, currencyOf } from '../fx/to-base-currency.js';
 
 /**
  * The wealth a PERCENT_OF_WEALTH spend is a percentage of (design 96 §4).
@@ -26,12 +28,33 @@ import { ASSET_CLASS } from '../allocation-reporting/asset-class.js';
  *   NET_LIQUIDITY  drawdown accounts the owner can reach at this date (the control metric)
  *   DRAWDOWN_POOL  every drawdown account, age-gated or not (the guardrail's portfolio)
  *   NET_WORTH      everything recognised, loans negative, speculative assets at zero
+ *   POOL           what one liquidity-graph pool's claims hold (design 151 §4.1)
  */
 export const WEALTH_BASIS = Object.freeze({
   NET_LIQUIDITY: 'NET_LIQUIDITY',
   DRAWDOWN_POOL: 'DRAWDOWN_POOL',
   NET_WORTH:     'NET_WORTH',
+  POOL:          'POOL',
 });
+
+/**
+ * Design 151 §4.1 — what one pool of the LIVE graph holds, in `baseCurrency`: the same
+ * holdings-first claim value the pool metrics read (`claimValueNative`), from the accounts
+ * directly rather than the cube, so it does not depend on when the flow reducer last stamped
+ * it. The live graph is `state.liquidityGraph` (design 109 lets it change mid-run); a shape
+ * that has no such pool holds nothing, so the basis is zero there.
+ */
+export function poolWealth(state, poolId, baseCurrency = 'USD') {
+  const pool = (state?.liquidityGraph?.pools ?? []).find(p => p.id === poolId);
+  if (!pool) return 0;
+  let total = 0;
+  for (const { key, sleeves } of pool.claims ?? []) {
+    const account = state[key];
+    if (!account || typeof account !== 'object') continue;
+    total += toBaseCurrency(claimValueNative(account, sleeves ?? null), currencyOf(account, baseCurrency), baseCurrency, state);
+  }
+  return total;
+}
 
 /** The asset classes a basis may be filtered to (UNKNOWN and LIABILITY are not choices). */
 export const WEALTH_CLASS_CHOICES = Object.freeze([
@@ -64,8 +87,13 @@ function _inScope(basis, entry, state, date) {
  * @param {string}   [opts.baseCurrency='USD']
  * @returns {number}
  */
-export function computeWealthBasis(state, { basis = WEALTH_BASIS.NET_LIQUIDITY, classes = null, date = null, baseCurrency = 'USD' } = {}) {
+export function computeWealthBasis(state, { basis = WEALTH_BASIS.NET_LIQUIDITY, classes = null, date = null, baseCurrency = 'USD',
+  poolId = null } = {}) {
   if (!WEALTH_BASIS[basis]) throw new Error(`Unknown wealth basis "${basis}"`);
+  if (basis === WEALTH_BASIS.POOL) {
+    if (classes != null) throw new Error('Wealth basis POOL takes no class filter: the pool\'s claims already say what it holds (design 151 §4.1).');
+    return poolWealth(state, poolId, baseCurrency);
+  }
   if (classes == null) {
     if (basis === WEALTH_BASIS.NET_WORTH)     return computeNetWorth(state, baseCurrency);
     if (basis === WEALTH_BASIS.DRAWDOWN_POOL) return computeGuardrailPortfolioValue(state, baseCurrency);

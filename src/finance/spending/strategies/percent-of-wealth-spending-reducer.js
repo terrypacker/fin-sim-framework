@@ -20,7 +20,21 @@ import { toBaseCurrency }       from '../../fx/to-base-currency.js';
 export const WEALTH_RATE_MODE = Object.freeze({
   FIXED_RATE: 'FIXED_RATE',   // one authored rate, every year
   VPW:        'VPW',          // variable percentage withdrawal: an annuity to an end age
+  YEARS:      'YEARS',        // design 151 §4.1: spend the basis over M years, 1 / min(M, years left)
 });
+
+const MS_PER_YEAR = 365.25 * 24 * 3600 * 1000;
+
+/**
+ * Design 151 §4.1 — the YEARS rate: spend the basis over `years` years, `1 / min(years, years
+ * to the horizon)`. The `min` is what runs the basis to zero AT the horizon: a plain 1/M would
+ * leave the last M years' tail unspent. One year or less left spends it all; no horizon (a
+ * hand-built reducer) falls back to 1/M.
+ */
+export function yearsRate(years, dateMs, horizonMs) {
+  const left = Number.isFinite(horizonMs) ? (horizonMs - dateMs) / MS_PER_YEAR : Infinity;
+  return 1 / Math.max(1, Math.min(years, left));
+}
 
 /**
  * The VPW rate at `age`: the payment, made at the start of each year, that runs a balance of 1
@@ -38,7 +52,7 @@ export function vpwRate(age, { realReturn = 0.04, endAge = 100 } = {}) {
  * Once a year, on the residence country's period advance and from the start date on, it SETS
  * the household's monthly spending (design 96 D5: a level, not a nudge):
  *
- *   rate    = wealthSpendRate, or the VPW rate for the primary person's age
+ *   rate    = wealthSpendRate, the VPW rate for the primary person's age, or YEARS' 1/min(M, years left)
  *   target  = rate × wealth basis / 12, in the expense figure's units
  *   target  = smoothing × last target (re-priced) + (1 − smoothing) × target      (§6.1)
  *   target  = within [last × (1 − floorPct), last × (1 + ceilingPct)], real          (§6.2)
@@ -49,7 +63,10 @@ export function vpwRate(age, { realReturn = 0.04, endAge = 100 } = {}) {
  *
  * Slice (§5.2): `discretionary` holds essential where inflation left it and puts the whole
  * adjustment into discretionary, floored at zero; `both` splits the level by the
- * discretionary share. Units follow AMORTIZED: wealth is valued in spot USD and converted
+ * discretionary share. `additional` (design 151 §4.1) makes the level the discretionary slice
+ * itself, ON TOP of essential: the money that pays it is not the money that pays the floor
+ * (a harvest bucket over a laddered floor), so the floor must not be netted out of it. Every
+ * limiter then bounds the discretionary slice. Units follow AMORTIZED: wealth is valued in spot USD and converted
  * into the expense figure's units (`usdToExpenseUnits`), so under PERCENT_OF_WEALTH an FX move
  * changes spending (§7), which FIXED's anchor deliberately prevents.
  *
@@ -67,6 +84,7 @@ export class PercentOfWealthSpendingReducer extends Reducer {
     basis = WEALTH_BASIS.NET_LIQUIDITY, classes = null, slice = 'discretionary', discretionaryShare = 0.30,
     startDate = null, smoothing = 0, ceilingPct = null, floorPct = null, realFloor = null,
     expensesCurrency = 'RESIDENCE', baseCurrency = 'USD',
+    poolId = null, years = 3, horizonEnd = null,
   } = {}) {
     super('Percent-of-Wealth Spending', PRIORITY.PRE_PROCESS + 5);
     this.reducedActionTypes = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE'];
@@ -85,6 +103,10 @@ export class PercentOfWealthSpendingReducer extends Reducer {
     this.realFloor          = realFloor;
     this.expensesCurrency   = expensesCurrency;
     this.baseCurrency       = baseCurrency;
+    // Design 151 §4.1 — the POOL basis's pool, and the YEARS rate's M and horizon (plan end).
+    this.poolId             = poolId;
+    this.years              = years;
+    this.horizonMs          = horizonEnd == null ? null : new Date(horizonEnd).getTime();
   }
 
   /** The index the expense figure is grown by (same pairing as the essential floor). */
@@ -114,12 +136,14 @@ export class PercentOfWealthSpendingReducer extends Reducer {
       if (!primary?.birthDate) return this.newState(state);
       age  = getAge(new Date(primary.birthDate), new Date(dateMs));
       rate = vpwRate(age, { realReturn: this.vpwRealReturn, endAge: this.vpwEndAge });
+    } else if (this.rateMode === WEALTH_RATE_MODE.YEARS) {
+      rate = yearsRate(this.years, dateMs, this.horizonMs);
     }
 
     // Measured in USD, the unit usdToExpenseUnits reads; `wealth` is then reported in
     // baseCurrency. An AUD-base sum converted "from USD" overstated it by the rate (#877).
     const wealthUsd = computeWealthBasis(state, {
-      basis: this.basis, classes: this.classes, date: new Date(dateMs), baseCurrency: 'USD',
+      basis: this.basis, classes: this.classes, date: new Date(dateMs), baseCurrency: 'USD', poolId: this.poolId,
     });
     const wealth = toBaseCurrency(wealthUsd, 'USD', this.baseCurrency, state);
     const raw    = usdToExpenseUnits(rate * Math.max(0, wealthUsd), state, this.expensesCurrency) / 12;
@@ -140,6 +164,8 @@ export class PercentOfWealthSpendingReducer extends Reducer {
     if (this.slice === 'both') {
       essential     = target * (1 - this.discretionaryShare);
       discretionary = target * this.discretionaryShare;
+    } else if (this.slice === 'additional') {
+      discretionary = Math.max(0, target);
     } else {
       discretionary = Math.max(0, target - essential);
     }

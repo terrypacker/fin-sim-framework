@@ -1,0 +1,226 @@
+/*
+ * Copyright (c) 2026 Terry Packer.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+/**
+ * floor-fun-bucket.test.mjs — design 151 phase 1.
+ *
+ * FFB-1..3: the AMORTIZED_YEARS pool target (§4.2) — validation, resolution, and the flow that
+ * fills it. FFB-4..6: the POOL wealth basis and the YEARS rate (§4.1). FFB-7: both through the
+ * full load path, because a horizon or a pool id that never reaches the reducers is inert and
+ * every unit test above would still pass.
+ */
+
+import { test } from 'node:test';
+import assert   from 'node:assert/strict';
+
+import { normalizeLiquidityGraph, graphUsesAmortizedTarget } from '../../src/finance/pools/liquidity-graph.js';
+import { allPoolMetrics, poolContext } from '../../src/finance/pools/pool-metrics.js';
+import { PoolFlowReducer }   from '../../src/finance/pools/pool-flow-reducer.js';
+import { ACCOUNT_TYPE, USD, CheckingAccount } from '../../src/finance/assets/account.js';
+import { BrokerageAccount }  from '../../src/finance/assets/investment-account.js';
+import { Holding }           from '../../src/finance/holdings/holding.js';
+import { ALLOCATION }        from '../../src/finance/holdings/allocation.js';
+import { annuityDueFactor }  from '../../src/finance/spending/strategies/amortized-spending-reducer.js';
+import { computeWealthBasis, poolWealth, WEALTH_BASIS } from '../../src/finance/spending/wealth-basis.js';
+import { PercentOfWealthSpendingReducer, WEALTH_RATE_MODE, yearsRate }
+  from '../../src/finance/spending/strategies/percent-of-wealth-spending-reducer.js';
+import { SPENDING_STRATEGY_REGISTRY } from '../../src/finance/spending/spending-strategy-registry.js';
+import { loadScenarioSim }   from '../helpers/scenario-harness.js';
+
+const D = (y, m = 0, d = 1) => new Date(Date.UTC(y, m, d));
+const YEAR_MS = 365.25 * 24 * 3600 * 1000;
+const ACCOUNTS = [
+  { stateKey: 'funAccount',     type: ACCOUNT_TYPE.SAVINGS },
+  { stateKey: 'usStockAccount', type: ACCOUNT_TYPE.BROKERAGE },
+];
+
+function graphWith(target, extraPools = []) {
+  return normalizeLiquidityGraph({
+    pools: [
+      { id: 'growth', spendOrder: 20, claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+      { id: 'fun', spendOrder: 10, claims: [{ key: 'funAccount' }], target },
+      ...extraPools,
+    ],
+    flows: [{ id: 'harvest', from: 'growth', to: 'fun', cadence: 'ANNUAL', gate: { sourceReturnOver: 0 } }],
+  }, ACCOUNTS);
+}
+
+function state({ equity = 1_000_000, fun = 0, bond = 0 } = {}) {
+  const broker = new BrokerageAccount(equity + bond, { country: 'US', currency: USD });
+  broker.holdings = [
+    new Holding({ id: 'eq', allocation: ALLOCATION.EQUITY, marketValue: equity, costBasis: equity / 2, purchaseDate: D(2010), rateKey: 'EQUITY_US' }),
+    ...(bond > 0 ? [new Holding({ id: 'bd', allocation: ALLOCATION.BOND, marketValue: bond, costBasis: bond, purchaseDate: D(2010), rateKey: 'FIXED_INCOME_US' })] : []),
+  ];
+  const funAcct = new CheckingAccount(fun, { country: 'US', currency: USD });
+  return {
+    usStockAccount: broker, funAccount: funAcct,
+    monthlyExpenses: 10_000, effectiveExchangeRates: { USD_AUD: 1 },
+    people: { p1: { birthDate: D(1978), residency: 'US' } },
+    currentPeriods: { US: { startMs: D(2030).getTime() } },
+  };
+}
+
+const AY = { mode: 'AMORTIZED_YEARS', value: 3, over: ['growth'], realRate: 0.02 };
+
+test('FFB-1: AMORTIZED_YEARS validation', () => {
+  assert.equal(graphWith(AY).pools.find(p => p.id === 'fun').target.realRate, 0.02);
+  assert.equal(graphWith({ mode: 'AMORTIZED_YEARS', value: 3, over: ['growth'] })
+    .pools.find(p => p.id === 'fun').target.realRate, 0.03, 'realRate defaults to AMORTIZED\'s 3%');
+  assert.throws(() => graphWith({ mode: 'AMORTIZED_YEARS', value: 3 }), /needs a non-empty `over`/);
+  assert.throws(() => graphWith({ mode: 'AMORTIZED_YEARS', value: 0, over: ['growth'] }), /number of years/);
+  assert.throws(() => graphWith({ ...AY, over: ['nope'] }), /'nope', which is not a pool/);
+  assert.throws(() => graphWith({ ...AY, over: ['fun'] }), /names itself/);
+  assert.throws(() => graphWith({ ...AY, over: ['growth', 'growth'] }), /same pool twice/);
+  assert.throws(() => graphWith({ mode: 'AMOUNT', value: 1, over: ['growth'] }), /apply only to an AMORTIZED_YEARS/);
+  assert.throws(() => normalizeLiquidityGraph({
+    pools: [{ id: 'growth', claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+      { id: 'fun', claims: [{ key: 'funAccount' }], floor: AY }],
+    flows: [],
+  }, ACCOUNTS), /pool target mode only/);
+  assert.equal(graphUsesAmortizedTarget(graphWith(AY)), true);
+  assert.equal(graphUsesAmortizedTarget(graphWith({ mode: 'AMOUNT', value: 1 })), false);
+});
+
+test('FFB-2: the target is min(M, years left) × the annuity of the over pools plus itself', () => {
+  const g = graphWith(AY);
+  const s = state({ equity: 900_000, fun: 100_000, bond: 50_000 });
+  const asOf = D(2030).getTime();
+  const horizonMs = asOf + 20 * YEAR_MS;
+  const m = allPoolMetrics(s, g, poolContext(s, { asOf, horizonMs }));
+  // Only the EQUITY sleeve is in `growth`: the bond is not amortized.
+  const want = 3 * (1_000_000 / annuityDueFactor(0.02, 20));
+  assert.ok(Math.abs(m.fun.target - want) < 1e-6, `${m.fun.target} vs ${want}`);
+  assert.ok(Math.abs(m.fun.shortfall - (want - 100_000)) < 1e-6);
+
+  // Fewer than M years left: the bucket holds everything that is left to spend.
+  const near = allPoolMetrics(s, g, poolContext(s, { asOf, horizonMs: asOf + 2 * YEAR_MS }));
+  assert.ok(Math.abs(near.fun.target - 2 * 1_000_000 / annuityDueFactor(0.02, 2)) < 1e-6);
+  // At or past the horizon, nothing; with no horizon, no target at all.
+  assert.equal(allPoolMetrics(s, g, poolContext(s, { asOf, horizonMs: asOf })).fun.target, 0);
+  assert.equal(allPoolMetrics(s, g, poolContext(s, { asOf })).fun.target, null);
+});
+
+test('FFB-3: the harvest fills the bucket after an up year, holds after a down one, and catches up', () => {
+  const g = graphWith(AY);
+  const horizonEnd = new Date(D(2030).getTime() + 20 * YEAR_MS);
+  const reducer = new PoolFlowReducer({ graph: g, horizonEnd });
+  assert.equal(reducer.toJSON().horizonEnd, horizonEnd.toISOString(), 'the horizon serializes');
+  assert.ok(!('horizonEnd' in new PoolFlowReducer({ graph: g }).toJSON()), 'and is absent when unset');
+
+  const fire = (s, iso) => reducer.reduce(s, { type: 'US_PERIOD_ADVANCE', date: iso }, new Date(iso))
+    .next.filter(a => a.type === 'POOL_FLOW_APPLY');
+  const s = state({ equity: 1_000_000, fun: 0 });
+  const [first] = fire(s, '2030-01-01');
+  const want = 3 * 1_000_000 / annuityDueFactor(0.02, 20);
+  assert.ok(Math.abs(first.amountBase - want) < 0.01, 'no prior return: the gate is open and fills to target');
+
+  // A down prior year shuts the harvest.
+  const down = { ...state({ equity: 800_000, fun: want }),
+    liquidityPools: { growth: { marketReturn: -0.2, marketReturnYear: 2030 } } };
+  const prior = reducer.reduce(down, { type: 'US_PERIOD_ADVANCE', date: '2031-01-01' }, new Date('2031-01-01'));
+  assert.equal(prior.next.filter(a => a.type === 'POOL_FLOW_APPLY').length, 0, 'after a down year: nothing');
+  assert.match(prior.poolRefillPlan.gated[0].reason, /source growth is returning -20\.0%/);
+
+  // Catch-up: the bucket drained through the slump, and the first up year refills the WHOLE
+  // gap in one harvest, with no counter of skipped years.
+  const up = { ...state({ equity: 900_000, fun: 10_000 }),
+    liquidityPools: { growth: { marketReturn: 0.15, marketReturnYear: 2032 } } };
+  const [refill] = reducer.reduce(up, { type: 'US_PERIOD_ADVANCE', date: '2033-01-01' }, new Date('2033-01-01'))
+    .next.filter(a => a.type === 'POOL_FLOW_APPLY');
+  const years = (horizonEnd.getTime() - Date.parse('2033-01-01')) / YEAR_MS;
+  const target = 3 * 910_000 / annuityDueFactor(0.02, years);
+  assert.ok(Math.abs(refill.amountBase - (target - 10_000)) < 0.01, `${refill.amountBase} vs ${target - 10_000}`);
+});
+
+test('FFB-4: yearsRate is 1 / min(M, years left), never above 1', () => {
+  const t0 = D(2030).getTime();
+  assert.equal(yearsRate(3, t0, t0 + 20 * YEAR_MS), 1 / 3);
+  assert.equal(yearsRate(3, t0, t0 + 2 * YEAR_MS), 1 / 2);
+  assert.equal(yearsRate(3, t0, t0 + 0.4 * YEAR_MS), 1, 'under a year left: spend it all');
+  assert.equal(yearsRate(3, t0, null), 1 / 3, 'no horizon: 1/M');
+});
+
+test('FFB-5: the POOL basis is what the pool\'s claims hold; it takes no class filter', () => {
+  const g = graphWith(AY);
+  const s = { ...state({ equity: 900_000, fun: 120_000, bond: 50_000 }), liquidityGraph: g };
+  assert.equal(poolWealth(s, 'fun'), 120_000);
+  assert.equal(poolWealth(s, 'growth'), 900_000, 'a sleeve claim counts only its sleeve');
+  assert.equal(poolWealth(s, 'missing'), 0, 'a shape without the pool holds nothing');
+  assert.equal(computeWealthBasis(s, { basis: WEALTH_BASIS.POOL, poolId: 'fun' }), 120_000);
+  assert.throws(() => computeWealthBasis(s, { basis: WEALTH_BASIS.POOL, poolId: 'fun', classes: ['CASH'] }), /no class filter/);
+});
+
+test('FFB-6: PERCENT_OF_WEALTH over a pool spends 1/M of it as the discretionary slice', () => {
+  const g = graphWith(AY);
+  const s = { ...state({ fun: 120_000 }), liquidityGraph: g,
+    expenses: { essential: 6_000, discretionary: 4_000 } };
+  const r = new PercentOfWealthSpendingReducer({
+    basis: WEALTH_BASIS.POOL, poolId: 'fun', rateMode: WEALTH_RATE_MODE.YEARS, years: 3, slice: 'additional',
+    horizonEnd: new Date(D(2030).getTime() + 20 * YEAR_MS),
+  });
+  const out = r.reduce(s, { type: 'US_PERIOD_ADVANCE' }, D(2030));
+  assert.equal(out.expenses.essential, 6_000, 'the floor is untouched');
+  assert.ok(Math.abs(out.expenses.discretionary - 120_000 / 3 / 12) < 1e-6);
+  assert.equal(out.percentOfWealth.rate, 1 / 3);
+  assert.equal(out.percentOfWealth.wealth, 120_000);
+  // The 'discretionary' slice would net the floor out of the bucket's 3,333/mo: nothing at all.
+  const netted = new PercentOfWealthSpendingReducer({ basis: WEALTH_BASIS.POOL, poolId: 'fun',
+    rateMode: WEALTH_RATE_MODE.YEARS, years: 3 }).reduce(s, { type: 'US_PERIOD_ADVANCE' }, D(2030));
+  assert.equal(netted.expenses.discretionary, 0, 'which is why the registry requires additional');
+
+  // The registry refuses a POOL basis it cannot resolve, rather than spending an empty pool.
+  const build = (params) => SPENDING_STRATEGY_REGISTRY.PERCENT_OF_WEALTH.reducers({
+    parameters: { liquidityGraph: { pools: [{ id: 'fun', claims: [{ key: 'funAccount' }] }], flows: [] }, ...params },
+    accounts: ACCOUNTS, endDate: D(2050),
+  });
+  const POOL = { wealthSpendBasis: 'POOL', wealthSpendSlice: 'additional' };
+  assert.throws(() => build(POOL), /names no pool/);
+  assert.throws(() => build({ ...POOL, wealthSpendPool: 'fun', wealthSpendSlice: 'discretionary' }), /needs Wealth Spend Slice 'additional'/);
+  assert.throws(() => build({ ...POOL, wealthSpendPool: 'nope' }), /'nope' is not a pool.*\(pools: fun\)/);
+  assert.throws(() => build({ ...POOL, wealthSpendPool: 'fun', wealthSpendClasses: ['CASH'] }), /no Wealth Spend Classes/);
+  assert.throws(() => build({ wealthSpendRateMode: 'YEARS', wealthSpendYears: 0.5 }), /at least 1/);
+  const [built] = build({ ...POOL, wealthSpendPool: 'fun', wealthSpendRateMode: 'YEARS', wealthSpendYears: 4 });
+  assert.equal(built.poolId, 'fun');
+  assert.equal(built.years, 4);
+  assert.equal(built.horizonMs, D(2050).getTime(), 'the plan end reaches the rule');
+});
+
+test('FFB-7: through the full load path, the bucket fills to its amortized target and spending reads it', () => {
+  const RUN = { simStart: '2026-01-01', simEnd: '2036-01-01' };
+  const graph = {
+    pools: [
+      { id: 'fun', spendOrder: 5, claims: [{ key: 'fixedIncomeAccount' }],
+        target: { mode: 'AMORTIZED_YEARS', value: 3, over: ['growth'], realRate: 0.02 } },
+      { id: 'growth', spendOrder: 30, claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+    ],
+    flows: [{ id: 'harvest', from: 'growth', to: 'fun', cadence: 'ANNUAL', gate: { sourceReturnOver: 0 } }],
+  };
+  const params = {
+    behavioralStrategies: ['LIQUIDITY_POOLS'],
+    liquidityGraph: graph,
+    spendingStrategy: ['PERCENT_OF_WEALTH'],
+    wealthSpendBasis: 'POOL', wealthSpendPool: 'fun', wealthSpendSlice: 'additional',
+    wealthSpendRateMode: 'YEARS', wealthSpendYears: 3,
+    wealthSpendStart: '2026-01-01',
+    equityReturnStochastic: false, inflationStochastic: false, yieldCurveStochastic: false,
+  };
+  const { sim } = loadScenarioSim({ ...RUN, stepTo: '2027-01-05', params });
+  const pool = sim.state.liquidityPools?.fun;
+  assert.ok(Number.isFinite(pool?.target) && pool.target > 0,
+    `the horizon reached the flow reducer: target ${pool?.target}`);
+  const fun = sim.state.fixedIncomeAccount.balance;
+  assert.ok(fun > 0, 'the harvest moved equity into the bucket');
+
+  // The spending rule set this year's level from the bucket as it stood at the advance.
+  const pow = sim.state.percentOfWealth;
+  assert.ok(pow, 'PERCENT_OF_WEALTH ran');
+  assert.ok(Math.abs(pow.rate - 1 / 3) < 1e-12, `rate ${pow.rate}`);
+  assert.ok(pow.wealth >= 0);
+});

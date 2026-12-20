@@ -16,6 +16,9 @@ import { getResidency, primaryPersonKey, getBirthDate } from '../residency-utils
 import { hasAgeGate, isAgeEligible, penaltyFreeSliceOf, penaltyBearingSliceOf,
   decimalAgeAt, unlocksAt as gateOpensAt } from '../account-rules/penalty-free-availability.js';
 import { POOL_ACCESS_MODE } from './liquidity-graph.js';
+import { annuityDueFactor } from '../spending/strategies/amortized-spending-reducer.js';
+
+const YEAR_MS = 365.25 * 24 * 3600 * 1000;
 
 /**
  * DESIGN 97 §12.1 — a pool is not a balance.
@@ -587,7 +590,47 @@ export function allPoolMetrics(state, graph, ctx) {
   for (const pool of pools) out[pool.id] = poolMetrics(state, pool, c);
   // §12.2b — remainder targets read the pass above, so they resolve after all of it.
   resolveRemainderTargets(out, pools, ctx);
+  resolveAmortizedTargets(out, pools, ctx);
   return out;
+}
+
+/**
+ * Design 151 §4.2 — second pass for `AMORTIZED_YEARS` targets: M years of the annuity that
+ * runs the `over` pools plus this pool to zero at the horizon.
+ *
+ * Reads BALANCE, not `accessible`: a target is what a pool should HOLD (§24.3's line), and the
+ * equity it amortizes is the household's whether or not a wrapper gate is open yet. Past the
+ * horizon the target is zero; with no horizon in the context (a hand-built one) it stays null,
+ * which every consumer already reads as "this pool sizes nothing".
+ *
+ * @param {object} out   - `allPoolMetrics` output, keyed by pool id; MUTATED in place
+ * @param {Array}  pools - the graph's normalized pools
+ * @param {object} ctx   - the metrics context (`horizonMs`, `asOf`)
+ */
+function resolveAmortizedTargets(out, pools, ctx) {
+  for (const pool of pools) {
+    const spec = pool.target;
+    if (spec?.mode !== POOL_TARGET_MODE.AMORTIZED_YEARS) continue;
+    const m = out[pool.id];
+    if (!m) continue;
+    if (spec.whenResident != null && ctx.residency !== spec.whenResident) {
+      m.target = 0;
+    } else if (!Number.isFinite(ctx.horizonMs) || !Number.isFinite(ctx.asOf)) {
+      continue;
+    } else {
+      const years = (ctx.horizonMs - ctx.asOf) / YEAR_MS;
+      if (!(years > 0)) {
+        m.target = 0;
+      } else {
+        let resources = m.balance;
+        for (const ref of spec.over) resources += out[ref]?.balance ?? 0;
+        const annual = Math.max(0, resources) / annuityDueFactor(spec.realRate, years);
+        m.target = capToBook(Math.min(spec.value, years) * annual, spec, ctx);
+      }
+    }
+    m.shortfall = Math.max(0, m.target - m.balance);
+    m.yearsOfCoverTarget = ctx.annualSpend > 0 ? m.target / ctx.annualSpend : null;
+  }
 }
 
 /**
@@ -595,8 +638,11 @@ export function allPoolMetrics(state, graph, ctx) {
  * period's gates, triggers and telemetry all see ONE spend line and ONE book.
  */
 export function poolContext(state, { expensesCurrency = 'RESIDENCE', baseCurrency = 'USD', bookBase = 0,
-  asOf = null } = {}) {
+  asOf = null, horizonMs = null } = {}) {
   return {
+    // Design 151 §4.2 — the instant an AMORTIZED_YEARS target runs its pools to zero (the
+    // plan end). Null leaves such a target unresolved.
+    horizonMs,
     baseCurrency,
     expensesCurrency,
     bookBase,

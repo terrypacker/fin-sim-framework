@@ -114,6 +114,20 @@ export const POOL_TARGET_MODE = Object.freeze({
    * was bought (design 135 §5).
    */
   REAL_AMOUNT: 'REAL_AMOUNT',
+  /**
+   * Design 151 §4.2 — `value` (M) years of the annuity that runs the pools named in `over`,
+   * plus this pool, to zero at the plan's horizon at real rate `realRate`:
+   *
+   *   D      = (Σ balance(over) + balance(this)) / annuityDue(realRate, years to horizon)
+   *   target = min(M, years to horizon) × D
+   *
+   * The case it exists for: a "fun bucket" that harvests equity gains after up years and is
+   * spent over about M years. Recomputed from balances every period, so the first up year
+   * after a slump refills the whole gap without a counter of skipped years, and the bucket
+   * and its sources run out together at the horizon. Resolved in a second pass, like
+   * §12.2b, because it reads other pools' balances. Null when the run has no horizon.
+   */
+  AMORTIZED_YEARS: 'AMORTIZED_YEARS',
 });
 
 /**
@@ -128,6 +142,15 @@ export function graphUsesRealYield(graph, schedule = null) {
   };
   const graphs = [graph, ...(Array.isArray(schedule) ? schedule.map(e => e?.graph) : [])];
   return graphs.some(g => (g?.flows ?? []).some(f => hit(f.gate)));
+}
+
+/**
+ * Design 151 — does any pool, in the graph or any scheduled shape, size itself with
+ * AMORTIZED_YEARS? Only then does the flow reducer need the plan's horizon.
+ */
+export function graphUsesAmortizedTarget(graph, schedule = null) {
+  const graphs = [graph, ...(Array.isArray(schedule) ? schedule.map(e => e?.graph) : [])];
+  return graphs.some(g => (g?.pools ?? []).some(p => p?.target?.mode === POOL_TARGET_MODE.AMORTIZED_YEARS));
 }
 
 /** A target that is resolved against OTHER pools (§12.2b, and REAL_AMOUNT with `after`). */
@@ -290,7 +313,7 @@ function num(v, what, { min = -Infinity, max = Infinity } = {}) {
  * Normalize a `{ mode, value }` size spec (target / floor / capacity).
  * A bare number is sugar for the caller's default mode.
  */
-function sizeSpec(raw, what, allowed, defaultMode, { allowMaxFraction = false } = {}) {
+function sizeSpec(raw, what, allowed, defaultMode, { allowMaxFraction = false, allowAmortized = false } = {}) {
   if (raw == null) return null;
   const spec = (typeof raw === 'number') ? { mode: defaultMode, value: raw } : raw;
   if (typeof spec !== 'object') err(`${what} must be a number or { mode, value }`);
@@ -301,6 +324,23 @@ function sizeSpec(raw, what, allowed, defaultMode, { allowMaxFraction = false } 
   // itself, and min(balance, linked loan) respectively).
   const derived = mode === POOL_CAPACITY_MODE.BALANCE || mode === POOL_CAPACITY_MODE.OFFSET_CAP;
   if (!derived) out.value = num(spec.value, `${what}.value`, { min: 0 });
+  // Design 151 §4.2. Only a pool TARGET: a floor or a trigger has no horizon to amortize to,
+  // and resolving one would need the other pools' balances where none are at hand.
+  if (mode === POOL_TARGET_MODE.AMORTIZED_YEARS) {
+    if (!allowAmortized) err(`${what} cannot use AMORTIZED_YEARS; it is a pool target mode only`);
+    if (!(out.value > 0) || out.value > 50) err(`${what}.value is a number of years in (0, 50], got ${out.value}`);
+    const over = spec.over;
+    if (!Array.isArray(over) || over.length === 0) {
+      err(`${what} needs a non-empty \`over\` naming the pools whose balances it amortizes `
+        + '(the equity it harvests from). Without one it amortizes only itself.');
+    }
+    if (over.some(id => typeof id !== 'string' || !id)) err(`${what}.over must be pool ids`);
+    if (new Set(over).size !== over.length) err(`${what}.over names the same pool twice, which would count it twice`);
+    out.over = [...over];
+    out.realRate = num(spec.realRate ?? 0.03, `${what}.realRate`, { min: -0.05, max: 0.1 });
+  } else if (spec.over != null || spec.realRate != null) {
+    err(`${what}.over and .realRate apply only to an AMORTIZED_YEARS target`);
+  }
   if (mode === POOL_TARGET_MODE.YEARS_OF_SPEND_REMAINDER
       || (mode === POOL_TARGET_MODE.REAL_AMOUNT && spec.after != null)) {
     const after = spec.after;
@@ -925,7 +965,7 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
     }
 
     const target   = sizeSpec(raw.target,   `pool '${id}' target`,   TARGET_MODES,   POOL_TARGET_MODE.YEARS_OF_SPEND,
-                               { allowMaxFraction: true });
+                               { allowMaxFraction: true, allowAmortized: true });
     const floor    = sizeSpec(raw.floor,    `pool '${id}' floor`,    TARGET_MODES,   POOL_TARGET_MODE.AMOUNT);
     const capacity = sizeSpec(raw.capacity, `pool '${id}' capacity`, CAPACITY_MODES, POOL_CAPACITY_MODE.BALANCE)
                   ?? { mode: POOL_CAPACITY_MODE.BALANCE };
@@ -992,6 +1032,22 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
           + 'Chaining them makes the resolution order decide the answer, and a graph is not an '
           + 'ordered list — give the referenced pool a target of its own, or reference what it '
           + 'references.');
+      }
+    }
+  }
+
+  // Design 151 §4.2 — an AMORTIZED_YEARS target's `over`, checked once every pool id is known.
+  // A reference to another AMORTIZED_YEARS pool is fine: only its BALANCE is read, so the
+  // resolution order cannot change the answer.
+  for (const pool of pools) {
+    if (pool.target?.mode !== POOL_TARGET_MODE.AMORTIZED_YEARS) continue;
+    for (const ref of pool.target.over) {
+      if (ref === pool.id) {
+        err(`pool '${pool.id}' names itself in its AMORTIZED_YEARS \`over\`; its own balance is always counted.`);
+      }
+      if (!ids.has(ref)) {
+        err(`pool '${pool.id}' AMORTIZED_YEARS target names '${ref}', which is not a pool in this graph. `
+          + `Known pools: ${[...ids].map(x => `'${x}'`).join(', ')}`);
       }
     }
   }
@@ -1631,7 +1687,7 @@ export function collectAuthoredGraphProblems(params, accounts = []) {
  */
 function _sizeSpecProblems(rawPools, param, shape) {
   const specs = [
-    ['target',   TARGET_MODES,   POOL_TARGET_MODE.YEARS_OF_SPEND, { allowMaxFraction: true }],
+    ['target',   TARGET_MODES,   POOL_TARGET_MODE.YEARS_OF_SPEND, { allowMaxFraction: true, allowAmortized: true }],
     ['floor',    TARGET_MODES,   POOL_TARGET_MODE.AMOUNT],
     ['capacity', CAPACITY_MODES, POOL_CAPACITY_MODE.BALANCE],
   ];

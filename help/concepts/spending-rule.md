@@ -3,9 +3,11 @@ id: spending-rule
 kind: concept
 title: The Spending Rule
 panels: [spending]
-params: [monthlyExpenses, monthlyExpensesCurrency, inflationAdjust, discretionarySharePct, spendingStrategy, regimeAwareCutPct, guardrailCutThreshold, guardrailRaiseThreshold, guardrailCutPct, guardrailRaisePct, guardrailBaseCurrency, expenseEvents, spendingAgeBands, ageBandSpendingSlice, ageBandDeclineRate, spendingExpenseBands, amortizeRealRate, amortizeSmoothing, wealthSpendRateMode, wealthSpendRate, wealthSpendVpwRealReturn, wealthSpendVpwEndAge, wealthSpendBasis, wealthSpendClasses, wealthSpendSlice, wealthSpendStart, wealthSpendSmoothing, wealthSpendCeilingPct, wealthSpendFloorPct, wealthSpendRealFloor, crraGamma]
+params: [wealthSpendPool, wealthSpendYears, monthlyExpenses, monthlyExpensesCurrency, inflationAdjust, discretionarySharePct, spendingStrategy, regimeAwareCutPct, guardrailCutThreshold, guardrailRaiseThreshold, guardrailCutPct, guardrailRaisePct, guardrailBaseCurrency, expenseEvents, spendingAgeBands, ageBandSpendingSlice, ageBandDeclineRate, spendingExpenseBands, amortizeRealRate, amortizeSmoothing, wealthSpendRateMode, wealthSpendRate, wealthSpendVpwRealReturn, wealthSpendVpwEndAge, wealthSpendBasis, wealthSpendClasses, wealthSpendSlice, wealthSpendStart, wealthSpendSmoothing, wealthSpendCeilingPct, wealthSpendFloorPct, wealthSpendRealFloor, crraGamma]
 design: [89-spending-over-time-reporting.md, 96-percent-of-wealth-spending.md]
 stamps:
+  param:wealthSpendPool: dbd92b
+  param:wealthSpendYears: b549ae
   param:monthlyExpenses: 82af26
   param:monthlyExpensesCurrency: 04de33
   param:inflationAdjust: 652e8c
@@ -24,13 +26,13 @@ stamps:
   param:spendingExpenseBands: 52e666
   param:amortizeRealRate: 4f4c03
   param:amortizeSmoothing: 674879
-  param:wealthSpendRateMode: e15990
+  param:wealthSpendRateMode: a1565f
   param:wealthSpendRate: be584b
   param:wealthSpendVpwRealReturn: c38bd2
   param:wealthSpendVpwEndAge: c3fb7f
-  param:wealthSpendBasis: 7b92d3
+  param:wealthSpendBasis: 729700
   param:wealthSpendClasses: 71b7ba
-  param:wealthSpendSlice: 122c40
+  param:wealthSpendSlice: 52aac9
   param:wealthSpendStart: a4a3c9
   param:wealthSpendSmoothing: 542c5c
   param:wealthSpendCeilingPct: 117350
@@ -40,8 +42,7 @@ stamps:
   panel:spending: 157a8d
 ---
 
-How much the household means to spend each month, and what happens to that under
-pressure.
+How much the household means to spend each month, and how that changes.
 
 The base is a monthly figure in a chosen currency, optionally growing with prices.
 Everything else modifies it, and the modifiers **compose** — strategies are a set,
@@ -67,11 +68,11 @@ Five kinds of adaptation, in rising order of how much they assume:
   portfolio, plus the Social Security still to come, to zero at the plan end if
   markets earn the assumed real return. It re-solves from the money actually there,
   so gains get spent rather than banked, and the essential part is never cut.
-  Spending follows the markets; smoothing trades some of that for steadier years.
-- **Percent of wealth** — each year spend a share of current wealth, fixed or
-  rising with age (VPW). It cannot run out on its own, and it moves with markets and
-  the exchange rate. It sets the level, so it excludes guardrails, age amounts and
-  amortized spending.
+- **Percent of wealth** — each year spend a share of current wealth: fixed, rising
+  with age (VPW), or spread over N years. It moves with markets and the exchange
+  rate, and sets the level, so it excludes guardrails, age amounts and amortized
+  spending. Measured on one liquidity pool, it can pay the optional part on top of
+  the essential one from a bucket of harvested gains.
 
 A caution the reports exist for. Under any adaptive rule a plan almost always
 "survives", because the rule is allowed to shrink what it promised. Read what was
