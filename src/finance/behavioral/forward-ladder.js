@@ -6,7 +6,9 @@
  *
  *   { years: N, annualReal: A, paymentDates: ['01-15', '07-15'], inflationLinked: true,
  *     priceIndex: 'US', rateKey: 'FIXED_INCOME_US', taxExemption: 'state', startDate?: 'YYYY-MM-DD',
- *     coveredBy?: [stateKey] }   // dates another ladder already holds a rung on are not gaps
+ *     endDate?: 'YYYY-MM-DD',   // design 151 §17: no rung matures after it (the plan's horizon)
+ *     coveredBy?: [stateKey],    // dates another ladder already holds a rung on are not gaps
+ *     netOfSocialSecurity?: true } // design 151 §17: each date wants A less the SS paid then
  *
  * The window is the N calendar years AFTER the purchase year. Each payment date in it wants
  * A / (dates a year) in sim-start money × the CPI level of `priceIndex` now. A purchase lists
@@ -28,6 +30,7 @@ import { RATE_KEYS }  from '../economic-regimes/rate-keys.js';
 import { RATE_KEY_META } from '../economic-regimes/rate-keys.js';
 import { _slotLot, _freshLotId } from './bond-ladder-reducer.js';
 import { instrumentOf } from '../holdings/holding-utils.js';
+import { monthIndex, claimMonthOf, ownFactor } from '../account-rules/us/us-social-security-rules.js';
 
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
 const DAY_MS  = 24 * 60 * 60 * 1000;
@@ -73,6 +76,15 @@ export function normalizeForwardLadder(raw, { country = 'US' } = {}) {
     if (!Number.isFinite(t)) err(`startDate is not a date: ${JSON.stringify(raw.startDate)}`);
     startDate = new Date(t).toISOString().slice(0, 10);
   }
+  // Design 151 §17 — the mirror of `startDate`: no rung matures after it. For a die-with-zero
+  // plan it is the horizon; a rung maturing after it is money the plan never spends.
+  let endDate = null;
+  if (raw.endDate != null) {
+    const t = Date.parse(raw.endDate);
+    if (!Number.isFinite(t)) err(`endDate is not a date: ${JSON.stringify(raw.endDate)}`);
+    endDate = new Date(t).toISOString().slice(0, 10);
+    if (startDate && endDate <= startDate) err(`endDate ${endDate} is not after startDate ${startDate}`);
+  }
   let coveredBy = null;
   if (raw.coveredBy != null) {
     if (!Array.isArray(raw.coveredBy) || raw.coveredBy.some(k => typeof k !== 'string' || !k)) {
@@ -80,10 +92,19 @@ export function normalizeForwardLadder(raw, { country = 'US' } = {}) {
     }
     if (raw.coveredBy.length) coveredBy = [...new Set(raw.coveredBy)];
   }
+  // Design 151 §17 — a floor ladder that does not buy the part of the floor Social Security
+  // pays. US benefits, so a US-indexed ladder only. Written only when set.
+  if (raw.netOfSocialSecurity != null && typeof raw.netOfSocialSecurity !== 'boolean') {
+    err(`netOfSocialSecurity must be true or false, got ${JSON.stringify(raw.netOfSocialSecurity)}`);
+  }
+  const netOfSs = raw.netOfSocialSecurity === true;
+  if (netOfSs && cc !== 'US') err('netOfSocialSecurity needs priceIndex US: the benefit is a US-indexed real amount');
   const out = {
     years, annualReal, paymentDates: [...dates].sort(), priceIndex: cc, minTopUp,
     ...(startDate ? { startDate } : {}),
+    ...(endDate ? { endDate } : {}),
     ...(coveredBy ? { coveredBy } : {}),
+    ...(netOfSs ? { netOfSocialSecurity: true } : {}),
     inflationLinked: raw.inflationLinked !== false,
     rateKey,
     taxExemption: raw.taxExemption ?? (country === 'AU' ? 'none' : 'state'),
@@ -106,12 +127,13 @@ export function forwardLadderDates(spec, purchaseMs) {
   // from another one (a domestic linker ladder after a move): the years the old ladder already
   // covers must not be bought a second time, nearest-first.
   const from = spec.startDate ? Date.parse(spec.startDate) : -Infinity;
+  const to   = spec.endDate   ? Date.parse(spec.endDate)   : Infinity;
   const out = [];
   for (let yr = y + 1; yr <= y + spec.years; yr++) {
     for (const md of spec.paymentDates) {
       const [mm, dd] = md.split('-').map(Number);
       const ms = Date.UTC(yr, mm - 1, dd);
-      if (ms >= from) out.push(ms);
+      if (ms >= from && ms <= to) out.push(ms);
     }
   }
   return out;
@@ -125,8 +147,10 @@ const msOf = (d) => (d == null ? null : (d instanceof Date ? d.getTime() : new D
  * level now, less the BOND lots already maturing that day (an inflation-linked lot's market
  * value is already indexed, so the comparison is like for like).
  */
-export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, securities = null, coveredMs = null }) {
-  const share = (spec.annualReal / spec.paymentDates.length) * priceLevel;
+export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, securities = null, coveredMs = null, state = null }) {
+  // Design 151 §17 — per date, net of the Social Security in payment then (sim-start money).
+  const shareAt = (ms) => (Math.max(0, spec.annualReal - (spec.netOfSocialSecurity ? socialSecurityRealAt(state, ms, priceLevel) : 0))
+    / spec.paymentDates.length) * priceLevel;
   // A lot's maturity is an INSTRUMENT field (design 94 §5.2): read through `instrumentOf`, so a
   // lot that references a security takes the security's date.
   const bonds = (holdings ?? [])
@@ -134,6 +158,7 @@ export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, secu
     .map(h => ({ h, maturityMs: msOf(instrumentOf(h, securities)?.maturityDate) }))
     .filter(x => x.maturityMs != null);
   return forwardLadderDates(spec, purchaseMs).map((ms) => {
+    const share = shareAt(ms);
     // `coveredBy`: another ladder already holds a rung maturing that day, so the date is not
     // this ladder's to fill. Existence, not value, because the other ladder may hold another
     // currency or another price index; topping it up is its own ladder's job.
@@ -145,6 +170,27 @@ export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, secu
     const gap = (held > 0 && short <= (spec.minTopUp ?? DEFAULT_MIN_TOP_UP) * share) ? 0 : short;
     return { maturityMs: ms, want: share, held, gap };
   });
+}
+
+/**
+ * Design 151 §17 — the household's annual Social Security in payment on `ms`, in sim-start
+ * (real) money: each living person's own benefit (PIA × the own-claim factor) from their claim
+ * month on, as the AMORTIZED rule values it (`socialSecurityPv`). The spousal top-up and the
+ * survivor benefit are not counted, so the ladder errs toward buying MORE floor, not less.
+ * The PIA in state is indexed with US prices, so it is divided back by the ladder's US level.
+ */
+export function socialSecurityRealAt(state, ms, priceLevel) {
+  if (!state?.people || !(priceLevel > 0)) return 0;
+  const mi = monthIndex(ms);
+  let annual = 0;
+  for (const person of Object.values(state.people)) {
+    const pia = person?.socialSecurityMonthly ?? 0;
+    if (!(pia > 0) || !person.birthDate) continue;
+    const entitledMi = claimMonthOf(person);
+    if (mi < entitledMi) continue;
+    annual += 12 * pia * ownFactor(person.birthDate, entitledMi);
+  }
+  return annual / priceLevel;
 }
 
 /** Dates another ladder (`spec.coveredBy`) holds a live rung on, as ms. */
@@ -167,7 +213,7 @@ export function forwardLadderCapacity(state, stateKey, purchaseMs) {
   const spec = acct?.forwardLadder;
   if (!spec) return Infinity;
   return +forwardLadderGaps(acct.holdings ?? [], spec, { purchaseMs, priceLevel: levelFor(spec, state),
-    securities: state?.securities ?? null, coveredMs: coveredDates(spec, state) })
+    securities: state?.securities ?? null, coveredMs: coveredDates(spec, state), state })
     .reduce((s, g) => s + g.gap, 0).toFixed(2);
 }
 
@@ -197,7 +243,7 @@ export function buyForward(holdings, amount, spec, { state = null, stateKey = 'l
   };
   const coveredMs = coveredDates(spec, state);
   let out = [...holdings];
-  for (const g of forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel: level, securities: state?.securities ?? null, coveredMs })) {
+  for (const g of forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel: level, securities: state?.securities ?? null, coveredMs, state })) {
     if (!(left > 0.005)) break;
     const face = +Math.min(left, g.gap).toFixed(2);
     if (!(face > 0.005)) continue;

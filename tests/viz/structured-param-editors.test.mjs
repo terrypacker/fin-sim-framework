@@ -1479,6 +1479,12 @@ test('LiquidityGraph: an excess-over-target flow shows as that kind and survives
   assert.strictEqual(cell(host, 'amountKind').value, 'excessOverTarget');
   type(cell(host, 'priority'), '3', 'change');
   assert.deepStrictEqual(param.value.flows[0].amount, { excessOverTarget: true });
+  // §17 — `toTarget` on an excess flow is its cap, and survives the edit.
+  const capped = { name: 'liquidityGraph', value: JSON.parse(JSON.stringify(param.value)) };
+  capped.value.flows[0].amount = { excessOverTarget: true, toTarget: true };
+  const host2 = mount(buildLiquidityGraphEditor(capped, ACCOUNTS));
+  type(cell(host2, 'priority'), '4', 'change');
+  assert.deepStrictEqual(capped.value.flows[0].amount, { excessOverTarget: true, toTarget: true });
   assert.strictEqual(param.value.pools.find(p => p.id === 'ladder').target.spendBasis, 'ESSENTIAL');
 });
 

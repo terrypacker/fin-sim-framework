@@ -2278,7 +2278,9 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
         : f?.amount?.excessOverTarget === true ? 'excessOverTarget' : 'toTarget',
       amountValue: f?.amount?.fractionOfSource ?? null,
       // Carried, not drawn — see `extraKeys`.
-      amountExtra:  extraKeys(f?.amount, ['toTarget', 'fractionOfSource', 'excessOverTarget']),
+      // An excess flow's `toTarget` is its cap (design 151 §17), not the kind: carried with it.
+      amountExtra:  extraKeys(f?.amount, f?.amount?.excessOverTarget === true
+        ? ['fractionOfSource', 'excessOverTarget'] : ['toTarget', 'fractionOfSource', 'excessOverTarget']),
       triggerExtra: extraKeys(f?.trigger?.below, ['mode', 'value']),
       // Round-tripped untouched, exactly as a pool's is. `normalizeLiquidityGraph` carries
       // `raw.ui` on flows as well as pools, so an edge CAN hold a layout; until CTRL-1 the

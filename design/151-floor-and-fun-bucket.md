@@ -1,7 +1,7 @@
 # 151 — Floor and fun bucket: a laddered floor, with gains harvested into a bucket that discretionary spending draws down
 
 **Status:** ACCEPTED 20 Dec 2026. The owner took every recommendation in §11 (Q1–Q6, decisions recorded there).
-Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. Phase 2 (§4.3) BUILT 20 Dec 2026, see §13. The PLAN basis and the planned inflow BUILT 20 Dec 2026, see §14. The end-of-plan fix BUILT 20 Dec 2026, see §15. The excess-over-target flow BUILT 20 Dec 2026, see §16. §4.4 is #892.
+Phase 1 (§4.1, §4.2) BUILT 20 Dec 2026, see §12. Phase 2 (§4.3) BUILT 20 Dec 2026, see §13. The PLAN basis and the planned inflow BUILT 20 Dec 2026, see §14. The end-of-plan fix BUILT 20 Dec 2026, see §15. The excess-over-target flow BUILT 20 Dec 2026, see §16. The ladder net of Social Security BUILT 20 Dec 2026, see §17. §4.4 is #892.
 **Related:** design 96 (PERCENT_OF_WEALTH spending), design 97 (liquidity pools: §12.4a pool-flow purchases,
 §20 gates), design 135 (forward ladder, `REAL_AMOUNT`, cover-floor gates), #889 (maturity cash reinvested on the
 day). Raised by a study that found AMORTIZED spending and "floor and upside" are different strategies (the
@@ -392,4 +392,40 @@ The likely fix is §17's question: buy the ladder net of SS once SS starts. The 
 rest, and the bucket pays all of the fun.
 
 Tests: FFB-16 (validation) and FFB-17 (sizing, the gate), plus a viz round trip.
+
+## 17. A floor ladder bought net of Social Security (20 Dec 2026)
+
+**The difference from AMORTIZED that §16 found.**
+- AMORTIZED counts Social Security once: its PV joins the portfolio, and the cash then pays part of each year.
+- This design counts SS in the bucket's PLAN level the same way, but bought the floor in full beside it.
+- Once SS started, SS and the rungs both paid the floor, and the surplus idled wherever the paycheck reached last.
+
+**`forwardLadder.netOfSocialSecurity: true`.**
+- Each payment date wants `max(0, annualReal − SS(date)) / dates × level`.
+- SS(date) is the household's own benefits in payment that month (PIA × the own-claim factor, from the claim month),
+  in sim-start money: the indexed PIA is divided by the ladder's US level. This is exactly what `socialSecurityPv`
+  values.
+- Spousal and survivor benefits are not counted, so it errs toward buying more floor.
+- US price index only. The key is written only when set.
+
+**`forwardLadder.endDate`** is the mirror of `startDate`: no rung matures after it. A die-with-zero ladder sets the
+horizon. Before, the last purchases bought the 2070 rungs, which the plan never spends.
+
+**An excess flow may take `toTarget: true` as its CAP** (amending §16): the source's excess, but no more than the
+destination is short.
+- Without the cap, the starting cash surplus overfilled an M = 1 bucket and was all spent in year 1.
+- Bare `excessOverTarget` still moves the whole excess.
+
+The account editor draws both new ladder fields ("Net of Social Security", "No Rung After"). The flow editor carries
+the cap on an excess flow.
+
+**The study arm** also routes, capped at the bucket's target:
+- Shared Checking's excess into the bucket from the move on. Its target is zero while AU-resident, so the SS that
+  collects there is all excess.
+- The cash pool's excess over its quarter-year.
+
+Without these, the bucket's PLAN target counted cash that no refill could reach, and the last years fell to the
+floor.
+
+Tests: FFB-18..20 and FFB-16/17 amended, plus editor round trips.
 

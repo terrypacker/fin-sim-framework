@@ -1588,9 +1588,11 @@ export class AccountEditor extends BaseComponent {
     q('forwardLadderAnnualReal').value       = spec?.annualReal ?? '';
     q('forwardLadderPaymentDates').value     = Array.isArray(spec?.paymentDates) ? spec.paymentDates.join(', ') : '';
     q('forwardLadderInflationLinked').checked = spec?.inflationLinked !== false;
+    q('forwardLadderNetOfSocialSecurity').checked = spec?.netOfSocialSecurity === true;
     q('forwardLadderPriceIndex').value       = spec?.priceIndex ?? '';
     q('forwardLadderMinTopUp').value         = spec?.minTopUp ?? '';
     q('forwardLadderStartDate').value        = spec?.startDate ? String(spec.startDate).slice(0, 10) : '';
+    q('forwardLadderEndDate').value          = spec?.endDate ? String(spec.endDate).slice(0, 10) : '';
 
     // Covered By: the OTHER brokerage accounts, by stateKey (what `coveredBy` stores). A key
     // that names no live account is kept, selected and marked, rather than silently dropped
@@ -1610,8 +1612,9 @@ export class AccountEditor extends BaseComponent {
 
     const refresh = () => this._refreshForwardLadderHint(el);
     for (const id of ['forwardLadderOn', 'forwardLadderYears', 'forwardLadderAnnualReal',
-      'forwardLadderPaymentDates', 'forwardLadderInflationLinked', 'forwardLadderPriceIndex',
-      'forwardLadderMinTopUp', 'forwardLadderStartDate', 'forwardLadderCoveredBy',
+      'forwardLadderPaymentDates', 'forwardLadderInflationLinked', 'forwardLadderNetOfSocialSecurity',
+      'forwardLadderPriceIndex', 'forwardLadderMinTopUp', 'forwardLadderStartDate', 'forwardLadderEndDate',
+      'forwardLadderCoveredBy',
       'rebalanceExcluded', 'country']) {
       const node = q(id);
       if (!node) continue;
@@ -1643,8 +1646,11 @@ export class AccountEditor extends BaseComponent {
     put('inflationLinked', q('forwardLadderInflationLinked').checked
       ? (orig.inflationLinked === true ? true : null) : false);
     put('priceIndex', q('forwardLadderPriceIndex').value || null);
+    // Design 151 §17 — off is the default and is not written.
+    put('netOfSocialSecurity', q('forwardLadderNetOfSocialSecurity').checked ? true : null);
     put('minTopUp',   num('forwardLadderMinTopUp'));
     put('startDate',  q('forwardLadderStartDate').value || null);
+    put('endDate',    q('forwardLadderEndDate').value || null);
     const covered = [...q('forwardLadderCoveredBy').selectedOptions].map(o => o.value);
     put('coveredBy', covered.length ? covered : null);
     return out;

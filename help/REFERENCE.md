@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-287 parameters · 44 farm record parameters · 37 panels · 15 node types (242 fields) · 199 action types · 108 tools · 494 state field types · 96 topics · 159 design docs
+287 parameters · 44 farm record parameters · 37 panels · 15 node types (244 fields) · 199 action types · 108 tools · 494 state field types · 96 topics · 159 design docs
 
 ---
 
@@ -869,7 +869,7 @@ menu files it under.
 
 ---
 
-## Node types (15 kinds · 242 fields)
+## Node types (15 kinds · 244 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -1016,7 +1016,7 @@ Explained in [`help/nodes`](nodes/residency-move.md). 0 field(s) described by a 
 - **`i1Electors`** — Defer I1 · `checkset` · topic
   For a move out of Australia, the people who defer the deemed sale (the s104-165 election). Each person's choice is also a sweep axis in Cross Border, so a study can compare deferring with not.
 
-### Accounts — `account` (56 fields)
+### Accounts — `account` (58 fields)
 
 Explained in [`help/nodes`](nodes/account.md). 8 field(s) described by a record parameter.
 
@@ -1056,12 +1056,16 @@ Explained in [`help/nodes`](nodes/account.md). 8 field(s) described by a record 
   The month-day dates each year a rung matures on, as MM-DD separated by commas, for example 01-15, 07-15. Blank is those two dates. More dates make smaller rungs that line up with spending more closely.
 - **`forwardLadderInflationLinked`** — · Inflation-Linked · `checkbox` · topic
   On buys TIPS-like rungs at the market real yield, whose principal grows with CPI. Off buys nominal rungs at the nominal yield, which is how a second ladder that fills while real yields are too low is built.
+- **`forwardLadderNetOfSocialSecurity`** — · Net of Social Security · `checkbox` · topic
+  Buys each rung short by the Social Security being paid on its date, so a ladder sized to a spending floor stops buying the part of the floor the benefit already pays. Only the household's own benefits count, not spousal or survivor ones, so it errs toward buying a little more. US price index only.
 - **`forwardLadderPriceIndex`** — · Price Index · `select` · topic
   Which country's CPI grows the real amount, and the rungs' principal when they are inflation-linked. Blank follows the account's country.
 - **`forwardLadderMinTopUp`** — · Min Top-Up · `number` · topic
   How far short a date that already holds a rung must be, as a fraction of what it wants, before a purchase tops it up. Blank is 0.05. Indexation is credited monthly while the want moves at once, so without a floor every refill would buy a sliver of every date.
 - **`forwardLadderStartDate`** — · No Rung Before · `date` · topic
   No rung is bought maturing before this date. Use it for a ladder that takes over from another on a known day. When the old ladder may stop early, Covered By is usually the better tool, because a fixed date leaves holes.
+- **`forwardLadderEndDate`** — · No Rung After · `date` · topic
+  No rung is bought maturing after this date. Set it to the end of a plan that spends down to zero: a rung maturing after the end is money the plan never spends.
 - **`forwardLadderCoveredBy`** — · Covered By · `select` · topic
   Other ladder accounts whose rungs count for this one: a date on which any of them already holds a rung is not bought here. It checks whether a rung exists, not its size, so it works across currencies. Set it on both ladders when two take turns, such as TIPS and a nominal ladder, or a US ladder followed by an Australian one after a move.
 - **`fxBasisRate`** — §988 FX Basis · `number` · topic
@@ -2953,7 +2957,7 @@ what the in-app panel keys on.
 | [Farm MC Results](panels/farm-mc-results.md) | panel | 227 | 1 panel · design 134 |
 | [Farm Results into a Household Plan](workflows/farm-to-household.md) | workflow | 600 | 4 params · 2 tools · design 134 |
 | [Field P&L](panels/field-pnl.md) | panel | 229 | 1 panel · 1 param · design 134 |
-| [Forward Ladders](concepts/forward-ladders.md) | concept | 348 | 1 panel · 1 param · design 135, 97, 128 |
+| [Forward Ladders](concepts/forward-ladders.md) | concept | 397 | 1 panel · 1 param · design 135, 97, 128 |
 | [Funding and Instalments](concepts/funding-and-instalments.md) | concept | 248 | 2 panels · 3 params · design 107 |
 | [FX](concepts/fx.md) | concept | 392 | 2 panels · 9 params · design 47, 87, 147, 122 |
 | [Handler](nodes/handler.md) | node | 208 | 2 panels · design 2 |

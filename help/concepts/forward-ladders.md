@@ -11,7 +11,7 @@ sources: [src/finance/behavioral/forward-ladder.js]
 stamps:
   param:liquidityGraph: af2f09
   panel:pools: 78458e
-  src/finance/behavioral/forward-ladder.js: fb2b3e
+  src/finance/behavioral/forward-ladder.js: f7e2ed
 ---
 
 A forward ladder pre-funds the next few years of spending in bonds that mature when the
@@ -45,5 +45,10 @@ band** stops the gate flipping every year around the threshold.
 nominal ladder or gold. Give its pool a real amount target behind the TIPS pool, and set
 **Covered By** on both ladder accounts so no date is bought twice.
 
+**A floor ladder beside Social Security.** Tick **Net of Social Security** and each rung is
+bought short by the benefit being paid on its date, so the rungs and the benefit together
+cover the floor, not the floor twice. Set **No Rung After** to the plan's end when it spends
+down to zero.
+
 A ladder trades expected growth for certainty about the next few years. Run it as an A/B
-on your own plan before relying on it.
+on your plan first.

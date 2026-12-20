@@ -33,6 +33,7 @@ import { PercentOfWealthSpendingReducer, WEALTH_RATE_MODE, yearsRate, pendingInf
   from '../../src/finance/spending/strategies/percent-of-wealth-spending-reducer.js';
 import { SPENDING_STRATEGY_REGISTRY } from '../../src/finance/spending/spending-strategy-registry.js';
 import { loadScenarioSim }   from '../helpers/scenario-harness.js';
+import { normalizeForwardLadder, forwardLadderGaps, forwardLadderDates, socialSecurityRealAt } from '../../src/finance/behavioral/forward-ladder.js';
 
 const D = (y, m = 0, d = 1) => new Date(Date.UTC(y, m, d));
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;
@@ -393,7 +394,8 @@ test('FFB-16: excessOverTarget — validation', () => {
   assert.ok(!('excessOverTarget' in graphWith(AY).flows[0].amount), 'absent elsewhere: no flow changes shape');
   assert.throws(() => excessGraph({ target: null }), /'ladder' has no `target`/);
   assert.throws(() => excessGraph({ amount: { excessOverTarget: true, fractionOfSource: 0.5 } }), /both excessOverTarget and fractionOfSource/);
-  assert.throws(() => excessGraph({ amount: { excessOverTarget: true, toTarget: true } }), /both excessOverTarget and toTarget/);
+  assert.equal(excessGraph({ amount: { excessOverTarget: true, toTarget: true } }).flows[0].amount.toTarget, true,
+    '§17: toTarget is the cap on an excess flow');
   assert.throws(() => excessGraph({ amount: { excessOverTarget: 'yes' } }), /must be true or false/);
   assert.throws(() => excessGraph({ trigger: { below: { mode: 'AMOUNT', value: 1 } } }), /remove the trigger/);
   // Inside the portfolio there is no excess to move: the rebalancer holds the target.
@@ -414,9 +416,58 @@ test('FFB-17: an excess flow moves what the source holds above its target, whate
       .reduce(s, { type: 'US_PERIOD_ADVANCE', date: '2030-01-01' }, D(2030))
       .next.filter(a => a.type === 'POOL_FLOW_APPLY');
   };
+  const capped = (ladderCash) => new PoolFlowReducer({ graph: excessGraph({ amount: { excessOverTarget: true, toTarget: true } }) })
+    .reduce({ ...state(), ladderCashAccount: new CheckingAccount(ladderCash, { country: 'US', currency: USD }) },
+      { type: 'US_PERIOD_ADVANCE', date: '2030-01-01' }, D(2030)).next.filter(a => a.type === 'POOL_FLOW_APPLY');
+  assert.ok(Math.abs(capped(180_000)[0].amountBase - 10_000) < 0.01, 'capped: only fun\'s 10k shortfall');
+  assert.ok(Math.abs(capped(55_000)[0].amountBase - 5_000) < 0.01, 'capped: never more than the excess');
   const [moved] = run(180_000);
   assert.ok(Math.abs(moved.amountBase - 130_000) < 0.01, `the excess, not fun's 10k shortfall: ${moved.amountBase}`);
   assert.equal(run(40_000).length, 0, 'under its target: nothing');
   assert.equal(run(180_000, { sourceReturnOver: 0 }).length, 0, 'a gate still applies');
+});
+
+// ── §17: a floor ladder bought net of Social Security ───────────────────────────────────────
+
+test('FFB-18: netOfSocialSecurity — validation', () => {
+  assert.equal(normalizeForwardLadder({ years: 5, annualReal: 72_000, netOfSocialSecurity: true }).netOfSocialSecurity, true);
+  assert.ok(!('netOfSocialSecurity' in normalizeForwardLadder({ years: 5, annualReal: 72_000 })), 'off is not written');
+  assert.ok(!('netOfSocialSecurity' in normalizeForwardLadder({ years: 5, annualReal: 72_000, netOfSocialSecurity: false })));
+  assert.throws(() => normalizeForwardLadder({ years: 5, annualReal: 1, netOfSocialSecurity: 'yes' }), /true or false/);
+  assert.throws(() => normalizeForwardLadder({ years: 5, annualReal: 1, priceIndex: 'AU', netOfSocialSecurity: true }), /needs priceIndex US/);
+});
+
+test('FFB-19: each rung wants the floor less the Social Security in payment on its date, in real money', () => {
+  // Born 1978-04-15, claiming at 67 (= FRA, factor 1): $2,000 a month from mid-2045. The PIA in
+  // state is indexed, so at a price level of 1.5 it reads 3,000 and is still 24,000 a year real.
+  const people = { p1: { birthDate: D(1978, 3, 15), socialSecurityMonthly: 3_000, ssClaimAge: 67 } };
+  const state = { people };
+  assert.equal(socialSecurityRealAt(state, D(2044, 6, 15).getTime(), 1.5), 0, 'before the claim: nothing');
+  assert.ok(Math.abs(socialSecurityRealAt(state, D(2046, 0, 15).getTime(), 1.5) - 24_000) < 1e-6);
+
+  const spec = normalizeForwardLadder({ years: 3, annualReal: 72_000, netOfSocialSecurity: true });
+  const gaps = forwardLadderGaps([], spec, { purchaseMs: D(2043, 0, 2).getTime(), priceLevel: 1.5, state });
+  const byYear = (y) => gaps.filter(g => new Date(g.maturityMs).getUTCFullYear() === y).map(g => g.want);
+  assert.deepEqual(byYear(2044), [54_000, 54_000], 'before SS: half the floor per date, at 1.5');
+  assert.deepEqual(byYear(2046), [36_000, 36_000], '(72k − 24k) / 2 × 1.5');
+  // Off, or without state, it buys the whole floor as before.
+  const plain = forwardLadderGaps([], normalizeForwardLadder({ years: 3, annualReal: 72_000 }),
+    { purchaseMs: D(2043, 0, 2).getTime(), priceLevel: 1.5, state });
+  assert.ok(plain.every(g => g.want === 54_000));
+  // SS above the floor buys nothing, never a negative rung.
+  const rich = { people: { p1: { ...people.p1, socialSecurityMonthly: 9_000 } } };
+  assert.ok(forwardLadderGaps([], spec, { purchaseMs: D(2045, 6, 2).getTime(), priceLevel: 1.5, state: rich })
+    .filter(g => new Date(g.maturityMs).getUTCFullYear() >= 2046).every(g => g.want === 0 && g.gap === 0));
+});
+
+test('FFB-20: endDate — no rung matures after it', () => {
+  const spec = normalizeForwardLadder({ years: 5, annualReal: 72_000, endDate: '2070-01-01' });
+  assert.equal(spec.endDate, '2070-01-01');
+  const dates = forwardLadderDates(spec, D(2065, 0, 2).getTime()).map(ms => new Date(ms).toISOString().slice(0, 10));
+  assert.equal(dates.at(-1), '2069-07-15', 'the 2070 rungs are not bought');
+  assert.equal(dates.length, 8);
+  assert.throws(() => normalizeForwardLadder({ years: 5, annualReal: 1, endDate: 'soon' }), /endDate is not a date/);
+  assert.throws(() => normalizeForwardLadder({ years: 5, annualReal: 1, startDate: '2040-01-01', endDate: '2039-01-01' }), /not after startDate/);
+  assert.ok(!('endDate' in normalizeForwardLadder({ years: 5, annualReal: 1 })));
 });
 

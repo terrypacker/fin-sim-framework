@@ -798,11 +798,11 @@ function normalizeAmount(raw, flowId) {
   if (excess && spec.fractionOfSource != null) {
     err(`flow '${flowId}' amount sets both excessOverTarget and fractionOfSource; they are two different sizes`);
   }
-  if (excess && spec.toTarget === true) {
-    err(`flow '${flowId}' amount sets both excessOverTarget and toTarget; one sizes by the source, the other by the destination`);
-  }
   const out = {
-    toTarget:        spec.toTarget !== false && spec.fractionOfSource == null && !excess,
+    // With excessOverTarget, `toTarget: true` is the CAP (§17): the source's excess, but no more
+    // than the destination is short of its own target. Off unless said, so the bare form moves
+    // the whole excess.
+    toTarget:        excess ? spec.toTarget === true : (spec.toTarget !== false && spec.fractionOfSource == null),
     fractionOfSource: spec.fractionOfSource != null
       ? num(spec.fractionOfSource, `flow '${flowId}' amount.fractionOfSource`, { min: 0, max: 1 })
       : null,

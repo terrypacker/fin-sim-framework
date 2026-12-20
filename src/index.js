@@ -83,7 +83,7 @@ import { BondLadderReducer, DEFAULT_MIN_SLOT_BUY, ladderMarketYield, ladderSlotY
 import { CashBucketDrawdownReducer } from './finance/behavioral/cash-bucket-drawdown-reducer.js';
 import { ContributionSuspensionToggleReducer } from './finance/behavioral/contribution-suspension-toggle-reducer.js';
 import { DownturnRothConversionReducer } from './finance/behavioral/downturn-roth-conversion-reducer.js';
-import { DEFAULT_MIN_TOP_UP, normalizeForwardLadder, forwardLadderDates, forwardLadderGaps, forwardLadderCapacity, buyForward } from './finance/behavioral/forward-ladder.js';
+import { DEFAULT_MIN_TOP_UP, normalizeForwardLadder, forwardLadderDates, forwardLadderGaps, socialSecurityRealAt, forwardLadderCapacity, buyForward } from './finance/behavioral/forward-ladder.js';
 import { OpportunisticRebalanceApplyReducer } from './finance/behavioral/opportunistic-rebalance-apply-reducer.js';
 import { OpportunisticRebalanceReducer } from './finance/behavioral/opportunistic-rebalance-reducer.js';
 import { PanicSellReducer } from './finance/behavioral/panic-sell-reducer.js';
@@ -1194,6 +1194,7 @@ export const Finance = {
   normalizeForwardLadder,
   forwardLadderDates,
   forwardLadderGaps,
+  socialSecurityRealAt,
   forwardLadderCapacity,
   buyForward,
   OpportunisticRebalanceApplyReducer,

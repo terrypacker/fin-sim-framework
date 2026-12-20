@@ -93,6 +93,22 @@ describe('account editor — forward ladder (design 135)', () => {
       priceIndex: 'AU', minTopUp: 0.1, startDate: '2033-01-01', coveredBy: ['nomLadderAccount'] });
   });
 
+  test('Net of Social Security writes its key only when ticked, and reads it back (design 151 §17)', () => {
+    const { el, save } = render(ladderAcct({ years: 5, annualReal: 72000, netOfSocialSecurity: true }));
+    expect(q(el, 'forwardLadderNetOfSocialSecurity').checked).toBe(true);
+    expect(save().forwardLadder.netOfSocialSecurity).toBe(true);
+    q(el, 'forwardLadderNetOfSocialSecurity').checked = false;
+    expect('netOfSocialSecurity' in save().forwardLadder).toBe(false);
+  });
+
+  test('No Rung After writes endDate, and reads it back (design 151 §17)', () => {
+    const { el, save } = render(ladderAcct({ years: 5, annualReal: 72000, endDate: '2070-01-01' }));
+    expect(q(el, 'forwardLadderEndDate').value).toBe('2070-01-01');
+    expect(save().forwardLadder.endDate).toBe('2070-01-01');
+    set(el, 'forwardLadderEndDate', '');
+    expect('endDate' in save().forwardLadder).toBe(false);
+  });
+
   test('Covered By offers the other brokerages and keeps a key that names none', () => {
     const { el, save } = render(ladderAcct({ years: 4, annualReal: 1, coveredBy: ['goneAccount'] }));
     const opts = [...q(el, 'forwardLadderCoveredBy').options].map(o => [o.value, o.selected]);

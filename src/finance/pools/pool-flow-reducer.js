@@ -614,9 +614,13 @@ export class PoolFlowReducer extends Reducer {
         const destNow  = { ...dest, balance: dest.balance + promised, shortfall: Math.max(0, dest.shortfall - promised) };
         // Design 151 §16 — an excess flow is sized by its SOURCE: what it holds above its own
         // target, less what earlier edges already promised out of it this period.
-        const want     = flow.amount.excessOverTarget
+        // With `toTarget` as well (§17), capped at what the destination is short.
+        const demand   = () => this._demand(flow, graph.pools.find(p => p.id === flow.to), destNow, ctx, prior[flow.to]);
+        const excess   = flow.amount.excessOverTarget
           ? (Number.isFinite(src.target) ? Math.max(0, src.balance - (outflow[flow.from] ?? 0) - src.target) : 0)
-          : this._demand(flow, graph.pools.find(p => p.id === flow.to), destNow, ctx, prior[flow.to]);
+          : null;
+        const want     = excess == null ? demand()
+          : flow.amount.toTarget ? Math.min(excess, demand()) : excess;
 
         if (coverFloor != null) {
           const level = coverLevel - (dest.balance + (inflow[flow.to] ?? 0));
