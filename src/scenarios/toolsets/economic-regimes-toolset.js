@@ -846,6 +846,8 @@ export const ECONOMIC_REGIMES = {
       { type: 'BOND_MATURITY_APPLY', fields: {} },
       // Issue #889 — a maturity paid cash into these accounts; the rebalancer reinvests it that day.
       { type: 'BOND_REDEEMED_TO_CASH', fields: { stateKeys: ValueType.any() } },
+      // Issue #894 — a maturity rebalance deferred (no pool targets yet); the cash waits.
+      { type: 'REBALANCE_TO_TARGET_DEFERRED', fields: { stateKeys: ValueType.any(), reason: ValueType.text() } },
       // ── Behavioral strategy action types (design/29) ──────────────────────
       {
         type: 'STOCK_HARVEST_APPLY',

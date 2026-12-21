@@ -25,7 +25,7 @@ import { ALLOCATION }         from '../../src/finance/holdings/allocation.js';
 import { isHeldToMaturity, bookHoldings } from '../../src/finance/holdings/holding-utils.js';
 import { consumeHoldings }    from '../../src/finance/holdings/holdings-fifo.js';
 import { BondLadderReducer }  from '../../src/finance/behavioral/bond-ladder-reducer.js';
-import { RebalanceToTargetReducer, ALLOCATION_LOCATION } from '../../src/finance/behavioral/rebalance-to-target-reducer.js';
+import { RebalanceToTargetReducer, ALLOCATION_LOCATION, REBALANCE_TO_TARGET_DEFERRED, REBALANCE_DEFERRED_REASON } from '../../src/finance/behavioral/rebalance-to-target-reducer.js';
 import { RATE_KEYS }          from '../../src/finance/economic-regimes/rate-keys.js';
 import { ACCOUNT_ROLES }      from '../../src/finance/state/account-roles.js';
 import { loadScenarioSim }    from '../helpers/scenario-harness.js';
@@ -144,4 +144,33 @@ test('HTM-6 (#889): a maturity rebalances only the accounts its cash landed in, 
 
   const held = reducer.reduce(state, { type: 'BOND_REDEEMED_TO_CASH', stateKeys: ['h'] }, new Date(MAT));
   assert.ok(!(held.next ?? []).length, 'a hold-only account keeps its maturity cash');
+});
+
+test('HTM-7 (#894): before the first period advance a graph has no pool targets, so a maturity defers', () => {
+  // The allocWeight mix says 50/50; the graph's pools (CASH and BOND, each targeted at 0) say
+  // all equity. A class no pool claims would still take the mix's split (the residual rule).
+  const pool = (id, cls, order) => ({ id, spendOrder: order, target: { mode: 'AMOUNT', value: 0 },
+    claims: [{ key: 'a', sleeves: [cls] }] });
+  const graph = { pools: [pool('cash', ALLOCATION.CASH, 10), pool('buffer', ALLOCATION.BOND, 20)], flows: [] };
+  const reducer = new RebalanceToTargetReducer({
+    accounts: [{ stateKey: 'a', role: ACCOUNT_ROLES.US_STOCK }],
+    targetAllocation: { EQUITY: 0.5, BOND: 0.5, CASH: 0, GOLD: 0 },
+    driftBandTaxable: 0.02, locationMode: ALLOCATION_LOCATION.PER_ACCOUNT, poolGraph: graph,
+  });
+  const a = { role: ACCOUNT_ROLES.US_STOCK, balance: 100,
+    holdings: [equity(70), { id: 'c', allocation: ALLOCATION.CASH, marketValue: 30, costBasis: 30 }] };
+  const before = { currentPeriods: { US: { startMs: Date.UTC(2027, 0, 1) } }, a };
+
+  const day = reducer.reduce(before, { type: 'BOND_REDEEMED_TO_CASH', stateKeys: ['a'] }, new Date(MAT));
+  assert.deepEqual(day.next, [{ type: REBALANCE_TO_TARGET_DEFERRED, stateKeys: ['a'],
+    reason: REBALANCE_DEFERRED_REASON.NO_POOL_TARGETS }], 'no trade toward the allocWeight mix; the deferral is recorded');
+  assert.equal(day.a, a, 'the account is untouched');
+
+  // Once a period advance has stamped the cube, the same maturity trades to the pool target.
+  const after = { ...before, liquidityPools: { cash: { target: 0 }, buffer: { target: 0 } } };
+  const traded = reducer.reduce(after, { type: 'BOND_REDEEMED_TO_CASH', stateKeys: ['a'] }, new Date(MAT));
+  const legs = traded.next.find(x => x.type === 'REBALANCE_TO_TARGET_APPLY')?.legs ?? [];
+  const leg = (c) => legs.find(l => l.allocation === c)?.delta ?? 0;
+  assert.ok(leg(ALLOCATION.EQUITY) > 29 && Math.abs(leg(ALLOCATION.BOND)) < 1e-9,
+    `with targets it invests the cash in equity, never toward BOND (legs ${JSON.stringify(legs)})`);
 });

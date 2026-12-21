@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-287 parameters · 44 farm record parameters · 37 panels · 15 node types (244 fields) · 199 action types · 108 tools · 494 state field types · 96 topics · 159 design docs
+287 parameters · 44 farm record parameters · 37 panels · 15 node types (244 fields) · 200 action types · 108 tools · 494 state field types · 96 topics · 159 design docs
 
 ---
 
@@ -2192,7 +2192,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (199)
+## Journal action types (200)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2326,6 +2326,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `PROPERTY_RETURN_STEP_APPLY` | marketDev: number, deviation: any, driftComp: any | ECONOMIC_REGIMES |
 | `QBI_US_TAX` | qbi: currency(USD), w2Wages: currency(USD), ubia: currency(USD), personKey: text, source: text | US_INCOME |
 | `REBALANCE_TO_TARGET_APPLY` | stateKey: text, role: text, taxable: any, country: text, legs: any, intlShare: number | ECONOMIC_REGIMES |
+| `REBALANCE_TO_TARGET_DEFERRED` | stateKeys: any, reason: text | ECONOMIC_REGIMES |
 | `RECOMPUTE_REGIMES` | — | ECONOMIC_REGIMES |
 | `RECORD_BALANCE` | fieldPath: text, metricKey: text | AU_TAX, US_TAX |
 | `REMOVE_REGIME_APPLY` | regimeId: text | ECONOMIC_REGIMES |

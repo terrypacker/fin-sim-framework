@@ -18,7 +18,7 @@ import { PanicSellReducer }                    from './panic-sell-reducer.js';
 import { BehavioralPanicSellApplyReducer }     from './behavioral-panic-sell-apply-reducer.js';
 import { ContributionSuspensionToggleReducer } from './contribution-suspension-toggle-reducer.js';
 import { CashBucketDrawdownReducer }           from './cash-bucket-drawdown-reducer.js';
-import { RebalanceToTargetReducer, TAX_ADVANTAGED_ROLES, TAXABLE_ROLES, ALLOCATION_SCHEDULE, ALLOCATION_LOCATION, countryForRole, assertAuthoredMixes } from './rebalance-to-target-reducer.js';
+import { RebalanceToTargetReducer, rebalanceDeferredRecordReducer, TAX_ADVANTAGED_ROLES, TAXABLE_ROLES, ALLOCATION_SCHEDULE, ALLOCATION_LOCATION, countryForRole, assertAuthoredMixes } from './rebalance-to-target-reducer.js';
 import { RebalanceToTargetApplyReducer, REBALANCE_LOT_STRATEGIES } from './rebalance-to-target-apply-reducer.js';
 import { normalizeClassRestrictions, collectClassRestrictionProblems, RESTRICTABLE_CLASSES } from './allocation-location.js';
 import { BondLadderReducer, DEFAULT_MIN_SLOT_BUY } from './bond-ladder-reducer.js';
@@ -278,6 +278,7 @@ export const BEHAVIORAL_STRATEGY_REGISTRY = {
             : null,
         }),
         new RebalanceToTargetApplyReducer({ lotStrategy: p.rebalanceLotStrategy ?? 'FIFO' }),
+        rebalanceDeferredRecordReducer(),   // issue #894 — a deferred maturity rebalance's record
       ];
     },
     paramSchema: () => [

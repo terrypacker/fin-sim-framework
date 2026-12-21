@@ -17,6 +17,26 @@ import { toBaseCurrency, currencyOf } from '../fx/to-base-currency.js';
 import { instrumentOf, bookHoldings } from '../holdings/holding-utils.js';
 import { EQUITY_MARKETS_BY_COUNTRY } from '../holdings/default-allocations.js';
 import { BOND_REDEEMED_TO_CASH } from '../economic-regimes/bond-maturity-reducer.js';
+import { ReducerBuilder }      from '../../simulation-framework/builders/reducer-builder.js';
+
+/**
+ * Issue #894 — a maturity rebalance the reducer declined: the accounts the cash landed in
+ * (`stateKeys`) and why (`reason`). The cash stays as cash until the next period advance.
+ */
+export const REBALANCE_TO_TARGET_DEFERRED = 'REBALANCE_TO_TARGET_DEFERRED';
+
+/** Issue #894 — why a maturity rebalance was deferred. */
+export const REBALANCE_DEFERRED_REASON = Object.freeze({
+  /** A liquidity graph is on, but no period advance has resolved its pool targets yet. */
+  NO_POOL_TARGETS: 'NO_POOL_TARGETS',
+});
+
+/** The no-op reducer for REBALANCE_TO_TARGET_DEFERRED: the action is a journal record. */
+export function rebalanceDeferredRecordReducer() {
+  const r = ReducerBuilder.noOp().name('Rebalance To Target Deferred Record').build();
+  r.reducedActionTypes = [REBALANCE_TO_TARGET_DEFERRED];
+  return r;
+}
 
 const ACTION_KEY = 'rebalance_to_target';
 
@@ -282,6 +302,12 @@ export function resolveRegimeTarget(regimeTargets, activeRegimes, fallback) {
  * traded, each against its own band: a maturity is not a reason to move an account the cash
  * never reached. Regime rebalances and the pool-clamp stamp stay with the period advance.
  * A hold-only account is outside the book, so its maturity cash stays put, as it is meant to.
+ *
+ * **No targets, no trade (issue #894).** With a liquidity graph on, the pools are the target,
+ * and the `allocWeight` mix is never a fallback for them. The pool targets are first resolved
+ * at a period advance, so a maturity that comes before the first one has nothing to trade to.
+ * It is deferred, and REBALANCE_TO_TARGET_DEFERRED records that: the cash waits for the
+ * period advance, rather than being traded toward a mix the graph says is not the plan.
  */
 export class RebalanceToTargetReducer extends Reducer {
   static type        = 'RebalanceToTargetReducer';
@@ -318,7 +344,7 @@ export class RebalanceToTargetReducer extends Reducer {
                 intlShare = null } = {}) {
     super('Rebalance To Target', PRIORITY.PRE_PROCESS + 4);
     this.reducedActionTypes   = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE', BOND_REDEEMED_TO_CASH];
-    this.generatedActionTypes = ['REBALANCE_TO_TARGET_APPLY'];
+    this.generatedActionTypes = ['REBALANCE_TO_TARGET_APPLY', REBALANCE_TO_TARGET_DEFERRED];
     this.accounts             = accounts;
     this.targetAllocation     = targetAllocation;
     this.driftBandTaxable     = driftBandTaxable;
@@ -803,6 +829,13 @@ export class RebalanceToTargetReducer extends Reducer {
       const hit = this.accounts.some(({ stateKey }) => only.has(stateKey)
         && state[stateKey]?.rebalanceExcluded !== true);
       if (!hit) return this.newState(state);
+      // Issue #894 — before the first period advance a graph has no resolved pool targets
+      // (PoolFlowReducer stamps the cube there), and `resolveScheduledTarget` would fall back
+      // to the allocWeight mix. Defer instead; the period advance always has the cube.
+      if (this._poolGraphOf(state) && !state.liquidityPools) {
+        return this.newState(state, {}, [{ type: REBALANCE_TO_TARGET_DEFERRED,
+          stateKeys: [...only], reason: REBALANCE_DEFERRED_REASON.NO_POOL_TARGETS }]);
+      }
       if (action.date == null && currentDate != null) action = { ...action, date: currentDate };
     }
     const regimes = state.activeRegimes ?? [];

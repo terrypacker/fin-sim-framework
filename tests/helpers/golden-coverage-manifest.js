@@ -237,6 +237,7 @@ export const COVERED = [
  * this file exists to prevent.
  */
 export const KNOWN_GAPS = [
+  'REBALANCE_TO_TARGET_DEFERRED', // issue #894 — no golden matures a bond before its first period advance (HTM-7 does)
   // ── Design 134 step 4f — a state REFUND. Fires only when a refundable credit (Nebraska's
   // community-college credit) exceeds the year's state tax, which no golden household does:
   // us-farm-operator's W-2 wage keeps its Nebraska tax far above the credit. A farm
