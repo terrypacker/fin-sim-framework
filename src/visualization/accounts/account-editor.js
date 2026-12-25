@@ -975,6 +975,12 @@ export class AccountEditor extends BaseComponent {
       // income). Both step up basis and are excluded from the fixed-face pull-to-par.
       parts.push(`<label class="h-df-check" title="Zero-coupon / OID: no cash coupon; price accretes to par; annual OID is imputed ordinary income (design 66 §G6)"><input class="h-input h-check" type="checkbox" data-f="zeroCoupon"${h.zeroCoupon ? ' checked' : ''}/>Zero-coupon</label>`);
       parts.push(`<label class="h-df-check" title="TIPS / inflation-linked: principal indexes to CPI; the accretion is imputed ordinary income; coupon pays on the adjusted principal (design 66 §G5)"><input class="h-input h-check" type="checkbox" data-f="inflationLinked"${h.inflationLinked ? ' checked' : ''}/>TIPS</label>`);
+      // Issue #895 — only a scalar lot needs it; a unitised one already carries its own.
+      if (h.inflationLinked && h.maturityDate) {
+        parts.push(field('Index ratio',
+          `<input class="h-input h-num" type="number" step="0.00001" min="0" data-f="cpiIndexRatio" value="${h.cpiIndexRatio ?? ''}" placeholder="from price"/>`,
+          'The bond\'s published index ratio on the plan\'s start date. Face value × this is what it would pay today. Blank infers it from the market value, which is right for a bond priced near par and too low for one bought at a discount (issue #895).'));
+      }
       // #886 — held to maturity: outside the rebalance and the bond ladder, and never sold,
       // until it matures; the redeemed cash is then ordinary cash. Needs a maturity date.
       parts.push(`<label class="h-df-check" title="Hold to maturity: the rebalancer, the bond ladder and spending drawdowns leave this bond alone until it matures; its proceeds are then ordinary cash that the next rebalance invests. Needs a maturity date."><input class="h-input h-check" type="checkbox" data-f="holdToMaturity"${h.holdToMaturity ? ' checked' : ''}/>Hold to maturity</label>`);
@@ -1008,7 +1014,7 @@ export class AccountEditor extends BaseComponent {
     // Nullable per-holding number fields: an empty input means "unset" (fall back
     // to the account/regime default), not 0.
     const NULLABLE_NUM = new Set(['dividendYield', 'couponRate', 'duration', 'faceValue',
-      'fxBasisRate', 'usPficUnreversed', 'usPficStepUp']);
+      'fxBasisRate', 'usPficUnreversed', 'usPficStepUp', 'cpiIndexRatio']);
     const rows = detailTr ? [tr, detailTr] : [tr];
 
     for (const row of rows) {
@@ -1025,6 +1031,7 @@ export class AccountEditor extends BaseComponent {
           if (isCheck) {
             // Boolean per-holding flag — read `.checked`.
             this._holdings[i][field] = input.checked;
+            if (field === 'inflationLinked') this._refreshHoldingsTbody();   // shows Index ratio
           } else if (field === 'units' || field === 'pricePerUnit') {
             _setShareField(this._holdings[i], field, input.value);
             this._refreshShareCells(this._holdings[i], tr, detailTr);

@@ -29,7 +29,7 @@ import { ALLOCATION } from '../holdings/allocation.js';
 import { RATE_KEYS }  from '../economic-regimes/rate-keys.js';
 import { RATE_KEY_META } from '../economic-regimes/rate-keys.js';
 import { _slotLot, _freshLotId } from './bond-ladder-reducer.js';
-import { instrumentOf } from '../holdings/holding-utils.js';
+import { instrumentOf, redemptionValue } from '../holdings/holding-utils.js';
 import { monthIndex, claimMonthOf, ownFactor } from '../account-rules/us/us-social-security-rules.js';
 
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
@@ -144,8 +144,16 @@ const msOf = (d) => (d == null ? null : (d instanceof Date ? d.getTime() : new D
 
 /**
  * What each window date still wants, in the account's currency: its real share × the price
- * level now, less the BOND lots already maturing that day (an inflation-linked lot's market
- * value is already indexed, so the comparison is like for like).
+ * level now, less what the BOND lots already maturing that day will PAY then.
+ *
+ * Issue #895 — what a lot pays is its principal, not its price. A bond with a coupon below the
+ * market yield trades under par and still returns its whole principal, so measured by price the
+ * date looked short and was bought twice; a premium bond looked fuller than it is. For an
+ * inflation-linked lot the principal is `redemptionValue`: par × its index ratio today, not below
+ * par. That is in today's money, as the want is. A rung this ladder bought is a par bond, so its
+ * principal is its price until rates move, and a rate move no longer makes a date look short.
+ *
+ * Coupons are not counted. They arrive on other dates, and the paycheck spends them as cash.
  */
 export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, securities = null, coveredMs = null, state = null }) {
   // Design 151 §17 — per date, net of the Social Security in payment then (sim-start money).
@@ -164,7 +172,8 @@ export function forwardLadderGaps(holdings, spec, { purchaseMs, priceLevel, secu
     // currency or another price index; topping it up is its own ladder's job.
     if (coveredMs?.some(c => sameDay(c, ms))) return { maturityMs: ms, want: share, held: 0, gap: 0, coveredBy: true };
     const held = bonds.filter(x => sameDay(x.maturityMs, ms)).map(x => x.h)
-      .reduce((s, h) => s + (h.marketValue ?? 0), 0);
+      // A drained lot keeps its face; it pays nothing.
+      .reduce((s, h) => s + ((h.marketValue ?? 0) > 0.005 ? redemptionValue(h, securities) : 0), 0);
     const short = Math.max(0, share - held);
     // An EMPTY date is always a gap; a held one only past the top-up floor.
     const gap = (held > 0 && short <= (spec.minTopUp ?? DEFAULT_MIN_TOP_UP) * share) ? 0 : short;

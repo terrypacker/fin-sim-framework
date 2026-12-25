@@ -269,3 +269,27 @@ Phases 1–3 are enough for a study that builds its graph in a script. Phase 4 i
     `taxExemption`) are carried; defaults are not written; Save is refused with
     `normalizeForwardLadder`'s own message when the spec is bad; the hint asks for Hold Only.
   - **Help:** `help/concepts/forward-ladders.md`; nine field entries in `help/nodes/account.md`.
+
+## As built, amended: a held rung counts its principal (issue #895, 25 Dec 2026)
+
+`forwardLadderGaps` compared a date's want with the market VALUE of the lots maturing on it. For the
+ladder's own rungs, which are par bonds, that is the indexed principal until rates move. For a bond the
+household already held or imported it is not: a coupon below the market real yield means a price under
+par, a date that looks short, and a second purchase on it.
+
+- **The measure** is now `redemptionValue(lot)`, the same function the maturity uses: par × the lot's
+  index ratio, floored at par; face for a nominal lot; nothing for a drained one. Par rungs read as
+  before, and a rate move no longer makes a covered date look short.
+- **The index ratio** was already on every unitised lot (`cpiIndexRatio`). What was wrong was its
+  source for an authored lot: price ÷ face, which mixes the indexation with the discount. An
+  authored ratio is now kept, and the holdings editor offers one on a dated TIPS. Blank keeps the old
+  inference.
+- **Coupons stay outside the measure.** They land on other dates as cash the paycheck spends. Counting
+  them would make a date's cover depend on every other date's bonds.
+
+The pool's own `REAL_AMOUNT` target still compares with its market balance, as every pool does. The
+ladder's capacity caps the purchase, so a discount cannot cause an over-buy that way either. A ladder
+full of premium bonds can read slightly full; sizing the target a year above the window, as the help
+topic says, leaves room for it.
+
+Tests: FWD-3e, FWD-3f.

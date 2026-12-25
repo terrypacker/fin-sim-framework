@@ -375,6 +375,11 @@ export function redemptionValue(h, securities = null) {
  * a scalar holding to separate them. It is a one-time inheritance at promotion, not the
  * per-period accumulation the fix removes.
  *
+ * Unless the author supplies it (issue #895). An authored `cpiIndexRatio` on a scalar TIPS — the
+ * bond's published index ratio — is kept, and the price is then only a price. It matters for a
+ * bond held away from par: a seasoned low-coupon TIPS trades below its indexed principal, and
+ * the ratio recovered from its price understates what it pays at maturity.
+ *
  * Deliberately NOT done on load (see `fromJSON`): promotion is an act, not a side effect
  * of deserialization, so a saved scenario is never silently rewritten. It is done at the
  * config→run boundary instead (`projectHoldingsToState`).
@@ -423,7 +428,8 @@ export function promoteToUnitised(h, { price = PAR_PER_UNIT } = {}) {
     // The accretion is already in the price — see the doc above. Floored at 1 so a TIPS
     // marked BELOW its original par migrates sitting on its deflation floor, which is
     // where the instrument actually puts it.
-    base.cpiIndexRatio = +Math.max(1, (h.marketValue ?? 0) / h.faceValue).toFixed(12);
+    base.cpiIndexRatio = h.cpiIndexRatio > 0 ? h.cpiIndexRatio
+      : +Math.max(1, (h.marketValue ?? 0) / h.faceValue).toFixed(12);
   }
   return { ...h, ...base };
 }

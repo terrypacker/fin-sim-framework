@@ -47,6 +47,7 @@ import { applyGateOverridesToGraph, gateOverridesFrom } from '../../src/finance/
 import { CheckingAccount, USD, ACCOUNT_TYPE } from '../../src/finance/assets/account.js';
 import { BrokerageAccount }  from '../../src/finance/assets/investment-account.js';
 import { Holding }           from '../../src/finance/holdings/holding.js';
+import { unitiseBond, promoteToUnitised, indexedRedemptionValue } from '../../src/finance/holdings/holding-utils.js';
 import { ALLOCATION }        from '../../src/finance/holdings/allocation.js';
 import { normalizeForwardLadder, forwardLadderDates, forwardLadderGaps, buyForward, forwardLadderCapacity }
   from '../../src/finance/behavioral/forward-ladder.js';
@@ -328,6 +329,28 @@ test('FWD-3b: a held date is topped up only past the floor; an empty one always'
   const { holdings } = buyForward(held, 100_000, SPEC, { state: stateFor(), purchaseMs: JAN_2027, inflationExpectation: CURRENT });
   assert.deepEqual(rungDates(holdings), ['2029-07-15', '2030-01-15']);
   assert.ok(Math.abs(holdings.find(h => h.id.startsWith('fwd-')).marketValue - 5_500) < 0.01);
+});
+
+test('FWD-3e (#895): a held rung counts what it pays at maturity, not its price', () => {
+  // The date wants 55k at level 1.1. Each lot is $50k face on a 1.1 index ratio: 55k indexed principal.
+  const held = (marketValue, extra = {}) => ({ ...bond('h', 50_000, D(2029, 0, 15)),
+    ...unitiseBond({ faceValue: 50_000, marketValue, inflationLinked: true }), marketValue, cpiIndexRatio: 1.1, ...extra });
+  const at = (lot) => forwardLadderGaps([lot], SPEC, { purchaseMs: JAN_2027, priceLevel: 1.1 })
+    .find(g => g.maturityMs === Date.UTC(2029, 0, 15));
+  assert.deepEqual([at(held(48_000)).held, at(held(48_000)).gap], [55_000, 0], 'a discount bond is not short');
+  assert.deepEqual([at(held(62_000)).held, at(held(62_000)).gap], [55_000, 0], 'nor a premium one full beyond its principal');
+  // The mirror image: a premium price hid a real gap.
+  const small = { ...held(55_000), ...unitiseBond({ faceValue: 40_000, marketValue: 55_000, inflationLinked: true }), cpiIndexRatio: 1.1 };
+  assert.deepEqual([at(small).held, Math.round(at(small).gap)], [44_000, 11_000]);
+  // A nominal rung pays its face; a drained one nothing.
+  assert.equal(at(bond('n', 30_000, D(2029, 0, 15), { inflationLinked: false })).held, 30_000);
+  assert.equal(at(held(0)).held, 0);
+});
+
+test('FWD-3f (#895): an authored index ratio survives promotion; without one it is read off the price', () => {
+  const tips = { ...bond('t', 91_000, D(2033, 0, 15)), faceValue: 90_000, inflationLinked: true };
+  assert.equal(indexedRedemptionValue(promoteToUnitised({ ...tips, cpiIndexRatio: 1.1 })), 99_000);
+  assert.equal(indexedRedemptionValue(promoteToUnitised(tips)), 91_000);
 });
 
 test('FWD-5: an over-funded purchase returns the leftover', () => {
