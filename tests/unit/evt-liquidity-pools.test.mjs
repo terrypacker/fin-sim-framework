@@ -570,6 +570,33 @@ test('POOL-5g5 (#892): an ANNUAL edge that made up a gap has fired for the year'
   assert.deepEqual(jan.next.map(a => a.flowId), ['g2c'], 'and again next year');
 });
 
+test('POOL-896 (#896): a flow is planned for what the draw will take: no minimum balance, no held bond', () => {
+  const metricsOf = ({ min = 0, floor = null, held = false }) => {
+    const savings = new CheckingAccount(20_000, { country: 'US', currency: USD, minimumBalance: min });
+    const broker  = new BrokerageAccount(100_000, { country: 'US', currency: USD, minimumBalance: 7_000 });
+    const bond = (id, marketValue, extra = {}) => ({ ...new Holding({ id, allocation: ALLOCATION.BOND, marketValue,
+      costBasis: marketValue, purchaseDate: D(2026), rateKey: 'FIXED_INCOME_US', maturityDate: D(2031), faceValue: marketValue }), ...extra });
+    broker.holdings = [bond('free', 40_000), bond('kept', 60_000, held ? { holdToMaturity: true } : {})];
+    const g = normalizeLiquidityGraph({ pools: [
+      { id: 'cash', claims: [{ key: 'usSavingsAccount' }], ...(floor ? { floor: { mode: 'AMOUNT', value: floor } } : {}) },
+      { id: 'bonds', claims: [{ key: 'usStockAccount', sleeves: ['BOND'] }] },
+    ], flows: [] }, ACCOUNTS);
+    const st = { usSavingsAccount: savings, usStockAccount: broker, monthlyExpenses: 1_000, effectiveExchangeRates: { USD_AUD: 1 } };
+    return allPoolMetrics(st, g, poolContext(st));
+  };
+  assert.equal(metricsOf({}).cash.available, 20_000);
+  const m = metricsOf({ min: 3_000 }).cash;
+  assert.equal(m.available, 17_000);
+  assert.deepEqual([m.balance, m.accessible], [20_000, 20_000], 'still held, and still cover');
+  // Two limits on the same money: the tighter one binds.
+  assert.equal(metricsOf({ min: 3_000, floor: 5_000 }).cash.available, 15_000);
+  assert.equal(metricsOf({ min: 3_000, floor: 1_000 }).cash.available, 17_000);
+  assert.equal(metricsOf({ min: 30_000 }).cash.available, 0);
+  // A brokerage has no minimum balance; a bond held to maturity is not for sale.
+  assert.equal(metricsOf({}).bonds.available, 100_000);
+  assert.equal(metricsOf({ held: true }).bonds.available, 40_000);
+});
+
 // ─── POOL-8: the transfer executor goes through the taxing seam ─────────────────────
 
 test('POOL-8: a cross-account flow raises the disposal tax action, not just a balance', () => {

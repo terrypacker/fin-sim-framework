@@ -15,6 +15,8 @@ import { findLoansForProperty, offsetApplies, loanClock } from '../account-rules
 import { getResidency, primaryPersonKey, getBirthDate } from '../residency-utils.js';
 import { hasAgeGate, isAgeEligible, penaltyFreeSliceOf, penaltyBearingSliceOf,
   decimalAgeAt, unlocksAt as gateOpensAt } from '../account-rules/penalty-free-availability.js';
+import { cashFloorOf } from '../account-rules/cash-floor.js';
+import { isHeldToMaturity } from '../holdings/holding-utils.js';
 import { POOL_ACCESS_MODE } from './liquidity-graph.js';
 import { annuityDueFactor, socialSecurityPv } from '../spending/strategies/amortized-spending-reducer.js';
 import { computeGuardrailPortfolioValue, usdToExpenseUnits } from '../spending/guardrail-portfolio-value.js';
@@ -228,6 +230,21 @@ function ownerBirthDate(state, account) {
 /** The owner's state record, resolved as `ownerBirthDate` resolves the date. */
 function ownerRecord(state, account) {
   return state.people?.[account?.ownerId] ?? state.people?.[primaryPersonKey(state)] ?? null;
+}
+
+/**
+ * Issue #896 — the part of a claim a flow's draw refuses to take, in the account's own currency:
+ * a cash account's minimum balance (`cashFloorOf`), and any bond held to maturity (#886). The
+ * draw (`AccountService._drawPenaltyFree`) keeps both back, so a flow planned against the
+ * whole claim promised money that never arrived.
+ */
+function claimKeptBack(state, account, sleeves) {
+  let kept = cashFloorOf(account);
+  for (const h of account.holdings ?? []) {
+    if (h?.holdToMaturity !== true || (sleeves && !sleeves.includes(h.allocation))) continue;
+    if (isHeldToMaturity(h, state?.securities ?? null)) kept += h.marketValue ?? 0;
+  }
+  return kept;
 }
 
 function claimAccess(state, account, sleeves, value, asOf, accessMode) {
@@ -488,6 +505,7 @@ function resolveRemainderTargets(out, pools, ctx) {
 export function poolMetrics(state, pool, ctx) {
   let balance    = 0;
   let accessible = 0;
+  let drawable   = 0;             // #896 — `accessible`, less what a flow's draw keeps back
   let opensAt    = null;          // §24.3 — the EARLIEST gate still shut, over the claims
   let offsetCap  = 0;
   let hasOffsetCap = pool.capacity?.mode === POOL_CAPACITY_MODE.OFFSET_CAP;
@@ -502,6 +520,7 @@ export function poolMetrics(state, pool, ctx) {
     // §24.3 — what a Phase 1 draw would find in this claim, and when the rest of it opens.
     const access = claimAccess(state, account, sleeves, native, ctx.asOf, pool.access?.mode);
     accessible += fx(access.accessible);
+    drawable   += fx(Math.max(0, access.accessible - claimKeptBack(state, account, sleeves)));
     if (access.opensAt && (opensAt == null || access.opensAt < opensAt)) opensAt = access.opensAt;
 
     if (hasOffsetCap) {
@@ -583,7 +602,14 @@ export function poolMetrics(state, pool, ctx) {
     // balance. This is what sizes a flow's `givable`, and an edge sourced from a wrapper pool
     // was previously sized against money Phase 1 cannot reach, so the refill quietly did less
     // than it said (the scoped draw's shortfall is discarded by `PoolFlowApplyReducer`).
-    available: Math.max(0, accessible - floor),
+    //
+    // #896 — and never more than the draw will take. The pool's floor and the accounts' minimum
+    // balances are two limits on the same money, so the tighter one binds; they do not add.
+    // `accessible` and the cover figure keep the minimum balance: a payment the drawdown chain
+    // cannot fund does go out of it (`cash-floor.js` rule 2), so it is cover, but no flow moves
+    // it. The cross-border fee is not planned for: it falls once per transfer, only when the
+    // border is crossed, and a standby source makes it up (#892).
+    available: Math.max(0, Math.min(drawable, accessible - floor)),
     // Design 124 — an empty sleeve pool measures the household's holdings of its sleeves, and
     // says so (`marketBasis`), rather than reading no signal and freezing its gate's index.
     ...marketOf(state, pool, ctx),

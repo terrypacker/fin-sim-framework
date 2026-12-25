@@ -4026,3 +4026,17 @@ it stays the default. What was missing was seeing it and being able to refuse it
   may still sell it down to its target.
 
 Tests: POOL-893a … f, HIST-5c.
+
+## 27. A flow is planned for what its draw will take (issue #896, 25 Dec 2026)
+
+`available` was the pool's reachable money less the pool's own floor. The draw that carries a flow out keeps
+two more things back: a cash account's minimum balance, and any bond held to maturity (#886). A flow out of
+a pool holding either was planned for money that never arrived. `poolMetrics` now takes both off.
+
+- The pool's floor and the accounts' minimum balances limit the same money, so the tighter one binds.
+- `accessible` and the cover figure are unchanged. A minimum balance is soft for a payment: when the drawdown
+  chain is exhausted it is spent. It is therefore cover, though no flow moves it.
+- The cross-border fee is **not** planned for. It falls once per transfer and only when the border is
+  crossed. A standby source makes it up (§25), and without one the destination is short by the fee.
+
+Test: POOL-896.
