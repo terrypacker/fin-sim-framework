@@ -110,17 +110,32 @@ import { orphanRecordReferences } from './prune-record-references.js';
 export { synthesizeWeightedPriorities } from './params/lever-weights.js';
 
 /**
- * Keys `_evictStaleDerivedState` is allowed to remove — see that method. Both are compiled
- * by the toolset state projection from the `liquidityGraph` / `drawdownSequence` params
- * (design 97 §12), so a copy in a saved `initialState` is a cache, never an authority.
+ * Keys `_evictStaleDerivedState` is allowed to remove — see that method. Each is compiled by a
+ * toolset's `state()` from params or records, and only sometimes: when its setting is off the
+ * key is absent. So a copy in a saved `initialState` is a cache, never an authority.
+ *
+ * A toolset that starts emitting a top-level key conditionally must add it here, or switching
+ * the setting off does nothing in a run booted from a saved plan (issue #900).
+ * `derived-state-eviction.test.mjs` toggles every on/off and choice param to catch a miss.
  */
-// `equityAnchor` (design 141 §4.2): emitted only while some market's near-term and long-run
-// anchors differ; a stale schedule would keep gliding a plan that no longer has one.
-// `startingRates` (design 141 §5): likewise, emitted only while some rate starts off its level.
-// `fxLongRun` (design 141 §7): emitted only while USD/AUD has a long run apart from its start.
-// `INCOME_TO_DATE_STATE_KEYS` (issue #891): emitted only while an income-to-date table has rows.
-const TOOLSET_DERIVED_STATE_KEYS = Object.freeze(['liquidityGraph', 'drawdownSequence', 'equityAnchor', 'startingRates', 'fxLongRun',
-  ...INCOME_TO_DATE_STATE_KEYS]);
+export const TOOLSET_DERIVED_STATE_KEYS = Object.freeze([
+  'liquidityGraph', 'drawdownSequence',       // design 97 §12
+  'drawdownSecurityOrder',                    // only when it names a security
+  'failureExcusedFrom',                       // #819: only under AMORTIZED spending
+  'equityAnchor',                             // design 141 §4.2: only while the two anchors differ
+  'startingRates',                            // design 141 §5: only while a rate starts off its level
+  'fxLongRun',                                // design 141 §7: only with a long run apart from the start
+  'hedgeOverlay', 'shockArrivals',            // designs 120 and 126 §3.5
+  'auRmdTreatment', 'auI1RetirementAccounts', // only away from their defaults
+  'auForexMethod', 'auForexOpeningRate',      // design 147: only in a plan that is ever AU-resident
+  'auForexElectionAccounts',                  // design 147 phase 3: only with the $250,000 election
+  'auFxOpeningRate', 'usFxOpeningRate',       // designs 142 and 149
+  'dependents',                               // design 144: only with dependents
+  'usNraSpouse', 'usOffReturnPersons',        // design 146: only with a non-citizen spouse
+  'usFilingStatus',                           // either of the two above
+  'usPficArrivals',                           // design 150 §14
+  ...INCOME_TO_DATE_STATE_KEYS,               // #891: only with income-to-date rows
+]);
 
 /**
  * Money siblings (`<key>Currency`) that are NOT the Money param's currency (issue #802).

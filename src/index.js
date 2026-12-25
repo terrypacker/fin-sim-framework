@@ -502,7 +502,7 @@ import { RETIRED_ROTH_CONVERSION_DATE_PARAMS, retireRothConversionDate } from '.
 import { RETIRED_BEHAVIORAL_STRATEGIES, RETIRED_REDUCER_TYPES, retireBehavioralStrategies } from './scenarios/retired-strategies.js';
 import { listScenarioDependents, nextDependentId, replaceScenarioDependents } from './scenarios/scenario-dependents.js';
 import { listScenarioJobs, listPersonJobs, nextJobId, replacePersonJobs, deletePersonJobs, listScenarioBonuses, listPersonBonuses, replacePersonBonuses } from './scenarios/scenario-jobs.js';
-import { ScenarioLoader } from './scenarios/scenario-loader.js';
+import { TOOLSET_DERIVED_STATE_KEYS, ScenarioLoader } from './scenarios/scenario-loader.js';
 import { resolveRecordCenters, resolveAliasCenters, applyParamBagToConfig, snapshotParamStores, restoreParamStores } from './scenarios/scenario-param-apply.js';
 import { ScenarioRegistry } from './scenarios/scenario-registry.js';
 import { listScenarioResidencyMoves, nextResidencyMoveId, replaceScenarioResidencyMoves } from './scenarios/scenario-residency-moves.js';
@@ -3113,6 +3113,7 @@ export const Scenarios = {
   listScenarioBonuses,
   listPersonBonuses,
   replacePersonBonuses,
+  TOOLSET_DERIVED_STATE_KEYS,
   ScenarioLoader,
   resolveRecordCenters,
   resolveAliasCenters,
