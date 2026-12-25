@@ -509,6 +509,7 @@ import { listScenarioResidencyMoves, nextResidencyMoveId, replaceScenarioResiden
 import { listScenarioSecurities, upsertScenarioSecurity, deleteScenarioSecurity, scenarioSecurityUsage } from './scenarios/scenario-securities.js';
 import { ScenarioSerializer } from './scenarios/scenario-serializer.js';
 import { ScenarioStorage } from './scenarios/scenario-storage.js';
+import { PRIOR_RETURN_NUMBERS, listTaxHistory, incomeToDateTables, replaceScenarioTaxHistory, deletePersonTaxHistory } from './scenarios/scenario-tax-history.js';
 import { startingShockNote } from './scenarios/starting-shock-note.js';
 import { toolsetParamKeys, forwardToolsetOverrides } from './scenarios/toolset-param-forwarding.js';
 import { accountToStatePlain } from './scenarios/toolsets/account-state-projection.js';
@@ -675,6 +676,7 @@ import { JOB_FORM_FIELDS, JOB_ID_PREFIX, superFundOptions, JobsSection } from '.
 import { PayrollSection, electionFieldId, nullableNum } from './visualization/people/payroll-section.js';
 import { PeopleController } from './visualization/people/people-controller.js';
 import { PersonEditor } from './visualization/people/person-editor.js';
+import { PRIOR_RETURN_FORM_FIELDS, US_INCOME_FORM_FIELDS, AU_INCOME_FORM_FIELDS, TaxHistoryEditor } from './visualization/people/tax-history-editor.js';
 import { RESIDENCY_MOVE_FORM_FIELDS, RESIDENCY_MOVE_ID_PREFIX, ResidencyMovesEditor } from './visualization/residency/residency-moves-editor.js';
 import { PARAM_EDITED_EVENT, ADVISORY_INPUTS, hasAdvisory, paramAdvisory } from './visualization/scenario/param-advisories.js';
 import { CSV_SCALAR_TYPES, paramsToCsv, csvToParamUpdates, coerceParamValue } from './visualization/scenario/param-csv.js';
@@ -3127,6 +3129,11 @@ export const Scenarios = {
   scenarioSecurityUsage,
   ScenarioSerializer,
   ScenarioStorage,
+  PRIOR_RETURN_NUMBERS,
+  listTaxHistory,
+  incomeToDateTables,
+  replaceScenarioTaxHistory,
+  deletePersonTaxHistory,
   startingShockNote,
   toolsetParamKeys,
   forwardToolsetOverrides,
@@ -3383,6 +3390,10 @@ export const Visualization = {
   nullableNum,
   PeopleController,
   PersonEditor,
+  PRIOR_RETURN_FORM_FIELDS,
+  US_INCOME_FORM_FIELDS,
+  AU_INCOME_FORM_FIELDS,
+  TaxHistoryEditor,
   RESIDENCY_MOVE_FORM_FIELDS,
   RESIDENCY_MOVE_ID_PREFIX,
   ResidencyMovesEditor,

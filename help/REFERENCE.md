@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-287 parameters · 44 farm record parameters · 37 panels · 15 node types (244 fields) · 199 action types · 108 tools · 495 state field types · 98 topics · 160 design docs
+287 parameters · 44 farm record parameters · 37 panels · 16 node types (280 fields) · 199 action types · 108 tools · 495 state field types · 99 topics · 160 design docs
 
 ---
 
@@ -869,7 +869,7 @@ menu files it under.
 
 ---
 
-## Node types (15 kinds · 244 fields)
+## Node types (16 kinds · 280 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -1002,6 +1002,83 @@ Explained in [`help/nodes`](nodes/dependent.md). 0 field(s) described by a recor
   The day they leave it. Blank means never.
 - **`careExpenseAnnual`** — Care / Year · `number` · topic
   What care for them costs a year, in today's money and in the currency of the monthly expenses. It is paid only while they are under 13 (or, if disabled, while they live with the household). Blank means none.
+
+### Tax History — `tax-history` (36 fields)
+
+Explained in [`help/nodes`](nodes/tax-history.md). 0 field(s) described by a record parameter.
+
+- **`wages`** — Taxable Wages · `number` · topic
+  Taxable pay, box 1 of a W-2: after 401(k) deferrals and other pre-tax deductions.
+- **`socialSecurityWages`** — Social Security Wages · `number` · topic
+  Pay before those deductions, which Social Security and Medicare are charged on. Blank uses the taxable wages.
+- **`selfEmployment`** — Self-Employment Profit · `number` · topic
+  Profit after expenses. A loss is negative.
+- **`qualifiedBusinessIncome`** — of which Qualified Business Income · `number` · topic
+  The part of that profit that earns the 20% deduction.
+- **`investmentIncome`** — Interest and Dividends · `number` · topic
+  All interest and dividends from US accounts.
+- **`stateExemptInterest`** — of which Treasury Interest · `number` · topic
+  The part of it from Treasury bills, notes and bonds, which no state taxes.
+- **`retirementIncome`** — IRA, 401(k) and Pension · `number` · topic
+  The taxable part of IRA, 401(k) and pension payments, conversions included.
+- **`socialSecurity`** — Social Security Benefits · `number` · topic
+  Benefits received, before any tax. The model taxes 85% of them.
+- **`otherIncome`** — Other Income · `number` · topic
+  Anything else taxed at ordinary rates.
+- **`adjustments`** — Deductible Contributions · `number` · topic
+  Deductions taken before the standard deduction, such as a deductible IRA contribution. Not 401(k) deferrals, which are already out of the wages.
+- **`shortTermGain`** — Short-Term Gain · `number` · topic
+  Net gain on assets held a year or less. A loss is negative.
+- **`longTermGain`** — Long-Term Gain · `number` · topic
+  Net gain on assets held longer. A loss is negative.
+- **`foreignWages`** — Australian Wages (USD) · `number` · topic
+  Pay for work done in Australia, converted to USD.
+- **`foreignInvestmentIncome`** — Australian Interest and Dividends (USD) · `number` · topic
+  Interest and dividends from Australian accounts, converted to USD.
+- **`foreignTaxPaid`** — Australian Tax on Those (USD) · `number` · topic
+  Australian tax on that income, for the foreign tax credit.
+- **`k401Deferral`** — 401(k): Your Deferrals · `number` · topic
+  What the person put into a 401(k) this year, which uses up their annual limit.
+- **`k401Employer`** — 401(k): Employer · `number` · topic
+  What the employer added.
+- **`federalTaxPaid`** — Federal Tax Paid · `number` · topic
+  Everything withheld or sent in: income tax, Social Security and Medicare. Needed beside any wages, even if it is 0.
+- **`stateTaxPaid`** — State Tax Paid · `number` · topic
+  State income tax withheld or sent in.
+- **`income`** — Assessable Income · `number` · topic
+  Pay, interest and unfranked dividends, less deductions.
+- **`usSourceIncome`** — of which from the US · `number` · topic
+  The part of it that comes from the US.
+- **`frankedDividends`** — Franked Dividends · `number` · topic
+  The cash received.
+- **`frankingCredits`** — Franking Credits · `number` · topic
+  The credits shown on the dividend statements.
+- **`discountGain`** — Gains Held 12 Months or More · `number` · topic
+  Gains on assets held a year or more, before the 50% discount.
+- **`otherGain`** — Other Gains · `number` · topic
+  Every other capital gain. Losses are negative.
+- **`employerSuper`** — Super: Employer · `number` · topic
+  The employer's guarantee contributions.
+- **`otherConcessional`** — Super: Other Concessional · `number` · topic
+  Salary sacrifice and other contributions taxed at 15%.
+- **`nonConcessional`** — Super: Non-Concessional · `number` · topic
+  After-tax contributions.
+- **`taxPaid`** — Tax Paid · `number` · topic
+  PAYG withheld and instalments. Needed beside any assessable income, even if it is 0.
+- **`year`** — Year · `number` · topic
+  The tax year of the return.
+- **`taxableIncome`** — Taxable Income · `number` · topic
+  Form 1040 line 15. It may be negative.
+- **`stateCode`** — State · `select` · topic
+  The state a return was filed in. Blank for none.
+- **`stateTaxableIncome`** — State Taxable Income · `number` · topic
+  The state's own taxable income, for the whole year.
+- **`stateNolBase`** — State NOL Base · `number` · topic
+  The income a state loss can be carried back against, if it differs.
+- **`stateRatio`** — State Ratio · `number` · topic
+  The part-year resident's share of the year's tax, from 0 to 1. Blank is a full year.
+- **`stateCredits`** — State Credits · `number` · topic
+  Nonrefundable credits that came off the state tax. Blank uses the personal exemption credits.
 
 ### Residency Moves — `residency-move` (4 fields)
 
@@ -2910,7 +2987,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (98)
+## Topics (99)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -3008,12 +3085,13 @@ what the in-app panel keys on.
 | [Spending](panels/spending.md) | panel | 209 | 1 panel · design 89 |
 | [The Spending Rule](concepts/spending-rule.md) | concept | 397 | 1 panel · 33 params · design 89, 96 |
 | [Starting Conditions](concepts/starting-conditions.md) | concept | 387 | 16 params · 1 tool · design 141, 99 |
-| [Starting a Plan Mid-Year](workflows/starting-mid-year.md) | workflow | 232 | design 152 |
+| [Starting a Plan Mid-Year](workflows/starting-mid-year.md) | workflow | 243 | design 152 |
 | [State](panels/state-panel.md) | panel | 181 | 1 panel |
 | [Stochastic Return Paths](concepts/stochastic-return-paths.md) | concept | 400 | 2 panels · 23 params · design 74, 90, 102, 121, 129, 131, 133 |
 | [Super Tax-Free Component](concepts/super-components.md) | concept | 272 | 3 actions · design 95 |
 | [Superannuation Access](concepts/superannuation.md) | concept | 399 | 1 panel · 4 actions · design 119, 77 |
 | [Tax Harvesting and Asset Location](concepts/tax-harvesting.md) | concept | 235 | 2 panels · 3 params · design 29, 94 |
+| [Tax History](nodes/tax-history.md) | node | 171 | design 152, 134 |
 | [Time Controls and Step Back](workflows/time-controls-and-step-back.md) | workflow | 427 | 2 panels · design 139 |
 | [Timeline](panels/timeline.md) | panel | 203 | 1 panel |
 | [US Tax](concepts/us-tax.md) | concept | 398 | 1 panel · 8 params · design 71 |

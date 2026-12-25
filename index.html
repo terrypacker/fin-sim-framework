@@ -1555,6 +1555,21 @@
   </div>
 </template>
 
+<!-- Issue #897 — income and returns from before the plan. The fields are built in JS
+     (`tax-history-editor.js`), so only the frame is here. -->
+<template id="tpl-tax-history-editor">
+  <div data-tax-history-editor>
+    <div class="node">
+      <div class="node-header"><span>TAX HISTORY</span></div>
+      <div class="node-body" data-id="fields"></div>
+      <div class="node-error node-error-lines" data-id="error" style="display:none"></div>
+      <div class="node-buttons">
+        <button class="btn btn-sm btn-primary" data-id="saveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</template>
+
 <template id="tpl-security-editor">
   <div data-security-editor>
     <div class="node">

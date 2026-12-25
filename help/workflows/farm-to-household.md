@@ -67,6 +67,6 @@ Nebraska's return follows: the same add-back and the same carries.
 
 **Income averaging** is an election, off by default. It taxes part of a good year's farm
 income at the three prior years' rates. Both it and the carryback need prior returns: the
-run's own, or `usPriorReturns` in the plan file (year and taxable income) for the years
-before it. Its `stateCode` and `stateTaxableIncome` columns let Nebraska's carryback reach
-them.
+run's own, or for the years before it the ones entered on the
+[Tax History](../nodes/tax-history.md) form (year, taxable income). Its state columns let
+Nebraska's carryback reach them.

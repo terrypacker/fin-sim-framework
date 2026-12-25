@@ -66,6 +66,16 @@ export const NODE_EDITORS = Object.freeze({
     specs: [{ module: 'src/visualization/people/dependents-editor.js#DEPENDENT_FORM_FIELDS',
               idPrefix: 'dep_' }],
   },
+  // Issue #897 — income and returns from before the plan starts. Scenario data
+  // (`cfg.usPriorReturns`, `cfg.usIncomeToDate`, `cfg.auIncomeToDate`), edited on one form.
+  'tax-history': {
+    label: 'Tax History',
+    specs: [
+      { module: 'src/visualization/people/tax-history-editor.js#US_INCOME_FORM_FIELDS', idPrefix: 'us_' },
+      { module: 'src/visualization/people/tax-history-editor.js#AU_INCOME_FORM_FIELDS', idPrefix: 'au_' },
+      { module: 'src/visualization/people/tax-history-editor.js#PRIOR_RETURN_FORM_FIELDS', idPrefix: 'prior_' },
+    ],
+  },
   // Design 143 phase 1a — the household's residency moves. Scenario data
   // (`cfg.residencyMoves`), edited as one table whose columns `RESIDENCY_MOVE_FORM_FIELDS`
   // declares.

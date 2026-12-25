@@ -64,6 +64,9 @@ import { SecurityEditor }             from '../visualization/assets/security-edi
 import { ResidencyMovesEditor }       from '../visualization/residency/residency-moves-editor.js';
 import { DependentsEditor }           from '../visualization/people/dependents-editor.js';
 import { listScenarioDependents, replaceScenarioDependents } from '../scenarios/scenario-dependents.js';
+import { listTaxHistory, incomeToDateTables, replaceScenarioTaxHistory, deletePersonTaxHistory }
+  from '../scenarios/scenario-tax-history.js';
+import { TaxHistoryEditor } from '../visualization/people/tax-history-editor.js';
 import { listScenarioResidencyMoves, replaceScenarioResidencyMoves } from '../scenarios/scenario-residency-moves.js';
 import { BequestEditor }              from '../visualization/assets/bequest-editor.js';
 import { RealProperty }               from '../finance/assets/real-property.js';
@@ -432,6 +435,15 @@ export class WorkbenchApp extends BaseComponent {
         dependent: () => listScenarioDependents(registry.scenarioService?.getActive?.())
           .map(d => ({ ...d, kind: 'dependent',
             name: `${d.name || d.id} — born ${d.birthDate ?? '?'}` })),
+        // Issue #897. Income and returns from before the plan; any row opens the one form.
+        'tax-history': () => {
+          const t = listTaxHistory(registry.scenarioService?.getActive?.());
+          const people = new Map(registry.graphQueryApi.getByKind('person').map(p => [p.id, p]));
+          const toDate = (rows, cc) => rows.map(r => ({ id: `${cc}-${r.personId}`, kind: 'tax-history',
+            name: `${cc} income to date — ${people.get(r.personId)?.name ?? r.personId}` }));
+          return [...toDate(t.usIncomeToDate, 'US'), ...toDate(t.auIncomeToDate, 'AU'),
+            ...t.usPriorReturns.map(r => ({ id: `prior-${r.year}`, kind: 'tax-history', name: `US return ${r.year}` }))];
+        },
         // Design 116. A job is edited in its person's Jobs table, so a job row opens that
         // person (see onItemClick) rather than a form of its own.
         job: () => {
@@ -472,6 +484,8 @@ export class WorkbenchApp extends BaseComponent {
         this._editModal.open({ kind: 'residency-move', id: null, name: 'Residency Moves' });
       } else if (kind === 'dependent') {
         this._editModal.open({ kind: 'dependent', id: null, name: 'Dependents' });
+      } else if (kind === 'tax-history') {
+        this._editModal.open({ kind: 'tax-history', id: null, name: 'Tax History' });
       } else if (kind === 'job') {
         // A job belongs to a person and is added in their Jobs table: open the first one.
         const person = registry.graphQueryApi.getByKind('person')[0];
@@ -568,6 +582,7 @@ export class WorkbenchApp extends BaseComponent {
             peopleController.delete(id);
             // A job naming no person fails the next load (design 116 §4.6).
             deletePersonJobs(registry.scenarioService?.getActive?.(), id);
+            deletePersonTaxHistory(registry.scenarioService?.getActive?.(), id);   // likewise
             this._persistRecordEdits();
             this._editModal.close();
             this.configList?.render();
@@ -817,6 +832,30 @@ export class WorkbenchApp extends BaseComponent {
           dependents: listScenarioDependents(scenario),
           onSave: (rows) => {
             const problems = replaceScenarioDependents(scenario, rows);
+            if (problems.length > 0) return problems;
+            this._persistRecordEdits();
+            this._editModal.close();
+            this.configList?.render();
+            return [];
+          },
+        });
+        editor.render();
+        return editor;
+      }
+
+      // ── issue #897: income and returns from before the plan ──────────────────
+      // Scenario data like the dependents: checked on Save, in the run on the next Rebuild.
+      if (node?.kind === 'tax-history') {
+        const scenario = registry.scenarioService?.getActive?.() ?? null;
+        const people = registry.graphQueryApi.getByKind('person');
+        const editor = new TaxHistoryEditor({
+          container,
+          tables:   listTaxHistory(scenario),
+          people,
+          show:     incomeToDateTables(scenario),
+          simStart: scenario?.simStart ?? null,
+          onSave: (tables) => {
+            const problems = replaceScenarioTaxHistory(scenario, tables, people);
             if (problems.length > 0) return problems;
             this._persistRecordEdits();
             this._editModal.close();

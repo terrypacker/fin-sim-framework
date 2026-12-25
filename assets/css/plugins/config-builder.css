@@ -944,6 +944,24 @@
 /* Design 144 — the Dependents table has nine columns, four of them dates: scroll, as Jobs does. */
 [data-dependents-editor] [data-id="fields"] { overflow-x: auto; }
 .dependents-table { min-width: 960px; }
+
+/* Grid cells on a node form take the form's own input colours; in the Scenario panel the
+   `.param-row input` rule already does this. */
+.node-body .age-band-input {
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 4px 6px;
+}
+
+/* Tax History (#897): figures down, people across; prior returns as a row list. */
+.sim-modal--editor:has([data-tax-history-editor]) { width: min(860px, 94vw); }
+[data-tax-history-editor] [data-id="fields"] { overflow-x: auto; }
+.tax-history-section + .tax-history-section { margin-top: 16px; }
+.tax-history-title { font-weight: 600; margin-bottom: 6px; }
+.tax-history-grid { display: grid; gap: 4px 8px; align-items: center; }
+.prior-returns-table { min-width: 720px; }
 .row-list-toggle { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
 
 .payroll-group-heading {
@@ -986,6 +1004,7 @@
 }
 
 /* The row grid's own controls, overriding `.node-field select` full-width flex. */
+.tax-history-grid .age-band-input,
 .row-list-editor .age-band-input {
   flex: none;
   width: 100%;

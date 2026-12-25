@@ -34,6 +34,11 @@ year-to-date figures (payroll's wage base, conversions, the harvest) would have 
 - **The year's reported tax is the whole return's**, including the part paid before the start, so
   lifetime tax includes it too.
 
+- **One form, in the Nodes panel** (Tax History, issue #897), with the prior returns beside the two
+  income tables. Figures run down and people across, since a payslip is read down and a US row has nineteen
+  figures. A person left blank has no row; a 0 is a figure. An income table is offered when the plan starts
+  part-way through that country's tax year, or already has rows that need removing.
+
 ## 4. Not modelled
 
 - The state return assumes residence in the starting state since 1 January.
