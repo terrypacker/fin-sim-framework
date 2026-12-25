@@ -4704,7 +4704,7 @@
     "id": "h-us-treasury",
     "inflationLinked": false,
     "issuingState": null,
-    "label": "US Treasury",
+    "label": "US Treasury (matured)",
     "marketValue": 37618.38,
     "maturityDate": null,
     "purchaseDate": "2035-01-01T00:00:00.000Z",

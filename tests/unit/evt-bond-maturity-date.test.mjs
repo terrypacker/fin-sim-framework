@@ -108,3 +108,32 @@ test('BMD-6: a maturity that is not a UTC midnight wakes on the next midnight, n
   const next = nextBondMaturityWakeMs({ a: { holdings: [{ id: 'x', allocation: 'BOND', marketValue: 1, maturityDate: new Date(mat) }] } }, now);
   assert.equal(next, D(2027, 1, 16).getTime());
 });
+
+test('BMD-7 (#887): an account added only to `accounts[]` is wired: it accretes, matures and earns on the cash', () => {
+  // What a script-built variant does: a copy of a brokerage under a new id and stateKey, no
+  // `initialState` entry, no events or handlers of its own.
+  let atHand;
+  const at = stepTo => {
+    const { sim } = loadScenarioSim({
+      params: { residencyState: 'NE', monthlyExpenses: 0 },
+      mutateCfg: cfg => {
+        const src = cfg.accounts.find(a => a.role === 'us-stock');
+        atHand = { ...structuredClone(src), id: 'copy', name: 'Copy', stateKey: 'copyAccount',
+          rebalanceExcluded: true, balance: TIPS.marketValue, initialValue: TIPS.marketValue,
+          holdings: [{ ...TIPS, label: 'TIPS Jan 2027' }] };
+        cfg.accounts.push(atHand);
+      },
+      stepTo,
+    });
+    return sim.state.copyAccount;
+  };
+  const held = at(D(2027, 1, 14)).holdings.find(h => h.id === 'tips');
+  assert.equal(held.allocation, 'BOND');
+  assert.ok(held.marketValue > TIPS.marketValue, 'the principal indexes');
+
+  const matured = at(D(2027, 1, 16)).holdings.find(h => h.id === 'tips');
+  assert.equal(matured.allocation, 'CASH');
+  assert.equal(matured.label, 'TIPS Jan 2027 (matured)', 'the cash no longer reads as the bond');
+
+  assert.ok(at(D(2028, 6, 1)).balance > matured.marketValue, 'the matured cash earns interest');
+});

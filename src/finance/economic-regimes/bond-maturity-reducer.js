@@ -559,6 +559,10 @@ function redeem(h, inst, asOfMs, effectiveRates, yieldCurve = {}, spot = null, s
   // including faceValue, so there is no par left to desynchronise.
   return {
     ...scalar,
+    // Issue #887 — the lot keeps its id, which other records point at, so the label has to say
+    // it is no longer the bond: cash earning interest under "TIPS Jul 2027" was read as a bond
+    // that never matured.
+    ...(h.label ? { label: `${h.label} (matured)` } : {}),
     allocation:     ALLOCATION.CASH,
     marketValue:    par,
     costBasis:      par,
