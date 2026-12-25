@@ -11,7 +11,7 @@
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { ageAsOf }           from '../behavioral/rebalance-to-target-reducer.js';
 import { toBaseCurrency, currencyOf } from '../fx/to-base-currency.js';
-import { FLOW_EXECUTOR, FLOW_CADENCE, POOL_TARGET_MODE, POOL_SPEND_BASIS, POOL_DRAWDOWN_BASIS, POOL_GATE_SCOPE, activeGraphAt } from './liquidity-graph.js';
+import { FLOW_EXECUTOR, FLOW_CADENCE, POOL_TARGET_MODE, POOL_SPEND_BASIS, POOL_DRAWDOWN_BASIS, POOL_GATE_SCOPE, POOL_REFILL, activeGraphAt } from './liquidity-graph.js';
 import { poolContext, allPoolMetrics, householdReserve, priceLevelFor } from './pool-metrics.js';
 import { tipsRealYield }     from '../economic-regimes/yield-curve.js';
 import { RATE_KEYS }         from '../economic-regimes/rate-keys.js';
@@ -587,6 +587,8 @@ export class PoolFlowReducer extends Reducer {
     const standby           = [];
     const promisedTransfers = {};
     const madeUp            = state.poolRefillPlan?.madeUp ?? [];
+    // Issue #893 — pools an in-portfolio edge is filling now, so the rebalancer may grow them.
+    const growing           = new Set();
 
     if (this.flowsEnabled) {
       // Deterministic evaluation order (§12.5): destination spend order, then edge priority,
@@ -654,6 +656,7 @@ export class PoolFlowReducer extends Reducer {
         if (coverFloor != null) {
           const level = coverLevel - (dest.balance + (inflow[flow.to] ?? 0));
           if (level > 0.01) {
+            growing.add(flow.to);
             release.push({ from: flow.from, to: flow.to, amountBase: +level.toFixed(2) });
             inflow[flow.to] = (inflow[flow.to] ?? 0) + level;
             if (!isOpening) fired.push({ id: flow.id, from: flow.from, to: flow.to, amount: +level.toFixed(2), executor: flow.executor, coverFloor });
@@ -692,6 +695,7 @@ export class PoolFlowReducer extends Reducer {
           }
           continue;
         }
+        if (want > 0 && flow.executor !== FLOW_EXECUTOR.TRANSFER) growing.add(flow.to);
         if (isOpening) continue;   // targets and vetoes only: no flow runs before an advance
 
         const givable = Math.max(0, (src.available ?? 0) - (outflow[flow.from] ?? 0));
@@ -758,6 +762,15 @@ export class PoolFlowReducer extends Reducer {
           adjust[flow.to]   = (adjust[flow.to]   ?? 0) + amount;
           adjust[flow.from] = (adjust[flow.from] ?? 0) - amount;
         }
+      }
+    }
+
+    // Issue #893 — a pool only the graph's flows may fill, that no in-portfolio edge is filling:
+    // the rebalancer may not grow it, by the same cap an EDGE-scoped gate puts on a destination.
+    if (this.flowsEnabled) {
+      for (const pool of graph.pools) {
+        if (pool.refill === POOL_REFILL.FLOWS && metrics[pool.id].shortfall > 0
+            && vetoable.has(pool.id) && !growing.has(pool.id)) capped.add(pool.id);
       }
     }
 
@@ -890,6 +903,8 @@ export class PoolFlowReducer extends Reducer {
           firedFlows:  [...(q.firedFlows ?? []), ...entry.firedFlows],
           gatedFlows:  [...(q.gatedFlows ?? []), ...entry.gatedFlows],
           lastFired:   entry.lastFired,
+          // The rebalancer runs on an advance, not here (issue #893).
+          ...('rebalancedIn' in q ? { rebalancedIn: null } : {}),
         };
         continue;
       }

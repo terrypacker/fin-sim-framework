@@ -59,7 +59,7 @@ export const POOL_CUBE_FIELDS = Object.freeze([
   // list — the cube is numeric and the panel reads the instant off the live entry.
   'balance', 'accessible', 'locked', 'capacity', 'utilised', 'target', 'targetAfforded',
   'yearsOfCover', 'yearsOfCoverTarget', 'high',
-  'marketReturn', 'priorYearReturn', 'inflow', 'outflow',
+  'marketReturn', 'priorYearReturn', 'inflow', 'outflow', 'rebalancedIn',
 ]);
 
 /** Kinds of row in the flow log. Only FIRED moved money; the other two are non-events. */
@@ -202,6 +202,19 @@ export function buildPoolHistory({ journal, graph = null } = {}) {
           });
         }
       }
+    }
+    // Issue #893 — a refill no flow declares. Read from the diff that set it, not from the cube:
+    // a later entry of the same period carries the value along and would log it twice.
+    for (const diff of entry.stateDiff ?? []) {
+      const m = /^liquidityPools\.(.+)\.rebalancedIn$/.exec(diff.field ?? '');
+      if (!m || !(diff.after > 0)) continue;
+      events.push({
+        seq: entry.seq ?? events.length, at, year,
+        kind:   POOL_EVENT_KIND.FIRED,
+        flowId: null, from: null, to: m[1],
+        amount: diff.after, wanted: null, reason: 'refilled by the rebalancer; no flow declares it',
+        executor: 'REBALANCE',
+      });
     }
     // Gated AND fired rows are both recorded on BOTH endpoints' cube entries
     // (`pool-flow-reducer` filters on `to === id || from === id`), so each arrives twice.

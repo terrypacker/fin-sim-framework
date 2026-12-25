@@ -2674,3 +2674,86 @@ test('POOL-HELD-3: a hold-only account is never traded, and its holdings still f
   // 100k target − the 20k it already holds = 80k bought in the traded account.
   assert.equal(Math.round(bond.delta), 80_000);
 });
+
+// ─── POOL-893: a cash pool's target is held where the pool claims it ─────────────────
+
+/** Brokerage (claimed CASH + EQUITY) beside a Roth the cash pool does not claim. */
+async function cashHomeFixture({ brokerage = 50_000, target = 100_000, reducerOpts = {}, pool = {}, flows = [] } = {}) {
+  const { RebalanceToTargetReducer } = await import('../../src/finance/behavioral/rebalance-to-target-reducer.js');
+  const graph = normalizeLiquidityGraph({
+    pools: [
+      { id: 'cash', spendOrder: 10, target: { mode: 'AMOUNT', value: target },
+        claims: [{ key: 'usStockAccount', sleeves: ['CASH'] }], ...pool },
+      { id: 'growth', spendOrder: 20, claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+      { id: 'roths', spendOrder: 30, claims: [{ key: 'rothAccount' }] },
+    ], flows,
+  }, [...ACCOUNTS, { stateKey: 'rothAccount', type: ACCOUNT_TYPE.ROTH_IRA }]);
+  const acct = (role, mv) => ({ role, balance: mv, currency: { code: 'USD' },
+    holdings: mv > 0 ? [{ id: `e-${role}`, allocation: 'EQUITY', marketValue: mv, costBasis: mv }] : [] });
+  const state = {
+    activeRegimes: [], regimeActions: {}, people: { p1: { residency: 'US' } },
+    monthlyExpenses: 10_000, effectiveExchangeRates: { USD_AUD: 1 },
+    usStockAccount: acct('us-stock', brokerage), rothAccount: acct('roth-ira', 900_000),
+  };
+  const flowReducer = new PoolFlowReducer({ graph });
+  const rebalancer = new RebalanceToTargetReducer({
+    accounts: [{ stateKey: 'usStockAccount', role: 'us-stock' }, { stateKey: 'rothAccount', role: 'roth-ira' }],
+    targetAllocation: { EQUITY: 1 }, poolGraph: graph, driftBandTaxable: 0.02, driftBandSheltered: 0.02, ...reducerOpts,
+  });
+  const adv = { type: 'US_PERIOD_ADVANCE', date: '2030-01-01' };
+  const planned = flowReducer.reduce(state, adv, D(2030));
+  const res = rebalancer.reduce(planned, adv, D(2030));
+  const cashInto = (key) => (res.next ?? []).filter(a => a.stateKey === key)
+    .flatMap(a => a.legs).filter(l => l.allocation === 'CASH').reduce((s, l) => s + l.delta, 0);
+  return { graph, planned, res, cube: res.liquidityPools, cashInto };
+}
+
+test('POOL-893a: cash the claimed account has no room for goes unmet, never into a Roth', async () => {
+  const { cube, cashInto } = await cashHomeFixture();
+  assert.equal(cashInto('rothAccount'), 0, 'no reserve in the Roth');
+  assert.equal(cashInto('usStockAccount'), 50_000, 'the claimed account holds what it can');
+  assert.equal(cube.cash.target, 100_000);
+  assert.equal(cube.cash.targetAfforded, 50_000, 'and the pool reports the rest as unmet');
+});
+
+test('POOL-893b: an empty claimed account leaves the whole target unmet', async () => {
+  const { cube, res } = await cashHomeFixture({ brokerage: 0 });
+  assert.deepEqual(res.next ?? [], [], 'nothing is traded for a reserve no claim can hold');
+  assert.equal(cube.cash.targetAfforded, 0);
+});
+
+test('POOL-893c: a target that fits is met in full, reported as fitting, and logged as the rebalancer\'s', async () => {
+  const { cube, cashInto } = await cashHomeFixture({ brokerage: 400_000 });
+  assert.equal(Math.round(cashInto('usStockAccount')), 100_000);
+  assert.equal(cube.cash.targetAfforded, null);
+  assert.equal(Math.round(cube.cash.rebalancedIn), 100_000);
+});
+
+test('POOL-893d: PER_ACCOUNT still drives every account to the same mix', async () => {
+  const { cashInto } = await cashHomeFixture({ reducerOpts: { locationMode: 'PER_ACCOUNT' } });
+  assert.ok(cashInto('rothAccount') > 0, 'the author asked for one mix everywhere');
+});
+
+test('POOL-893e: refill FLOWS — the rebalancer does not grow the pool, a declared edge does', async () => {
+  const none = await cashHomeFixture({ brokerage: 400_000, pool: { refill: 'FLOWS' } });
+  assert.deepEqual(none.planned.poolRefillPlan.capped, ['cash']);
+  assert.equal(none.cashInto('usStockAccount'), 0, 'no undeclared refill');
+
+  const edge = (gate) => [{ id: 'g2c', from: 'growth', to: 'cash', ...(gate ? { gate } : {}) }];
+  const open = await cashHomeFixture({ brokerage: 400_000, pool: { refill: 'FLOWS' }, flows: edge() });
+  assert.equal(open.graph.flows[0].executor, 'REBALANCE');
+  assert.equal(Math.round(open.cashInto('usStockAccount')), 100_000, 'the open edge fills it');
+  assert.equal(open.cube.cash.rebalancedIn, undefined, 'and it is on the record as that flow');
+
+  const shut = await cashHomeFixture({ brokerage: 400_000, pool: { refill: 'FLOWS' }, flows: edge({ notBefore: '2040-01-01' }) });
+  assert.equal(shut.cashInto('usStockAccount'), 0, 'a shut gate governs it');
+});
+
+test('POOL-893f: refill is validated, and written only when it is FLOWS', () => {
+  const one = (refill) => normalizeLiquidityGraph({ pools: [
+    { id: 'cash', spendOrder: 10, claims: [{ key: 'usSavingsAccount' }], refill }] }, ACCOUNTS).pools[0];
+  assert.equal('refill' in one(undefined), false);
+  assert.equal('refill' in one('REBALANCER'), false);
+  assert.equal(one('FLOWS').refill, 'FLOWS');
+  assert.throws(() => one('NEVER'), /refill 'NEVER' is not one of/);
+});

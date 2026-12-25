@@ -11,6 +11,7 @@
 import { ACCOUNT_TYPE }            from '../assets/account.js';
 import { RATE_KEY_META }           from '../economic-regimes/rate-keys.js';
 import { DRAWDOWN_SLEEVE_CLASSES } from '../holdings/holdings-selection.js';
+import { ALLOCATION }              from '../holdings/allocation.js';
 // The rebalancer's own account set, imported rather than restated: two authorities on
 // "which accounts can this reducer trade" is how a warning comes to disagree with the
 // thing it warns about. No cycle — `rebalance-to-target-reducer.js` does not import us.
@@ -211,6 +212,18 @@ export const POOL_ACCESS_MODE = Object.freeze({
 });
 
 const ACCESS_MODES = Object.values(POOL_ACCESS_MODE);
+
+/**
+ * Issue #893 — who may GROW a pool the rebalancer can trade.
+ *
+ *  - `REBALANCER` (the default, absent): the target-allocation rebalancer fills the pool to its
+ *    target at each period advance, from any class above its own target. The refill is not a flow
+ *    in the graph; the pool cube records it as `rebalancedIn`.
+ *  - `FLOWS`: only the graph's own edges fill it. The rebalancer may still sell the pool down to
+ *    its target, but it grows the pool only in an evaluation where an in-portfolio edge into it
+ *    fired, so the edge's source, gate and priority govern.
+ */
+export const POOL_REFILL = Object.freeze({ REBALANCER: 'REBALANCER', FLOWS: 'FLOWS' });
 
 /** How a pool's CAPACITY (its ceiling, distinct from its balance) is derived (§12.1). */
 export const POOL_CAPACITY_MODE = Object.freeze({
@@ -1027,6 +1040,11 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
       err(`pool '${id}' access '${accessMode}' is not one of ${ACCESS_MODES.join(', ')}`);
     }
 
+    const refill = raw.refill ?? POOL_REFILL.REBALANCER;
+    if (!Object.values(POOL_REFILL).includes(refill)) {
+      err(`pool '${id}' refill '${refill}' is not one of ${Object.values(POOL_REFILL).join(', ')}`);
+    }
+
     const target   = sizeSpec(raw.target,   `pool '${id}' target`,   TARGET_MODES,   POOL_TARGET_MODE.YEARS_OF_SPEND,
                                { allowMaxFraction: true, allowAmortized: true });
     const floor    = sizeSpec(raw.floor,    `pool '${id}' floor`,    TARGET_MODES,   POOL_TARGET_MODE.AMOUNT);
@@ -1070,6 +1088,8 @@ export function normalizeLiquidityGraph(graph, accounts = [], opts = {}) {
       floor,
       capacity,
       access: { mode: accessMode },
+      // Issue #893 — written only when it differs, so every other graph normalizes as before.
+      ...(refill !== POOL_REFILL.REBALANCER ? { refill } : {}),
       // Opaque to the engine, preserved by the serializer — the editor (effort 2) needs a
       // place to keep layout and a second store would drift (design 97 §14).
       ...(raw.ui != null ? { ui: raw.ui } : {}),
@@ -1408,6 +1428,8 @@ function collectPoolClassesLocatedElsewhere(pools, byKey, opts) {
     // A targeted pool carries exactly one class (the `classes.size > 1` error above).
     const cls = pool.claims.flatMap(c => c.sleeves ?? [])[0];
     if (!cls) continue;
+    // Issue #893 — a CASH pool's target is only ever placed in its own claims.
+    if (cls === ALLOCATION.CASH) continue;
     // A whole-account claim holds every class in that account, so it counts as claiming this
     // one; a narrowed claim counts only if it names the class.
     const claimsIt = new Set(pool.claims

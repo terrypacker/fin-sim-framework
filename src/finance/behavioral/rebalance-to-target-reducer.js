@@ -16,6 +16,7 @@ import { planLocatedTargets, roleCanHold, restrictMixForRole } from './allocatio
 import { toBaseCurrency, currencyOf } from '../fx/to-base-currency.js';
 import { instrumentOf, bookHoldings } from '../holdings/holding-utils.js';
 import { EQUITY_MARKETS_BY_COUNTRY } from '../holdings/default-allocations.js';
+import { FLOW_EXECUTOR }       from '../pools/liquidity-graph.js';
 import { BOND_REDEEMED_TO_CASH } from '../economic-regimes/bond-maturity-reducer.js';
 
 const ACTION_KEY = 'rebalance_to_target';
@@ -461,8 +462,9 @@ export class RebalanceToTargetReducer extends Reducer {
    * @param {?Set<string>} [traded] - the state keys this evaluation rebalances. When given, each
    *   pool's target is netted of what its claims hold outside them (`_heldOutside`). Null (direct
    *   callers, tests) keeps the gross target.
+   * @param {?Array} [grants] - out-param: what each pool was granted, in fill order (issue #893).
    */
-  _resolvePoolTarget(state, bookBase, fallbackMix, clamped = null, traded = null) {
+  _resolvePoolTarget(state, bookBase, fallbackMix, clamped = null, traded = null, grants = null) {
     const cube = state?.liquidityPools;
     if (!cube || !(bookBase > 0)) return null;
     const pools = [...(this._poolGraphOf(state).pools ?? [])]
@@ -491,8 +493,9 @@ export class RebalanceToTargetReducer extends Reducer {
       // Only a target the ROOM cut short is a clamp. A target of zero, or one that simply
       // fits, is the feature working.
       if (clamped && want > frac + 1e-9) {
-        clamped.push({ id: pool.id, cls, wantFraction: want, gotFraction: frac, targetBase });
+        clamped.push({ id: pool.id, cls, wantFraction: want, gotFraction: frac, targetBase, outside });
       }
+      grants?.push({ id: pool.id, cls, wantFraction: want, gotFraction: frac, targetBase, outside });
       mix[cls] = (mix[cls] ?? 0) + frac;
       room -= frac;
       taken.add(cls);
@@ -766,16 +769,40 @@ export class RebalanceToTargetReducer extends Reducer {
    * age; REGIME_CONDITIONED ⇒ pick the per-regime mix from state.activeRegimes.
    * Both time-varying modes fall back to the static target when unconfigured.
    */
-  resolveScheduledTarget(state, action, bookBase = 0, actualFractions = null, clamped = null, traded = null) {
+  resolveScheduledTarget(state, action, bookBase = 0, actualFractions = null, clamped = null, traded = null, grants = null) {
     // Design 97 §12.2 — ONE authority. A graph target governs the classes its pools claim
     // and `allocationSchedule` governs the rest; authoring both a graph target and
     // poolCashYears/poolBondYears throws at config time, because one would silently win.
     if (this._poolGraphOf(state)) {
       const base = this._scheduledMix(state, action, bookBase);
-      const mix  = this._resolvePoolTarget(state, bookBase, base, clamped, traded) ?? base;
+      const mix  = this._resolvePoolTarget(state, bookBase, base, clamped, traded, grants) ?? base;
       return this._applyVeto(mix, state, actualFractions, bookBase);
     }
     return this._scheduledMix(state, action, bookBase);
+  }
+
+  /**
+   * Issue #893 — the traded accounts a CASH pool's target may sit in: the ones its claims name.
+   * Null when no targeted pool claims a CASH sleeve, and placement is then unconstrained.
+   *
+   * CASH alone, and not every class. A bond target placed in an account the pool does not claim
+   * is still doing a bond's job, and design 97 §23 measured that forbidding it costs more than it
+   * gains. A cash target is a liquid reserve and nothing else. In a Roth it covers no spending,
+   * the pool does not count it, and for an AU resident the sale that raised it and the interest
+   * it earns both make later Roth withdrawals more assessable. What the claimed accounts cannot
+   * hold goes unmet, and `targetAfforded` says so.
+   */
+  _cashHomes(state) {
+    const graph = this._poolGraphOf(state);
+    if (!graph || !state.liquidityPools) return null;
+    let homes = null;
+    for (const pool of graph.pools ?? []) {
+      if (!pool.target || !Number.isFinite(state.liquidityPools[pool.id]?.target)) continue;
+      if (pool.claims.flatMap(c => c.sleeves ?? [])[0] !== ALLOCATION.CASH) continue;
+      homes ??= new Set();
+      for (const c of pool.claims) homes.add(c.key);
+    }
+    return homes;
   }
 
   /** The pre-97 schedule resolution — Lever B alone. */
@@ -796,6 +823,28 @@ export class RebalanceToTargetReducer extends Reducer {
       return resolveRegimeTarget(this.regimeTargets, state.activeRegimes, this._targetAllocationOf(state));
     }
     return this._targetAllocationOf(state);
+  }
+
+  /**
+   * Issue #893 — how much this rebalance adds to a targeted pool's own sleeves, in base currency,
+   * when no flow in the graph declares it. Null when it adds nothing, or when an in-portfolio
+   * edge into the pool fired this period: that refill is already on the record under its flow.
+   */
+  _rebalancedInto(state, id, entry, actions) {
+    const pool = (this._poolGraphOf(state)?.pools ?? []).find(p => p.id === id);
+    if (!pool?.target) return null;
+    if ((entry.firedFlows ?? []).some(f => f.to === id && f.executor !== FLOW_EXECUTOR.TRANSFER)) return null;
+    let sum = 0;
+    for (const { key, sleeves } of pool.claims) {
+      for (const a of actions) {
+        if (a.stateKey !== key) continue;
+        for (const leg of a.legs) {
+          if (!sleeves?.includes(leg.allocation)) continue;
+          sum += toBaseCurrency(leg.delta, currencyOf(state[key], this.baseCurrency), this.baseCurrency, state);
+        }
+      }
+    }
+    return sum > 0.005 ? +sum.toFixed(2) : null;
   }
 
   reduce(state, action, currentDate) {
@@ -873,8 +922,9 @@ export class RebalanceToTargetReducer extends Reducer {
 
     // The portfolio target in effect this period (Lever B time variation).
     const poolClamps = [];
+    const poolGrants = [];
     const traded = new Set(present.map(p => p.stateKey));
-    const scheduledTarget = this.resolveScheduledTarget(state, action, bookBase, actualFractions, poolClamps, traded);
+    const scheduledTarget = this.resolveScheduledTarget(state, action, bookBase, actualFractions, poolClamps, traded, poolGrants);
 
     // Lever D — locate the portfolio target across accounts (design 61 §4-D). The
     // plan assigns each account a composition summing to its own total, so each
@@ -882,6 +932,15 @@ export class RebalanceToTargetReducer extends Reducer {
     // Recomputed every period from the current residency ⇒ a residency move re-targets
     // lazily and the drift cadence walks holdings there (§OQ4b).
     const locationStats = (this.locationEligibility || this.classRestrictions) ? {} : null;
+    // Issue #893 — cash stays in the accounts a cash pool claims. A hard restriction to the
+    // planner, which redistributes what does not fit; not one to `_holdsBarredClass`, so stray
+    // cash in another account is only sold past its drift band, as ever.
+    const cashHomes = this._cashHomes(state);
+    const cashBarred = cashHomes ? present.map(p => p.stateKey).filter(k => !cashHomes.has(k)) : [];
+    const placementRestrictions = cashBarred.length
+      ? { ...(this.classRestrictions ?? {}),
+          [ALLOCATION.CASH]: [...(this.classRestrictions?.[ALLOCATION.CASH] ?? []), ...cashBarred] }
+      : this.classRestrictions;
     const locatedPlan = (this.locationMode === ALLOCATION_LOCATION.LOCATED)
       ? planLocatedTargets({
           accounts: present, portfolioTarget: scheduledTarget,
@@ -892,10 +951,11 @@ export class RebalanceToTargetReducer extends Reducer {
           policy: this.locationPolicy ?? null,
           residency: _primaryResidency(state),
           eligibility: this.locationEligibility,
-          restrictions: this.classRestrictions,
+          restrictions: placementRestrictions,
           stats: locationStats,
         })
       : null;
+    if (locatedPlan && cashBarred.length) _clampUnplacedCash(poolClamps, poolGrants, locatedPlan, scheduledTarget, present);
     if (locationStats && this.locationEligibility && !only) {
       this._eligibilityRelaxed += locationStats.relaxed ?? 0;
       this._eligibilityBook    += bookBase;
@@ -1000,9 +1060,11 @@ export class RebalanceToTargetReducer extends Reducer {
       const cube = {};
       for (const [id, entry] of Object.entries(state.liquidityPools)) {
         const hit = clampById.get(id);
+        const refilled = this._rebalancedInto(state, id, entry, rebalanceActions);
         cube[id] = {
           ...entry,
-          targetAfforded: hit ? +(hit.gotFraction * bookBase).toFixed(2) : null,
+          targetAfforded: hit ? +(hit.gotFraction * bookBase + (hit.outside ?? 0)).toFixed(2) : null,
+          ...(refilled != null || entry.rebalancedIn != null ? { rebalancedIn: refilled } : {}),
         };
       }
       patch.liquidityPools = cube;
@@ -1016,6 +1078,30 @@ export class RebalanceToTargetReducer extends Reducer {
     }
 
     return this.newState(state, patch, rebalanceActions);
+  }
+}
+
+/**
+ * Issue #893 — report cash the claimed accounts had no room for as a clamp on the cash pools.
+ * The plan's own total is compared with what was asked, both as fractions of the planned book;
+ * the pool spent LAST gives up its share first, as `_resolvePoolTarget` fills them.
+ */
+function _clampUnplacedCash(clamped, grants, plan, target, present) {
+  const book = present.reduce((s, p) => s + p.total, 0);
+  if (!(book > 0)) return;
+  let placed = 0;
+  for (const comp of plan.values()) placed += comp[ALLOCATION.CASH] ?? 0;
+  let left = placed / book;
+  // Cent rounding per account, not a shortfall.
+  if ((target[ALLOCATION.CASH] ?? 0) - left <= Math.max(1e-9, 0.02 * present.length / book)) return;
+  for (const g of grants) {
+    if (g.cls !== ALLOCATION.CASH) continue;
+    const got = Math.min(g.gotFraction, Math.max(0, left));
+    left -= got;
+    if (g.gotFraction - got <= 1e-9) continue;
+    const at = clamped.findIndex(c => c.id === g.id);
+    if (at >= 0) clamped.splice(at, 1);
+    clamped.push({ ...g, gotFraction: got });
   }
 }
 

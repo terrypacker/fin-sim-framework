@@ -32,7 +32,7 @@ export const POOL_CSV_COLUMNS = Object.freeze([
   'date', 'year', 'pool', 'label',
   'balance', 'accessible', 'locked', 'capacity', 'utilised', 'target', 'targetAfforded',
   'yearsOfCover', 'yearsOfCoverTarget', 'high',
-  'marketReturn', 'priorYearReturn', 'inflow', 'outflow',
+  'marketReturn', 'priorYearReturn', 'inflow', 'outflow', 'rebalancedIn',
   'headroom', 'shortfall', 'drawdown', 'gated', 'vetoed', 'capped',
   // Per-PERIOD figures, repeated on every pool's row (§22.3 extended). Last, so a reader
   // scanning the per-pool columns is not interrupted by three that do not vary with `pool`.

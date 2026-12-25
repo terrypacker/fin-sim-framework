@@ -120,6 +120,17 @@ test('HIST-5: a fired transfer is read from action.data, and from a raw action',
   assert.equal(fired[0].flowId, 'g2c');
 });
 
+test('HIST-5c (#893): a rebalancer refill is one log row, naming no flow', () => {
+  const h = buildPoolHistory({ journal: [
+    entry('2030-01-01', [{ field: 'liquidityPools', before: null, after: { cash: CUBE() } }]),
+    entry('2030-01-01', [{ field: 'liquidityPools.cash.rebalancedIn', before: undefined, after: 5000 }]),
+    // Something else touches the cube later in the period; the value is carried, not repeated.
+    entry('2030-07-01', [{ field: 'liquidityPools.cash.balance', before: 1, after: 2 }]),
+  ] });
+  const rows = h.events.filter(e => /rebalancer/.test(e.reason ?? ''));
+  assert.deepEqual(rows.map(e => [e.kind, e.flowId, e.to, e.amount]), [[POOL_EVENT_KIND.FIRED, null, 'cash', 5000]]);
+});
+
 test('HIST-5b: firedFlows on the cube is authoritative and covers BOTH executors', () => {
   // The action stream records only cross-account edges, so an in-portfolio edge that fired
   // every year its gate was open reads as one that never fired. Measured on a real plan

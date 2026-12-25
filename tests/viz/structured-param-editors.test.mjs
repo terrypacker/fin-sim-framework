@@ -1730,6 +1730,18 @@ test('LiquidityGraph: `access` defaults to PENALTY_FREE and is written only when
   assert.strictEqual(param.value.pools[0].access, undefined, 'and back to absent, not written');
 });
 
+test('LiquidityGraph: `refill` defaults to the rebalancer and is written only when it deviates (#893)', () => {
+  const param = { name: 'liquidityGraph', value: {
+    pools: [{ id: 'cash', spendOrder: 10, claims: [{ key: 'usSavingsAccount' }] }],
+  } };
+  const host = mount(buildLiquidityGraphEditor(param, ACCOUNTS));
+  assert.strictEqual(cell(host, 'refill').value, 'REBALANCER');
+  pick(cell(host, 'refill'), 'FLOWS');
+  assert.strictEqual(param.value.pools[0].refill, 'FLOWS');
+  pick(cell(host, 'refill'), 'REBALANCER');
+  assert.strictEqual('refill' in param.value.pools[0], false);
+});
+
 test('LiquidityGraph: an authored ALLOW_PENALTY round-trips through the editor', () => {
   const param = { name: 'liquidityGraph', value: {
     pools: [{ id: 'last', spendOrder: 90, access: { mode: 'ALLOW_PENALTY' },

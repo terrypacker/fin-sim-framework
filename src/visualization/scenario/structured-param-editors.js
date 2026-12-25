@@ -839,6 +839,12 @@ const ACCESS_MODE_OPTIONS = Object.freeze([
   ['ALLOW_PENALTY', 'may be raided early (10% penalty)'],
 ]);
 
+/** Issue #893 — who may grow a pool the rebalancer trades. The words are the pool's, not the enum's. */
+const REFILL_OPTIONS = Object.freeze([
+  ['REBALANCER', 'the rebalancer, to target'],
+  ['FLOWS',      'only the flows below'],
+]);
+
 /** The target modes whose `after` cell is REQUIRED — a remainder with nothing to sit behind throws. */
 const TARGET_NEEDS_AFTER = Object.freeze(['YEARS_OF_SPEND_REMAINDER']);
 
@@ -2233,6 +2239,7 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     // §24.5. Absent is PENALTY_FREE — the default, and what every graph authored before it
     // means — so the cell always shows the policy in force rather than an empty box.
     access:      p?.access?.mode ?? 'PENALTY_FREE',
+    refill:      p?.refill ?? 'REBALANCER',
     capacity:    p?.capacity?.mode ?? 'BALANCE',
     // The capacity of an AMOUNT / YEARS_OF_SPEND pool. Without this cell those two modes are
     // selectable and unauthorable: `sizeSpec` requires a value for every non-derived mode, so
@@ -2387,6 +2394,7 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
         // means "the default applies". Writing `PENALTY_FREE` on every pool would put the
         // default in every scenario file and make it look authored.
         ...(p.access === 'ALLOW_PENALTY' ? { access: { mode: 'ALLOW_PENALTY' } } : {}),
+        ...(p.refill === 'FLOWS' ? { refill: 'FLOWS' } : {}),
         ...(p.floor ? { floor: p.floor } : {}),
         ...(p.ui ? { ui: p.ui } : {}),
         claims: claims.filter(c => c.pool === p.id && c.key)
@@ -2723,6 +2731,10 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
       { field: 'access',      label: 'Early access', type: 'select', options: ACCESS_MODE_OPTIONS,
         width: '1.7fr',
         optional: true, badge: (row) => (row.access === 'ALLOW_PENALTY' ? 'penalty OK' : null) },
+      { field: 'refill',      label: 'Refilled by', type: 'select', options: REFILL_OPTIONS,
+        width: '1.4fr',
+        title: 'By default the rebalancer tops this pool up to its target from whatever is over its own. "Only the flows below" makes the graph\'s flows the only way in.',
+        optional: true, badge: (row) => (row.refill === 'FLOWS' ? 'flows only' : null) },
       { field: 'capacity',    label: 'Capacity', type: 'select', options: CAPACITY_MODE_OPTIONS,
         rerender: true, width: '1.5fr',
         optional: true, badge: (row) => capacityBadge(row) },
@@ -2739,7 +2751,7 @@ export function buildLiquidityGraphEditor(param, accounts = [], flags = null, in
     // pool placed after one that never empties is not low-priority, it is UNCLAIMED. The
     // author added a pool, rebuilt, saw no change, and concluded the input did not work. Blank
     // makes the position a decision — the placeholder already reads `never`.
-    newRow:    () => ({ id: null, label: null, spendOrder: null, access: 'PENALTY_FREE',
+    newRow:    () => ({ id: null, label: null, spendOrder: null, access: 'PENALTY_FREE', refill: 'REBALANCER',
                         targetMode: '', targetValue: null, targetAfter: [], capacity: 'BALANCE',
                         capacityValue: null, floor: null, targetExtra: null, targetWhenResident: '',
                         targetMaxFraction: null, targetPriceIndex: '',

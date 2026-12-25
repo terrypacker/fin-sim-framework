@@ -3994,3 +3994,35 @@ The three questions the issue asked:
 
 A plan with a graph but without the LIQUIDITY_POOLS strategy never has a cube. Its period
 advances trade to the scheduled mix, and its maturities do the same, as before #894.
+
+## 26. A cash target stays in its claims, and a refill can be flows-only (issue #893, 25 Dec 2026) — BUILT
+
+§23 measured the general join (every class placed only where a pool claims it) and rejected it.
+Its worst arm was a Roth filled with **cash**, and that is what the default planner did by itself once
+the claimed brokerage emptied: the CASH target spilled into a Roth. So the join is built for CASH and
+nothing else. A bond outside its pool's claims still does a bond's job; cash in a wrapper is not a
+reserve. The pool does not count it, spending it is a withdrawal, and for an AU resident the sale and
+the interest behind it raise the assessable part of later Roth withdrawals.
+
+**Placement.** Under LOCATED, `RebalanceToTargetReducer._cashHomes` collects the claims of every
+targeted CASH pool, and every other traded account is barred from CASH through design 115's
+restrictions. That is a hard limit that redistributes the excess, not §23.3's soft seam, which would
+relax and put the cash back. The unmet part is stamped as `targetAfforded`. PER_ACCOUNT is unchanged:
+one mix everywhere is what it means. The §23.2(b) advisory skips CASH, which can no longer leak.
+
+`targetAfforded` now also includes what the pool holds outside the rebalanced book. It was compared
+with the whole target but left that part out.
+
+Deterministic, on two private plans whose brokerage empties: lifetime real consumption +1.0% and
++0.3%, with no wrapper cash in any year. A plan whose brokerage does not empty is unchanged.
+
+**The undeclared refill.** The rebalancer meeting a pool's target is the feature's normal executor, so
+it stays the default. What was missing was seeing it and being able to refuse it:
+
+- `rebalancedIn` on the cube is what a rebalance added to a pool's own sleeves when no in-portfolio edge
+  into it fired. The panel logs it as a fired row that names no flow.
+- `refill: 'FLOWS'` on a pool caps it at what it holds (§12.4c's EDGE cap) in any evaluation where no
+  in-portfolio edge into it is open and wanting. Cross-account edges fill it as before. The rebalancer
+  may still sell it down to its target.
+
+Tests: POOL-893a … f, HIST-5c.

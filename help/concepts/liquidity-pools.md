@@ -6,7 +6,7 @@ panels: [pools]
 params: [liquidityGraph, liquidityGraphEnabled, poolFlowsEnabled, poolCashYears, poolBondYears, poolYearsMaxFraction, cashBucketDrawdownMinSeverity]
 design: [97-liquidity-pools-and-drawdown-sequence.md]
 stamps:
-  param:liquidityGraph: af2f09
+  param:liquidityGraph: 6265fa
   param:liquidityGraphEnabled: 2df3a6
   param:poolFlowsEnabled: 8b8123
   param:poolCashYears: 92629a
@@ -50,8 +50,7 @@ the run records a non-event. [Liquidity Pools](../panels/pools.md) exists for th
 it marks gated, vetoed and capped flows, so a blocked refill does not look like one
 never configured.
 
-
-A pool can also hold bonds maturing as the money is needed: [Forward Ladders](forward-ladders.md).
+See also [Forward Ladders](forward-ladders.md) and [Who Refills a Pool](pool-refills.md).
 
 How much to hold, and how patient a refill rule should be, are questions this feature
 cannot answer by itself. Both can be searched —
