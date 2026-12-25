@@ -151,7 +151,9 @@ export function buildPoolHistory({ journal, graph = null } = {}) {
     // action stream is the only record of a firing there is, and it covers TRANSFER edges only.
     if (entry.action?.type === 'POOL_FLOW_APPLY') {
       const d = entry.action.data ?? entry.action;
-      fromActions.push({
+      // Issue #892 — a flow that made up another's gap is decided after the cube is stamped, so
+      // the action is its only record and it joins the log directly.
+      (d.makesUpFor ? events : fromActions).push({
         seq:    entry.seq ?? events.length,
         at:     new Date(entry.date),
         year:   new Date(entry.date).getUTCFullYear(),
@@ -161,7 +163,7 @@ export function buildPoolHistory({ journal, graph = null } = {}) {
         to:     d.to ?? null,
         amount: d.amountBase ?? null,
         wanted: null,
-        reason: null,
+        reason: d.makesUpFor ? `makes up what ${d.makesUpFor} did not deliver` : null,
         executor: 'TRANSFER',
       });
     }

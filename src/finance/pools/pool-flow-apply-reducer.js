@@ -12,7 +12,7 @@ import { Reducer, PRIORITY }      from '../../simulation-framework/reducers.js';
 import { RecordBalanceAction }    from '../../simulation-framework/actions.js';
 import { InsufficientFundsError } from '../assets/account.js';
 import { currencyOf }             from '../fx/to-base-currency.js';
-import { depositKeyFor, purchaseTargetFor } from './liquidity-graph.js';
+import { depositKeyFor, purchaseTargetFor, FLOW_CADENCE } from './liquidity-graph.js';
 import { forwardLadderCapacity }  from '../behavioral/forward-ladder.js';
 import { DRAWDOWN_TAX_ACTION_TYPES } from '../tax/tax-settle-classes.js';
 
@@ -35,6 +35,14 @@ import { DRAWDOWN_TAX_ACTION_TYPES } from '../tax/tax-settle-classes.js';
  * An under-filled flow is normal, not an error: a scoped draw returns its `shortfall`
  * instead of escalating, because a pool that could not be filled is the honest outcome and
  * paying a 10 % early-withdrawal penalty to hide it is not a refill policy.
+ *
+ * **An under-filled flow in a chain is made up by the next one (issue #892).** The plan sizes
+ * every edge at once, a later edge into the same pool against what the earlier one PROMISED.
+ * If the source lost money before this reducer ran, the earlier edge delivers less, and the
+ * pool would end short although the later source could have filled it. So the plan lists the
+ * later edges with room to spare (`poolRefillPlan.standby`), and a shortfall here emits them
+ * again for the gap, in plan order, marked `makesUpFor`. A chain that delivers what it
+ * promised emits nothing extra.
  */
 export class PoolFlowApplyReducer extends Reducer {
   static mutatesInPlace = true;  // writes account records in place (design 136 §6.6)
@@ -67,7 +75,7 @@ export class PoolFlowApplyReducer extends Reducer {
     this.inflationExpectation = inflationExpectation;
     this._byKey         = new Map((accounts ?? []).map(a => [a.stateKey, a]));
     this.reducedActionTypes   = ['POOL_FLOW_APPLY'];
-    this.generatedActionTypes = ['RECORD_BALANCE', 'INTL_TRANSFER_RECORD',
+    this.generatedActionTypes = ['RECORD_BALANCE', 'INTL_TRANSFER_RECORD', 'POOL_FLOW_APPLY',
       // #845: the draw's own tax actions, which this reducer forwards.
       ...DRAWDOWN_TAX_ACTION_TYPES];
   }
@@ -121,7 +129,10 @@ export class PoolFlowApplyReducer extends Reducer {
     const scopedSources = src.claims
       .filter(c => c.key !== targetKey)
       .map(c => ({ key: c.key, sleeves: c.sleeves ?? null }));
-    if (!scopedSources.length) return this.newState(state);
+    if (!scopedSources.length) {
+      const { patch, next } = this._makeUp(state, action, graph, want / rate);
+      return this.newState(state, patch, next);
+    }
 
     let result;
     try {
@@ -136,7 +147,40 @@ export class PoolFlowApplyReducer extends Reducer {
     }
     const { drawnKeys = [], pendingTaxActions = [], crossBorderTransfers = [] } = result;
     const balanceActions = [...new Set([...drawnKeys, targetKey])].map(k => new RecordBalanceAction(`${k}.balance`, k));
-    return this.newState(state, {}, [...balanceActions, ...crossBorderTransfers, ...pendingTaxActions]);
+    const { patch, next } = this._makeUp(state, action, graph, (result.shortfall ?? 0) / rate);
+    return this.newState(state, patch, [...balanceActions, ...crossBorderTransfers, ...pendingTaxActions, ...next]);
+  }
+
+  /**
+   * Issue #892 — hand `gap` (base currency, what this flow failed to deliver) to the later
+   * edges the plan put on standby for the same pool. Each gives at most its spare, and a source
+   * that has just come up short is not asked again.
+   */
+  _makeUp(state, action, graph, gap) {
+    const plan = state.poolRefillPlan;
+    if (!(gap > 0.005) || !plan?.standby?.length) return { patch: {}, next: [] };
+    const standby = plan.standby.map(e => (e.from === action.from ? { ...e, spare: 0 } : { ...e }));
+    const next    = [];
+    const madeUp  = [...(plan.madeUp ?? [])];
+    let left = gap;
+    for (const e of standby) {
+      if (!(left > 0.005)) break;
+      if (e.to !== action.to || !(e.spare > 0.005)) continue;
+      const amount = +Math.min(e.spare, Math.max(0, left - (e.over ?? 0))).toFixed(2);
+      if (e.over) e.over = +Math.max(0, e.over - left).toFixed(2);
+      if (!(amount > 0.005) || (e.min != null && amount < e.min)) continue;
+      delete e.min;
+      // Another entry out of the same source draws on the same money.
+      for (const other of standby) if (other.from === e.from) other.spare = +Math.max(0, other.spare - amount).toFixed(2);
+      left -= amount;
+      next.push({ type: 'POOL_FLOW_APPLY', flowId: e.id, from: e.from, to: e.to, amountBase: amount,
+        year: action.year, ...('shapeId' in action ? { shapeId: action.shapeId } : {}), makesUpFor: action.flowId });
+      // An ANNUAL edge that fires here has had its firing for the year (PoolFlowReducer reads it).
+      if (graph.flows?.find(f => f.id === e.id)?.cadence === FLOW_CADENCE.ANNUAL) {
+        madeUp.push({ id: e.id, from: e.from, to: e.to, year: action.year });
+      }
+    }
+    return { patch: { poolRefillPlan: { ...plan, standby, ...(madeUp.length ? { madeUp } : {}) } }, next };
   }
 
   /**

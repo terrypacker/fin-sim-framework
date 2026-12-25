@@ -88,7 +88,7 @@ import { OpportunisticRebalanceApplyReducer } from './finance/behavioral/opportu
 import { OpportunisticRebalanceReducer } from './finance/behavioral/opportunistic-rebalance-reducer.js';
 import { PanicSellReducer } from './finance/behavioral/panic-sell-reducer.js';
 import { REBALANCE_LOT_INHERIT, REBALANCE_LOT_STRATEGIES, RebalanceToTargetApplyReducer, _sweepDust, _planEquityMarkets, _compactSeasonedLots } from './finance/behavioral/rebalance-to-target-apply-reducer.js';
-import { REBALANCE_TO_TARGET_DEFERRED, REBALANCE_DEFERRED_REASON, rebalanceDeferredRecordReducer, ALLOCATION_LOCATION, TAX_ADVANTAGED_ROLES, TAXABLE_ROLES, US_TAX_ADVANTAGED_ROLES, countryForRole, roleCanHoldGold, ALLOCATION_SCHEDULE, REGIME_TARGET_PRIORITY, assertAuthoredMixes, collectAuthoredMixProblems, ageAsOf, interpolateGlidepath, resolveRegimeTarget, RebalanceToTargetReducer, _intlShareDrift } from './finance/behavioral/rebalance-to-target-reducer.js';
+import { ALLOCATION_LOCATION, TAX_ADVANTAGED_ROLES, TAXABLE_ROLES, US_TAX_ADVANTAGED_ROLES, countryForRole, roleCanHoldGold, ALLOCATION_SCHEDULE, REGIME_TARGET_PRIORITY, assertAuthoredMixes, collectAuthoredMixProblems, ageAsOf, interpolateGlidepath, resolveRegimeTarget, RebalanceToTargetReducer, _intlShareDrift } from './finance/behavioral/rebalance-to-target-reducer.js';
 import { StockHarvestApplyReducer } from './finance/behavioral/stock-harvest-apply-reducer.js';
 import { resolveSubstitute, resolveSubstituteSecurity } from './finance/behavioral/substitute-holding.js';
 import { TaxGainHarvestHandler } from './finance/behavioral/tax-gain-harvest-handler.js';
@@ -1206,9 +1206,6 @@ export const Finance = {
   _sweepDust,
   _planEquityMarkets,
   _compactSeasonedLots,
-  REBALANCE_TO_TARGET_DEFERRED,
-  REBALANCE_DEFERRED_REASON,
-  rebalanceDeferredRecordReducer,
   ALLOCATION_LOCATION,
   TAX_ADVANTAGED_ROLES,
   TAXABLE_ROLES,

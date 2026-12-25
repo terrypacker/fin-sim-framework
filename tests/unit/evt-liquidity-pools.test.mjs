@@ -494,6 +494,82 @@ test('POOL-5d: two sources into one pool SHARE the shortfall — the second tops
   assert.deepEqual(next.map(a => [a.flowId, a.amountBase]), [['o2c', 50_000], ['g2c', 150_000]]);
 });
 
+// ─── POOL-5g: a chain is filled in full when an early edge under-delivers (#892) ─────
+
+/** offset → cash (first), growth → cash (second); the offset loses `lost` before the apply. */
+function chainFixture({ lost = 0, offset = 50_000, target = 200_000, second = {} } = {}) {
+  const graph = normalizeLiquidityGraph({
+    pools: [
+      { id: 'cash',    spendOrder: 10, claims: [{ key: 'usSavingsAccount' }], target: { mode: 'AMOUNT', value: target } },
+      { id: 'offset',  spendOrder: 20, claims: [{ key: 'offsetAccount' }] },
+      { id: 'growth',  spendOrder: 30, claims: [{ key: 'usStockAccount', sleeves: ['EQUITY'] }] },
+    ],
+    flows: [
+      { id: 'o2c', from: 'offset', to: 'cash', priority: 10 },
+      { id: 'g2c', from: 'growth', to: 'cash', priority: 20, ...second },
+    ],
+  }, ACCOUNTS);
+  const savings = new CheckingAccount(0, { country: 'US', currency: USD });
+  const off     = new OffsetAccount(offset, { offsetsPropertyKey: 'house', country: 'US', currency: USD });
+  const broker  = new BrokerageAccount(900_000, { country: 'US', currency: USD });
+  broker.holdings = [new Holding({ id: 'eq', allocation: ALLOCATION.EQUITY, marketValue: 900_000, costBasis: 900_000, purchaseDate: D(2010), rateKey: 'EQUITY_US' })];
+  const state = { usSavingsAccount: savings, offsetAccount: off, usStockAccount: broker, personBirthDate: new Date(1970, 0, 1),
+                  monthlyExpenses: 10_000, effectiveExchangeRates: { USD_AUD: 1 } };
+  const plan  = new PoolFlowReducer({ graph });
+  const apply = new PoolFlowApplyReducer({ graph, accounts: ACCOUNTS,
+    accountService: new AccountService(new Graph(), new GraphQueryApi(new Graph()), new EventBus()) });
+  let out = plan.reduce(state, { type: 'US_PERIOD_ADVANCE', date: '2030-01-01' }, D(2030));
+  const first = out.poolRefillPlan;
+  off.balance -= lost;
+  // As the framework does: what an action emits runs before what was already queued.
+  const queue = out.next.filter(a => a.type === 'POOL_FLOW_APPLY');
+  const ran = [];
+  while (queue.length) {
+    const a = queue.shift();
+    ran.push([a.flowId, a.amountBase, a.makesUpFor ?? null]);
+    out = apply.reduce(out, a, D(2030));
+    queue.unshift(...out.next.filter(x => x.type === 'POOL_FLOW_APPLY'));
+  }
+  return { out, plan, first, ran, savings, off };
+}
+
+test('POOL-5g (#892): the later edge makes up what the earlier one did not deliver', () => {
+  const { ran, savings } = chainFixture({ lost: 20_000 });
+  assert.equal(Math.round(savings.balance), 200_000, 'the destination is filled in full');
+  assert.deepEqual(ran, [['o2c', 50_000, null], ['g2c', 20_000, 'o2c'], ['g2c', 150_000, null]]);
+});
+
+test('POOL-5g2 (#892): it steps in even when the plan had no need of it', () => {
+  const { ran, savings } = chainFixture({ offset: 250_000, lost: 120_000 });
+  assert.equal(Math.round(savings.balance), 200_000);
+  assert.deepEqual(ran, [['o2c', 200_000, null], ['g2c', 70_000, 'o2c']]);
+});
+
+test('POOL-5g3 (#892): a chain that delivers what it promised moves nothing extra', () => {
+  const { ran, savings, first } = chainFixture();
+  assert.equal(Math.round(savings.balance), 200_000);
+  assert.deepEqual(ran, [['o2c', 50_000, null], ['g2c', 150_000, null]]);
+  assert.deepEqual(first.standby, [{ id: 'g2c', from: 'growth', to: 'cash', spare: 750_000 }]);
+});
+
+test('POOL-5g4 (#892): the later edge keeps its own limits and its gate', () => {
+  const capped = chainFixture({ lost: 20_000, second: { amount: { toTarget: true, max: 160_000 } } });
+  assert.equal(Math.round(capped.savings.balance), 190_000, '30k delivered, and 160k is the most the second may give');
+  const shut = chainFixture({ lost: 20_000, second: { gate: { notBefore: '2040-01-01' } } });
+  assert.deepEqual(shut.ran.map(r => r[0]), ['o2c'], 'a shut gate is not a standby');
+});
+
+test('POOL-5g5 (#892): an ANNUAL edge that made up a gap has fired for the year', () => {
+  const { out, plan, savings } = chainFixture({ offset: 250_000, lost: 120_000, second: { cadence: 'ANNUAL' } });
+  savings.balance = 0;                     // spent since
+  out.offsetAccount.balance = 0;
+  const jul = plan.reduce({ ...out }, { type: 'AU_PERIOD_ADVANCE', date: '2030-07-01' }, new Date('2030-07-01'));
+  assert.equal(jul.next.length, 0, 'not again in July');
+  assert.equal(jul.liquidityPools.cash.lastFired.g2c, 2030);
+  const jan = plan.reduce({ ...jul }, { type: 'US_PERIOD_ADVANCE', date: '2031-01-01' }, D(2031));
+  assert.deepEqual(jan.next.map(a => a.flowId), ['g2c'], 'and again next year');
+});
+
 // ─── POOL-8: the transfer executor goes through the taxing seam ─────────────────────
 
 test('POOL-8: a cross-account flow raises the disposal tax action, not just a balance', () => {

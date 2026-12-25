@@ -429,3 +429,26 @@ floor.
 
 Tests: FFB-18..20 and FFB-16/17 amended, plus editor round trips.
 
+## 18. A chain is filled in full (issue #892, 25 Dec 2026) — BUILT
+
+§4.4's fix, in a narrower form than option (a) as written. Re-sizing every edge at apply time from
+the destination's live balance would also have changed plans with a single edge, because the
+rebalancer and the day's spending move that balance between the plan and the apply. So the plan's
+amounts stand, and only a **delivery gap** is re-planned:
+
+- `PoolFlowReducer` lists, in `poolRefillPlan.standby`, each open TRANSFER edge that follows
+  another into the same pool, with its `spare`: how much more it could give under its own limits
+  (source, `max`, `fractionOfSource`, headroom, excess) after everything else planned out of that
+  source.
+- When `PoolFlowApplyReducer` delivers less than an edge promised, it emits the standby edges for
+  the gap, in plan order. They are ordinary `POOL_FLOW_APPLY` actions marked `makesUpFor`, so tax,
+  §988 and the journal treat them as any flow, and the panel's log shows why they ran.
+- An edge the plan had no need of (the earlier promise covered everything) is on standby too. A shut
+  gate is not. An `ANNUAL` edge that makes up a gap has fired for the year.
+
+A graph with no chain gains no state key, and a chain that delivers emits nothing extra
+(POOL-5g … 5g5).
+
+On the study arm, most gaps are small and regular: the pool's `available` counts an account's minimum
+balance, which the draw will not take, and a cross-border leg pays its transfer fee out of the amount.
+The large ones are what §4.4 described: a source spent between the plan and the apply.

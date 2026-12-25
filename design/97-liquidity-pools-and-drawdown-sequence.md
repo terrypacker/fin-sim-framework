@@ -3967,3 +3967,30 @@ Steps 1–3 leave `balance`-based sizing untouched and are the honest-measuremen
 are the authoring half. **All five are built (18 Sep 2026).** Design 109 §14 takes this whole section as its step 1, because a
 schedule that switches between a pre-gate and a post-gate shape cannot be scored until the
 cover figure is honest.
+
+## 25. Pool targets before the first period advance (issue #894, 25 Dec 2026) — BUILT
+
+The cube is stamped at a period advance, so a plan that starts between advances has no pool
+targets for up to six months. The maturity-day rebalance (#889) can fall in that gap, and it
+traded to the `allocWeight` mix, which a graph makes inert. A first fix deferred the trade; it
+is replaced by this one.
+
+**`PoolFlowReducer` also reduces `BOND_REDEEMED_TO_CASH`.** When no cube exists it resolves one
+there, one priority step before the rebalancer reads it: balances, targets, cover, and the gates'
+vetoes. No flow fires. A maturity that finds a cube leaves it alone.
+
+The three questions the issue asked:
+
+1. **Which spending level sizes the targets?** The raw `monthlyExpenses`, and that is also what the
+   first advance uses. The strategies that solve a level (AMORTIZED, percent-of-wealth, the bands)
+   run at `PRE_PROCESS + 4` and `+ 5`, after this reducer at `+ 3`, so the first advance's targets
+   have never seen the solved level either. The two agree.
+2. **Journal and goldens.** Resolving on demand, not at load, means a plan with no early maturity
+   changes in no way: no extra stamp, no new event, and `pool-history` gains a first row only
+   in the runs that needed one. The Pools panel still starts at the first evaluation.
+3. **Gate memory.** An opening entry carries no market reading, high or return index and is marked
+   `opening`. The next evaluation reads a cube with that mark as no prior cube, so it stamps
+   exactly what it would have without one (HTM-8).
+
+A plan with a graph but without the LIQUIDITY_POOLS strategy never has a cube. Its period
+advances trade to the scheduled mix, and its maturities do the same, as before #894.

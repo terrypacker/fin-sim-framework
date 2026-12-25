@@ -15,6 +15,7 @@ import { FLOW_EXECUTOR, FLOW_CADENCE, POOL_TARGET_MODE, POOL_SPEND_BASIS, POOL_D
 import { poolContext, allPoolMetrics, householdReserve, priceLevelFor } from './pool-metrics.js';
 import { tipsRealYield }     from '../economic-regimes/yield-curve.js';
 import { RATE_KEYS }         from '../economic-regimes/rate-keys.js';
+import { BOND_REDEEMED_TO_CASH } from '../economic-regimes/bond-maturity-reducer.js';
 
 /**
  * DESIGN 97 §12.3/§12.6 — the REFILL RULE, which `FINDINGS.md` §6.4 called "probably 80 % of
@@ -59,6 +60,18 @@ import { RATE_KEYS }         from '../economic-regimes/rate-keys.js';
  * a non-event. `firedFlows` is its counterpart and is not redundant with the journal: only
  * a cross-account edge emits an action, so without it the ledger's visible half is the
  * TRANSFER edges alone and an in-portfolio edge reads as one that never fired.
+ *
+ * ── The opening cube (issue #894) ───────────────────────────────────────────────────
+ * The cube is first stamped at the first period advance, but a bond can mature before it, and
+ * the maturity-day rebalance (#889) needs the pool targets. So a BOND_REDEEMED_TO_CASH that
+ * finds no cube resolves one, one step ahead of the rebalancer: balances, targets, cover, and
+ * the gates' vetoes, with NO flow fired. Every later maturity uses the cube that is there.
+ *
+ *  - Its targets read the same spend line the first advance's do: a spending strategy solves
+ *    at PRE_PROCESS + 4 or + 5, after this reducer, so neither has seen its level yet.
+ *  - It is not an observed period. It carries no market reading, high or index, is marked
+ *    `opening`, and the next evaluation reads it as no prior cube at all (`_priorCube`), so no
+ *    gate sees a "prior year" that never happened.
  */
 export class PoolFlowReducer extends Reducer {
   static type        = 'PoolFlowReducer';
@@ -100,7 +113,7 @@ export class PoolFlowReducer extends Reducer {
     // decisions, and two derivations of one decision is how they come to disagree. What it
     // does NOT run is the annual bookkeeping — see `isPaycheck` in `reduce`, and the narrowed
     // cube write-back at the end of it.
-    this.reducedActionTypes   = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE', 'SPENDING_REFILL'];
+    this.reducedActionTypes   = ['US_PERIOD_ADVANCE', 'AU_PERIOD_ADVANCE', 'SPENDING_REFILL', BOND_REDEEMED_TO_CASH];
     this.generatedActionTypes = ['POOL_FLOW_APPLY'];
     // The pools a rebalance veto can actually bind on: `RebalanceToTargetReducer#_applyVeto`
     // pins the target of a vetoed pool's ALLOCATION classes, so a pool that narrows no
@@ -497,15 +510,21 @@ export class PoolFlowReducer extends Reducer {
     // paycheck date would hand a later year's gate a mid-year reading of the year it is
     // deciding in, which is the §20.2 clairvoyance defect arriving by a new road.
     const isPaycheck = action?.type === 'SPENDING_REFILL';
+    // Issue #894 — a maturity resolves the OPENING cube when there is none, and is otherwise
+    // not this reducer's business. See the class header.
+    const isOpening  = action?.type === BOND_REDEEMED_TO_CASH;
+    if (isOpening && state.liquidityPools) return this.newState(state);
     const asOfMs = action?.date != null ? new Date(action.date).getTime()
-                 : (isPaycheck && date) ? new Date(date).getTime()
+                 : ((isPaycheck || isOpening) && date) ? new Date(date).getTime()
                  : (state.currentPeriods?.[action?.type === 'AU_PERIOD_ADVANCE' ? 'AU' : 'US']?.startMs
                     ?? (date ? new Date(date).getTime() : Date.now()));
 
     // Design 109 §6.1 — the shape that governs this instant. Resolved ONCE, here, and passed
     // down; every `this.graph` below became `graph` so a period cannot evaluate half its
     // edges on one shape and half on another.
-    const graph = this._graphAt(asOfMs);
+    // The opening cube takes the graph in STATE, which is the one the rebalancer reads: a
+    // scheduled shape switches on an advance, so one dated since the start is not live yet.
+    const graph = isOpening ? (state.liquidityGraph ?? this._graphAt(asOfMs)) : this._graphAt(asOfMs);
     if (!graph) return this.newState(state);
 
     const vetoable = this._vetoableOf(graph);
@@ -521,7 +540,7 @@ export class PoolFlowReducer extends Reducer {
       horizonMs:        this.horizonEnd != null ? Date.parse(this.horizonEnd) : null,
     });
 
-    const prior   = state.liquidityPools ?? {};
+    const prior   = _priorCube(state);
     const metrics = allPoolMetrics(state, graph, ctx);
     const yearOf  = new Date(asOfMs).getUTCFullYear();
     const priorYearReturns = this._priorYearReturns(prior, yearOf, graph);
@@ -563,6 +582,11 @@ export class PoolFlowReducer extends Reducer {
     const transfers  = [];
     const fired      = [];
     const adjust     = {};
+    // Issue #892 — TRANSFER edges that share a destination with an earlier one, and how much
+    // more each could give if that earlier one delivers less than it promised here.
+    const standby           = [];
+    const promisedTransfers = {};
+    const madeUp            = state.poolRefillPlan?.madeUp ?? [];
 
     if (this.flowsEnabled) {
       // Deterministic evaluation order (§12.5): destination spend order, then edge priority,
@@ -579,7 +603,8 @@ export class PoolFlowReducer extends Reducer {
         // still fire on the 1 January advance, which is the defect the cadence exists to fix.
         const isPaycheckFlow = flow.cadence === FLOW_CADENCE.PAYCHECK;
         if (isPaycheck !== isPaycheckFlow) continue;
-        if (flow.cadence === 'ANNUAL' && prior[flow.to]?.lastFired?.[flow.id] === yearOf) continue;
+        if (flow.cadence === 'ANNUAL' && (prior[flow.to]?.lastFired?.[flow.id] === yearOf
+            || madeUp.some(m => m.id === flow.id && m.year === yearOf))) continue;
 
         const gateCtx = { metrics, highs, indices, indexHighs, decayHighs, state, asOfMs,
                           priorYearReturns, streaksIn, streaksOut, yearOf, annualEssential: ctx.annualEssential ?? 0 };
@@ -592,13 +617,16 @@ export class PoolFlowReducer extends Reducer {
         // sell through the veto. Re-evaluated without streak writes, so dwells count once.
         // A cross-account TRANSFER has no veto to keep, so it simply stays open with its
         // amount capped at the floor (`coverCap`).
-        let coverFloor = null, coverLevel = null, coverCap = Infinity;
+        let coverFloor = null, coverLevel = null, coverCap = Infinity, coverWant = Infinity;
         if (gate.open) {
           // Design 151 §4.3 — the floor in MONEY, each clause in its own spend line.
           const floorMoney = _maxCoverLevel(flow.gate, ctx);
           if (floorMoney != null && !this._gateOpen(flow, { ...gateCtx, streaksOut: null, ignoreCover: true }).open) {
             const level = floorMoney - (metrics[flow.to].balance + (inflow[flow.to] ?? 0));
-            if (flow.executor === FLOW_EXECUTOR.TRANSFER) coverCap = Math.max(0, level);
+            if (flow.executor === FLOW_EXECUTOR.TRANSFER) {
+              coverCap  = Math.max(0, level);
+              coverWant = Math.max(0, floorMoney - metrics[flow.to].balance);
+            }
             else {
               coverFloor = _maxCoverFloor(flow.gate);
               coverLevel = floorMoney;
@@ -615,7 +643,8 @@ export class PoolFlowReducer extends Reducer {
         // Design 151 §16 — an excess flow is sized by its SOURCE: what it holds above its own
         // target, less what earlier edges already promised out of it this period.
         // With `toTarget` as well (§17), capped at what the destination is short.
-        const demand   = () => this._demand(flow, graph.pools.find(p => p.id === flow.to), destNow, ctx, prior[flow.to]);
+        const demandOf = (m) => this._demand(flow, graph.pools.find(p => p.id === flow.to), m, ctx, prior[flow.to]);
+        const demand   = () => demandOf(destNow);
         const excess   = flow.amount.excessOverTarget
           ? (Number.isFinite(src.target) ? Math.max(0, src.balance - (outflow[flow.from] ?? 0) - src.target) : 0)
           : null;
@@ -627,7 +656,7 @@ export class PoolFlowReducer extends Reducer {
           if (level > 0.01) {
             release.push({ from: flow.from, to: flow.to, amountBase: +level.toFixed(2) });
             inflow[flow.to] = (inflow[flow.to] ?? 0) + level;
-            fired.push({ id: flow.id, from: flow.from, to: flow.to, amount: +level.toFixed(2), executor: flow.executor, coverFloor });
+            if (!isOpening) fired.push({ id: flow.id, from: flow.from, to: flow.to, amount: +level.toFixed(2), executor: flow.executor, coverFloor });
           }
         }
         if (!gate.open) {
@@ -663,21 +692,36 @@ export class PoolFlowReducer extends Reducer {
           }
           continue;
         }
-        if (!(want > 0)) continue;
+        if (isOpening) continue;   // targets and vetoes only: no flow runs before an advance
 
         const givable = Math.max(0, (src.available ?? 0) - (outflow[flow.from] ?? 0));
-        let amount = Math.min(
-          want,
+        // Everything that limits this edge apart from what its destination still wants.
+        const limit = Math.min(
           givable,
           flow.amount.fractionOfSource != null ? src.balance * flow.amount.fractionOfSource : Infinity,
           // Never past the destination's ceiling — the offset's amortising cap is the reason
           // capacity exists at all (§12.1), and pushing cash past it buys nothing.
           Math.max(0, destNow.headroom),
           flow.amount.max ?? Infinity,
-          coverCap,
+          excess ?? Infinity,
         );
-        if (!Number.isFinite(amount) || amount <= 0) continue;
-        if (flow.amount.min != null && amount < flow.amount.min) continue;
+        let amount = want > 0 ? Math.min(want, limit, coverCap) : 0;
+        if (!Number.isFinite(amount) || amount <= 0
+            || (flow.amount.min != null && amount < flow.amount.min)) amount = 0;
+
+        // Issue #892 — this edge was sized against an earlier transfer's PROMISE. What its
+        // destination would have asked it for with nothing promised says whether it would have
+        // stepped in; `over` is how far the promises run past that ask.
+        if (flow.executor === FLOW_EXECUTOR.TRANSFER && promisedTransfers[flow.to] > 0 && flow.amount.toTarget) {
+          const alone = Math.min(demandOf(dest), coverWant);
+          if (alone > 0 && limit > amount) {
+            const over = Math.max(0, promised - alone);
+            standby.push({ id: flow.id, from: flow.from, to: flow.to, spare: limit - amount,
+              ...(over > 0.005 ? { over: +over.toFixed(2) } : {}),
+              ...(amount === 0 && flow.amount.min != null ? { min: flow.amount.min } : {}) });
+          }
+        }
+        if (!(amount > 0)) continue;
 
         inflow[flow.to]    = (inflow[flow.to] ?? 0) + amount;
         outflow[flow.from] = (outflow[flow.from] ?? 0) + amount;
@@ -691,6 +735,7 @@ export class PoolFlowReducer extends Reducer {
         fired.push({ id: flow.id, from: flow.from, to: flow.to,
                      amount: +amount.toFixed(2), executor: flow.executor });
         if (flow.executor === FLOW_EXECUTOR.TRANSFER) {
+          promisedTransfers[flow.to] = (promisedTransfers[flow.to] ?? 0) + amount;
           // Design 109 §6.1 — the plan carries the SHAPE it was computed under. The apply
           // side resolves THAT shape rather than re-resolving its own: it has no date of its
           // own (it reads `from`/`to` off the action), and a reducer pair that disagreed
@@ -715,6 +760,12 @@ export class PoolFlowReducer extends Reducer {
         }
       }
     }
+
+    // A later edge may have drawn on the same source since, so a spare is never more than what
+    // the whole plan leaves there.
+    const standbyOut = standby
+      .map(e => ({ ...e, spare: +Math.min(e.spare, (metrics[e.from].available ?? 0) - (outflow[e.from] ?? 0)).toFixed(2) }))
+      .filter(e => e.spare > 0.005);
 
     // ── the cube ────────────────────────────────────────────────────────────────────
     const liquidityPools = {};
@@ -775,8 +826,14 @@ export class PoolFlowReducer extends Reducer {
         // The other half of the ledger, on the same terms as `gatedFlows`: recorded on both
         // endpoints, so a reader looking at one pool sees everything that touched it.
         firedFlows:   fired.filter(f => f.to === pool.id || f.from === pool.id),
-        lastFired:    { ...(p.lastFired ?? {}) },
+        // An edge that fired only to make up another's gap (issue #892) counts as fired.
+        lastFired:    { ...(p.lastFired ?? {}), ...Object.fromEntries(madeUp
+          .filter(m => m.to === pool.id || m.from === pool.id).map(m => [m.id, m.year])) },
       };
+      if (isOpening) {
+        liquidityPools[pool.id] = _openingEntry(entry);
+        continue;
+      }
       // Dwell counters for every flow INTO this pool. Carried forward when a flow was not
       // evaluated this period — a `cadence: ANNUAL` edge that already fired skips the
       // evaluation, and dropping its streak would silently restart a multi-year dwell every
@@ -873,6 +930,8 @@ export class PoolFlowReducer extends Reducer {
         adjust:    Object.fromEntries(Object.entries(adjust).map(([k, v]) => [k, +v.toFixed(2)])),
         // Cover-floor refills the rebalancer may sell through a veto; absent when none.
         ...(release.length ? { release } : {}),
+        // Issue #892 — what PoolFlowApplyReducer may call on when a transfer under-delivers.
+        ...(standbyOut.length ? { standby: standbyOut } : {}),
         ...(this.pendingPools ? { pending: _pendingFor(this.pendingPools, transfers, action?.type, asOfMs, this.baseCurrency) } : {}),
       },
     }, transfers);
@@ -891,6 +950,22 @@ export class PoolFlowReducer extends Reducer {
     r.id = d.id;
     return r;
   }
+}
+
+/** The cube the gates' memory is read from. An opening cube (issue #894) is not a prior one. */
+function _priorCube(state) {
+  const cube = state.liquidityPools ?? {};
+  return Object.values(cube).some(e => e?.opening) ? {} : cube;
+}
+
+/**
+ * Issue #894 — an entry with every per-year series removed: what the pool holds and is asked
+ * to hold on that day, and which gates were shut. The series start at the first period advance.
+ */
+function _openingEntry(entry) {
+  const { marketBasis: _b, marketBasisSince: _s, returnIndexDecayHighs: _d, ...rest } = entry;
+  return { ...rest, inflow: 0, outflow: 0, high: null, marketReturn: null, marketReturnYear: null,
+           priorYearReturn: null, returnIndex: null, returnIndexHigh: null, opening: true };
 }
 
 /** Every `highHalfLifeYears` named by any gate in the graph, sorted and distinct. */

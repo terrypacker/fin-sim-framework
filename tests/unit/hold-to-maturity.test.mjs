@@ -25,7 +25,8 @@ import { ALLOCATION }         from '../../src/finance/holdings/allocation.js';
 import { isHeldToMaturity, bookHoldings } from '../../src/finance/holdings/holding-utils.js';
 import { consumeHoldings }    from '../../src/finance/holdings/holdings-fifo.js';
 import { BondLadderReducer }  from '../../src/finance/behavioral/bond-ladder-reducer.js';
-import { RebalanceToTargetReducer, ALLOCATION_LOCATION, REBALANCE_TO_TARGET_DEFERRED, REBALANCE_DEFERRED_REASON } from '../../src/finance/behavioral/rebalance-to-target-reducer.js';
+import { RebalanceToTargetReducer, ALLOCATION_LOCATION } from '../../src/finance/behavioral/rebalance-to-target-reducer.js';
+import { PoolFlowReducer }    from '../../src/finance/pools/pool-flow-reducer.js';
 import { RATE_KEYS }          from '../../src/finance/economic-regimes/rate-keys.js';
 import { ACCOUNT_ROLES }      from '../../src/finance/state/account-roles.js';
 import { loadScenarioSim }    from '../helpers/scenario-harness.js';
@@ -146,31 +147,61 @@ test('HTM-6 (#889): a maturity rebalances only the accounts its cash landed in, 
   assert.ok(!(held.next ?? []).length, 'a hold-only account keeps its maturity cash');
 });
 
-test('HTM-7 (#894): before the first period advance a graph has no pool targets, so a maturity defers', () => {
+test('HTM-7 (#894): a maturity before the first period advance trades to the pool targets, not the allocWeight mix', () => {
   // The allocWeight mix says 50/50; the graph's pools (CASH and BOND, each targeted at 0) say
   // all equity. A class no pool claims would still take the mix's split (the residual rule).
-  const pool = (id, cls, order) => ({ id, spendOrder: order, target: { mode: 'AMOUNT', value: 0 },
-    claims: [{ key: 'a', sleeves: [cls] }] });
-  const graph = { pools: [pool('cash', ALLOCATION.CASH, 10), pool('buffer', ALLOCATION.BOND, 20)], flows: [] };
-  const reducer = new RebalanceToTargetReducer({
+  const pool = (id, cls, order, extra = {}) => ({ id, spendOrder: order, claims: [{ key: 'a', sleeves: [cls] }], ...extra });
+  const zero = { target: { mode: 'AMOUNT', value: 0 } };
+  const graph = { pools: [pool('cash', ALLOCATION.CASH, 10, zero), pool('buffer', ALLOCATION.BOND, 20, zero),
+    pool('growth', ALLOCATION.EQUITY, 30)], flows: [] };
+  const flows = new PoolFlowReducer({ graph });
+  const rebalancer = new RebalanceToTargetReducer({
     accounts: [{ stateKey: 'a', role: ACCOUNT_ROLES.US_STOCK }],
     targetAllocation: { EQUITY: 0.5, BOND: 0.5, CASH: 0, GOLD: 0 },
     driftBandTaxable: 0.02, locationMode: ALLOCATION_LOCATION.PER_ACCOUNT, poolGraph: graph,
   });
-  const a = { role: ACCOUNT_ROLES.US_STOCK, balance: 100,
-    holdings: [equity(70), { id: 'c', allocation: ALLOCATION.CASH, marketValue: 30, costBasis: 30 }] };
-  const before = { currentPeriods: { US: { startMs: Date.UTC(2027, 0, 1) } }, a };
+  assert.ok(flows.priority < rebalancer.priority, 'the targets are resolved before the rebalancer reads them');
+  const before = () => ({ currentPeriods: { US: { startMs: Date.UTC(2026, 0, 1) } }, monthlyExpenses: 1,
+    a: { role: ACCOUNT_ROLES.US_STOCK, balance: 100,
+      holdings: [equity(70), { id: 'c', allocation: ALLOCATION.CASH, marketValue: 30, costBasis: 30 }] } });
+  const matured = { type: 'BOND_REDEEMED_TO_CASH', stateKeys: ['a'] };
 
-  const day = reducer.reduce(before, { type: 'BOND_REDEEMED_TO_CASH', stateKeys: ['a'] }, new Date(MAT));
-  assert.deepEqual(day.next, [{ type: REBALANCE_TO_TARGET_DEFERRED, stateKeys: ['a'],
-    reason: REBALANCE_DEFERRED_REASON.NO_POOL_TARGETS }], 'no trade toward the allocWeight mix; the deferral is recorded');
-  assert.equal(day.a, a, 'the account is untouched');
+  const opened = flows.reduce(before(), matured, new Date(MAT));
+  assert.equal(opened.liquidityPools.cash.target, 0);
+  assert.equal(opened.liquidityPools.cash.balance, 30, 'the matured cash is counted');
+  assert.equal(opened.next.length, 0, 'no flow runs');
 
-  // Once a period advance has stamped the cube, the same maturity trades to the pool target.
-  const after = { ...before, liquidityPools: { cash: { target: 0 }, buffer: { target: 0 } } };
-  const traded = reducer.reduce(after, { type: 'BOND_REDEEMED_TO_CASH', stateKeys: ['a'] }, new Date(MAT));
-  const legs = traded.next.find(x => x.type === 'REBALANCE_TO_TARGET_APPLY')?.legs ?? [];
+  const legs = rebalancer.reduce(opened, matured, new Date(MAT)).next
+    .find(x => x.type === 'REBALANCE_TO_TARGET_APPLY')?.legs ?? [];
   const leg = (c) => legs.find(l => l.allocation === c)?.delta ?? 0;
-  assert.ok(leg(ALLOCATION.EQUITY) > 29 && Math.abs(leg(ALLOCATION.BOND)) < 1e-9,
-    `with targets it invests the cash in equity, never toward BOND (legs ${JSON.stringify(legs)})`);
+  assert.equal(leg(ALLOCATION.EQUITY), 30, `the cash goes to equity (legs ${JSON.stringify(legs)})`);
+  assert.equal(leg(ALLOCATION.BOND), 0, 'never toward the 50% BOND slider');
+
+  // A maturity that finds a cube leaves it alone.
+  const held = opened.liquidityPools;
+  assert.equal(flows.reduce({ ...opened }, matured, new Date(MAT)).liquidityPools, held);
+});
+
+test('HTM-8 (#894): the opening targets are not an observed period, and a shut gate still vetoes', () => {
+  const graph = {
+    pools: [
+      { id: 'buffer', spendOrder: 10, claims: [{ key: 'a', sleeves: [ALLOCATION.BOND] }], target: { mode: 'AMOUNT', value: 50 } },
+      { id: 'growth', spendOrder: 20, claims: [{ key: 'a', sleeves: [ALLOCATION.EQUITY] }] },
+    ],
+    flows: [{ id: 'g2b', from: 'growth', to: 'buffer', priority: 10, executor: 'REBALANCE', cadence: 'PERIOD',
+      trigger: null, amount: { toTarget: true }, gate: { sourceReturnOver: 0, notBefore: '2028-06-01' } }],
+  };
+  const flows = new PoolFlowReducer({ graph });
+  const world = (mv) => ({ monthlyExpenses: 1, effectiveGrowthRates: { [RATE_KEYS.EQUITY_US]: -0.2 },
+    a: { role: ACCOUNT_ROLES.US_STOCK, balance: mv, holdings: [{ ...equity(mv), rateKey: RATE_KEYS.EQUITY_US }] } });
+  const opened = flows.reduce(world(100), { type: 'BOND_REDEEMED_TO_CASH', stateKeys: ['a'] }, new Date(MAT));
+  assert.deepEqual(opened.poolRefillPlan.vetoed, ['growth'], 'the shut gate still protects its source');
+  assert.equal(opened.liquidityPools.growth.marketReturn, null, 'no market reading is taken');
+
+  // The first advance decides, and stamps, exactly what it would have with no opening cube:
+  // not a 20% fall "last year", and not a drawdown from the opening balance.
+  const advance = (extra) => flows.reduce({ ...world(80), ...extra },
+    { type: 'US_PERIOD_ADVANCE', date: '2028-01-01T00:00:00.000Z' }, new Date('2028-01-01'));
+  const pick = ({ liquidityPools, poolRefillPlan }) => ({ liquidityPools, poolRefillPlan });
+  assert.deepEqual(pick(advance({ liquidityPools: opened.liquidityPools })), pick(advance({})));
 });
