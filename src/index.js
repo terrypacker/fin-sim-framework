@@ -298,7 +298,7 @@ import { buildMonthPeriod, buildUsCalendarYear, buildAuFiscalYear, applyTo } fro
 import { Period, PeriodRelationship, PeriodService } from './finance/period/period-service.js';
 import { Person, PAYROLL_ELECTION_FIELDS } from './finance/person.js';
 import { LIQUIDITY_AXIS_TARGET_PARAMS, isLiquidityAxisKey, bakeLiquidityAxes } from './finance/pools/liquidity-axis-bake.js';
-import { POOL_TARGET_MODE, AMORTIZED_BASIS, graphUsesRealYield, graphUsesAmortizedTarget, isRemainderTarget, POOL_SPEND_BASIS, POOL_ACCESS_MODE, POOL_CAPACITY_MODE, FLOW_CADENCE, POOL_DRAWDOWN_BASIS, POOL_GATE_SCOPE, PROBLEM_SEVERITY, blockingProblems, FLOW_EXECUTOR, depositKeyFor, purchaseTargetFor, normalizeLiquidityGraph, compileToDrawdownSequence, poolsClaimingClass, resolveLiquidityGraph, collectAuthoredGraphProblems, resolveLiquidityGraphSchedule, activeGraphAt } from './finance/pools/liquidity-graph.js';
+import { POOL_TARGET_MODE, AMORTIZED_BASIS, graphUsesRealYield, graphUsesAmortizedTarget, isRemainderTarget, POOL_SPEND_BASIS, POOL_ACCESS_MODE, POOL_REFILL, POOL_CAPACITY_MODE, FLOW_CADENCE, POOL_DRAWDOWN_BASIS, POOL_GATE_SCOPE, PROBLEM_SEVERITY, blockingProblems, FLOW_EXECUTOR, depositKeyFor, purchaseTargetFor, normalizeLiquidityGraph, compileToDrawdownSequence, poolsClaimingClass, resolveLiquidityGraph, collectAuthoredGraphProblems, resolveLiquidityGraphSchedule, activeGraphAt } from './finance/pools/liquidity-graph.js';
 import { POOL_AXIS_PROBLEM_KIND, poolAxisProblems, targetVocabularyProblems } from './finance/pools/pool-axis-hygiene.js';
 import { PoolFlowApplyReducer } from './finance/pools/pool-flow-apply-reducer.js';
 import { PoolFlowReducer } from './finance/pools/pool-flow-reducer.js';
@@ -419,6 +419,7 @@ import { applyBracketsDetailed, applyBrackets, marginalBracketRate, subtractBand
 import { characterizeCapitalGain, characterizeAuCapitalGain, signedAuCapitalGain, auRealCapitalGain, basketCapGainPatch } from './finance/tax/capital-gain-character.js';
 import { DynamicTaxReducer } from './finance/tax/dynamic-tax-reducer.js';
 import { FxTimeline, convertAtRate } from './finance/tax/fx-timeline.js';
+import { US_INCOME_TO_DATE_COLUMNS, AU_INCOME_TO_DATE_COLUMNS, INCOME_TO_DATE_STATE_KEYS, validateUsIncomeToDate, validateAuIncomeToDate, usIncomeToDatePatches, stateIncomeToDatePatches, applyAuIncomeToDate, applyForeignWagesToDate } from './finance/tax/income-to-date.js';
 import { BRACKET_INDEX_SERIES, DEFAULT_BRACKET_INDEX_SPREADS, bracketIndexationFactor, InflationAdjustedUsTaxRates, InflationAdjustedAuTaxRates } from './finance/tax/inflation-adjusted-tax-rates.js';
 import { carryLossBack, nolDeductionFor } from './finance/tax/loss-carryback.js';
 import { UsPeriodAdvanceReducer, AuPeriodAdvanceReducer, UsPeriodAdvanceHandler, AuPeriodAdvanceHandler } from './finance/tax/period-advance-classes.js';
@@ -2210,6 +2211,7 @@ export const Finance = {
   isRemainderTarget,
   POOL_SPEND_BASIS,
   POOL_ACCESS_MODE,
+  POOL_REFILL,
   POOL_CAPACITY_MODE,
   FLOW_CADENCE,
   POOL_DRAWDOWN_BASIS,
@@ -2659,6 +2661,15 @@ export const Finance = {
   DynamicTaxReducer,
   FxTimeline,
   convertAtRate,
+  US_INCOME_TO_DATE_COLUMNS,
+  AU_INCOME_TO_DATE_COLUMNS,
+  INCOME_TO_DATE_STATE_KEYS,
+  validateUsIncomeToDate,
+  validateAuIncomeToDate,
+  usIncomeToDatePatches,
+  stateIncomeToDatePatches,
+  applyAuIncomeToDate,
+  applyForeignWagesToDate,
   BRACKET_INDEX_SERIES,
   DEFAULT_BRACKET_INDEX_SPREADS,
   bracketIndexationFactor,

@@ -923,6 +923,7 @@ export class StateSchemaRegistry {
     this.registerPattern('usSeEarningsByPersonYTD.*', ParameterValueType.currency('USD'));
     this.register('usDependentCareYTD',            ParameterValueType.currency('USD'));
     this.register('usWithheldYTD',                 ParameterValueType.currency('USD'));
+    this.register('statePrepaidTaxYTD',            ParameterValueType.currency('USD'));
     this.register('usSection988GainYTD',           ParameterValueType.currency('USD'));
     this.register('usSection988DisallowedLossYTD', ParameterValueType.currency('USD'));
     this.register('usBondInterestYTD',             ParameterValueType.currency('USD'));

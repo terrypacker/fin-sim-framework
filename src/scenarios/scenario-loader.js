@@ -101,6 +101,7 @@ import { validateJobs, validateBonuses, bonusJobProblem, buildSpells } from '../
 import { validateResidencyMoves } from '../finance/residency-moves.js';
 import { validateDependents } from '../finance/dependents.js';
 import { validateBusinessIncome, validateBusinessIncomePaths, validateUsPriorReturns } from '../finance/payroll/business-income.js';
+import { validateUsIncomeToDate, validateAuIncomeToDate, INCOME_TO_DATE_STATE_KEYS } from '../finance/tax/income-to-date.js';
 import { validateMsbsAccounts } from '../finance/account-rules/au/msbs.js';
 import { JOB_DATE_PARAM_FIELDS, FARM_PARAM_TABLES } from './params/record-param-templates.js';
 import { bakeLiquidityAxes, isLiquidityAxisKey, LIQUIDITY_AXIS_TARGET_PARAMS } from '../finance/pools/liquidity-axis-bake.js';
@@ -117,7 +118,9 @@ export { synthesizeWeightedPriorities } from './params/lever-weights.js';
 // anchors differ; a stale schedule would keep gliding a plan that no longer has one.
 // `startingRates` (design 141 §5): likewise, emitted only while some rate starts off its level.
 // `fxLongRun` (design 141 §7): emitted only while USD/AUD has a long run apart from its start.
-const TOOLSET_DERIVED_STATE_KEYS = Object.freeze(['liquidityGraph', 'drawdownSequence', 'equityAnchor', 'startingRates', 'fxLongRun']);
+// `INCOME_TO_DATE_STATE_KEYS` (issue #891): emitted only while an income-to-date table has rows.
+const TOOLSET_DERIVED_STATE_KEYS = Object.freeze(['liquidityGraph', 'drawdownSequence', 'equityAnchor', 'startingRates', 'fxLongRun',
+  ...INCOME_TO_DATE_STATE_KEYS]);
 
 /**
  * Money siblings (`<key>Currency`) that are NOT the Money param's currency (issue #802).
@@ -222,6 +225,8 @@ export class ScenarioLoader {
       ...validateBusinessIncome(cfg.businessIncome, cfg.persons),
       ...validateBusinessIncomePaths(cfg.businessIncomePaths, cfg.businessIncome),
       ...validateUsPriorReturns(cfg.usPriorReturns),
+      ...validateUsIncomeToDate(cfg.usIncomeToDate, cfg.persons, cfg.simStart),
+      ...validateAuIncomeToDate(cfg.auIncomeToDate, cfg.persons, cfg.simStart),
     ];
     if (businessErrors.length > 0) {
       throw new Error(`Scenario business income is invalid:\n  ${businessErrors.join('\n  ')}`);

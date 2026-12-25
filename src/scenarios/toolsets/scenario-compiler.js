@@ -236,6 +236,9 @@ export class ScenarioCompiler {
       businessIncomePaths: Array.isArray(definition?.businessIncomePaths) ? definition.businessIncomePaths : [],
       // Step 4g-3 (Q31): the household's taxable income in the years before the run.
       usPriorReturns: Array.isArray(definition?.usPriorReturns) ? definition.usPriorReturns : [],
+      // Issue #891 — income and tax paid in the first tax year before the run, per country.
+      usIncomeToDate: Array.isArray(definition?.usIncomeToDate) ? definition.usIncomeToDate : [],
+      auIncomeToDate: Array.isArray(definition?.auIncomeToDate) ? definition.auIncomeToDate : [],
       spellsByPerson: buildSpellsByPerson(jobs, people, new Date(definition.simStart)),
       accounts:       services.accountService?.getAll()      ?? [],
       realProperties: services.realPropertyService?.getAll() ?? [],

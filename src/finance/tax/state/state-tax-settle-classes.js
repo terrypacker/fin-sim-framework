@@ -108,6 +108,18 @@ export class StateTaxSettleApplyReducer extends Reducer {
         extra.push({ type: 'STATE_TAX_REFUND_CREDIT', amount: +nol.carrybackRefund.toFixed(2), carryback: true });
       }
     }
+    // Issue #891 — state tax paid before the run began, credited once against the first return.
+    // A move year's later parts find nothing left, and an overpayment comes back as a refund.
+    const prepaid = state.statePrepaidTaxYTD ?? 0;
+    if (prepaid > 0) {
+      next.statePrepaidTaxYTD = 0;
+      const due = tax - prepaid;
+      if (Math.abs(due) > 0.005) {
+        extra.unshift({ type: due > 0 ? 'STATE_TAX_PAYMENT_DEBIT' : 'STATE_TAX_REFUND_CREDIT',
+          amount: +Math.abs(due).toFixed(2) });
+      }
+      return this.newState(next, {}, extra);
+    }
     if (tax > 0) {
       return this.newState(next, {}, [{ type: 'STATE_TAX_PAYMENT_DEBIT', amount: tax }, ...extra]);
     }

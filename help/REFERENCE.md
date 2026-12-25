@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-287 parameters · 44 farm record parameters · 37 panels · 15 node types (244 fields) · 199 action types · 108 tools · 494 state field types · 96 topics · 159 design docs
+287 parameters · 44 farm record parameters · 37 panels · 15 node types (244 fields) · 199 action types · 108 tools · 495 state field types · 98 topics · 160 design docs
 
 ---
 
@@ -370,7 +370,7 @@ scenario's own schema), which is where to go to change it.
 ### Liquidity Pools (6)
 
 - **`liquidityGraph`** — Liquidity Pools (graph) · `LiquidityGraph` · default — · conditional · via ECONOMIC_REGIMES
-  The pool GRAPH: { pools: [...], flows: [...] } (design 97 Part II). A pool is a named node with `claims` of (account, sleeves), an optional `spendOrder` (its position on the draw walk), a `target` ({mode: YEARS_OF_SPEND|PERCENT|AMOUNT|REAL_AMOUNT, value}; REAL_AMOUNT is value in start-of-run money grown with the CPI of `priceIndex`, and with `after: [pools]` it holds whatever those pools do not, design 135), an optional `floor`, and a `capacity` rule (BALANCE, or OFFSET_CAP for an offset, whose ceiling is min(cash parked, loan owed) and falls on a schedule nobody authored). A flow is a directed edge {from, to} with a `trigger` (when the destination wants money), an `amount` (how far to fill it) and a `gate` (whether the SOURCE may be sold at all). `sourceDrawdownUnder` with `drawdownBasis: INDEX` — "only harvest while the source is within x of its peak, measured on its compounded RETURN so the household's own spending does not count as drawdown" — is the gate that measured best in decumulation (design 97 §20.14). On the default `BALANCE` basis the same clause cannot tell a falling market from the pool being spent down and latches shut after the first crash, so use BALANCE only for a pool that is accumulating. `highHalfLifeYears: h` on an INDEX drawdown clause measures against a high that halves every h completed years and is lifted back to the index whenever the index passes it, so a deep bust stops holding the gate shut after a few half-lives; blank is the all-time high. `sourceReturnOver: 0` is "only harvest after an up year" and `targetReturnUnder` is the same machinery pointing the other way, i.e. buy the dip. `targetCoverUnder: n` opens while the destination holds under n years of spending; put it on its own `anyOf` branch beside a drawdown clause so a deep bust cannot hold the gate shut while the reserve runs dry. When only that branch is open, the refill stops at n years, not the full target, and the source stays otherwise unsold. Measure it before relying on it: opening while the source is still deep below its high sells growth into the recovery the drawdown clause was waiting for, which can cost more than the empty reserve. `realYieldOver: r` opens while the market real yield (the nominal curve at `realYieldTenorYears` on `realYieldRateKey`, less expected inflation) is at least r; with `reopenBand: b`, once shut it reopens only at r + b (design 135). Clauses can be composed — `anyOf` / `allOf` / `not`, an array is an AND — and any of them can carry `sustainedYears: n`, which holds the gate shut until its condition has held n consecutive years; §20.13 measured that DURATION, not the threshold, as the lever. A clause can also carry an `id` (letters, digits, `_`, `-`), which is its ADDRESS: it changes nothing about the run and makes that one clause SEARCHABLE, generating the `gate.<id>.threshold` and `gate.<id>.dwell` levers the optimizer and the MC grid can sweep. Without one a clause is positional — the OR # renumbers on every edit — so it cannot be addressed and no axis for it exists. Ids are unique within a graph; the same id in two shapes is the same clause, and one sweep moves both. Trigger and amount are deliberately two numbers — an (s, S) band — so a refill does not fire every period. The graph COMPILES to the drawdown sequence, so it replaces `drawdownSequence` rather than sitting beside it (authoring both throws). Blank (the default) = no pools, byte-identical to before. In-portfolio refills are executed by the TARGET_ALLOCATION rebalancer, so select that strategy too unless every flow is cross-account.
+  The pool GRAPH: { pools: [...], flows: [...] } (design 97 Part II). A pool is a named node with `claims` of (account, sleeves), an optional `spendOrder` (its position on the draw walk), a `target` ({mode: YEARS_OF_SPEND|PERCENT|AMOUNT|REAL_AMOUNT, value}; REAL_AMOUNT is value in start-of-run money grown with the CPI of `priceIndex`, and with `after: [pools]` it holds whatever those pools do not, design 135), an optional `floor`, and a `capacity` rule (BALANCE, or OFFSET_CAP for an offset, whose ceiling is min(cash parked, loan owed) and falls on a schedule nobody authored). A flow is a directed edge {from, to} with a `trigger` (when the destination wants money), an `amount` (how far to fill it) and a `gate` (whether the SOURCE may be sold at all). `sourceDrawdownUnder` with `drawdownBasis: INDEX` — "only harvest while the source is within x of its peak, measured on its compounded RETURN so the household's own spending does not count as drawdown" — is the gate that measured best in decumulation (design 97 §20.14). On the default `BALANCE` basis the same clause cannot tell a falling market from the pool being spent down and latches shut after the first crash, so use BALANCE only for a pool that is accumulating. `highHalfLifeYears: h` on an INDEX drawdown clause measures against a high that halves every h completed years and is lifted back to the index whenever the index passes it, so a deep bust stops holding the gate shut after a few half-lives; blank is the all-time high. `sourceReturnOver: 0` is "only harvest after an up year" and `targetReturnUnder` is the same machinery pointing the other way, i.e. buy the dip. `targetCoverUnder: n` opens while the destination holds under n years of spending; put it on its own `anyOf` branch beside a drawdown clause so a deep bust cannot hold the gate shut while the reserve runs dry. When only that branch is open, the refill stops at n years, not the full target, and the source stays otherwise unsold. Measure it before relying on it: opening while the source is still deep below its high sells growth into the recovery the drawdown clause was waiting for, which can cost more than the empty reserve. `realYieldOver: r` opens while the market real yield (the nominal curve at `realYieldTenorYears` on `realYieldRateKey`, less expected inflation) is at least r; with `reopenBand: b`, once shut it reopens only at r + b (design 135). Clauses can be composed — `anyOf` / `allOf` / `not`, an array is an AND — and any of them can carry `sustainedYears: n`, which holds the gate shut until its condition has held n consecutive years; §20.13 measured that DURATION, not the threshold, as the lever. A clause can also carry an `id` (letters, digits, `_`, `-`), which is its ADDRESS: it changes nothing about the run and makes that one clause SEARCHABLE, generating the `gate.<id>.threshold` and `gate.<id>.dwell` levers the optimizer and the MC grid can sweep. Without one a clause is positional — the OR # renumbers on every edit — so it cannot be addressed and no axis for it exists. Ids are unique within a graph; the same id in two shapes is the same clause, and one sweep moves both. A CASH pool's target is only placed in accounts the pool claims; what they cannot hold is reported as unmet, never moved into a wrapper. By default the rebalancer tops a pool up to its target whether or not a flow says so; `refill: FLOWS` on the pool makes the graph's flows the only way in (issue #893). Trigger and amount are deliberately two numbers — an (s, S) band — so a refill does not fire every period. The graph COMPILES to the drawdown sequence, so it replaces `drawdownSequence` rather than sitting beside it (authoring both throws). Blank (the default) = no pools, byte-identical to before. In-portfolio refills are executed by the TARGET_ALLOCATION rebalancer, so select that strategy too unless every flow is cross-account.
 - **`liquidityGraphEnabled`** — Liquidity Pools Enabled · `Boolean` · default `true` · conditional · via ECONOMIC_REGIMES
   The whole-graph OFF switch. Deselecting the LIQUIDITY_POOLS strategy stops only the refill flows — the graph still compiles to the drawdown sequence and still sizes the rebalancer, because those two read the graph directly and never look at the strategy list. Setting this false makes all three go dark at once: `resolveLiquidityGraph` returns null, so the spend order falls back to `drawdownPriority` (or to an authored `drawdownSequence`, which stops being a second authority once the graph is off) and every pool target, gate and capacity rule is inert. The graph is KEPT — this is how you run a pools-off control without deleting the structure and losing it. It still has to compile: the authoring UI reports a bad pool while the switch is off, so flipping it back on cannot surface an error you were never shown. Contrast `poolFlowsEnabled`, which turns off only the refill edges and leaves the pools, their sizing and the spend order live.
 - **`liquidityGraphSchedule`** — Liquidity Pool Schedule · `LiquidityGraphSchedule` · default — · conditional · via ECONOMIC_REGIMES
@@ -2403,7 +2403,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (494)
+## State field types (495)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2793,6 +2793,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `stateOrdinaryIncomeYTD` | currency(USD) |
 | `statePartFromMs` | date |
 | `statePensionIncomeYTD` | currency(USD) |
+| `statePrepaidTaxYTD` | currency(USD) |
 | `stateReturnHistory.*.*.brackets.*.*` | decimal |
 | `stateReturnHistory.*.*.credits` | currency(USD) |
 | `stateReturnHistory.*.*.nolBase` | currency(USD) |
@@ -2909,7 +2910,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 
 ---
 
-## Topics (96)
+## Topics (98)
 
 Tier 2 — the hand-written prose under `help/`, listed by what it CITES rather than
 summarised. A topic may not restate a param description (design 108 §3), so there is
@@ -2949,7 +2950,7 @@ what the in-app panel keys on.
 | [Drawdown Order](concepts/drawdown-order.md) | concept | 334 | 2 panels · 22 params · design 44, 65, 97 |
 | [Early Withdrawal](concepts/early-withdrawal.md) | concept | 284 | 1 panel · 8 params |
 | [Economic Shocks](concepts/economic-shocks.md) | concept | 390 | 2 panels · 3 params |
-| [Editing Liquidity Pools](workflows/editing-liquidity-pools.md) | workflow | 570 | 1 panel · 3 params · design 114, 110, 109, 123 |
+| [Editing Liquidity Pools](workflows/editing-liquidity-pools.md) | workflow | 573 | 1 panel · 3 params · design 114, 110, 109, 123 |
 | [Event](nodes/event.md) | node | 220 | 2 panels · design 2 |
 | [Event Sourcing](concepts/event-sourcing.md) | concept | 399 | 3 panels · design 2, 16, 91 |
 | [Node History](panels/exec-history.md) | panel | 222 | 1 panel |
@@ -2957,7 +2958,7 @@ what the in-app panel keys on.
 | [Farm MC Results](panels/farm-mc-results.md) | panel | 227 | 1 panel · design 134 |
 | [Farm Results into a Household Plan](workflows/farm-to-household.md) | workflow | 600 | 4 params · 2 tools · design 134 |
 | [Field P&L](panels/field-pnl.md) | panel | 229 | 1 panel · 1 param · design 134 |
-| [Forward Ladders](concepts/forward-ladders.md) | concept | 397 | 1 panel · 1 param · design 135, 97, 128 |
+| [Forward Ladders](concepts/forward-ladders.md) | concept | 398 | 1 panel · 1 param · design 135, 97, 128 |
 | [Funding and Instalments](concepts/funding-and-instalments.md) | concept | 248 | 2 panels · 3 params · design 107 |
 | [FX](concepts/fx.md) | concept | 392 | 2 panels · 9 params · design 47, 87, 147, 122 |
 | [Handler](nodes/handler.md) | node | 208 | 2 panels · design 2 |
@@ -2970,7 +2971,7 @@ what the in-app panel keys on.
 | [Journal Report](panels/journal-report.md) | panel | 193 | 1 panel · design 16 |
 | [Judging a Plan by Its Spending](concepts/judging-by-spending.md) | concept | 399 | 1 panel · 1 param · design 140, 89, 39 |
 | [Lineage](panels/lineage.md) | panel | 196 | 1 panel · design 30 |
-| [Liquidity Pools](concepts/liquidity-pools.md) | concept | 397 | 1 panel · 7 params · design 97 |
+| [Liquidity Pools](concepts/liquidity-pools.md) | concept | 392 | 1 panel · 7 params · design 97 |
 | [Monte Carlo](panels/mc-config.md) | panel | 241 | 1 panel · design 100, 138 |
 | [MC Results](panels/mc-results.md) | panel | 247 | 1 panel · design 100, 89, 138, 140 |
 | [MC Runs](panels/mc-runs.md) | panel | 234 | 1 panel · design 100 |
@@ -2987,8 +2988,9 @@ what the in-app panel keys on.
 | [Performance](panels/perf.md) | panel | 201 | 1 panel · design 78 |
 | [Person](nodes/person.md) | node | 204 | 3 panels · design 116, 34, 95, 83 |
 | [Australian Funds for a US Person (PFIC)](concepts/pfic.md) | concept | 400 | 1 action · design 150 |
+| [Who Refills a Pool](concepts/pool-refills.md) | concept | 224 | 1 panel · 1 param · design 97 |
 | [Pool Shapes Over Time](concepts/pool-shapes-over-time.md) | concept | 395 | 3 params · design 109, 114, 112, 97 |
-| [Liquidity Pools](panels/pools.md) | panel | 248 | 1 panel · design 97, 124 |
+| [Liquidity Pools](panels/pools.md) | panel | 240 | 1 panel · design 97, 124 |
 | [Randomness and Seeds](concepts/randomness-and-seeds.md) | concept | 326 | 2 panels · 2 params · design 74 |
 | [Real Property](nodes/real-property.md) | node | 221 | 2 panels · design 75, 83, 86, 48, 113 |
 | [Real vs Nominal Dollars](concepts/real-vs-nominal.md) | concept | 398 | 12 panels · design 79, 89 |
@@ -3006,6 +3008,7 @@ what the in-app panel keys on.
 | [Spending](panels/spending.md) | panel | 209 | 1 panel · design 89 |
 | [The Spending Rule](concepts/spending-rule.md) | concept | 397 | 1 panel · 33 params · design 89, 96 |
 | [Starting Conditions](concepts/starting-conditions.md) | concept | 387 | 16 params · 1 tool · design 141, 99 |
+| [Starting a Plan Mid-Year](workflows/starting-mid-year.md) | workflow | 232 | design 152 |
 | [State](panels/state-panel.md) | panel | 181 | 1 panel |
 | [Stochastic Return Paths](concepts/stochastic-return-paths.md) | concept | 400 | 2 panels · 23 params · design 74, 90, 102, 121, 129, 131, 133 |
 | [Super Tax-Free Component](concepts/super-components.md) | concept | 272 | 3 actions · design 95 |
@@ -3018,7 +3021,7 @@ what the in-app panel keys on.
 
 ---
 
-## Design documents (159)
+## Design documents (160)
 
 Tier 3 — the full argument behind each mechanic, in `design/`. The title is each
 file's own H1, read out of it; there is no summary column, because a one-line precis
@@ -3183,6 +3186,7 @@ between 10 and 11.
 | [`149-us-basis-of-foreign-currency-lots.md`](../design/149-us-basis-of-foreign-currency-lots.md) | Design 149 — The USD basis of a US person's foreign-currency lots (#871) |
 | [`150-pfic-mark-to-market.md`](../design/150-pfic-mark-to-market.md) | Design 150 — §1296 mark-to-market for a US person's AU-domiciled funds (#844) |
 | [`151-floor-and-fun-bucket.md`](../design/151-floor-and-fun-bucket.md) | 151 — Floor and fun bucket: a laddered floor, with gains harvested into a bucket that discretionary spending draws down |
+| [`152-income-before-the-start.md`](../design/152-income-before-the-start.md) | Design 152: Income earned before the plan starts |
 | [`bus-unification-plan.md`](../design/bus-unification-plan.md) | Bus Unification Plan |
 | [`inconsistencies.md`](../design/inconsistencies.md) | Inconsistencies, Rework Candidates, and Open Questions |
 | [`requirements.md`](../design/requirements.md) | Requirements Tracker |

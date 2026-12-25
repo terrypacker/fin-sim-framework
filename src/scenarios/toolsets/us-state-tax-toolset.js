@@ -25,8 +25,9 @@ import { ValueType } from '../../simulation-framework/type-registry.js';
 import { assertOnAnchor, saleDateToUtc } from '../year-date-migration.js';
 import { resolveResidencyMoves } from '../../finance/residency-moves.js';
 import {
-  STATE_YEAR_YTD_FIELDS, STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET,
+  STATE_YEAR_YTD_FIELDS, STATE_YEAR_BUCKET, STATE_BUSINESS_NET, STATE_YEAR_BUSINESS_NET,
 } from '../../finance/tax/state/state-part-year.js';
+import { stateIncomeToDatePatches } from '../../finance/tax/income-to-date.js';
 import { priorStateReturnRows } from '../../finance/tax/state/state-nol.js';
 import { StateTaxSettleService } from '../../finance/tax/state/state-tax-settle-service.js';
 
@@ -125,6 +126,7 @@ export const US_STATE_TAX = {
       ..._getStateContributions(context).statePatches,
       ..._partYearPatches(context),
       ..._priorReturnPatches(context),
+      ..._incomeToDatePatches(context),
       // The US_STATE bracket-index series — see InflationAdjustReducer. Shallow-merged
       // with US_TAX's US entry and AU_TAX's AU entry by the compiler.
       bracketIndexSpreads:     { US_STATE: context.parameters.usStateBracketIndexSpread ?? 0 },
@@ -181,6 +183,25 @@ function _priorReturnPatches(context) {
   const single = p.usFilingSingle !== undefined ? Boolean(p.usFilingSingle) : (context.people?.length ?? 1) <= 1;
   const rows = priorStateReturnRows(context.usPriorReturns, { single, rates: new StateTaxSettleService() });
   return Object.keys(rows).length ? { stateReturnHistory: rows } : {};
+}
+
+/**
+ * Issue #891 — the state return's income and tax paid before the run began, for a household that
+ * is US-resident in a state on day one. The whole-year columns of a move year (design 145) take
+ * the same amounts, since they hold the calendar year's.
+ */
+function _incomeToDatePatches(context) {
+  if (!(context.usIncomeToDate?.length > 0)) return {};
+  const p = context.parameters ?? {};
+  const primary = (context.people ?? [])[0];
+  const residency = p.startingResidency ?? primary?.residency ?? 'US';
+  const inState = residency === 'US' && !!(p.residencyState || primary?.residencyState);
+  const all = stateIncomeToDatePatches(context.usIncomeToDate);
+  const out = inState ? { ...all } : {};
+  if (_partYearPatches(context)[STATE_YEAR_YTD_FIELDS[0]] === 0) {
+    for (const [bucket, year] of Object.entries(STATE_YEAR_BUCKET)) out[year] = all[bucket];
+  }
+  return out;
 }
 
 function _partYearPatches(context) {

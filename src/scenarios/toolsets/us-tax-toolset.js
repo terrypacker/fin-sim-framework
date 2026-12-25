@@ -20,8 +20,9 @@ import { UsTaxSettleHandler, UsTaxSettleApplyReducer, UsTaxPaymentDebitReducer }
   from '../../finance/tax/tax-settle-classes.js';
 import { ValueType } from '../../simulation-framework/type-registry.js';
 import { DEFAULT_BRACKET_INDEX_SPREADS } from '../../finance/tax/inflation-adjusted-tax-rates.js';
-import { usFilingStatusPatch, usNraSpouseRecord, US_NRA_SPOUSE_ELECTION } from '../../finance/tax/us/us-filing-status.js';
+import { usFilingStatusPatch, usNraSpouseRecord, usNraSpouseInYear, US_NRA_SPOUSE_ELECTION } from '../../finance/tax/us/us-filing-status.js';
 import { resolveResidencyMoves } from '../../finance/residency-moves.js';
+import { usIncomeToDatePatches } from '../../finance/tax/income-to-date.js';
 import { PficMtmYearEndHandler, PficMtmApplyReducer, PficMtmBookReducer, PficArrivalApplyReducer,
   buildPficMtmSeries, declaresPficMtm, usPficArrivalsRecord,
   PFIC_MTM_INCLUSION, PFIC_MTM_APPLY, PFIC_ARRIVAL_BASIS_APPLY } from '../../finance/tax/us/pfic-mtm.js';
@@ -290,6 +291,10 @@ export const US_TAX = {
       ftcPoolPassive:          {},
       ftcPoolResourced:        {},
       usTaxPaidOnUsSourceAud:  0,
+      // Issue #891 — what the household earned and paid this year before the run began. Last, so
+      // it replaces the zeros above; {} without the table.
+      ...usIncomeToDatePatches(_onUsReturn(context.usIncomeToDate, nraSpouse, context.startDate),
+        { dependents: context.dependents?.length > 0 }),
     };
   },
 
@@ -306,6 +311,19 @@ export const US_TAX = {
       ..._pficMtm(context).reducers];
   },
 };
+
+/**
+ * Issue #891 — the income-to-date rows. A nonresident spouse who is not on the US return
+ * (design 146) cannot have one: their income would be taxed on a return they do not file.
+ */
+function _onUsReturn(rows, nraSpouse, startDate) {
+  if (nraSpouse && rows?.some(r => r.personId === nraSpouse.personKey)
+      && usNraSpouseInYear(nraSpouse, startDate.getUTCFullYear())) {
+    throw new Error(`usIncomeToDate "${nraSpouse.personKey}": this person files no US return in the plan's first year. `
+      + 'Remove the row, or elect to treat them as a US resident.');
+  }
+  return rows;
+}
 
 function _getContributions(context) {
   if (context._usTaxCapture) return context._usTaxCapture;

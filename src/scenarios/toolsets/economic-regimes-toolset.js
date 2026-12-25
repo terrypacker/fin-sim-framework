@@ -2168,8 +2168,9 @@ export const ECONOMIC_REGIMES = {
         // Issue #890 — the gain harvest sizes its sale from year-to-date income, and a run
         // knows none earned before its start. So it runs in the start year only when the run
         // starts on 1 Jan; otherwise from the first full year, rather than selling into 0%
-        // band room the household may already have used.
-        startOffset: _startsOnJan1(context.startDate) ? 0 : 1,
+        // band room the household may already have used. #891 — unless the plan says what was
+        // earned before it began: the band room is then the real one.
+        startOffset: _startsOnJan1(context.startDate) || context.usIncomeToDate?.length > 0 ? 0 : 1,
         enabled:  true,
         color:    '#66BB6A',
       }));

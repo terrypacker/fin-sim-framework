@@ -19,6 +19,8 @@ import { AuTaxSettleHandler, AuTaxSettleApplyReducer, AuTaxPaymentDebitReducer }
   from '../../finance/tax/tax-settle-classes.js';
 import { ValueType } from '../../simulation-framework/type-registry.js';
 import { AuCgtDeemedSale2027Reducer, AuCgtDeemedSaleLateHandler, AU_DEEMED_SALE_LATE } from '../../finance/tax/au/au-cgt-deemed-sale-2027.js';
+import { applyAuIncomeToDate, applyForeignWagesToDate } from '../../finance/tax/income-to-date.js';
+import { DEFAULT_USD_AUD_RATE } from '../../finance/fx/fx-long-run.js';
 import { OneOffEvent } from '../../simulation-framework/events/one-off-event.js';
 
 /** #788 — a run starting after 1 July 2027 applies the deemed sale on its first day. */
@@ -291,6 +293,10 @@ export const AU_TAX = {
       state.auPersonFrankingCreditYTD[p.id] = 0;
       state.auPersonEarnedIncomeYTD[p.id] = 0;
     })
+    // Issue #891 — what was earned and paid this income year before the run began.
+    applyAuIncomeToDate(state, context.auIncomeToDate);
+    applyForeignWagesToDate(state, context.usIncomeToDate,
+      context.parameters?.exchangeRateUsdToAud ?? DEFAULT_USD_AUD_RATE);
 
     return state;
   },
