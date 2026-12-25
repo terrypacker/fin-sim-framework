@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-287 parameters · 44 farm record parameters · 37 panels · 16 node types (280 fields) · 199 action types · 108 tools · 495 state field types · 99 topics · 160 design docs
+287 parameters · 44 farm record parameters · 37 panels · 16 node types (280 fields) · 199 action types · 108 tools · 495 state field types · 99 topics · 161 design docs
 
 ---
 
@@ -3099,7 +3099,7 @@ what the in-app panel keys on.
 
 ---
 
-## Design documents (160)
+## Design documents (161)
 
 Tier 3 — the full argument behind each mechanic, in `design/`. The title is each
 file's own H1, read out of it; there is no summary column, because a one-line precis
@@ -3265,6 +3265,7 @@ between 10 and 11.
 | [`150-pfic-mark-to-market.md`](../design/150-pfic-mark-to-market.md) | Design 150 — §1296 mark-to-market for a US person's AU-domiciled funds (#844) |
 | [`151-floor-and-fun-bucket.md`](../design/151-floor-and-fun-bucket.md) | 151 — Floor and fun bucket: a laddered floor, with gains harvested into a bucket that discretionary spending draws down |
 | [`152-income-before-the-start.md`](../design/152-income-before-the-start.md) | Design 152: Income earned before the plan starts |
+| [`153-next-steps-report.md`](../design/153-next-steps-report.md) | Design 153: The next steps report |
 | [`bus-unification-plan.md`](../design/bus-unification-plan.md) | Bus Unification Plan |
 | [`inconsistencies.md`](../design/inconsistencies.md) | Inconsistencies, Rework Candidates, and Open Questions |
 | [`requirements.md`](../design/requirements.md) | Requirements Tracker |
