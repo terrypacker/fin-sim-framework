@@ -65,7 +65,10 @@ export const SECURITY_FIELDS = Object.freeze([
   'symbol', 'name',
   // the return process (design 94 §6.2)
   'rateKey', 'beta', 'idioVol',
-  // distributions and their character
+  // distributions and their character. `frankingCredit` is the FRACTION of an AU dividend
+  // that is franked, 0 to 1, not a credit amount (#902); the name is kept because saved
+  // plans carry it. Silent or null means the default: fully franked, or in super the
+  // plan's `superFrankedPercent`.
   'dividendYield', 'qualifiedDividends', 'frankingCredit',
   // where it lives, for source and currency rules (design 73 / design 87)
   'currency', 'country',
@@ -119,6 +122,10 @@ export function makeSecurity(spec = {}) {
   }
   if (spec.hedgeTaxTreatment != null && !['ALIGNED', 'INCOME'].includes(spec.hedgeTaxTreatment)) {
     throw new Error(`Security '${spec.id}': hedgeTaxTreatment must be ALIGNED or INCOME, got '${spec.hedgeTaxTreatment}'.`);
+  }
+  // #902 — a fraction of the dividend, so a percentage typed as 70 is refused, not clamped to 1.
+  if (spec.frankingCredit != null && !(spec.frankingCredit >= 0 && spec.frankingCredit <= 1)) {
+    throw new Error(`Security '${spec.id}': frankingCredit is the franked fraction of a dividend and must be between 0 and 1, got ${spec.frankingCredit}.`);
   }
   // Design 150 D1 — one of the two modelled vehicles, or silence (an explicit null is the
   // same statement: undeclared). The PFIC routes the model does not build are refused by

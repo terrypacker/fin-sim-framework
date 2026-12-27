@@ -871,6 +871,7 @@ export class StateSchemaRegistry {
     this.registerPattern('securities.*.beta',          ParameterValueType.decimal(2));
     this.registerPattern('securities.*.idioVol',       ParameterValueType.decimal(2));
     this.registerPattern('securities.*.dividendYield', ParameterValueType.rate());
+    this.registerPattern('securities.*.frankingCredit', ParameterValueType.percentage());
     this.registerPattern('securities.*.hedgeRatio',    ParameterValueType.percentage());
 
     // The currency hedge overlay (design 120): its rates, the year-end FX mark and the

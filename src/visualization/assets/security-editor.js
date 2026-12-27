@@ -31,8 +31,8 @@ import { SECURITY_FIELDS, makeSecurity, SYNTHETIC_SECURITY_PREFIX } from '../../
  *
  * **2. Only fields the ENGINE reads are offered.** §10.2b's rule: an editable box the
  * engine ignores is a lie, and it is invisible — the number stays plausible and the money
- * stays right. `SECURITY_FIELDS` carries five forward-declared fields no reader consumes
- * today (`qualifiedDividends`, `frankingCredit`, `currency`, `country`, `isGold`), so
+ * stays right. `SECURITY_FIELDS` carries four forward-declared fields no reader consumes
+ * today (`qualifiedDividends`, `currency`, `country`, `isGold`), so
  * this form does not render them. It does not DROP them either: a value authored in JSON
  * round-trips untouched, because the save starts from the record and edits it rather than
  * rebuilding it from the visible controls.
@@ -66,6 +66,9 @@ export const FIELD_SPECS = Object.freeze([
   { field: 'beta', label: 'Beta (vs sleeve)', kind: 'number', step: '0.05', section: 'equity' },
   { field: 'idioVol', label: 'Idiosyncratic vol', kind: 'number', step: '0.01', section: 'equity' },
   { field: 'dividendYield', label: 'Dividend yield', kind: 'number', step: '0.001', section: 'equity' },
+  // #902 — read by the AU brokerage dividend split and by a super fund's income
+  // (`holdings-earnings.js`). A fraction, despite the field's name.
+  { field: 'frankingCredit', label: 'Franked share of dividend', kind: 'number', step: '0.05', section: 'equity' },
   { field: 'identityGroup', label: 'Identity group', kind: 'text', section: 'equity' },
 
   // Design 120 — read by the currency overlay (`currency-overlay.js`) on a lot whose market
@@ -281,7 +284,7 @@ export class SecurityEditor extends BaseComponent {
   /**
    * Build the spec and hand it up.
    *
-   * Starts from the RECORD, not from the form: the five fields §10.2b's rule keeps off
+   * Starts from the RECORD, not from the form: the fields §10.2b's rule keeps off
    * this page (`UNREAD_SECURITY_FIELDS`) must survive an edit rather than be silently
    * deleted by a form that never showed them.
    */

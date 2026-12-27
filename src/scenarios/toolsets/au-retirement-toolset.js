@@ -298,7 +298,7 @@ export const AU_RETIREMENT = {
         key: 'superFrankedPercent', label: 'Super Franked Percent',
         type: 'Number', group: 'AU Retirement', mc: false, opt: false,
         defaultValue: 1,
-        description: 'Fraction of the dividends on super\'s Australian shares that are franked (1 = fully franked, 0 = no franking credits). The fund receives a credit of 30/70 of the franked dividend (ITAA97 s202-60(2)) and it is refundable (s67-25): it offsets the fund\'s 15% tax in accumulation, and is paid in full in pension phase. Only the AU equity part of super earns it; international shares carry no Australian credit.',
+        description: 'Fraction of the dividends on super\'s Australian shares that are franked (1 = fully franked, 0 = no franking credits). The fund receives a credit of 30/70 of the franked dividend (ITAA97 s202-60(2)) and it is refundable (s67-25): it offsets the fund\'s 15% tax in accumulation, and is paid in full in pension phase. Only the AU equity part of super earns it; international shares carry no Australian credit. A security that states its own franked share uses that instead.',
       },
       {
         // Design 106 §4a — the AU household DEFAULT for franked dividends, overridable

@@ -111,10 +111,10 @@ describe('securities editor — what it refuses, and what it keeps', () => {
   test('offers only fields the engine actually reads', () => {
     const { root } = editorFor(null);
     // §10.2b: an editable box the engine ignores is a lie, and an invisible one — the
-    // number stays plausible and the money stays right. These five are forward-declared
+    // number stays plausible and the money stays right. These four are forward-declared
     // on SECURITY_FIELDS and have no reader anywhere.
     expect(UNREAD_SECURITY_FIELDS).toEqual(
-      expect.arrayContaining(['qualifiedDividends', 'frankingCredit', 'currency', 'country', 'isGold']));
+      expect.arrayContaining(['qualifiedDividends', 'currency', 'country', 'isGold']));
     for (const f of UNREAD_SECURITY_FIELDS) expect(control(root, f)).toBeNull();
     // …and every OTHER security field is offered, so adding one to the entity without a
     // reader is a decision somebody has to make here rather than an accident.
@@ -127,10 +127,10 @@ describe('securities editor — what it refuses, and what it keeps', () => {
   test('a field it does not render survives an edit', () => {
     // Authored in JSON, invisible in this form. A save that rebuilt the record from the
     // visible controls would silently delete it.
-    const { root, saved } = editorFor({ id: 'sec-au', symbol: 'AU', frankingCredit: 0.3, isGold: true });
+    const { root, saved } = editorFor({ id: 'sec-au', symbol: 'AU', qualifiedDividends: false, isGold: true });
     control(root, 'symbol').value = 'AUX';
     save(root);
-    expect(saved[0]).toMatchObject({ frankingCredit: 0.3, isGold: true, symbol: 'AUX' });
+    expect(saved[0]).toMatchObject({ qualifiedDividends: false, isGold: true, symbol: 'AUX' });
   });
 
   test('the id is fixed once created — a rename would orphan every lot naming it', () => {

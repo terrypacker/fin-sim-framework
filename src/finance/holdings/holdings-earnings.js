@@ -456,7 +456,8 @@ export function computeHoldingsGrowth({
  * payment (design 106 §5), so
  * `bySecurityMarket` is that breakdown split again by the lot's market rate key, for a
  * caller whose tax treatment depends on the market (an AU brokerage franks only
- * EQUITY_AU). So
+ * EQUITY_AU). A slice whose instrument states a franking fraction (`frankingCredit`)
+ * carries it as `frankedPercent`; a silent one has no such key (#902). So
  * a handler can either emit the per-holding reinvestment actions (AU franked
  * dividends grow the sleeves) or use only the summed amount (US cash / account-
  * level apply). `costBasisDelta` is 0 — reinvested-dividend basis is raised at
@@ -544,9 +545,11 @@ export function computeHoldingsDividends({ state, stateKey, fallbackYield, fallb
       // world, where "the account's equity" is the only instrument there is.
       const sid = h.securityId ?? null;
       bySecurityMap.set(sid, +((bySecurityMap.get(sid) ?? 0) + div).toFixed(2));
-      const mk = `${sid}|${rk}`;
+      const pct = inst.frankingCredit ?? null;
+      const mk = `${sid}|${rk}|${pct}`;
       const prev = byMarketMap.get(mk);
-      byMarketMap.set(mk, { securityId: sid, rateKey: rk, amount: +((prev?.amount ?? 0) + div).toFixed(2) });
+      byMarketMap.set(mk, { securityId: sid, rateKey: rk, amount: +((prev?.amount ?? 0) + div).toFixed(2),
+                            ...(pct != null ? { frankedPercent: pct } : {}) });
     }
     if (div !== 0) {
       holdingActions.push(new HoldingTransactAction({
@@ -590,7 +593,8 @@ export function computeHoldingsDividends({ state, stateKey, fallbackYield, fallb
  * @param {string} opts.stateKey
  * @param {string} opts.fallbackRateKey  - rate key for a lot without one
  * @param {number|null} [opts.fallbackYield=null] - below the market's yield (see `baseDividendYield`)
- * @param {number} [opts.frankedPercent=1]
+ * @param {number} [opts.frankedPercent=1] - for a lot whose security states no franking
+ *                                           fraction of its own (`frankingCredit`, #902)
  * @param {number} [opts.periodsPerYear=1] - Design 127: the period's income, at the period
  *                                           rate of the annual yield. 1 is unchanged.
  * @returns {{ dividend: number, credit: number,
@@ -606,8 +610,8 @@ export function computeFundIncome({ state, stateKey, fallbackRateKey, fallbackYi
   const cashDividend = periodsPerYear !== 1
     ? (mv, yld, rk) => +(mv * periodRate(Math.max(0, yld * (1 + (adjMap[rk] ?? 0))), periodsPerYear)).toFixed(2)
     : (mv, yld, rk) => +(mv * Math.max(0, yld * (1 + (adjMap[rk] ?? 0)))).toFixed(2);
-  const creditOn     = (cash, rk) => rk === RATE_KEYS.EQUITY_AU
-    ? +frankingCreditOn(cash, { frankedPercent }).toFixed(2) : 0;
+  const creditOn     = (cash, rk, pct = null) => rk === RATE_KEYS.EQUITY_AU
+    ? +frankingCreditOn(cash, { frankedPercent: pct ?? frankedPercent }).toFixed(2) : 0;
 
   if (!holdings.length) {
     const y0 = state?.marketDividendYields?.[fallbackRateKey] ?? fallbackYield ?? 0;
@@ -625,7 +629,7 @@ export function computeFundIncome({ state, stateKey, fallbackRateKey, fallbackYi
     const rk       = inst.rateKey ?? fallbackRateKey;
     const yld      = baseDividendYield(h, inst, state, fallbackRateKey, fallbackYield);
     const dividend = cashDividend(h.marketValue ?? 0, yld, rk);
-    const credit   = creditOn(dividend, rk);
+    const credit   = creditOn(dividend, rk, inst.frankingCredit);
     if (dividend === 0 && credit === 0) continue;
     dividendTotal += dividend;
     creditTotal   += credit;

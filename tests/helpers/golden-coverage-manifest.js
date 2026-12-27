@@ -71,6 +71,12 @@ export const COVERED = [
   // A resident's ex-AU dividend (VGS in au-single-homeowner's brokerage) is unfranked.
   'AU_DIVIDEND_UNFRANKED_RESIDENT_APPLY',
   'AU_DIVIDEND_UNFRANKED_RESIDENT_TAX',
+  // The part a security's franking fraction leaves unfranked (#902), reinvested and paid
+  // out on each side of the move — `au-dividend-partly-franked`.
+  'AU_DIVIDEND_UNFRANKED_NONRESIDENT_APPLY',
+  'AU_DIVIDEND_UNFRANKED_NONRESIDENT_CASH_APPLY',
+  'AU_DIVIDEND_UNFRANKED_NONRESIDENT_TAX',
+  'AU_DIVIDEND_UNFRANKED_RESIDENT_CASH_APPLY',
   // The US REINVEST branches, closed by `dividend-drip-per-security` (design 106 §5).
   // Both sat in KNOWN_GAPS for as long as the list has existed, for one reason: every
   // golden took the `dividendReinvest: false` default, so the whole reinvestment half of
@@ -380,11 +386,6 @@ export const KNOWN_GAPS = [
   // nothing *plans* a stock sale. The handler/reducer pair is reachable by wiring one
   // in the ConfigBuilder (and is the deferred taxable branch of PanicSellReducer). A
   // golden needs an authored STOCK_WITHDRAWAL event, not an engine change.
-  'AU_DIVIDEND_UNFRANKED_NONRESIDENT_APPLY',
-  'AU_DIVIDEND_UNFRANKED_NONRESIDENT_TAX',
-  // The cash sibling of the unfranked reinvest branch: every golden that holds an ex-AU
-  // lot in an AU brokerage reinvests its dividends.
-  'AU_DIVIDEND_UNFRANKED_RESIDENT_CASH_APPLY',
   'AU_SAVINGS_CONTRIBUTION_APPLY',
   'AU_SAVINGS_WITHDRAWAL_APPLY',
   'STOCK_WITHDRAWAL_APPLY',

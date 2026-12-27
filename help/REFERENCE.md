@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-287 parameters · 44 farm record parameters · 37 panels · 16 node types (280 fields) · 199 action types · 108 tools · 495 state field types · 99 topics · 161 design docs
+287 parameters · 44 farm record parameters · 37 panels · 16 node types (281 fields) · 200 action types · 108 tools · 496 state field types · 99 topics · 161 design docs
 
 ---
 
@@ -88,7 +88,7 @@ scenario's own schema), which is where to go to change it.
 - **`auDividendReinvest`** — Reinvest AU Dividends (default) · `Boolean` · default `true` · sweep: opt · via AU_RETIREMENT
   Household DEFAULT for AU brokerage franked dividends: if true they are reinvested into the paying holdings, otherwise paid out as cash to the AU transaction account. The franking credit is assessable and the s207-20 offset applies either way — where the cash lands is not a tax fact. Any AU brokerage account can override this on its own record (design 106).
 - **`superFrankedPercent`** — Super Franked Percent · `Number` · default `1` · via AU_RETIREMENT
-  Fraction of the dividends on super's Australian shares that are franked (1 = fully franked, 0 = no franking credits). The fund receives a credit of 30/70 of the franked dividend (ITAA97 s202-60(2)) and it is refundable (s67-25): it offsets the fund's 15% tax in accumulation, and is paid in full in pension phase. Only the AU equity part of super earns it; international shares carry no Australian credit.
+  Fraction of the dividends on super's Australian shares that are franked (1 = fully franked, 0 = no franking credits). The fund receives a credit of 30/70 of the franked dividend (ITAA97 s202-60(2)) and it is refundable (s67-25): it offsets the fund's 15% tax in accumulation, and is paid in full in pension phase. Only the AU equity part of super earns it; international shares carry no Australian credit. A security that states its own franked share uses that instead.
 
 ### AU Tax (2)
 
@@ -869,7 +869,7 @@ menu files it under.
 
 ---
 
-## Node types (16 kinds · 280 fields)
+## Node types (16 kinds · 281 fields)
 
 Every kind of record the Nodes panel can open, and every control its edit form offers.
 The inventory is read from the FORM — the `<template>` in `index.html` the editor
@@ -1410,7 +1410,7 @@ Explained in [`help/nodes`](nodes/bequest.md). 1 field(s) described by a record 
 - **`paidViaEstate`** — AU super paid via estate (no +2% Medicare) · `check` · topic
   Tick when an Australian super death benefit is paid to the estate rather than directly to the beneficiary. It avoids the additional 2% Medicare levy on the taxable component, which is the whole of the difference; the 15% (or 30%) tax on the taxable component paid to a non-dependant applies either way.
 
-### Securities — `security` (21 fields)
+### Securities — `security` (22 fields)
 
 Explained in [`help/nodes`](nodes/security.md). 0 field(s) described by a record parameter.
 
@@ -1428,6 +1428,8 @@ Explained in [`help/nodes`](nodes/security.md). 0 field(s) described by a record
   Idiosyncratic volatility. A security declaring more than zero takes a random draw every tick whether or not any position holds it, because the draw set is the registry rather than the portfolio — so declaring one perturbs the whole run. Zero, or silent, draws nothing.
 - **`dividendYield`** — Dividend yield · `number` · topic
   Overrides the lot's own yield; the account rate remains the floor beneath both.
+- **`frankingCredit`** — Franked share of dividend · `number` · topic
+  How much of each dividend is franked, as a fraction from 0 to 1. It counts only for an instrument on the Australian market. For an Australian resident, the unfranked part is plain income with no credit. For a non-resident, the franked part is free of Australian tax and the rest has withholding tax taken. Silent or empty means fully franked. In super, a value here replaces the plan-wide super setting for this instrument.
 - **`identityGroup`** — Identity group · `text` · topic
   Marks two different securities as substantially identical for the wash-sale rule, which only relates them when an author says so. Give both the same group. Silent means identical to itself and nothing else.
 - **`hedgeRatio`** — Hedge ratio · `number` · topic
@@ -2269,7 +2271,7 @@ docblock, not re-authored here. Arguments come from each script's declarative
 
 ---
 
-## Journal action types (199)
+## Journal action types (200)
 
 Every action a toolset declares, with its payload shape. A type declared by more than
 one toolset is one row: the toolsets compose into a single run, so it is one action in
@@ -2293,6 +2295,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 | `AU_DIVIDEND_FRANKED_RESIDENT_CASH_APPLY` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_DIVIDEND_FRANKED_RESIDENT_TAX` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_DIVIDEND_UNFRANKED_NONRESIDENT_APPLY` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
+| `AU_DIVIDEND_UNFRANKED_NONRESIDENT_CASH_APPLY` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_DIVIDEND_UNFRANKED_NONRESIDENT_TAX` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_DIVIDEND_UNFRANKED_RESIDENT_APPLY` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
 | `AU_DIVIDEND_UNFRANKED_RESIDENT_CASH_APPLY` | amount: currency(AUD), stateKey: text | AU_BROKERAGE |
@@ -2480,7 +2483,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (495)
+## State field types (496)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2844,6 +2847,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `scenarioFailed` | boolean |
 | `securities.*.beta` | decimal |
 | `securities.*.dividendYield` | rate |
+| `securities.*.frankingCredit` | percentage |
 | `securities.*.hedgeRatio` | percentage |
 | `securities.*.idioVol` | decimal |
 | `securityIndex.*.price` | index |

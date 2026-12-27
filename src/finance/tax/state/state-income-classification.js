@@ -71,6 +71,7 @@ export const STATE_INCOME_ROUTING = Object.freeze({
   // 31 Dec dividend had always fallen outside it. The residency gate below keeps an AU
   // resident's (the UNFRANKED_RESIDENT branch's usual payer) out of a state base.
   AU_DIVIDEND_FRANKED_NONRESIDENT_TAX: { bucket: 'stateOrdinaryIncomeYTD', field: 'amount', ccy: 'AUD' },
+  AU_DIVIDEND_UNFRANKED_NONRESIDENT_TAX: { bucket: 'stateOrdinaryIncomeYTD', field: 'amount', ccy: 'AUD' },
   AU_DIVIDEND_UNFRANKED_RESIDENT_TAX:  { bucket: 'stateOrdinaryIncomeYTD', field: 'amount', ccy: 'AUD' },
 
   // ── Pension / retirement distributions (action.amount), segregated for exclusions ──

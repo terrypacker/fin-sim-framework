@@ -404,12 +404,13 @@ export class IntlAuStockEarningsHandler extends HandlerEntry {
  * cash lands afterwards is not a tax fact, so the assessable amount, the s207-20
  * gross-up and the offset are unchanged — see the cash reducers in au-brokerage-classes.
  *
- * Assumes an EQUITY_AU dividend is fully franked, which is typical for Australian
- * equities. A resident's dividends from lots on any other market (an ex-AU fund) are
- * unfranked — see the split in `call`.
+ * An EQUITY_AU dividend is franked by the fraction its security states (`frankingCredit`),
+ * and fully when the security states none. The unfranked part goes to the matching
+ * AU_DIVIDEND_UNFRANKED_* action, as do a resident's dividends from lots on any other
+ * market (an ex-AU fund) — see the split in `call`.
  */
 export class IntlAuStockDividendHandler extends HandlerEntry {
-  static description = 'Computes annual AU stock dividends per holding (marketValue × dividendYield, scaled by any active regime dividend adjustment) and routes to the franked-resident or franked-non-resident apply action based on residency; a resident\'s dividends from non-EQUITY_AU lots (ex-AU funds) route to the unfranked-resident apply action instead.';
+  static description = 'Computes annual AU stock dividends per holding (marketValue × dividendYield, scaled by any active regime dividend adjustment) and routes to the franked-resident or franked-non-resident apply action based on residency; the part a security\'s franking fraction leaves unfranked, and a resident\'s dividends from non-EQUITY_AU lots (ex-AU funds), route to the unfranked apply actions instead.';
   static type        = 'IntlAuStockDividendHandler';
   static eventType   = 'INTL_AU_STOCK_DIVIDEND';
   static rateKey     = RATE_KEYS.EQUITY_AU;
@@ -433,6 +434,8 @@ export class IntlAuStockDividendHandler extends HandlerEntry {
       'AU_DIVIDEND_FRANKED_NONRESIDENT_CASH_APPLY',
       'AU_DIVIDEND_UNFRANKED_RESIDENT_APPLY',
       'AU_DIVIDEND_UNFRANKED_RESIDENT_CASH_APPLY',
+      'AU_DIVIDEND_UNFRANKED_NONRESIDENT_APPLY',
+      'AU_DIVIDEND_UNFRANKED_NONRESIDENT_CASH_APPLY',
       'RECORD_BALANCE',
     ];
   }
@@ -484,32 +487,47 @@ export class IntlAuStockDividendHandler extends HandlerEntry {
       return typeof v === 'boolean' ? v : accountElection;
     };
 
-    // Only an EQUITY_AU dividend is franked. An ex-AU lot (a VGS-style world-ex-Australia
-    // fund) pays foreign income with no Australian credit, so for a RESIDENT its slices go
-    // through the unfranked branch: assessable cash, no gross-up, no offset — the same rule
-    // `computeFundIncome` applies to super. A non-resident's franked branch already books
-    // no AU tax and no credit, so a non-resident's payment is not split. The no-lots
-    // fallback tracks `this.rateKey` (EQUITY_AU) and stays franked. When nothing is ex-AU
-    // the split is skipped entirely, so an all-domestic account emits exactly what it did.
-    const sumBySecurity = (slices) => {
+    // Each payment splits into a franked and an unfranked part, and each part takes its own
+    // branch, for a resident and a non-resident alike (#902).
+    //
+    //   · An EQUITY_AU dividend is franked to the extent its security says
+    //     (`frankingCredit`, a fraction), and wholly when the security is silent. A
+    //     resident's unfranked part is plain assessable cash with no gross-up. A
+    //     non-resident's is outside ITAA 1936 s128B(3)(ga), which exempts only "the franked
+    //     part of a dividend", so it bears withholding tax.
+    //   · An ex-AU lot (a VGS-style world-ex-Australia fund) pays foreign income with no
+    //     Australian credit, so a RESIDENT's is wholly unfranked, the rule
+    //     `computeFundIncome` applies to super. A NON-RESIDENT's bears no AU tax: it is not
+    //     a dividend paid by a resident company (s128B(1)(b)), and s97(1)(a)(ii) assesses a
+    //     non-resident beneficiary only on Australian-source trust income. The franked
+    //     non-resident branch books exactly that (US income, no AU tax), so it stays there.
+    //
+    // The no-lots fallback names no security and stays fully franked. When nothing is
+    // unfranked the split is skipped, so such an account emits exactly what it always did.
+    const frankedShare = (sl) => sl.rateKey === RATE_KEYS.EQUITY_AU
+      ? (sl.frankedPercent ?? 1)
+      : (residency === 'AU' ? 0 : 1);
+    const parts = bySecurityMarket.map(sl => {
+      const franked = +(sl.amount * frankedShare(sl)).toFixed(2);
+      return { securityId: sl.securityId, franked, unfranked: +(sl.amount - franked).toFixed(2) };
+    });
+    const sumBySecurity = (key) => {
       const m = new Map();
-      for (const sl of slices) m.set(sl.securityId, +((m.get(sl.securityId) ?? 0) + sl.amount).toFixed(2));
+      for (const part of parts) {
+        if (part[key] !== 0) m.set(part.securityId, +((m.get(part.securityId) ?? 0) + part[key]).toFixed(2));
+      }
       return [...m.entries()].map(([securityId, amt]) => ({ securityId, amount: amt }));
     };
-    const foreign = residency === 'AU'
-      ? bySecurityMarket.filter(sl => sl.rateKey !== RATE_KEYS.EQUITY_AU) : [];
-    const groups = foreign.length === 0
+    const unfrankedSlices = sumBySecurity('unfranked');
+    const groups = unfrankedSlices.length === 0
       ? [{ franked: true, slices: bySecurity, total: amount }]
       : [
-          { franked: true,  slices: sumBySecurity(bySecurityMarket.filter(sl => sl.rateKey === RATE_KEYS.EQUITY_AU)) },
-          { franked: false, slices: sumBySecurity(foreign) },
+          { franked: true,  slices: sumBySecurity('franked') },
+          { franked: false, slices: unfrankedSlices },
         ];
 
-    const applyType = (reinvest, franked) => residency === 'AU'
-      ? (franked
-          ? (reinvest ? 'AU_DIVIDEND_FRANKED_RESIDENT_APPLY'   : 'AU_DIVIDEND_FRANKED_RESIDENT_CASH_APPLY')
-          : (reinvest ? 'AU_DIVIDEND_UNFRANKED_RESIDENT_APPLY' : 'AU_DIVIDEND_UNFRANKED_RESIDENT_CASH_APPLY'))
-      : (reinvest ? 'AU_DIVIDEND_FRANKED_NONRESIDENT_APPLY' : 'AU_DIVIDEND_FRANKED_NONRESIDENT_CASH_APPLY');
+    const applyType = (reinvest, franked) =>
+      `AU_DIVIDEND_${franked ? 'FRANKED' : 'UNFRANKED'}_${residency === 'AU' ? 'RESIDENT' : 'NONRESIDENT'}_${reinvest ? 'APPLY' : 'CASH_APPLY'}`;
 
     // `stateKey` names the account that PAID (design 106 §4b / F6). This handler is
     // constructed per account, so it has always KNOWN which one it was computing for — it

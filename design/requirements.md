@@ -62,7 +62,7 @@ Columns: Account · Event description · Balance direction · Balance part · Ea
 | EVT-26 | AU Brokerage | Stocks – Div Franked as Resident | + contribution (basis) when reinvested, else cash to the AU transaction account (design 106) | Ordinary Income | Ordinary Income (cash + gross-up) + Franking Credit offset — identical on both branches | Y | ✅ |
 | EVT-27 | AU Brokerage | Stocks – Div Franked as Non-Resident | + contribution (basis) when reinvested, else cash to the AU transaction account (design 106) | Ordinary Income | N | N | ✅ |
 | EVT-28 | AU Brokerage | Stocks – Div Unfranked as Resident | + contribution (basis) | Ordinary Income | Ordinary Income | Y | ✅ |
-| EVT-29 | AU Brokerage | Stocks – Div Unfranked as Non-Resident | + contribution (basis) | Ordinary Income | Non-Resident Withholding | Y | ✅ |
+| EVT-29 | AU Brokerage | Stocks – Div Unfranked as Non-Resident | + contribution (basis) when reinvested, else cash to the AU transaction account (#902) | Ordinary Income | Non-Resident Withholding | Y | ✅ |
 | EVT-30 | AU Brokerage | Stocks – Earnings | + earnings | N | N | N | ✅ |
 | EVT-31 | AU Brokerage | Stocks – Withdrawal as Resident | − earnings or contribution | Capital Gain | Capital Gain | Y | ✅ |
 | EVT-32 | AU Brokerage | Stocks – Withdrawal as Non-Resident | − earnings or contribution | Capital Gain | N | N | ✅ |

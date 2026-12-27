@@ -10,8 +10,8 @@ stamps:
   panel:config-list: c29391
   panel:securities: b9f2ef
   panel:holdings: 962055
-  node:security: 9282d6
-  src/visualization/assets/security-editor.js: 7a9dff
+  node:security: d403da
+  src/visualization/assets/security-editor.js: 7de3dc
 ---
 
 An instrument definition: what a position is a position *in*. A lot in an account
@@ -45,6 +45,7 @@ rather than an edit here.
 - `beta` — Loading on the sleeve's own deviation, not on the market. 1.0 is the identity: the instrument does exactly what its sleeve does.
 - `idioVol` — Idiosyncratic volatility. A security declaring more than zero takes a random draw every tick whether or not any position holds it, because the draw set is the registry rather than the portfolio — so declaring one perturbs the whole run. Zero, or silent, draws nothing.
 - `dividendYield` — Overrides the lot's own yield; the account rate remains the floor beneath both.
+- `frankingCredit` — How much of each dividend is franked, as a fraction from 0 to 1. It counts only for an instrument on the Australian market. For an Australian resident, the unfranked part is plain income with no credit. For a non-resident, the franked part is free of Australian tax and the rest has withholding tax taken. Silent or empty means fully franked. In super, a value here replaces the plan-wide super setting for this instrument.
 - `identityGroup` — Marks two different securities as substantially identical for the wash-sale rule, which only relates them when an author says so. Give both the same group. Silent means identical to itself and nothing else.
 - `hedgeRatio` — The fraction of a foreign-market fund's currency exposure it hedges, 0 to 1. Declaring one — even 0 — opts the security's lots into the currency overlay wherever their market is foreign to their account: the unhedged part takes the exchange rate's yearly move, the hedged part earns the policy-rate gap less a small cost. Silent keeps today's behaviour until the plan models the currency, when a silent lot is treated as unhedged (super: a quarter hedged).
 - `hedgeTaxTreatment` — Whether the fund has made the TOFA hedging election. With it (the default), hedge gains and losses stay in the unit price and are taxed when you sell. Without it they move the distribution: a gain is paid out as ordinary income, and a loss shrinks the distribution, to nothing when it is larger, with the rest carried inside the fund against later years.

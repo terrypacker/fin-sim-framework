@@ -222,7 +222,7 @@ import {
   AuStockEarningsHandler, AuStockWithdrawalHandler,
   AuDividendFrankedResidentApplyReducer, AuDividendFrankedNonResidentApplyReducer,
   AuDividendFrankedResidentCashApplyReducer, AuDividendFrankedNonResidentCashApplyReducer,
-  AuDividendUnfrankedResidentCashApplyReducer,
+  AuDividendUnfrankedResidentCashApplyReducer, AuDividendUnfrankedNonResidentCashApplyReducer,
   AuDividendUnfrankedResidentApplyReducer, AuDividendUnfrankedNonResidentApplyReducer,
   AuStockEarningsApplyReducer, AuStockWithdrawalApplyReducer,
 } from '../finance/account-rules/au/au-brokerage-classes.js';
@@ -348,7 +348,7 @@ const _ALL_CLASSES = [
   SuperWithdrawalEarningsApplyReducer, SuperEarningsApplyReducer, SuperCapitalGainApplyReducer,
   AuDividendFrankedResidentApplyReducer, AuDividendFrankedNonResidentApplyReducer,
   AuDividendFrankedResidentCashApplyReducer, AuDividendFrankedNonResidentCashApplyReducer,
-  AuDividendUnfrankedResidentCashApplyReducer,
+  AuDividendUnfrankedResidentCashApplyReducer, AuDividendUnfrankedNonResidentCashApplyReducer,
   AuDividendUnfrankedResidentApplyReducer, AuDividendUnfrankedNonResidentApplyReducer,
   AuStockEarningsApplyReducer, AuStockWithdrawalApplyReducer,
   AuHouseSaleApplyReducer, AuSeIncomeApplyReducer, AuWagesIncomeApplyReducer,

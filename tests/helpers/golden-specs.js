@@ -87,6 +87,28 @@ export const GOLDEN_SPECS = [
     params:   { auDividendReinvest: false },
   },
   {
+    name:        'au-dividend-partly-franked',
+    description:
+      'Issue #902 — a security\'s franking fraction (`frankingCredit`). Two Australian '
+      + 'shares franked 70% and 0% sit in the AU brokerage across the 2031 move, one '
+      + 'reinvesting and one paying cash. Before the move the unfranked part bears AU '
+      + 'non-resident withholding (ITAA 1936 s128B; only the franked part is exempt under '
+      + '(3)(ga)); after it, that part is assessable with no gross-up or offset.',
+    simStart: new Date(Date.UTC(2026, 0, 1)),
+    simEnd:   new Date(Date.UTC(2034, 0, 1)),
+    mutateCfg: (cfg) => {
+      cfg.securities = [...(cfg.securities ?? []),
+        { id: 'sec-asx-part', symbol: 'PART', rateKey: RATE_KEYS.EQUITY_AU, frankingCredit: 0.7 },
+        { id: 'sec-asx-none', symbol: 'NONE', rateKey: RATE_KEYS.EQUITY_AU, frankingCredit: 0 }];
+      const brk = cfg.accounts.find(a => a.stateKey === 'auStockAccount');
+      brk.holdings = ['sec-asx-part', 'sec-asx-none'].map(securityId => new Holding({
+        id: `h-${securityId}`, allocation: ALLOCATION.EQUITY, rateKey: RATE_KEYS.EQUITY_AU,
+        marketValue: brk.balance / 2, costBasis: brk.contributionBasis / 2, securityId,
+      }));
+      brk.reinvestDividendsBySecurity = { 'sec-asx-part': true, 'sec-asx-none': false };
+    },
+  },
+  {
     name:        'cross-border-disposals',
     description:
       'The disposal family, which no other golden reaches: both houses and the gold '

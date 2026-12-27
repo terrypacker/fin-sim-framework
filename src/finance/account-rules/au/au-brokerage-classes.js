@@ -26,6 +26,17 @@ import { withoutTraditionalSecurity } from '../../tax/au/au-traditional-security
 /** Resolve the AU cash pool (legacy tail; prefer resolveCashKey for routing). */
 const auCash = (state) => state.auSavingsAccount ?? state.checkingAccount;
 
+/**
+ * The franking facts an action states about its dividend, for the tax action it chains.
+ * Design 90 §8 — the credit is sized from these on the tax side, so the reinvest and cash
+ * branches must both forward them, or a partly franked dividend is grossed up as if fully
+ * franked (#902). Absent ⇒ no key.
+ */
+const frankingFields = (action) => ({
+  ...(action.frankedPercent   != null ? { frankedPercent:   action.frankedPercent }   : {}),
+  ...(action.corporateTaxRate != null ? { corporateTaxRate: action.corporateTaxRate } : {}),
+});
+
 // ─── Reducers ─────────────────────────────────────────────────────────────────
 
 /**
@@ -75,7 +86,7 @@ export class AuDividendFrankedResidentApplyReducer extends AccountServiceReducer
           }),
         },
       },
-      [{ type: 'AU_DIVIDEND_FRANKED_RESIDENT_TAX', amount: action.amount, stateKey: key }]
+      [{ type: 'AU_DIVIDEND_FRANKED_RESIDENT_TAX', amount: action.amount, stateKey: key, ...frankingFields(action) }]
     );
   }
 }
@@ -176,11 +187,7 @@ class AuDividendFrankedCashApplyReducerBase extends AccountServiceReducer {
       state, {},
       [{
         type: this._taxType, amount: action.amount, stateKey: sourceKey,
-        // Design 90 §8 — the credit is sized from these on the tax side, so a cash
-        // dividend must carry them exactly as the reinvest branch does or a partly
-        // franked dividend would be grossed up as if fully franked.
-        ...(action.frankedPercent   != null ? { frankedPercent:   action.frankedPercent }   : {}),
-        ...(action.corporateTaxRate != null ? { corporateTaxRate: action.corporateTaxRate } : {}),
+        ...frankingFields(action),
       }]
     );
   }
@@ -234,6 +241,21 @@ export class AuDividendUnfrankedResidentCashApplyReducer extends AuDividendFrank
       name:       'AU Unfranked Dividend Resident Cash Apply',
       actionType: 'AU_DIVIDEND_UNFRANKED_RESIDENT_CASH_APPLY',
       taxType:    'AU_DIVIDEND_UNFRANKED_RESIDENT_TAX',
+    });
+  }
+}
+
+/** EVT-29c: unfranked dividend (non-resident), paid out as cash (#902). */
+export class AuDividendUnfrankedNonResidentCashApplyReducer extends AuDividendFrankedCashApplyReducerBase {
+  static type        = 'AuDividendUnfrankedNonResidentCashApplyReducer';
+  static description = 'Pays a non-resident unfranked dividend out to the AU transaction account; chains AU_DIVIDEND_UNFRANKED_NONRESIDENT_TAX (US ordinary income, AU withholding) against the PAYING account.';
+  static actionType  = 'AU_DIVIDEND_UNFRANKED_NONRESIDENT_CASH_APPLY';
+
+  constructor(services) {
+    super(services, {
+      name:       'AU Unfranked Dividend Non-Resident Cash Apply',
+      actionType: 'AU_DIVIDEND_UNFRANKED_NONRESIDENT_CASH_APPLY',
+      taxType:    'AU_DIVIDEND_UNFRANKED_NONRESIDENT_TAX',
     });
   }
 }

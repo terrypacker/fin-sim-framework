@@ -9,7 +9,7 @@ import { AccountRulesEngine } from './finance/account-rules/account-rules-engine
 import { AuAccountModule2024 } from './finance/account-rules/au/au-account-module-2024.js';
 import { AuAccountModule2025 } from './finance/account-rules/au/au-account-module-2025.js';
 import { AuAccountModule2026 } from './finance/account-rules/au/au-account-module-2026.js';
-import { AuDividendFrankedResidentApplyReducer, AuDividendFrankedNonResidentApplyReducer, AuDividendFrankedResidentCashApplyReducer, AuDividendFrankedNonResidentCashApplyReducer, AuDividendUnfrankedResidentCashApplyReducer, AuDividendUnfrankedResidentApplyReducer, AuDividendUnfrankedNonResidentApplyReducer, AuStockEarningsApplyReducer, AuStockWithdrawalApplyReducer, AuDividendFrankedResidentHandler, AuDividendFrankedNonResidentHandler, AuDividendUnfrankedResidentHandler, AuDividendUnfrankedNonResidentHandler, AuStockEarningsHandler, AuStockWithdrawalHandler } from './finance/account-rules/au/au-brokerage-classes.js';
+import { AuDividendFrankedResidentApplyReducer, AuDividendFrankedNonResidentApplyReducer, AuDividendFrankedResidentCashApplyReducer, AuDividendFrankedNonResidentCashApplyReducer, AuDividendUnfrankedResidentCashApplyReducer, AuDividendUnfrankedNonResidentCashApplyReducer, AuDividendUnfrankedResidentApplyReducer, AuDividendUnfrankedNonResidentApplyReducer, AuStockEarningsApplyReducer, AuStockWithdrawalApplyReducer, AuDividendFrankedResidentHandler, AuDividendFrankedNonResidentHandler, AuDividendUnfrankedResidentHandler, AuDividendUnfrankedNonResidentHandler, AuStockEarningsHandler, AuStockWithdrawalHandler } from './finance/account-rules/au/au-brokerage-classes.js';
 import { AuFixedIncomeEarningsApplyReducer } from './finance/account-rules/au/au-fixed-income-classes.js';
 import { AU_FOREX_REALISATION, AU_FOREX_METHOD, isAuForexPool, auForexUnits, isWatchedAuForexPool, createAuForexObserver } from './finance/account-rules/au/au-forex-observer.js';
 import { AuSeIncomeApplyReducer, AuWagesIncomeApplyReducer, AuSeIncomeHandler } from './finance/account-rules/au/au-income-classes.js';
@@ -750,6 +750,7 @@ export const Finance = {
   AuDividendFrankedResidentCashApplyReducer,
   AuDividendFrankedNonResidentCashApplyReducer,
   AuDividendUnfrankedResidentCashApplyReducer,
+  AuDividendUnfrankedNonResidentCashApplyReducer,
   AuDividendUnfrankedResidentApplyReducer,
   AuDividendUnfrankedNonResidentApplyReducer,
   AuStockEarningsApplyReducer,
