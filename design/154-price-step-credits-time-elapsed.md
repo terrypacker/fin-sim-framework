@@ -1,6 +1,6 @@
 # Design 154: The price step credits the time that has passed
 
-**Status:** accepted, 27 Dec 2026 (issues #898 and #901). The owner took every recommendation in §4. Nothing is built.
+**Status:** accepted, 27 Dec 2026 (issues #898 and #901). The owner took every recommendation in §4. All three phases built the same day (§7).
 
 ## 1. The problem
 
@@ -50,8 +50,8 @@ Start-of-run amounts are in **start-date money**.
 
 - **D5. The rate in force does not change.** During year N the live rate is year N's draw. TIPS accretion and
   the inflation part of equity returns already read it, and they then agree with the next price step.
-- **D6. `trailingInflation` needs its own source.** It divides two levels of the bracket series, which keeps
-  the full step. It must read the finished year's credited rate instead.
+- **D6. `trailingInflation` is unchanged.** It divides two levels of the bracket series. That series keeps the
+  full step, so the ratio is still the yearly rate credited, now the finished year's.
 
 ## 4. Questions, decided 27 Dec 2026 as recommended
 
@@ -97,3 +97,24 @@ and its first year is the actual coming draw (design 125). Pool gates and ladder
 - A regime that ends on a step date is still credited in full (the ledger's original fault).
 - A step after a move between countries still credits expenses exactly once a year.
 - #901's measured gap, read from the price step, matches the finished-years reading.
+
+## 7. As built, 27 Dec 2026
+
+- **The opening window.** The compiler writes `state.priceStepFrom` for each country whose window was already
+  open when the run started. The first step uses it and clears it.
+- **Part-years are counted in months** (`calendarYears`), so 1 January to 1 July is exactly half a year in leap
+  years too, and two countries brought to one date have credited the same time.
+- **The exchange rate needed a fix this design had missed.** Its inflation drift (design 122) divides the
+  Australian price level by the US one, and relied on both having taken the same number of whole steps. With a
+  half-year first step in Australia, equal inflation would have moved the rate. Both levels are now carried to
+  the sampling date first (`priceLevelAt`), and moves below 1e-12 are ignored as rounding.
+- **The random path has its own ledger**, `state.inflationPathLedger`, with the same shape and functions as the
+  regime one. It exists only while the path is on.
+- **TIPS forecasts start from `state.inflationLatentPrior`**, where the path stood when the last year ended.
+  This applies to the default mode, over the tenor. The "Current" mode still reads the rate in force, as its
+  name says.
+- **Prime keeps its 1 January move** (Q3, option C). A rule or study that reacts to prime or inflation must read
+  finished years only.
+- **Goldens:** phase 1 lowers the Australian index in every plan that starts on 1 January and leaves the US one
+  unchanged. Phases 2 and 3 moved none, because no golden had the random path on. A new one,
+  `joint-history-mid-year-start`, covers all three.

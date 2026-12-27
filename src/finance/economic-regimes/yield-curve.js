@@ -173,6 +173,9 @@ export function tipsExpectationSpec(p) {
  *     (`inflationDev`) follows the latent factors exactly as the tick walks them
  *     (`expectedInflationDeviation`); the rest (a regime's adjustment, the floor's clamp, or all
  *     of it with the path off) decays at the latent's autocorrelation
+ *     (see below). The path's part starts from the FINISHED year (`inflationLatentPrior`): the
+ *     draw for the year under way is not known until it is over, so year k is k + 1 steps
+ *     ahead (design 154 §4 Q4). The fallback weight is
  *     w·a_g^k + (1 − w)·a^k, the best forecast without the split. No regime foresight (Q3).
  *
  * @param {object} state
@@ -196,7 +199,10 @@ export function expectedInflation(state, cc, tenorYears, spec = null) {
   const w     = Math.min(1, Math.max(0, (joint ? pr.globalShareJoint : pr.globalShare) ?? 0));
   const ag    = Math.exp(-(pr.globalReversionSpeed ?? 0.1));
   const a     = Math.exp(-(pr.reversionSpeed?.[cc] ?? 0.33));
-  const latent = state?.inflationLatent;
+  // A state saved before design 154 has no prior latent; it forecasts from the current one.
+  const prior  = state?.inflationLatentPrior;
+  const latent = prior ?? state?.inflationLatent;
+  const ahead  = prior ? 1 : 0;
   const dev    = state?.inflationDev?.[cc];
   const onPath = latent != null && Number.isFinite(dev);
   const residual = now - anchor - (onPath ? dev : 0);
@@ -205,7 +211,7 @@ export function expectedInflation(state, cc, tenorYears, spec = null) {
   let sum = 0;
   for (let k = 0; k < T; k++) {
     const weight = Math.min(1, T - k);
-    const path   = onPath ? expectedInflationDeviation(latent, cc, k, procOpts) : 0;
+    const path   = onPath ? expectedInflationDeviation(latent, cc, k + ahead, procOpts) : 0;
     sum += weight * (path + residual * (w * ag ** k + (1 - w) * a ** k));
   }
   return anchor + sum / T;

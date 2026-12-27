@@ -10,6 +10,7 @@
 
 import { Reducer, PRIORITY }    from '../../simulation-framework/reducers.js';
 import { PRIME_KEY_BY_COUNTRY } from './rate-keys.js';
+import { advancePathLedger }    from './inflation-ledger.js';
 
 /**
  * InflationPathReducer — folds the stochastic inflation deviation onto
@@ -31,6 +32,10 @@ import { PRIME_KEY_BY_COUNTRY } from './rate-keys.js';
  * `state.primeFloor[cc]` (design 104), the policy rate's effective zero. A floor applies
  * only where a deviation is folded, so a run without the link keeps its prime untouched.
  *
+ * The rate folded here is the one in force from now on. What a price step credits is the rate
+ * that ran over the window just ended, so each fold also moves the path's ledger on
+ * (design 154 D1); InflationAdjustReducer reads its mean.
+ *
  * **No-op guard.** With no stored deviation the reducer returns state unchanged, so a run
  * with the path off is byte-identical. (YieldCurveReducer shares the +1.5 slot and also
  * writes `effectiveInterestRates`, but only its FIXED_INCOME keys, so the order between
@@ -49,10 +54,12 @@ export class InflationPathReducer extends Reducer {
     ];
   }
 
-  reduce(state) {
+  reduce(state, action, currentDate) {
     const dev = state.inflationDev;
     if (!dev) return this.newState(state);
     const patch = {};
+    const when  = currentDate ?? action?.date;
+    if (when != null) patch.inflationPathLedger = advancePathLedger(state, dev, new Date(when).getTime());
 
     const eff   = state.effectiveInflationRates ?? {};
     const floor = state.inflationFloor ?? -Infinity;

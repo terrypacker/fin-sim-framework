@@ -8,7 +8,7 @@
  *     http://www.apache.org/licenses/LICENSE-2.0
  */
 
-import { creditedInflationRate, resetInflationLedgerWindow } from '../economic-regimes/inflation-ledger.js';
+import { creditedInflationRate, priceStepShare, resetInflationLedgerWindow } from '../economic-regimes/inflation-ledger.js';
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
 import { LAST_PUBLISHED_YEAR } from '../tax/us/us-contribution-limits.js';
 import { LAST_PUBLISHED_FY }   from '../tax/au/au-super-limits.js';
@@ -34,6 +34,12 @@ import { hasSpells }           from '../payroll/employment.js';
  *     expense increment at the US↔AU period handoff. The same factor grows
  *     state.inflationAccumulator.RESIDENCE, the index real displays of expense
  *     figures deflate by.
+ *
+ * **The first step of a run that starts part-way through a year** (design 154, #898) credits
+ * prices only for the time since the start: the price and CPI indices, expenses and wages,
+ * which are all stated in start-date money. The bracket series, contribution limits and
+ * Social Security keep the whole year, because an authority resets them once a year whatever
+ * day a run starts. Australia steps on 1 July, so this covers a 1 January start there too.
  *
  * Runs at PRE_PROCESS + 1 so it executes after PeriodAdvanceReducer has
  * updated state.currentPeriods, but still in the pre-process phase.
@@ -66,18 +72,29 @@ export class InflationAdjustReducer extends Reducer {
     // The period just ended is credited at the rate that PREVAILED over it (inflation
     // ledger): a regime leg that expires on this advance date was dropped by
     // RegimeApplyReducer earlier in this tick, and the rate in force at this instant would
-    // credit its whole last year at the post-regime rate. Without a ledger (no regime has
-    // ever existed) this is the effective rate, exactly as before.
+    // credit its whole last year at the post-regime rate. The random path is the same: its
+    // new year's draw went live earlier in this tick, and the year just ended ran at the
+    // last one (design 154, #901). Without either ledger this is the effective rate, exactly as before.
     const nowDate = currentDate ?? action.date;
     const nowMs   = nowDate == null ? NaN : (nowDate instanceof Date ? nowDate : new Date(nowDate)).getTime();
     const ledger  = state.inflationLedger;
+    const path    = state.inflationPathLedger;   // design 154 D1: the random path's own ledger
     const credit  = (country) => {
       const eff = state.effectiveInflationRates?.[country] ?? state.inflationRates?.[country] ?? 0;
-      return ledger && Number.isFinite(nowMs) ? creditedInflationRate(state, cc, country, nowMs, eff) : eff;
+      return (ledger || path) && Number.isFinite(nowMs) ? creditedInflationRate(state, cc, country, nowMs, eff) : eff;
     };
     const ledgerUpdate = ledger && Number.isFinite(nowMs)
       ? { inflationLedger: resetInflationLedgerWindow(ledger, cc, nowMs) }
       : {};
+    if (path && Number.isFinite(nowMs)) ledgerUpdate.inflationPathLedger = resetInflationLedgerWindow(path, cc, nowMs);
+    // Design 154 D2/D4 — `priceFactor` for prices, which move with time; a plain `1 + rate`
+    // for the figures an authority resets once a year. The same at a full window, to the bit.
+    const share       = priceStepShare(state, cc, nowMs);
+    const priceFactor = (r) => (share === 1 ? 1 + r : (1 + r) ** share);
+    if (state.priceStepFrom?.[cc] != null) {
+      const { [cc]: _done, ...rest } = state.priceStepFrom;
+      ledgerUpdate.priceStepFrom = Object.keys(rest).length ? rest : null;
+    }
     const rate = credit(cc);
     // Dedicated ATO CPI indexation series (design 57 Part 2, Item A). A per-country
     // cpiRates decouples the CGT cost-base index from household wage/expense
@@ -99,12 +116,12 @@ export class InflationAdjustReducer extends Reducer {
       return this.newState(state, ledgerUpdate);
     }
 
-    const factor    = 1 + rate;
-    const cpiFactor = 1 + cpiRate;
+    const factor    = 1 + rate;   // a whole year: limits and Social Security
+    const cpiFactor = priceFactor(cpiRate);
 
     const inflationAccumulator = {
       ...(state.inflationAccumulator ?? {}),
-      [cc]: ((state.inflationAccumulator?.[cc]) ?? 1.0) * factor,
+      [cc]: ((state.inflationAccumulator?.[cc]) ?? 1.0) * priceFactor(rate),
     };
     const cpiAccumulator = {
       ...(state.cpiAccumulator ?? {}),
@@ -202,7 +219,7 @@ export class InflationAdjustReducer extends Reducer {
         // deliberately leaves out.
         const spells = hasSpells(person);
         anySpells ||= spells;
-        const wageFactor = 1 + rateFor(person.wageCurrency);
+        const wageFactor = priceFactor(rateFor(person.wageCurrency));
         people[key] = {
           ...person,
           ...(!spells && { monthlyWage: (person.monthlyWage ?? 0) * wageFactor }),
@@ -222,8 +239,8 @@ export class InflationAdjustReducer extends Reducer {
       // has spells, so a legacy state never gains the key.
       if (anySpells) {
         updates.wageIndex = {
-          US: (state.wageIndex?.US ?? 1) * (1 + rateFor('USD')),
-          AU: (state.wageIndex?.AU ?? 1) * (1 + rateFor('AUD')),
+          US: (state.wageIndex?.US ?? 1) * priceFactor(rateFor('USD')),
+          AU: (state.wageIndex?.AU ?? 1) * priceFactor(rateFor('AUD')),
         };
       }
 
@@ -241,7 +258,7 @@ export class InflationAdjustReducer extends Reducer {
       const primaryKey    = Object.keys(state.people ?? {})[0];
       const residenceCC   = state.people?.[primaryKey]?.residency ?? 'US';
       const residenceRate = credit(residenceCC);
-      const expFactor     = 1 + residenceRate;
+      const expFactor     = priceFactor(residenceRate);
       if (expFactor !== 1) {
         // The price level the expense figure is indexed by: the chain of residence
         // rates applied here, which after a move is neither the US nor the AU

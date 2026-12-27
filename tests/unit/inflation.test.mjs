@@ -677,7 +677,10 @@ test('INFL-7: the three params reach state and drive real tax through a compiled
     'C-CPI-U projection: brackets lag CPI');
   assert.ok(base.bracketIndexAccumulator.US_FICA > base.inflationAccumulator.US,
     'AWI projection: the wage base outruns CPI');
-  assert.ok(Math.abs(base.bracketIndexAccumulator.AU - base.inflationAccumulator.AU) < 1e-9);
+  // AU brackets track CPI, but take a whole first year; prices take the half year from the
+  // 1 January start to the 1 July step (design 154 D4).
+  assert.ok(Math.abs(base.bracketIndexAccumulator.AU
+    - base.inflationAccumulator.AU * Math.sqrt(1 + DEFAULT_INFLATION_ANCHOR.AU)) < 1e-9);
 
   // Frozen brackets everywhere: more tax on the same plan, and the series stay flat.
   // A frozen series is a spread of minus its country's inflation (the harness pins the

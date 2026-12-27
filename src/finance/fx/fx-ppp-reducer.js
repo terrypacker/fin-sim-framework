@@ -9,29 +9,37 @@
  */
 
 import { Reducer, PRIORITY } from '../../simulation-framework/reducers.js';
+import { priceLevelAt } from '../economic-regimes/inflation-ledger.js';
 
 /**
  * The AUD price of a US dollar implied by the realised AU/US price ratio since sim start
- * (design 122 §3). Both accumulators are 1.0 at sim start, so the ratio IS the relative
- * price level. Null when either is missing (a single-country plan), which means "no PPP".
+ * (design 122 §3). Both price levels are 1.0 at sim start, so the ratio IS the relative price
+ * level, provided both are read at the SAME date: the US index steps on 1 January and the AU
+ * one on 1 July, so each is carried to `nowMs` first (design 154). Null when either is missing
+ * (a single-country plan), which means "no PPP".
  *
  * @param {object} state
+ * @param {number} nowMs
  * @returns {?number}
  */
-export function pppIndexUsdAud(state) {
-  const au = state?.inflationAccumulator?.AU;
-  const us = state?.inflationAccumulator?.US;
+export function pppIndexUsdAud(state, nowMs) {
+  // By the first sample both countries have had a step, so two indices still at exactly 1 mean
+  // nothing steps them (`inflationAdjust` off): there is no price level to carry forward.
+  const acc = state?.inflationAccumulator;
+  if (acc?.AU === 1 && acc?.US === 1) return 1;
+  const au = priceLevelAt(state, 'AU', nowMs);
+  const us = priceLevelAt(state, 'US', nowMs);
   return au > 0 && us > 0 ? au / us : null;
 }
 
+/** Moves below this are float noise between two routes to the same price ratio. */
+const INDEX_EPS = 1e-12;
+
 /**
- * Which period advance to sample the index on (design 122 §3.1). Each accumulator steps once
- * per period START strictly after sim start: US on 1 Jan, AU on 1 Jul. Sampled right after
- * the advance that makes the two step counts equal, they hold the same number of annual
- * steps — after the AU advance when the plan starts in July–December, after the US advance
- * when it starts in January–June. At equal inflation the two products are then the same float
- * sequence and the index is exactly 1. Sampled on the other advance it would be one step
- * apart: a (1 + r) sawtooth at equal rates.
+ * Which period advance to sample the index on (design 122 §3.1): the AU one when the plan
+ * starts in July–December, the US one when it starts in January–June. Either gives the same
+ * ratio, since both price levels are read at the sampling date (design 154); the choice only
+ * fixes the time of year the exchange rate picks it up.
  *
  * @param {?Date} simStart
  * @returns {'AU_PERIOD_ADVANCE'|'US_PERIOD_ADVANCE'}
@@ -48,7 +56,7 @@ export function pppSampleAdvance(simStart) {
  *
  * Sampled ONCE a year, on the advance {@link pppSampleAdvance} picks, at PRE_PROCESS + 3:
  * after InflationAdjustReducer (+2) has stepped that country's accumulator. At equal inflation
- * the index is exactly 1 — this reducer then writes nothing, and the run is byte-identical to
+ * the index stays 1, to within rounding that is ignored — this reducer then writes nothing, and the run is byte-identical to
  * a run without it.
  *
  * It stores the index and nothing else. FxProcessReducer, the one place the rate is
@@ -58,7 +66,7 @@ export function pppSampleAdvance(simStart) {
  * byte-identity the design depends on).
  */
 export class FxPppReducer extends Reducer {
-  static description = 'Samples the AU/US price ratio once a year (after the period advance that equalises the two step counts) into fxPppIndex; FxProcessReducer scales the next fresh USD_AUD anchor by it (relative PPP, design 122).';
+  static description = 'Samples the AU/US price ratio once a year (both price levels carried to that date) into fxPppIndex; FxProcessReducer scales the next fresh USD_AUD anchor by it (relative PPP, design 122).';
   static type        = 'FxPppReducer';
 
   constructor({ sampleOn = 'AU_PERIOD_ADVANCE' } = {}) {
@@ -78,10 +86,11 @@ export class FxPppReducer extends Reducer {
     return { ...super.toJSON(), sampleOn: this.sampleOn };
   }
 
-  reduce(state) {
-    const next = pppIndexUsdAud(state);
+  reduce(state, action, date) {
+    const now  = date ?? action?.date ?? state.currentPeriods?.[this.sampleOn.slice(0, 2)]?.startMs;
+    const next = pppIndexUsdAud(state, new Date(now ?? NaN).getTime());
     const prev = state.fxPppIndex?.USD_AUD ?? 1;
-    if (next == null || next === prev) return this.newState(state);
+    if (next == null || Math.abs(next / prev - 1) < INDEX_EPS) return this.newState(state);
     return this.newState(state, { fxPppIndex: { ...(state.fxPppIndex ?? {}), USD_AUD: next } });
   }
 }

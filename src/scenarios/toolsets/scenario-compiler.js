@@ -20,6 +20,7 @@ import { LoanPaymentApplyReducer } from '../../finance/account-rules/loan-classe
 import { PeriodService } from '../../finance/period/period-service.js';
 import { assertRunIsPlayable, foldQueueLeverRuns } from '../../finance/mpc/run-compile-fold.js';
 import { collectDerivedManifest } from './derived-manifest.js';
+import { openingPriceWindows } from '../../finance/economic-regimes/inflation-ledger.js';
 
 /**
  * ScenarioCompiler — consumes a declarative scenario definition and a
@@ -116,6 +117,12 @@ export class ScenarioCompiler {
 
       reducers.push(...(toolset.reducers?.(context) ?? []));
     }
+
+    // Design 154 D2 — a run that starts part-way through a country's price window says where
+    // it opened, so the first step credits only the time since. Read after every toolset, as
+    // each tax toolset contributes its own country's period.
+    const priceStepFrom = openingPriceWindows(statePatches.currentPeriods, context.startDate?.getTime());
+    if (priceStepFrom) statePatches.priceStepFrom = priceStepFrom;
 
     // Warn on duplicate EventSeries types (same recurring event registered twice)
     const seenSeries = new Set();

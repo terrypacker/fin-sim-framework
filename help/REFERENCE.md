@@ -9,7 +9,7 @@ prose about it. For *why* a mechanic exists and when to reach for it, follow the
 doc named in the relevant parameter description, or read the tier-2 topic under `help/`
 that cites it — the last section of this file lists every one.
 
-287 parameters · 44 farm record parameters · 37 panels · 16 node types (281 fields) · 200 action types · 108 tools · 496 state field types · 99 topics · 162 design docs
+287 parameters · 44 farm record parameters · 37 panels · 16 node types (281 fields) · 200 action types · 108 tools · 503 state field types · 99 topics · 162 design docs
 
 ---
 
@@ -62,7 +62,7 @@ scenario's own schema), which is where to go to change it.
 - **`bondLadderTipsCouponMode`** — Bond Ladder — TIPS Coupon at Roll · `Enum` · default `AUTO` · one of `AUTO`, `MARKET`, `PINNED` · conditional · via ECONOMIC_REGIMES
   TIPS ladders only: the real yield a rung takes when it rolls (design 121 §8). Market re-locks at the nominal curve yield for the roll term less the inflation expected over it, so the ladder reprices as real rates move. Pinned keeps the rung's coupon for good. Automatic is Market when Coupon Rate is blank and Pinned when it is set.
 - **`bondLadderTipsExpectedInflation`** — Bond Ladder — TIPS Expected Inflation · `Enum` · default `TENOR` · one of `TENOR`, `TRAILING`, `CURRENT` · conditional · via ECONOMIC_REGIMES
-  TIPS ladders at the market real yield only: the inflation subtracted from the nominal yield, at build and at each roll (design 125). Over the tenor is a breakeven: today's rate fading to the Inflation Rate anchor at the inflation path's own reversion speeds, so a short rung expects about today's rate and a long one about the anchor. With the stochastic path on it forecasts from the path's current state. Trailing reproduces runs made before design 125; it lags a regime's onset and assumes one hot year lasts the whole tenor.
+  TIPS ladders at the market real yield only: the inflation subtracted from the nominal yield, at build and at each roll (design 125). Over the tenor is a breakeven: today's rate fading to the Inflation Rate anchor at the inflation path's own reversion speeds, so a short rung expects about today's rate and a long one about the anchor. With the stochastic path on it forecasts from the year just ended, not from the draw for the year under way. Trailing reproduces runs made before design 125; it lags a regime's onset and assumes one hot year lasts the whole tenor.
 - **`rebalanceDriftBandSheltered`** — Rebalance Drift Band — Sheltered · `Number` · default `0.02` · range 0.01…0.2 · sweep: opt · conditional · via ECONOMIC_REGIMES
   Allocation drift (fraction) that triggers a rebalance in a tax-advantaged (401k/IRA/Roth/Super) account. Defaults TIGHT (0.02) — rebalancing there is ~free, so tight banding buys the best risk control at no tax cost (design 61 §OQ3).
 - **`rebalanceDriftBandTaxable`** — Rebalance Drift Band — Taxable · `Number` · default `0.1` · range 0.02…0.2 · sweep: opt · conditional · via ECONOMIC_REGIMES
@@ -2483,7 +2483,7 @@ the journal. Reducers that CONSUME each type are deliberately not listed — see
 
 ---
 
-## State field types (496)
+## State field types (503)
 
 The scenario-INDEPENDENT half of `StateSchemaRegistry`: the globs and exact paths it
 installs in its own constructor, with the value type that decides how each formats.
@@ -2779,11 +2779,17 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `inflationDev.*` | rate |
 | `inflationFloor` | rate |
 | `inflationLatent.*` | decimal |
+| `inflationLatentPrior.*` | decimal |
 | `inflationLedger.atMs` | date |
 | `inflationLedger.rates.*` | rate |
 | `inflationLedger.windows.*.rate0.*` | rate |
 | `inflationLedger.windows.*.startMs` | date |
 | `inflationLedger.windows.*.sum.*` | decimal |
+| `inflationPathLedger.atMs` | date |
+| `inflationPathLedger.rates.*` | rate |
+| `inflationPathLedger.windows.*.rate0.*` | rate |
+| `inflationPathLedger.windows.*.startMs` | date |
+| `inflationPathLedger.windows.*.sum.*` | decimal |
 | `inflationRates.*` | rate |
 | `k401ContributionsYTD.*.*` | currency(USD) |
 | `limitIndexAccumulator` | decimal |
@@ -2833,6 +2839,7 @@ framework, so listing one plan's accounts would be wrong for every other plan.
 | `percentOfWealth.rawMonthly` | currency(USD) |
 | `percentOfWealth.targetMonthly` | currency(USD) |
 | `percentOfWealth.wealth` | currency(USD) |
+| `priceStepFrom.*` | date |
 | `primeDev.*` | rate |
 | `primeFloor.*` | rate |
 | `primeLinks.*.spread` | rate |
@@ -3045,7 +3052,7 @@ what the in-app panel keys on.
 | [Handler](nodes/handler.md) | node | 208 | 2 panels · design 2 |
 | [Help](panels/help.md) | panel | 223 | 1 panel · design 108 |
 | [Holdings](panels/holdings.md) | panel | 232 | 1 panel · design 82 |
-| [Inflation](concepts/inflation.md) | concept | 328 | 2 panels · 18 params · design 103, 125, 141 |
+| [Inflation](concepts/inflation.md) | concept | 390 | 2 panels · 18 params · design 103, 125, 141, 154 |
 | [Edit](panels/inspector.md) | panel | 182 | 1 panel |
 | [Interest Rates and the Yield Curve](concepts/interest-rates.md) | concept | 362 | 2 panels · 23 params · design 56, 67 |
 | [Job](nodes/job.md) | node | 230 | 2 panels · design 116, 50, 73, 119 |

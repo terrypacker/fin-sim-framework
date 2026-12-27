@@ -33,10 +33,78 @@
  * **Byte-identical where nothing was wrong.** The ledger exists only once a regime has. A
  * window whose regime rate never changed credits the current effective rate exactly as
  * before, not a re-derived mean that could differ in the last bit.
+ *
+ * **The random path has its own ledger** (design 154 D1, #901), `state.inflationPathLedger`,
+ * with the same shape and the same functions. Its rate is the path's deviation, which goes
+ * live at the period advance that opens its year. Read at that instant it is the COMING
+ * year's draw, so the step used to credit a year nobody had lived yet. The ledger's mean over
+ * the window is the finished year's draw on 1 January, and half of each of two draws on
+ * 1 July. It exists only while the path is on.
  */
+
+import { startingInflationAt } from './starting-rates.js';
 
 /** The advance windows: one per period-advance country. */
 export const INFLATION_LEDGER_WINDOWS = Object.freeze(['US', 'AU']);
+
+/**
+ * Design 154 D2 — where each country's FIRST price window opens, for a run that starts
+ * part-way through one: `{ [country]: runStartMs }`, or null when the run starts on every
+ * step date. Seeded by the compiler as `state.priceStepFrom` and cleared by the first step,
+ * so a run that starts on the step date never carries it.
+ *
+ * @param {object|null} currentPeriods  country → the period the run starts in
+ * @param {number} startMs              the run's start
+ */
+export function openingPriceWindows(currentPeriods, startMs) {
+  if (!Number.isFinite(startMs)) return null;
+  const out = {};
+  for (const cc of INFLATION_LEDGER_WINDOWS) {
+    const ps = currentPeriods?.[cc]?.startMs;
+    if (Number.isFinite(ps) && ps < startMs) out[cc] = startMs;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * The share of a full year that country `w`'s price step at `nowMs` credits: 1 except for the
+ * first step after a mid-window start (design 154 D2).
+ */
+export function priceStepShare(state, w, nowMs) {
+  const from = state?.priceStepFrom?.[w];
+  if (!Number.isFinite(from) || !Number.isFinite(nowMs)) return 1;
+  return Math.min(1, Math.max(0, calendarYears(from, nowMs)));
+}
+
+/**
+ * Years between two instants, counted in calendar months (a part month by its days). 1 January
+ * to 1 July is then exactly half a year, leap year or not, so two countries that step on
+ * different dates have credited the same time whenever they are brought to the same date.
+ */
+export function calendarYears(fromMs, toMs) {
+  const at = (ms) => {
+    const d = new Date(ms), y = d.getUTCFullYear(), m = d.getUTCMonth();
+    const m0 = Date.UTC(y, m, 1);
+    return y * 12 + m + (ms - m0) / (Date.UTC(y, m + 1, 1) - m0);
+  };
+  return (at(toMs) - at(fromMs)) / 12;
+}
+
+/**
+ * Country `cc`'s price level at `nowMs`: its index at the last step, carried on from there at
+ * the rate in force since. Two countries' indices step six months apart, so a ratio of them
+ * means something only at one date (design 154; the exchange rate's PPP drift). Null without
+ * an index.
+ */
+export function priceLevelAt(state, cc, nowMs) {
+  const level = state?.inflationAccumulator?.[cc];
+  if (!(level > 0)) return null;
+  const from = state?.priceStepFrom?.[cc] ?? state?.currentPeriods?.[cc]?.startMs;
+  if (!Number.isFinite(from) || !(nowMs > from)) return level;
+  const eff  = state.effectiveInflationRates?.[cc] ?? state.inflationRates?.[cc] ?? 0;
+  const rate = creditedInflationRate(state, cc, cc, nowMs, eff);
+  return level * (1 + rate) ** calendarYears(from, nowMs);
+}
 
 function freshWindow(startMs, rates) {
   return { startMs, sum: {}, rate0: { ...rates }, varied: {} };
@@ -55,7 +123,9 @@ export function openInflationLedger(state, nowMs, prevRates) {
   const windows = {};
   for (const w of INFLATION_LEDGER_WINDOWS) {
     const ps = state?.currentPeriods?.[w]?.startMs;
-    const startMs = Number.isFinite(ps) && ps <= nowMs ? ps : nowMs;
+    // Not before the run began (design 154 D2): the mean is over time that happened.
+    const from = Math.max(ps, state?.priceStepFrom?.[w] ?? -Infinity);
+    const startMs = Number.isFinite(from) && from <= nowMs ? from : nowMs;
     const win = freshWindow(startMs, prevRates);
     for (const [cc, r] of Object.entries(prevRates)) win.sum[cc] = r * (nowMs - startMs);
     windows[w] = win;
@@ -96,6 +166,16 @@ export function accrueInflationLedger(ledger, nowMs) {
  * @returns {number}
  */
 export function creditedInflationRate(state, w, cc, nowMs, effNow) {
+  const pathMean = windowMean(state?.inflationPathLedger, w, cc, nowMs);
+  if (pathMean != null) {
+    // Every part over the same window: the regimes, the starting gap (already its mean over
+    // the year just ended, design 154 D3), and the path. Rebuilt from its parts rather than
+    // by differencing the effective rate, which the floor may have clamped.
+    const regime = windowMean(state.inflationLedger, w, cc, nowMs)
+      ?? state.baseInflationRates?.[cc] ?? state.inflationRates?.[cc] ?? 0;
+    const gap    = startingInflationAt(state.startingRates, nowMs)[cc] ?? 0;
+    return Math.max(state.inflationFloor ?? -Infinity, regime + gap + pathMean);
+  }
   const ledger = state?.inflationLedger;
   const win = ledger?.windows?.[w];
   const regimeNow = ledger?.rates?.[cc];
@@ -109,6 +189,33 @@ export function creditedInflationRate(state, w, cc, nowMs, effNow) {
   // Keep the stochastic deviation (effNow − regimeNow) as it is folded today.
   const credited = mean + (effNow - regimeNow);
   return Math.max(state?.inflationFloor ?? -Infinity, credited);
+}
+
+/**
+ * The time-weighted mean a ledger holds for country `cc` over window `w` up to `nowMs`, or
+ * null when it holds none. A rate that never changed is returned as is, not re-derived.
+ */
+function windowMean(ledger, w, cc, nowMs) {
+  const win  = ledger?.windows?.[w];
+  const live = ledger?.rates?.[cc];
+  if (!win || live == null) return null;
+  // Time since the last accrual ran at the live rate.
+  const tail    = Math.max(0, nowMs - ledger.atMs);
+  const elapsed = nowMs - win.startMs;
+  if (!(elapsed > 0)) return live;
+  const varied = win.varied[cc] || (tail > 0 && live !== win.rate0[cc]);
+  return varied ? ((win.sum[cc] ?? 0) + live * tail) / elapsed : (win.rate0[cc] ?? live);
+}
+
+/**
+ * The path ledger at the moment the fold puts `dev` in force: the time up to now is credited to
+ * the deviation that ran over it, and `dev` runs from here. Opened at the first fold.
+ */
+export function advancePathLedger(state, dev, nowMs) {
+  const ledger = state.inflationPathLedger
+    ? accrueInflationLedger(state.inflationPathLedger, nowMs)
+    : openInflationLedger(state, nowMs, { ...dev });
+  return { ...ledger, rates: { ...dev } };
 }
 
 /** The ledger after window `w` has been credited at `nowMs`: that window starts again. */

@@ -596,7 +596,7 @@ export const BEHAVIORAL_STRATEGY_REGISTRY = {
           'yield, at build and at each roll (design 125). Over the tenor is a breakeven: today\'s rate ' +
           'fading to the Inflation Rate anchor at the inflation path\'s own reversion speeds, so a short ' +
           'rung expects about today\'s rate and a long one about the anchor. With the stochastic path on ' +
-          'it forecasts from the path\'s current state. Trailing reproduces runs made before design 125; ' +
+          'it forecasts from the year just ended, not from the draw for the year under way. Trailing reproduces runs made before design 125; ' +
           'it lags a regime\'s onset and assumes one hot year lasts the whole tenor.',
         visibleWhen: { param: 'bondLadderInflationLinked', truthy: true },
       },

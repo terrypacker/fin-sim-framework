@@ -1,0 +1,4857 @@
+{
+ "activeRegimes": [],
+ "auCapitalGainsYTD": 0,
+ "auCgtEffectiveRate": null,
+ "auDeductibleSuperYTD": 0,
+ "auDiscountAllowanceYTD": 0,
+ "auDiscountApportionedBaseYTD": 0,
+ "auDiscountableGainsYTD": 0,
+ "auFixedIncomeAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 1256.61,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "drawdownPriority": 1,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": {
+     "AU": 1296.79
+    },
+    "costBasis": 1000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld6",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 1256.61,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "FIXED_INCOME_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "au-fixed-income",
+  "stateKey": "auFixedIncomeAccount",
+  "type": "brokerage"
+ },
+ "auForexMethod": "fifo",
+ "auForexOpeningRate": 1.52,
+ "auFrankingCreditYTD": 0,
+ "auGdpUplift": 0.05,
+ "auHouseProperty": {
+  "accumulatedDepreciation": 0,
+  "acquisitionDate": null,
+  "annualDepreciationOverride": null,
+  "annualRunningCost": 0,
+  "appreciationRate": 0.04,
+  "appreciationSchedule": null,
+  "auDeemedSale2027": {
+   "accumulatedDepreciation": 0,
+   "applied": false,
+   "capitalizedImprovements": 0,
+   "priceLevel": 1.02253303282,
+   "reason": "not-au-resident",
+   "value": 1000000
+  },
+  "balanceAtResidencyChange": 1169858.56,
+  "capitalizeRepairs": 0,
+  "capitalizedImprovements": 0,
+  "claimDownsizerContribution": false,
+  "costBasis": 900000,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "isPrimaryResidence": true,
+  "kind": "real-property",
+  "landValueRatio": 0.2,
+  "mainResidenceFrom": null,
+  "mainResidenceUntil": null,
+  "market": null,
+  "monthlyMortgage": 0,
+  "monthlyRent": 0,
+  "mortgageBalance": 0,
+  "mortgageInterestRate": 0,
+  "occupancyRate": 0.95,
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "joint",
+  "plannedSaleDate": null,
+  "purchaseDate": null,
+  "purchaseFundFrom": null,
+  "purchasePrice": null,
+  "purchasePriceIsNominal": false,
+  "rentalEnabled": false,
+  "rentalExpenseRatio": 0.25,
+  "repairLambda": 0,
+  "repairMedian": 0,
+  "repairModel": "NONE",
+  "repairProb": 0,
+  "repairSigma": 0.6,
+  "repairValuePct": 0,
+  "runningCostGrowth": 0,
+  "runningCostValuePct": 0,
+  "stateKey": "auHouseProperty",
+  "value": 1265319.02
+ },
+ "auNonResidentWithholdingYTD": 0,
+ "auNotionalTaxRate": 0.25,
+ "auNrWithholdingInterestYTD": 0,
+ "auNrWithholdingUnfrankedDividendYTD": 0,
+ "auOrdinaryIncomeYTD": 0,
+ "auPersonCapitalGainsYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonCapitalLossPool": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonDeductibleSuperYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonDiscountAllowanceYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonDiscountApportionedBaseYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonDiscountableGainsYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonEarnedIncomeYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonFrankingCreditYTD": {
+  "primary": 608.558571429,
+  "spouse": 0
+ },
+ "auPersonNonResidentWithholdingYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonNrWithholdingInterestYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonNrWithholdingUnfrankedDividendYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonOrdinaryIncomeYTD": {
+  "primary": 88047.6971392,
+  "spouse": 36018.139171
+ },
+ "auPersonRealCapitalGainsYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonSuperTaxYTD": {
+  "primary": -62.163,
+  "spouse": -31.068
+ },
+ "auPersonTaxLossPool": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonUsSourceCapGainsAudYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auPersonUsSourceOrdinaryAudYTD": {
+  "primary": 86561.4371921,
+  "spouse": 36583.959224
+ },
+ "auPersonUsSourceRealCapGainsAudYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "auRealCapitalGainsYTD": 0,
+ "auSavingsAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 3011.8,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "drawdownPriority": 0,
+  "fxBasisRate": 1.48854690677,
+  "fxBasisUsd": 2023.31548056,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "CASH",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 3011.80268585,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld5",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 3011.80268585,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "SAVINGS_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 3000,
+  "ownerId": "primary",
+  "ownershipType": "joint",
+  "role": "au-savings",
+  "stateKey": "auSavingsAccount",
+  "type": "savings"
+ },
+ "auStockAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 89150.16,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "drawdownPriority": 2,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": {
+     "AU": 72607.67
+    },
+    "costBasis": 40000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld7",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 72207.32,
+    "maturityDate": null,
+    "pricePerUnit": 120.34553333,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 600,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": {
+     "AU": 9788.5
+    },
+    "costBasis": 8614.35,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": 1.5126835578,
+    "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2026",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested dividends",
+    "marketValue": 9734.52,
+    "maturityDate": null,
+    "pricePerUnit": 120.34442818,
+    "purchaseDate": "2026-07-01T00:00:00.000Z",
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 80.88883006,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": {
+     "AU": 2826.19
+    },
+    "costBasis": 2714.76,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": 1.4972505909,
+    "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2030",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested dividends",
+    "marketValue": 2810.6,
+    "maturityDate": null,
+    "pricePerUnit": 120.3467182,
+    "purchaseDate": "2030-07-01T00:00:00.000Z",
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 23.35418898,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 2893.13,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": 1.4926548083,
+    "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2031",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested dividends",
+    "marketValue": 2907.03,
+    "maturityDate": null,
+    "pricePerUnit": 120.34695652,
+    "purchaseDate": "2031-07-01T00:00:00.000Z",
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 24.15540936,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1419.97,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": 1.4885461069,
+    "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2032",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "Reinvested dividends",
+    "marketValue": 1490.69,
+    "maturityDate": null,
+    "pricePerUnit": 120.34641816,
+    "purchaseDate": "2032-07-01T00:00:00.000Z",
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 12.38665864,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "au-stock",
+  "stateKey": "auStockAccount",
+  "targetBand": 0.1,
+  "targetComposition": {
+   "BOND": 0,
+   "CASH": 0,
+   "EQUITY": 1,
+   "GOLD": 0
+  },
+  "type": "brokerage"
+ },
+ "auSuperCapsByPerson": {
+  "primary": {
+   "bringForward": null,
+   "concessionalYTD": 0,
+   "nonConcessionalYTD": 0,
+   "qualifyingEarningsYTD": 0,
+   "sgYTD": 0,
+   "tsbAtFyStart": 599103.3,
+   "unusedByFy": {
+    "2027": 32500,
+    "2028": 32500,
+    "2029": 32500,
+    "2030": 32500,
+    "2031": 32500
+   }
+  },
+  "spouse": {
+   "bringForward": null,
+   "concessionalYTD": 0,
+   "nonConcessionalYTD": 0,
+   "qualifyingEarningsYTD": 0,
+   "sgYTD": 0,
+   "tsbAtFyStart": 299551.53,
+   "unusedByFy": {
+    "2027": 32500,
+    "2028": 32500,
+    "2029": 32500,
+    "2030": 32500,
+    "2031": 32500
+   }
+  }
+ },
+ "auSuperTaxYTD": 0,
+ "baseAppreciationRates": {},
+ "baseExchangeRates": {
+  "USD_AUD": 1.52
+ },
+ "baseFxFees": {
+  "USD_AUD": 15
+ },
+ "baseFxVol": {
+  "USD_AUD": 0
+ },
+ "baseGrowthRates": {
+  "EQUITY_AU": 0.067,
+  "EQUITY_INTL_EX_AU": 0.079,
+  "EQUITY_INTL_EX_US": 0.072,
+  "EQUITY_US": 0.072,
+  "GOLD": 0.05
+ },
+ "baseInflationRates": {
+  "AU": 0.027,
+  "US": 0.023
+ },
+ "baseInterestRates": {
+  "FIXED_INCOME_AU": 0.048,
+  "FIXED_INCOME_US": 0.042,
+  "PRIME_AU": 0.0365,
+  "PRIME_US": 0.03,
+  "SAVINGS_AU": 0.045,
+  "SAVINGS_AU::auSavingsAccount": 0.045,
+  "SAVINGS_US": 0.03,
+  "SAVINGS_US::usSavingsAccount": 0.03
+ },
+ "baseYieldCurve": {
+  "AU": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ],
+  "US": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ]
+ },
+ "bracketIndexAccumulator": {
+  "AU": 1.06574948628,
+  "US": 1.02508988123,
+  "US_FEIE": 1.02508988123,
+  "US_FICA": 1.11788062227,
+  "US_STATE": 1.04310014716
+ },
+ "bracketIndexAccumulatorByYear": {
+  "AU": {
+   "2026": 1,
+   "2027": 1.03371279517,
+   "2028": 1.0456617232,
+   "2029": 1.05055611096,
+   "2030": 1.05658828933,
+   "2031": 1.0617694015,
+   "2032": 1.06574948628
+  },
+  "US": {
+   "2026": 1,
+   "2027": 1.01917241537,
+   "2028": 1.02541219692,
+   "2029": 1.02984842397,
+   "2030": 1.02921542635,
+   "2031": 1.02941129636,
+   "2032": 1.02694957098,
+   "2033": 1.02508988123
+  },
+  "US_FEIE": {
+   "2026": 1,
+   "2027": 1.01917241537,
+   "2028": 1.02541219692,
+   "2029": 1.02984842397,
+   "2030": 1.02921542635,
+   "2031": 1.02941129636,
+   "2032": 1.02694957098,
+   "2033": 1.02508988123
+  },
+  "US_FICA": {
+   "2026": 1,
+   "2027": 1.03167241537,
+   "2028": 1.05088463212,
+   "2029": 1.06856711812,
+   "2030": 1.08126741099,
+   "2031": 1.09498902964,
+   "2032": 1.10605784511,
+   "2033": 1.11788062227
+  },
+  "US_STATE": {
+   "2026": 1,
+   "2027": 1.02167241537,
+   "2028": 1.03048168396,
+   "2029": 1.03751604727,
+   "2030": 1.03947212686,
+   "2031": 1.04226862913,
+   "2032": 1.04238182842,
+   "2033": 1.04310014716
+  }
+ },
+ "bracketIndexSpreads": {
+  "AU": 0,
+  "US": -0.0025,
+  "US_FEIE": -0.0025,
+  "US_FICA": 0.01,
+  "US_STATE": 0
+ },
+ "collectibleAccount": {
+  "acquisitionDateByCountry": {
+   "AU": 1940630400000
+  },
+  "acquisitionPriceLevel": 1.05028620265,
+  "appreciationRate": 0.03,
+  "appreciationSchedule": null,
+  "auFxBasisRate": 1.49233346543,
+  "balanceAtResidencyChange": 112550.88,
+  "costBaseByCountry": {
+   "AU": 112550.88
+  },
+  "costBasis": 60000,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "isGold": true,
+  "kind": "collectible",
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "sole",
+  "plannedSaleDate": null,
+  "stateKey": "collectibleAccount",
+  "value": 119405.23
+ },
+ "companyEquityAccount": {
+  "acquisitionDateByCountry": {
+   "AU": 1940630400000
+  },
+  "acquisitionPriceLevel": 1.05028620265,
+  "appreciationRate": 0.08,
+  "appreciationSchedule": null,
+  "auFxBasisRate": 1.49233346543,
+  "balanceAtResidencyChange": 680244.48,
+  "costBaseByCountry": {
+   "AU": 680244.48
+  },
+  "costBasis": 50000,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "kind": "company",
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "sole",
+  "plannedSaleDate": "2033-01-15",
+  "stateKey": "companyEquityAccount",
+  "value": 793437.16
+ },
+ "cpiAccumulator": {
+  "AU": 1.0542232422,
+  "US": 1.02474627009
+ },
+ "cpiRates": {},
+ "crossBorderDrawdown": "LOCAL_FIRST",
+ "cumulativeConsumption": 450000,
+ "cumulativeConsumptionMarginalUtility": 0.000161374306092,
+ "cumulativeConsumptionUtility": 148.063508327,
+ "cumulativeConsumptionUtilityCount": 75,
+ "cumulativeDeficit": 0,
+ "cumulativeTaxesPaid": 204723.049231,
+ "currentPeriods": {
+  "AU": {
+   "endMs": 2003788800000,
+   "id": "AU-2032-2033",
+   "name": "2032-2033",
+   "startMs": 1972252800000,
+   "type": "YEAR_AU"
+  },
+  "US": {
+   "endMs": 2019686400000,
+   "id": "US-2033",
+   "name": "2033",
+   "startMs": 1988150400000,
+   "type": "YEAR_US"
+  }
+ },
+ "deficitMonths": 0,
+ "discretionarySharePct": 0.3,
+ "drawdownLotStrategy": "FIFO",
+ "drawdownMode": "ORDERED",
+ "drawdownRebalanceWeight": 0,
+ "drawdownSleeveOrder": "FIFO",
+ "drawdownSleeveWeights": {
+  "BOND": 0.4,
+  "CASH": 0.2,
+  "EQUITY": 0.6,
+  "GOLD": 0.8
+ },
+ "earlyWithdrawalBeforeBrokerage": false,
+ "effectiveAppreciationRates": {},
+ "effectiveDividendAdjustments": {},
+ "effectiveExchangeRates": {
+  "USD_AUD": 1.48941697873
+ },
+ "effectiveFxFees": {
+  "USD_AUD": 15
+ },
+ "effectiveFxVol": {
+  "USD_AUD": 0
+ },
+ "effectiveGrowthRates": {
+  "EQUITY_AU": 0.111534654896,
+  "EQUITY_INTL_EX_AU": 0.125297555567,
+  "EQUITY_INTL_EX_US": 0.120911846396,
+  "EQUITY_US": 0.106530480633,
+  "GOLD": -0.0519764412167
+ },
+ "effectiveInflationRates": {
+  "AU": 0.00714533931916,
+  "US": 0.00504353674827
+ },
+ "effectiveInterestRates": {
+  "FIXED_INCOME_AU": 0.0549943837414,
+  "FIXED_INCOME_US": 0.0504535399694,
+  "PRIME_AU": 0.0383827822297,
+  "PRIME_US": 0.0313728620425,
+  "SAVINGS_AU": 0.045,
+  "SAVINGS_AU::auSavingsAccount": 0.0468827822297,
+  "SAVINGS_US": 0.03,
+  "SAVINGS_US::usSavingsAccount": 0.0313728620425
+ },
+ "equityAnchor": {
+  "glideYears": 4,
+  "long": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.076,
+   "EQUITY_INTL_EX_US": 0.085,
+   "EQUITY_US": 0.068
+  },
+  "near": {
+   "EQUITY_AU": 0.067,
+   "EQUITY_INTL_EX_AU": 0.079,
+   "EQUITY_INTL_EX_US": 0.072,
+   "EQUITY_US": 0.072
+  },
+  "nearYears": 10,
+  "startYear": 2026
+ },
+ "equityInflationPassThrough": {
+  "EQUITY_AU": -0.0226988312884,
+  "EQUITY_INTL_EX_AU": -0.0226988312884,
+  "EQUITY_INTL_EX_US": -0.0213694679808,
+  "EQUITY_US": -0.0213694679808,
+  "GOLD": -0.0213694679808
+ },
+ "equityMonthShape": {
+  "EQUITY_AU": [
+   0.00685544186512,
+   0.0101742096768,
+   0.0393508616652,
+   -0.0341884955497,
+   -0.0123232160614,
+   0.0201799601344,
+   -0.0287745313486,
+   -0.0300456106946,
+   -0.032010887456,
+   0.0331864661798,
+   0.0359419257535,
+   -0.00834612416439
+  ],
+  "EQUITY_INTL_EX_AU": [
+   -0.00718216585515,
+   0.0220727194274,
+   0.0143350812854,
+   -0.0158467468983,
+   -0.017813685867,
+   0.040343806652,
+   -0.0536820631129,
+   -0.0229748640128,
+   -0.0284479546565,
+   0.0636013428158,
+   0.0218525850294,
+   -0.0162580548074
+  ],
+  "EQUITY_INTL_EX_US": [
+   -0.00917583689499,
+   0.0234667768823,
+   0.0605350507853,
+   -0.0173230538782,
+   -0.0478571913469,
+   0.0122689502512,
+   -0.0659649380689,
+   -0.0564708569542,
+   0.0164719370922,
+   0.0883539757516,
+   -0.00669970091302,
+   0.00239488729353
+  ],
+  "EQUITY_US": [
+   -0.0153175432183,
+   0.0209260093879,
+   0.0321787520619,
+   -0.0141528339114,
+   -0.0208960946569,
+   0.0411610321613,
+   -0.0663983656794,
+   -0.026967256556,
+   -0.0319719692135,
+   0.0763040720365,
+   0.0234349163876,
+   -0.0183007187997
+  ],
+  "GOLD": [
+   -0.225297774604,
+   -0.0867418632469,
+   -0.0543176627425,
+   0.0648976933301,
+   0.20503807673,
+   0.0163595438371,
+   0.0283498965168,
+   0.13071537978,
+   -0.0468869179924,
+   -0.0873991053009,
+   0.0409340647652,
+   0.0143486689281
+  ]
+ },
+ "equityReturnBootstrap": {
+  "index": 128,
+  "remaining": 2,
+  "year": 1999
+ },
+ "equityReturnDev": {
+  "EQUITY_AU": 0.055870098683,
+  "EQUITY_INTL_EX_AU": 0.058458509411,
+  "EQUITY_INTL_EX_US": 0.0552847015074,
+  "EQUITY_US": 0.0401433910086,
+  "GOLD": -0.112466104418
+ },
+ "equityReturnDriftComp": {
+  "EQUITY_AU": 0.0113633875012,
+  "EQUITY_INTL_EX_AU": 0.0105378774449,
+  "EQUITY_INTL_EX_US": 0.0149966128698,
+  "EQUITY_US": 0.0157565576053,
+  "GOLD": 0.0318591311821
+ },
+ "equityReturnMarketDev": 0.0401433910086,
+ "equityReturnMonthShapeNext": {
+  "EQUITY_AU": [
+   0.00685544186512,
+   0.0101742096768,
+   0.0393508616652,
+   -0.0341884955497,
+   -0.0123232160614,
+   0.0201799601344,
+   -0.0287745313486,
+   -0.0300456106946,
+   -0.032010887456,
+   0.0331864661798,
+   0.0359419257535,
+   -0.00834612416439
+  ],
+  "EQUITY_INTL_EX_AU": [
+   -0.00718216585515,
+   0.0220727194274,
+   0.0143350812854,
+   -0.0158467468983,
+   -0.017813685867,
+   0.040343806652,
+   -0.0536820631129,
+   -0.0229748640128,
+   -0.0284479546565,
+   0.0636013428158,
+   0.0218525850294,
+   -0.0162580548074
+  ],
+  "EQUITY_INTL_EX_US": [
+   -0.00917583689499,
+   0.0234667768823,
+   0.0605350507853,
+   -0.0173230538782,
+   -0.0478571913469,
+   0.0122689502512,
+   -0.0659649380689,
+   -0.0564708569542,
+   0.0164719370922,
+   0.0883539757516,
+   -0.00669970091302,
+   0.00239488729353
+  ],
+  "EQUITY_US": [
+   -0.0153175432183,
+   0.0209260093879,
+   0.0321787520619,
+   -0.0141528339114,
+   -0.0208960946569,
+   0.0411610321613,
+   -0.0663983656794,
+   -0.026967256556,
+   -0.0319719692135,
+   0.0763040720365,
+   0.0234349163876,
+   -0.0183007187997
+  ],
+  "GOLD": [
+   -0.225297774604,
+   -0.0867418632469,
+   -0.0543176627425,
+   0.0648976933301,
+   0.20503807673,
+   0.0163595438371,
+   0.0283498965168,
+   0.13071537978,
+   -0.0468869179924,
+   -0.0873991053009,
+   0.0409340647652,
+   0.0143486689281
+  ]
+ },
+ "expenseRebaseRates": {
+  "USD_AUD": 1.55861975515
+ },
+ "expenses": {
+  "discretionary": 1857.04051009,
+  "essential": 4333.09452354
+ },
+ "fixedIncomeAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 103391.15,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 1,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.49233346543,
+    "costBaseByCountry": {
+     "AU": 106882.35
+    },
+    "costBasis": 80000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld2",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 103391.15,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "fixed-income",
+  "stateKey": "fixedIncomeAccount",
+  "type": "brokerage"
+ },
+ "foreignGeneralIncomeYTD": 0,
+ "foreignPassiveIncomeYTD": 0,
+ "ftcCurrentForeignTax": 0,
+ "ftcCurrentGeneral": 0,
+ "ftcCurrentPassive": 0,
+ "ftcCurrentResourced": 0,
+ "ftcPoolGeneral": {
+  "2032": 24142.703037
+ },
+ "ftcPoolPassive": {
+  "2032": 3969.51913258
+ },
+ "ftcPoolResourced": {},
+ "fxAnchorRates": {
+  "USD_AUD": 1.56394431441
+ },
+ "fxBasisMethod": "pro-rata",
+ "fxDeviation": {
+  "USD_AUD": 0
+ },
+ "fxLongRun": {
+  "gap": {
+   "USD_AUD": -0.0966268356891
+  },
+  "speed": 0.114,
+  "startMs": 1793318400000
+ },
+ "fxLongRunShift": {
+  "USD_AUD": -0.0488262829526
+ },
+ "fxPppIndex": {
+  "USD_AUD": 1.02891073317
+ },
+ "inflationAccumulator": {
+  "AU": 1.0542232422,
+  "RESIDENCE": 1.03168917227,
+  "US": 1.02474627009
+ },
+ "inflationDev": {
+  "AU": -0.0226988312884,
+  "US": -0.0213694679808
+ },
+ "inflationFloor": -0.05,
+ "inflationLatent": {
+  "AU": -0.622649855777,
+  "US": -0.714031888674,
+  "g": -1.47012368193
+ },
+ "inflationLatentPrior": {
+  "AU": -0.736212660112,
+  "US": -1.46433208886,
+  "g": -1.73095987086
+ },
+ "inflationPathLedger": {
+  "atMs": 1988150400000,
+  "rates": {
+   "AU": -0.0226988312884,
+   "US": -0.0213694679808
+  },
+  "windows": {
+   "AU": {
+    "rate0": {
+     "AU": -0.0243845774989,
+     "US": -0.025723891849
+    },
+    "startMs": 1972252800000,
+    "sum": {
+     "AU": -387656259.247,
+     "US": -408948143.059
+    },
+    "varied": {}
+   },
+   "US": {
+    "rate0": {
+     "AU": -0.0226988312884,
+     "US": -0.0213694679808
+    },
+    "startMs": 1988150400000,
+    "sum": {},
+    "varied": {}
+   }
+  }
+ },
+ "inflationRates": {
+  "AU": 0.027,
+  "US": 0.023
+ },
+ "iraAccount": {
+  "_bondLadderRungs": 3,
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.05028620265,
+   "auFxBasisRate": 1.49233346543,
+   "costBaseByCountry": {
+    "AU": 239733.55
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 243469.19,
+  "balanceAtResidencyChange": 239733.55,
+  "bondLadderIntent": {
+   "anchorMs": 1814400000000,
+   "couponRate": null,
+   "inflationExpectation": {
+    "mode": "TENOR",
+    "process": {
+     "correlation": 0.35,
+     "floor": -0.05,
+     "globalReversionSpeed": 0.1,
+     "globalShare": 0.4,
+     "globalShareJoint": 0.2,
+     "lowerBound": {
+      "AU": -0.01,
+      "US": -0.01
+     },
+     "model": "HISTORICAL_JOINT",
+     "passThrough": true,
+     "reversionSpeed": {
+      "AU": 0.33,
+      "US": 0.33
+     },
+     "vol": {
+      "AU": 0.03,
+      "US": 0.028
+     }
+    }
+   },
+   "inflationLinked": true,
+   "minSlotBuy": 1000,
+   "rateKey": "FIXED_INCOME_US",
+   "roll": true,
+   "rungs": 3,
+   "spacingYears": 1,
+   "taxExemption": "state",
+   "tipsCouponMode": "MARKET"
+  },
+  "contributionBasis": 150000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 88569.16,
+  "drawdownPriority": 3,
+  "earningsBasis": 96153.21,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.00220204043,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 77168.32,
+    "couponRate": 0.0230668315263,
+    "cpiIndexRatio": 1.00165225962,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 77200.09,
+    "fxBasisRate": null,
+    "id": "ladder-iraAccount-0",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 1/3",
+    "marketValue": 76031.65,
+    "maturityDate": "2034-06-30T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 98.48647845,
+    "purchaseDate": "2031-07-01T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 772.0009,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 71792.76,
+    "couponRate": 0.0196947176782,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 71855,
+    "fxBasisRate": null,
+    "id": "ladder-iraAccount-1",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 2/3",
+    "marketValue": 68148.45,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.8416255,
+    "purchaseDate": "2032-06-30T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 718.55,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.00054474218,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 73611.51,
+    "couponRate": 0.0356280860176,
+    "cpiIndexRatio": 1.00399668063,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 73461.24,
+    "fxBasisRate": null,
+    "id": "ladder-iraAccount-2",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 3/3",
+    "marketValue": 75621.66,
+    "maturityDate": "2033-06-30T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 102.94089781,
+    "purchaseDate": "2030-06-30T18:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 734.6124,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03435273136,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 2372.89,
+    "couponRate": 0.0196947176782,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 2377.68,
+    "fxBasisRate": null,
+    "id": "ladder-iraAccount-absorb-1877558400000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 2255.05,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.84245147,
+    "purchaseDate": "2032-06-30T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 23.7768,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03919418556,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 2846.09,
+    "couponRate": 0.0196947176782,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 2814.22,
+    "fxBasisRate": null,
+    "id": "ladder-iraAccount-absorb-1893456000000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 2669.07,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.84226535,
+    "purchaseDate": "2032-06-30T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 28.1422,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03919418556,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 2884.83,
+    "couponRate": 0.0356267932595,
+    "cpiIndexRatio": 1.00399668063,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 2878.89,
+    "id": "ladder-iraAccount-absorb-1909094400000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 2963.5,
+    "maturityDate": "2033-06-30T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 102.93897995,
+    "purchaseDate": "2030-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 28.7889,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1176.07,
+    "couponRate": 0.0196947176782,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1237.33,
+    "fxBasisRate": null,
+    "id": "ladder-iraAccount-absorb-1924992000000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1173.49,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.84050334,
+    "purchaseDate": "2032-06-30T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.3733,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1176.09,
+    "couponRate": 0.022001520465,
+    "cpiIndexRatio": 1.00228606681,
+    "dividendYield": null,
+    "duration": 2.5,
+    "faceValue": 1235.2,
+    "id": "ladder-iraAccount-absorb-1924992000000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1236.84,
+    "maturityDate": "2033-06-30T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100.13277202,
+    "purchaseDate": "2030-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.352,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1208.52,
+    "couponRate": 0.0196947176782,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1209.53,
+    "fxBasisRate": null,
+    "id": "ladder-iraAccount-absorb-1940630400000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1147.14,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.84179805,
+    "purchaseDate": "2032-06-30T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.0953,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1208.52,
+    "couponRate": 0.0215945691893,
+    "cpiIndexRatio": 1.00165225962,
+    "dividendYield": null,
+    "duration": 2,
+    "faceValue": 1208.2,
+    "id": "ladder-iraAccount-absorb-1940630400000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1208.41,
+    "maturityDate": "2033-06-30T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100.01738123,
+    "purchaseDate": "2031-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.082,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1208.55,
+    "couponRate": 0.0230668315263,
+    "cpiIndexRatio": 1.00165225962,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1208.22,
+    "id": "ladder-iraAccount-absorb-1940630400000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2034",
+    "marketValue": 1189.98,
+    "maturityDate": "2034-06-30T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 98.49034116,
+    "purchaseDate": "2031-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.0822,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1167.79,
+    "couponRate": 0.0196947176782,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1200.99,
+    "fxBasisRate": null,
+    "id": "ladder-iraAccount-absorb-1956528000000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1139.04,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.84175555,
+    "purchaseDate": "2032-06-30T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.0099,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1167.79,
+    "couponRate": 0.0171670327095,
+    "cpiIndexRatio": 1.00132695958,
+    "dividendYield": null,
+    "duration": 1.5,
+    "faceValue": 1200.06,
+    "id": "ladder-iraAccount-absorb-1956528000000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1189.52,
+    "maturityDate": "2033-06-30T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 99.12171058,
+    "purchaseDate": "2031-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.0006,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1167.8,
+    "couponRate": 0.0187054698361,
+    "cpiIndexRatio": 1.00132695958,
+    "dividendYield": null,
+    "duration": 2.5,
+    "faceValue": 1200.07,
+    "id": "ladder-iraAccount-absorb-1956528000000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2034",
+    "marketValue": 1164.68,
+    "maturityDate": "2034-06-30T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 97.05100536,
+    "purchaseDate": "2031-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.0007,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1187.85,
+    "couponRate": 0.0168535730862,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 1,
+    "faceValue": 1188.45,
+    "id": "ladder-iraAccount-absorb-1972252800000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1176.83,
+    "maturityDate": "2033-06-30T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 99.02225588,
+    "purchaseDate": "2032-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 11.8845,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1187.85,
+    "couponRate": 0.0182744011447,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 2,
+    "faceValue": 1188.45,
+    "id": "ladder-iraAccount-absorb-1972252800000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2034",
+    "marketValue": 1151.99,
+    "maturityDate": "2034-06-30T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 96.9321385,
+    "purchaseDate": "2032-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 11.8845,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1187.87,
+    "couponRate": 0.0196910687449,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1188.46,
+    "id": "ladder-iraAccount-absorb-1972252800000-8",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2035",
+    "marketValue": 1127.16,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.84206452,
+    "purchaseDate": "2032-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 11.8846,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 3210.01,
+    "couponRate": 0.0384313008935,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 2.49,
+    "faceValue": 2874.73,
+    "id": "ladder-iraAccount-absorb-1988150400000-8",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2035",
+    "marketValue": 2874.73,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 28.7473,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 60,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "ira",
+  "stateKey": "iraAccount",
+  "targetBand": 0.02,
+  "targetComposition": {
+   "BOND": 1,
+   "CASH": 0,
+   "EQUITY": 0,
+   "GOLD": 0
+  },
+  "type": "ira"
+ },
+ "k401Account": {
+  "_bondLadderRungs": 3,
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.05028620265,
+   "auFxBasisRate": 1.49233346543,
+   "costBaseByCountry": {
+    "AU": 364107.57
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 369435.05,
+  "balanceAtResidencyChange": 364107.57,
+  "bondLadderIntent": {
+   "anchorMs": 1798761600000,
+   "couponRate": null,
+   "inflationExpectation": {
+    "mode": "TENOR",
+    "process": {
+     "correlation": 0.35,
+     "floor": -0.05,
+     "globalReversionSpeed": 0.1,
+     "globalShare": 0.4,
+     "globalShareJoint": 0.2,
+     "lowerBound": {
+      "AU": -0.01,
+      "US": -0.01
+     },
+     "model": "HISTORICAL_JOINT",
+     "passThrough": true,
+     "reversionSpeed": {
+      "AU": 0.33,
+      "US": 0.33
+     },
+     "vol": {
+      "AU": 0.03,
+      "US": 0.028
+     }
+    }
+   },
+   "inflationLinked": true,
+   "minSlotBuy": 1000,
+   "rateKey": "FIXED_INCOME_US",
+   "roll": true,
+   "rungs": 3,
+   "spacingYears": 1,
+   "taxExemption": "state",
+   "tipsCouponMode": "MARKET"
+  },
+  "contributionBasis": 200000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 168419.02,
+  "drawdownPriority": 4,
+  "earningsBasis": 175462.75,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.00637058967,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 115106.71,
+    "couponRate": 0.0228721259689,
+    "cpiIndexRatio": 1.00228606681,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 114834.54,
+    "fxBasisRate": null,
+    "id": "ladder-k401Account-0",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 1/3",
+    "marketValue": 114122.11,
+    "maturityDate": "2033-12-31T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 99.37960304,
+    "purchaseDate": "2031-01-01T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 1148.3454,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.00807918779,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 120381.65,
+    "couponRate": 0.0195462256884,
+    "cpiIndexRatio": 1.00132695958,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 120359.32,
+    "fxBasisRate": null,
+    "id": "ladder-k401Account-1",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 2/3",
+    "marketValue": 115548.44,
+    "maturityDate": "2035-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 96.00290198,
+    "purchaseDate": "2032-01-01T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 1203.5932,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0057002972,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 116701.39,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 116769.72,
+    "fxBasisRate": null,
+    "id": "ladder-k401Account-2",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 3/3",
+    "marketValue": 116769.72,
+    "maturityDate": "2036-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T12:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 1167.6972,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03919418556,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1439.16,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1423.89,
+    "fxBasisRate": null,
+    "id": "ladder-k401Account-absorb-1893456000000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1423.89,
+    "maturityDate": "2036-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T12:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 14.2389,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03919418556,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1746.37,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1749.72,
+    "fxBasisRate": null,
+    "id": "ladder-k401Account-absorb-1909094400000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1749.72,
+    "maturityDate": "2036-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T12:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 17.4972,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1776.84,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1870.42,
+    "fxBasisRate": null,
+    "id": "ladder-k401Account-absorb-1924992000000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1870.42,
+    "maturityDate": "2036-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T12:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 18.7042,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1776.87,
+    "couponRate": 0.0228721259689,
+    "cpiIndexRatio": 1.00228606681,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1866.16,
+    "id": "ladder-k401Account-absorb-1924992000000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1854.58,
+    "maturityDate": "2033-12-31T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 99.37947443,
+    "purchaseDate": "2030-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 18.6616,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1739.47,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1741.93,
+    "fxBasisRate": null,
+    "id": "ladder-k401Account-absorb-1940630400000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1741.93,
+    "maturityDate": "2036-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T12:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 17.4193,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1739.47,
+    "couponRate": 0.0222346673919,
+    "cpiIndexRatio": 1.00165225962,
+    "dividendYield": null,
+    "duration": 2.5,
+    "faceValue": 1739.06,
+    "id": "ladder-k401Account-absorb-1940630400000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1725.96,
+    "maturityDate": "2033-12-31T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 99.24671949,
+    "purchaseDate": "2031-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 17.3906,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1758.52,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1809.57,
+    "fxBasisRate": null,
+    "id": "ladder-k401Account-absorb-1956528000000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1809.57,
+    "maturityDate": "2036-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T12:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 18.0957,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1758.53,
+    "couponRate": 0.018084125423,
+    "cpiIndexRatio": 1.00132695958,
+    "dividendYield": null,
+    "duration": 2,
+    "faceValue": 1807.17,
+    "id": "ladder-k401Account-absorb-1956528000000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1772.38,
+    "maturityDate": "2033-12-31T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 98.07489057,
+    "purchaseDate": "2031-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 18.0717,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1600.65,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1602.33,
+    "fxBasisRate": null,
+    "id": "ladder-k401Account-absorb-1972252800000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1602.33,
+    "maturityDate": "2036-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T12:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 16.0233,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1600.65,
+    "couponRate": 0.017390514033,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 1.5,
+    "faceValue": 1601.45,
+    "id": "ladder-k401Account-absorb-1972252800000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1568.92,
+    "maturityDate": "2033-12-31T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 97.96871585,
+    "purchaseDate": "2032-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 16.0145,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1600.69,
+    "couponRate": 0.0188817015813,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 2.5,
+    "faceValue": 1601.47,
+    "id": "ladder-k401Account-absorb-1972252800000-8",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2035",
+    "marketValue": 1535.47,
+    "maturityDate": "2035-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 95.87878637,
+    "purchaseDate": "2032-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 16.0147,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1615.23,
+    "couponRate": 0.0364981158501,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 1,
+    "faceValue": 1446.53,
+    "id": "ladder-k401Account-absorb-1988150400000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1446.53,
+    "maturityDate": "2033-12-31T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 14.4653,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1615.23,
+    "couponRate": 0.0378513463799,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 2,
+    "faceValue": 1446.53,
+    "id": "ladder-k401Account-absorb-1988150400000-8",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2035",
+    "marketValue": 1446.53,
+    "maturityDate": "2035-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 14.4653,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1615.28,
+    "couponRate": 0.0392443439026,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1446.55,
+    "id": "ladder-k401Account-absorb-1988150400000-9",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2036",
+    "marketValue": 1446.55,
+    "maturityDate": "2036-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 14.4655,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "k401",
+  "stateKey": "k401Account",
+  "targetBand": 0.02,
+  "targetComposition": {
+   "BOND": 1,
+   "CASH": 0,
+   "EQUITY": 0,
+   "GOLD": 0
+  },
+  "type": "401k"
+ },
+ "limitIndexAccumulator": {
+  "AU": 1.06574948628,
+  "US": 1.02097319206
+ },
+ "marketDividendYields": {
+  "EQUITY_AU": 0.0343,
+  "EQUITY_INTL_EX_AU": 0.0147,
+  "EQUITY_INTL_EX_US": 0.0253,
+  "EQUITY_US": 0.011
+ },
+ "marketIndex": {
+  "EQUITY_AU": {
+   "price": 120.345435656,
+   "total": 148.583437878
+  },
+  "EQUITY_INTL_EX_AU": {
+   "price": 291.734491477,
+   "total": 319.593660273
+  },
+  "EQUITY_INTL_EX_US": {
+   "price": 253.550627845,
+   "total": 296.403395095
+  },
+  "EQUITY_US": {
+   "price": 329.478748826,
+   "total": 352.794763694
+  },
+  "GOLD": {
+   "price": 61.3788929408,
+   "total": 61.3788929407
+  }
+ },
+ "marketIndexAsOfMs": 1988064000000,
+ "metrics": {
+  "netLiquidity": 2459744.99,
+  "netWorth": 6121509.82,
+  "offsetAppliedCapacity": 0,
+  "offsetIdleCapacity": 0
+ },
+ "monthlyExpenses": 6190.13503362,
+ "outOfFundsDate": null,
+ "people": {
+  "primary": {
+   "birthDate": "1978-04-15T00:00:00.000Z",
+   "citizen": [
+    "US"
+   ],
+   "id": "primary",
+   "incomeSupportRecipient": false,
+   "iraAnnualContribution": null,
+   "k401AnnualCap": null,
+   "k401DeferralPct": null,
+   "k401EmployerMatchPct": null,
+   "k401MatchTiers": null,
+   "k401NonElectivePct": null,
+   "lifeExpectancy": 90,
+   "monthlyWage": 8197.9701607,
+   "name": "Primary",
+   "residency": "AU",
+   "residencyHistory": [
+    {
+     "country": "US",
+     "fromMs": null
+    },
+    {
+     "country": "AU",
+     "fromMs": 1940630400000
+    }
+   ],
+   "residencySinceMs": 1940630400000,
+   "residencyState": null,
+   "retirementDate": "2040-01-01T00:00:00.000Z",
+   "rothAnnualContribution": null,
+   "selfEmployed": false,
+   "socialSecurityMonthly": 2086.20029432,
+   "ssClaimAge": null,
+   "ssEntitledMs": null,
+   "superAnnualCap": null,
+   "superGuaranteePct": null,
+   "superNonConcessionalContribution": null,
+   "superPersonalDeductibleContribution": null,
+   "superSalarySacrificePct": null,
+   "wageCurrency": "USD",
+   "wageSplits": null,
+   "workCountry": null
+  },
+  "spouse": {
+   "birthDate": "1983-09-22T00:00:00.000Z",
+   "citizen": [
+    "US"
+   ],
+   "id": "spouse",
+   "incomeSupportRecipient": false,
+   "iraAnnualContribution": null,
+   "k401AnnualCap": null,
+   "k401DeferralPct": null,
+   "k401EmployerMatchPct": null,
+   "k401MatchTiers": null,
+   "k401NonElectivePct": null,
+   "lifeExpectancy": 90,
+   "monthlyWage": 4098.98508035,
+   "name": "Spouse",
+   "residency": "AU",
+   "residencyHistory": [
+    {
+     "country": "US",
+     "fromMs": null
+    },
+    {
+     "country": "AU",
+     "fromMs": 1940630400000
+    }
+   ],
+   "residencySinceMs": 1940630400000,
+   "residencyState": null,
+   "retirementDate": "2040-01-01T00:00:00.000Z",
+   "rothAnnualContribution": null,
+   "selfEmployed": false,
+   "socialSecurityMonthly": 1043.10014716,
+   "ssClaimAge": null,
+   "ssEntitledMs": null,
+   "superAnnualCap": null,
+   "superGuaranteePct": null,
+   "superNonConcessionalContribution": null,
+   "superPersonalDeductibleContribution": null,
+   "superSalarySacrificePct": null,
+   "wageCurrency": "USD",
+   "wageSplits": null,
+   "workCountry": null
+  }
+ },
+ "personBirthDate": "1978-04-15T00:00:00.000Z",
+ "priceStepFrom": null,
+ "primeLinks": [
+  {
+   "primeKey": "PRIME_US",
+   "savKey": "SAVINGS_US",
+   "spread": 0,
+   "stateKey": "usSavingsAccount"
+  },
+  {
+   "primeKey": "PRIME_AU",
+   "savKey": "SAVINGS_AU",
+   "spread": 0.0085,
+   "stateKey": "auSavingsAccount"
+  }
+ ],
+ "priorMarkCurve": {
+  "AU": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ],
+  "US": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ]
+ },
+ "priorMarkMs": 1988150400000,
+ "priorMarkRates": {
+  "FIXED_INCOME_AU": 0.0549943837414,
+  "FIXED_INCOME_US": 0.0504535399694,
+  "PRIME_AU": 0.0383827822297,
+  "PRIME_US": 0.0313728620425,
+  "SAVINGS_AU": 0.045,
+  "SAVINGS_AU::auSavingsAccount": 0.0468827822297,
+  "SAVINGS_US": 0.03,
+  "SAVINGS_US::usSavingsAccount": 0.0313728620425
+ },
+ "propertyReturnDev": {},
+ "propertyReturnDriftComp": {},
+ "propertyReturnMarketDev": 0,
+ "rothAccount": {
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.05028620265,
+   "auFxBasisRate": 1.49233346543,
+   "costBaseByCountry": {
+    "AU": 215610.35
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 268714.96,
+  "balanceAtResidencyChange": 215610.35,
+  "contributionBasis": 60000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 121578.81,
+  "drawdownPriority": 5,
+  "earningsBasis": 208714.96,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 40520.02,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld4",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 142952.51,
+    "maturityDate": null,
+    "pricePerUnit": 352.79474632,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 405.20022334,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 88530.53,
+    "couponRate": 0.0295637507251,
+    "dividendYield": null,
+    "duration": 5,
+    "id": "reb-BOND-1972252800000",
+    "issuingState": null,
+    "label": "",
+    "marketValue": 79283.61,
+    "purchaseDate": "2032-07-01T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "taxExemption": "none",
+    "taxLossPartner": null
+   },
+   {
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "costBasis": 1308.65,
+    "couponFrequency": 2,
+    "couponRate": 0.0295637507251,
+    "id": "reinvest-rothAccount-none||FIXED_INCOME_US-2032",
+    "issuingState": null,
+    "label": "Reinvested coupons 2032",
+    "marketValue": 1171.96,
+    "purchaseDate": "2032-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "taxExemption": "none"
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 45306.88,
+    "couponRate": 0.0504535399694,
+    "dividendYield": null,
+    "duration": 5,
+    "id": "reb-BOND-1988150400000",
+    "issuingState": null,
+    "label": "",
+    "marketValue": 45306.88,
+    "purchaseDate": "2033-01-01T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "taxExemption": "none",
+    "taxLossPartner": null
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "roth-ira",
+  "stateKey": "rothAccount",
+  "targetBand": 0.02,
+  "targetComposition": {
+   "BOND": 0.468014322686,
+   "CASH": 0,
+   "EQUITY": 0.531985677314,
+   "GOLD": 0
+  },
+  "type": "roth"
+ },
+ "scenarioFailed": false,
+ "securities": {
+  "sec-auto-EQUITY_AU": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_AU",
+   "idioVol": 0,
+   "name": "Australian market index",
+   "rateKey": "EQUITY_AU",
+   "symbol": ""
+  },
+  "sec-auto-EQUITY_INTL_EX_AU": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_INTL_EX_AU",
+   "idioVol": 0,
+   "name": "International ex-AU market index",
+   "rateKey": "EQUITY_INTL_EX_AU",
+   "symbol": ""
+  },
+  "sec-auto-EQUITY_INTL_EX_US": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_INTL_EX_US",
+   "idioVol": 0,
+   "name": "International ex-US market index",
+   "rateKey": "EQUITY_INTL_EX_US",
+   "symbol": ""
+  },
+  "sec-auto-EQUITY_US": {
+   "beta": 1,
+   "id": "sec-auto-EQUITY_US",
+   "idioVol": 0,
+   "name": "US market index",
+   "rateKey": "EQUITY_US",
+   "symbol": ""
+  }
+ },
+ "securityIndex": {
+  "sec-auto-EQUITY_AU": {
+   "price": 120.345435656,
+   "total": 148.583437878
+  },
+  "sec-auto-EQUITY_INTL_EX_AU": {
+   "price": 291.734491477,
+   "total": 319.593660273
+  },
+  "sec-auto-EQUITY_INTL_EX_US": {
+   "price": 253.550627845,
+   "total": 296.403395095
+  },
+  "sec-auto-EQUITY_US": {
+   "price": 329.478748826,
+   "total": 352.794763694
+  }
+ },
+ "spouseIraAccount": {
+  "_bondLadderRungs": 3,
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.05028620265,
+   "auFxBasisRate": 1.49233346543,
+   "costBaseByCountry": {
+    "AU": 119868.48
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 121759.5,
+  "balanceAtResidencyChange": 119868.48,
+  "bondLadderIntent": {
+   "anchorMs": 1814400000000,
+   "couponRate": null,
+   "inflationExpectation": {
+    "mode": "TENOR",
+    "process": {
+     "correlation": 0.35,
+     "floor": -0.05,
+     "globalReversionSpeed": 0.1,
+     "globalShare": 0.4,
+     "globalShareJoint": 0.2,
+     "lowerBound": {
+      "AU": -0.01,
+      "US": -0.01
+     },
+     "model": "HISTORICAL_JOINT",
+     "passThrough": true,
+     "reversionSpeed": {
+      "AU": 0.33,
+      "US": 0.33
+     },
+     "vol": {
+      "AU": 0.03,
+      "US": 0.028
+     }
+    }
+   },
+   "inflationLinked": true,
+   "minSlotBuy": 1000,
+   "rateKey": "FIXED_INCOME_US",
+   "roll": true,
+   "rungs": 3,
+   "spacingYears": 1,
+   "taxExemption": "state",
+   "tipsCouponMode": "MARKET"
+  },
+  "contributionBasis": 75000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 44293.25,
+  "drawdownPriority": 103,
+  "earningsBasis": 48097.73,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0015648911,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 37996.03,
+    "couponRate": 0.0230668315263,
+    "cpiIndexRatio": 1.00165225962,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 37982.05,
+    "fxBasisRate": null,
+    "id": "ladder-spouseIraAccount-0",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 1/3",
+    "marketValue": 37407.12,
+    "maturityDate": "2034-06-30T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 98.4863113,
+    "purchaseDate": "2031-07-01T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 379.8205,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 35896.34,
+    "couponRate": 0.0196947176782,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 35927.5,
+    "fxBasisRate": null,
+    "id": "ladder-spouseIraAccount-1",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 2/3",
+    "marketValue": 34074.23,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.84163941,
+    "purchaseDate": "2032-06-30T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 359.275,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.00054475952,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 36805.73,
+    "couponRate": 0.0356280860176,
+    "cpiIndexRatio": 1.00399668063,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 36730.63,
+    "fxBasisRate": null,
+    "id": "ladder-spouseIraAccount-2",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 3/3",
+    "marketValue": 37810.73,
+    "maturityDate": "2033-06-30T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 102.94059753,
+    "purchaseDate": "2030-06-30T18:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 367.3063,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03435273136,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1186.45,
+    "couponRate": 0.0196947176782,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1188.84,
+    "fxBasisRate": null,
+    "id": "ladder-spouseIraAccount-absorb-1877558400000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1127.52,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.84203089,
+    "purchaseDate": "2032-06-30T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 11.8884,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03919418556,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1423.02,
+    "couponRate": 0.0196947176782,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1407.11,
+    "fxBasisRate": null,
+    "id": "ladder-spouseIraAccount-absorb-1893456000000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1334.53,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.84191001,
+    "purchaseDate": "2032-06-30T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 14.0711,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03919418556,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1442.45,
+    "couponRate": 0.0356267932595,
+    "cpiIndexRatio": 1.00399668063,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1439.45,
+    "id": "ladder-spouseIraAccount-absorb-1909094400000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1481.79,
+    "maturityDate": "2033-06-30T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 102.94140123,
+    "purchaseDate": "2030-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 14.3945,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1764.14,
+    "couponRate": 0.022001520465,
+    "cpiIndexRatio": 1.00228606681,
+    "dividendYield": null,
+    "duration": 2.5,
+    "faceValue": 1852.77,
+    "id": "ladder-spouseIraAccount-absorb-1924992000000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2033",
+    "marketValue": 1855.27,
+    "maturityDate": "2033-06-30T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100.1349331,
+    "purchaseDate": "2030-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 18.5277,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1813.97,
+    "couponRate": 0.0230668315263,
+    "cpiIndexRatio": 1.00165225962,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1813.49,
+    "id": "ladder-spouseIraAccount-absorb-1940630400000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2034",
+    "marketValue": 1786.1,
+    "maturityDate": "2034-06-30T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 98.48965255,
+    "purchaseDate": "2031-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 18.1349,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1753.1,
+    "couponRate": 0.0187054698361,
+    "cpiIndexRatio": 1.00132695958,
+    "dividendYield": null,
+    "duration": 2.5,
+    "faceValue": 1801.64,
+    "id": "ladder-spouseIraAccount-absorb-1956528000000-7",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2034",
+    "marketValue": 1748.41,
+    "maturityDate": "2034-06-30T18:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 97.04546968,
+    "purchaseDate": "2031-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 18.0164,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1784.51,
+    "couponRate": 0.0196910687449,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1785.44,
+    "id": "ladder-spouseIraAccount-absorb-1972252800000-8",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2035",
+    "marketValue": 1693.32,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 94.8404875,
+    "purchaseDate": "2032-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 17.8544,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1608.49,
+    "couponRate": 0.0384313008935,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 2.49,
+    "faceValue": 1440.48,
+    "id": "ladder-spouseIraAccount-absorb-1988150400000-8",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2035",
+    "marketValue": 1440.48,
+    "maturityDate": "2035-07-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 14.4048,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 60,
+  "minimumBalance": 0,
+  "ownerId": "spouse",
+  "ownershipType": "sole",
+  "role": "ira",
+  "stateKey": "spouseIraAccount",
+  "targetBand": 0.02,
+  "targetComposition": {
+   "BOND": 1,
+   "CASH": 0,
+   "EQUITY": 0,
+   "GOLD": 0
+  },
+  "type": "ira"
+ },
+ "spouseK401Account": {
+  "_bondLadderRungs": 3,
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.05028620265,
+   "auFxBasisRate": 1.49233346543,
+   "costBaseByCountry": {
+    "AU": 309070.97
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 315563.19,
+  "balanceAtResidencyChange": 309070.97,
+  "bondLadderIntent": {
+   "anchorMs": 1893456000000,
+   "couponRate": null,
+   "inflationExpectation": {
+    "mode": "TENOR",
+    "process": {
+     "correlation": 0.35,
+     "floor": -0.05,
+     "globalReversionSpeed": 0.1,
+     "globalShare": 0.4,
+     "globalShareJoint": 0.2,
+     "lowerBound": {
+      "AU": -0.01,
+      "US": -0.01
+     },
+     "model": "HISTORICAL_JOINT",
+     "passThrough": true,
+     "reversionSpeed": {
+      "AU": 0.33,
+      "US": 0.33
+     },
+     "vol": {
+      "AU": 0.03,
+      "US": 0.028
+     }
+    }
+   },
+   "inflationLinked": true,
+   "minSlotBuy": 1000,
+   "rateKey": "FIXED_INCOME_US",
+   "roll": true,
+   "rungs": 3,
+   "spacingYears": 1,
+   "taxExemption": "state",
+   "tipsCouponMode": "MARKET"
+  },
+  "contributionBasis": 100000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 218312.78,
+  "drawdownPriority": 104,
+  "earningsBasis": 218312.78,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.04158423271,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 64290.35,
+    "couponRate": 0.0228721259689,
+    "cpiIndexRatio": 1.00228606681,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 64153.36,
+    "fxBasisRate": null,
+    "id": "ladder-spouseK401Account-0",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 1/3",
+    "marketValue": 63754.7,
+    "maturityDate": "2034-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 99.37858399,
+    "purchaseDate": "2031-01-01T06:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 641.53359245,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.04462864373,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 100078.73,
+    "couponRate": 0.0195462256884,
+    "cpiIndexRatio": 1.00132695958,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 99996.64,
+    "fxBasisRate": null,
+    "id": "ladder-spouseK401Account-1",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 2/3",
+    "marketValue": 95998.24,
+    "maturityDate": "2035-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 96.00146565,
+    "purchaseDate": "2032-01-01T12:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 999.9664,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.03919418556,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 38450.54,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 38403.77,
+    "fxBasisRate": null,
+    "id": "ladder-spouseK401Account-2",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder 3/3",
+    "marketValue": 38403.77,
+    "maturityDate": "2036-01-01T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T18:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 384.0377,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.04472553161,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 26707.37,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 26711.03,
+    "fxBasisRate": null,
+    "id": "ladder-spouseK401Account-absorb-1909094400000-3",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 26711.03,
+    "maturityDate": "2036-01-01T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T18:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 267.1103,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.045161125,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1071.83,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1128.28,
+    "fxBasisRate": null,
+    "id": "ladder-spouseK401Account-absorb-1924992000000-3",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1128.28,
+    "maturityDate": "2036-01-01T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T18:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 11.2828,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05013688122,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 34427.79,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 34429.2,
+    "fxBasisRate": null,
+    "id": "ladder-spouseK401Account-absorb-1940630400000-3",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 34429.2,
+    "maturityDate": "2036-01-01T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T18:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 344.292,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05013687691,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 34427.83,
+    "couponRate": 0.0222357058195,
+    "cpiIndexRatio": 1.00165225962,
+    "dividendYield": null,
+    "duration": 2.51,
+    "faceValue": 34372.45,
+    "id": "ladder-spouseK401Account-absorb-1940630400000-4",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2034",
+    "marketValue": 34112.99,
+    "maturityDate": "2034-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 99.24513762,
+    "purchaseDate": "2031-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 343.72454729,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1360.62,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1400.11,
+    "fxBasisRate": null,
+    "id": "ladder-spouseK401Account-absorb-1956528000000-3",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1400.11,
+    "maturityDate": "2036-01-01T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T18:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 14.0011,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1360.65,
+    "couponRate": 0.0180847727306,
+    "cpiIndexRatio": 1.00132695958,
+    "dividendYield": null,
+    "duration": 2,
+    "faceValue": 1398.27,
+    "id": "ladder-spouseK401Account-absorb-1956528000000-4",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2034",
+    "marketValue": 1371.34,
+    "maturityDate": "2034-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 98.07404865,
+    "purchaseDate": "2031-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 13.9827,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1226.77,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1228.08,
+    "fxBasisRate": null,
+    "id": "ladder-spouseK401Account-absorb-1972252800000-3",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2032",
+    "marketValue": 1228.08,
+    "maturityDate": "2036-01-01T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T18:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.2808,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1226.77,
+    "couponRate": 0.0173915734417,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 1.5,
+    "faceValue": 1227.41,
+    "id": "ladder-spouseK401Account-absorb-1972252800000-4",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2034",
+    "marketValue": 1202.43,
+    "maturityDate": "2034-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 97.96482023,
+    "purchaseDate": "2032-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.2741,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1226.77,
+    "couponRate": 0.0188827022051,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 2.5,
+    "faceValue": 1227.41,
+    "id": "ladder-spouseK401Account-absorb-1972252800000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2035",
+    "marketValue": 1176.78,
+    "maturityDate": "2035-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 95.87505398,
+    "purchaseDate": "2032-06-30T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 12.2741,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 3822.92,
+    "couponRate": 0.0392467552782,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 3822.91,
+    "fxBasisRate": null,
+    "id": "ladder-spouseK401Account-buy-1972252800000-3",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder buy 2032",
+    "marketValue": 3822.91,
+    "maturityDate": "2036-01-01T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T18:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 38.2291,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 3822.92,
+    "couponRate": 0.0173915734417,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 1.5,
+    "faceValue": 3820.82,
+    "id": "ladder-spouseK401Account-buy-1972252800000-4",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder buy 2034",
+    "marketValue": 3743.11,
+    "maturityDate": "2034-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 97.96614339,
+    "purchaseDate": "2032-07-01T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 38.2082,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 3822.92,
+    "couponRate": 0.0188827022051,
+    "cpiIndexRatio": 1.00054751521,
+    "dividendYield": null,
+    "duration": 2.5,
+    "faceValue": 3820.82,
+    "id": "ladder-spouseK401Account-buy-1972252800000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder buy 2035",
+    "marketValue": 3663.25,
+    "maturityDate": "2035-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 95.87601614,
+    "purchaseDate": "2032-07-01T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 38.2082,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1271.83,
+    "couponRate": 0.0364981158501,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 1,
+    "faceValue": 1138.99,
+    "id": "ladder-spouseK401Account-absorb-1988150400000-4",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2034",
+    "marketValue": 1138.99,
+    "maturityDate": "2034-01-01T00:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 11.3899,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1271.83,
+    "couponRate": 0.0378526655769,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 2,
+    "faceValue": 1138.99,
+    "id": "ladder-spouseK401Account-absorb-1988150400000-5",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2035",
+    "marketValue": 1138.99,
+    "maturityDate": "2035-01-01T06:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 11.3899,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": 1.0542232422,
+    "allocation": "BOND",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 1271.83,
+    "couponRate": 0.039245549475,
+    "cpiIndexRatio": 1,
+    "dividendYield": null,
+    "duration": 3,
+    "faceValue": 1138.99,
+    "id": "ladder-spouseK401Account-absorb-1988150400000-6",
+    "inflationLinked": true,
+    "issuingState": null,
+    "label": "Ladder absorb 2036",
+    "marketValue": 1138.99,
+    "maturityDate": "2036-01-01T12:00:00.000Z",
+    "parPerUnit": 100,
+    "pricePerUnit": 100,
+    "purchaseDate": "2032-12-31T00:00:00.000Z",
+    "rateKey": "FIXED_INCOME_US",
+    "rollAtMaturity": true,
+    "rollTermYears": 3,
+    "taxExemption": "state",
+    "taxLossPartner": null,
+    "tipsCouponMode": "MARKET",
+    "units": 11.3899,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "spouse",
+  "ownershipType": "sole",
+  "role": "k401",
+  "stateKey": "spouseK401Account",
+  "targetBand": 0.02,
+  "targetComposition": {
+   "BOND": 1,
+   "CASH": 0,
+   "EQUITY": 0,
+   "GOLD": 0
+  },
+  "type": "401k"
+ },
+ "spouseRothAccount": {
+  "allowsEarlyWithdrawal": true,
+  "auInterest": {
+   "acquisitionDateByCountry": {
+    "AU": 1940630400000
+   },
+   "acquisitionPriceLevel": 1.05028620265,
+   "auFxBasisRate": 1.49233346543,
+   "costBaseByCountry": {
+    "AU": 107805.2
+   },
+   "currency": "USD",
+   "kind": "retirement-interest"
+  },
+  "balance": 141117.95,
+  "balanceAtResidencyChange": 107805.2,
+  "contributionBasis": 30000,
+  "costBaseStepUpByCountry": null,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "derivedIncomeBasis": 13180.28,
+  "drawdownPriority": 105,
+  "earningsBasis": 111117.95,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 40000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld10",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 141117.95,
+    "maturityDate": null,
+    "pricePerUnit": 352.794875,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 400,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 59.5,
+  "minimumBalance": 0,
+  "ownerId": "spouse",
+  "ownershipType": "sole",
+  "role": "roth-ira",
+  "stateKey": "spouseRothAccount",
+  "targetBand": 0.02,
+  "targetComposition": {
+   "BOND": 0,
+   "CASH": 0,
+   "EQUITY": 1,
+   "GOLD": 0
+  },
+  "type": "roth"
+ },
+ "spouseSuperAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 314794.91,
+  "balanceAtResidencyChange": 257386.5,
+  "contributionBasis": 90000,
+  "costBaseStepUpByCountry": null,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "derivedIncomeBasis": 34396.77,
+  "drawdownPriority": 103,
+  "earningsBasis": 224794.91,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 65610.11,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld13",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 77128.69,
+    "maturityDate": null,
+    "pricePerUnit": 120.39283365,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 640.64186929,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 85377.65,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld14",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 237666.22,
+    "maturityDate": null,
+    "pricePerUnit": 292.0959132,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_INTL_EX_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_INTL_EX_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 813.65814878,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 60,
+  "minimumBalance": 0,
+  "ownerId": "spouse",
+  "ownershipType": "sole",
+  "role": "super",
+  "stateKey": "spouseSuperAccount",
+  "targetBand": 0.02,
+  "targetComposition": {
+   "BOND": 0,
+   "CASH": 0,
+   "EQUITY": 1,
+   "GOLD": 0
+  },
+  "type": "super"
+ },
+ "startingRates": {
+  "dev": {
+   "FIXED_INCOME_AU": -0.0021,
+   "FIXED_INCOME_US": 0.0072,
+   "PRIME_AU": 0.012,
+   "PRIME_US": 0.00875
+  },
+  "inflation": {
+   "dev": {
+    "AU": 0.012,
+    "US": 0.0144
+   },
+   "k": {
+    "AU": 0.33,
+    "US": 0.33
+   },
+   "kg": 0.1,
+   "w": 0.2
+  },
+  "speed": 0.3,
+  "startMs": 1793318400000
+ },
+ "stateCapitalGainsYTD": 0,
+ "stateOrdinaryIncomeYTD": 0,
+ "statePensionIncomeYTD": 0,
+ "stateSsIncomeYTD": 0,
+ "superAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 629590.19,
+  "balanceAtResidencyChange": 514773.15,
+  "contributionBasis": 180000,
+  "costBaseStepUpByCountry": null,
+  "country": "AU",
+  "currency": {
+   "code": "AUD",
+   "symbol": "A$"
+  },
+  "derivedIncomeBasis": 68793.56,
+  "drawdownPriority": 3,
+  "earningsBasis": 449590.19,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 131220.45,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld8",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 154257.67,
+    "maturityDate": null,
+    "pricePerUnit": 120.39285043,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 1281.28596879,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 170755.33,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld9",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 475332.52,
+    "maturityDate": null,
+    "pricePerUnit": 292.09590727,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_INTL_EX_AU",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_INTL_EX_AU",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 1627.31660446,
+    "zeroCoupon": false
+   }
+  ],
+  "loanBalance": 0,
+  "minimumAge": 60,
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "super",
+  "stateKey": "superAccount",
+  "targetBand": 0.02,
+  "targetComposition": {
+   "BOND": 0,
+   "CASH": 0,
+   "EQUITY": 1,
+   "GOLD": 0
+  },
+  "type": "super"
+ },
+ "superWithdrawalBlocked": false,
+ "taxBasis": {
+  "AU": {
+   "primary": {
+    "instalmentBase": 177176.84,
+    "year": 2031
+   },
+   "spouse": {
+    "instalmentBase": 73323.35,
+    "year": 2031
+   }
+  },
+  "US": {
+   "agi": 171707.37,
+   "tax": 30696.41,
+   "year": 2032
+  }
+ },
+ "taxInstalmentsPaid": {
+  "AU": 0,
+  "US": 0
+ },
+ "usBondInterestYTD": 0,
+ "usCapitalGainsYTD": 0,
+ "usCollectibleGainsYTD": 0,
+ "usFeieElected": false,
+ "usFilingSingle": false,
+ "usFilingSingleBase": false,
+ "usFxOpeningRate": 1.52,
+ "usHouseProperty": {
+  "accumulatedDepreciation": 0,
+  "acquisitionDate": null,
+  "acquisitionDateByCountry": {
+   "AU": 1940630400000
+  },
+  "acquisitionPriceLevel": 1.05028620265,
+  "annualDepreciationOverride": null,
+  "annualRunningCost": 0,
+  "appreciationRate": 0.04,
+  "appreciationSchedule": null,
+  "auFxBasisRate": 1.49233346543,
+  "balanceAtResidencyChange": 1169858.56,
+  "capitalizeRepairs": 0,
+  "capitalizedImprovements": 0,
+  "claimDownsizerContribution": false,
+  "costBaseByCountry": {
+   "AU": 1169858.56
+  },
+  "costBasis": 800000,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "isPrimaryResidence": true,
+  "kind": "real-property",
+  "landValueRatio": 0.2,
+  "mainResidenceFrom": null,
+  "mainResidenceUntil": null,
+  "market": null,
+  "monthlyMortgage": 0,
+  "monthlyRent": 0,
+  "mortgageBalance": 0,
+  "mortgageInterestRate": 0,
+  "occupancyRate": 0.95,
+  "ownerId": "primary",
+  "owners": [],
+  "ownershipType": "joint",
+  "plannedSaleDate": null,
+  "purchaseDate": null,
+  "purchaseFundFrom": null,
+  "purchasePrice": null,
+  "purchasePriceIsNominal": false,
+  "rentalEnabled": false,
+  "rentalExpenseRatio": 0.25,
+  "repairLambda": 0,
+  "repairMedian": 0,
+  "repairModel": "NONE",
+  "repairProb": 0,
+  "repairSigma": 0.6,
+  "repairValuePct": 0,
+  "runningCostGrowth": 0,
+  "runningCostValuePct": 0,
+  "stateKey": "usHouseProperty",
+  "value": 1265319.02
+ },
+ "usInvestmentInterestCarryforward": 0,
+ "usLongTermCapitalLossCarryforward": 0,
+ "usNegativeIncomeYTD": 0,
+ "usNetInvestmentIncomeYTD": 0,
+ "usOrdinaryIncomeYTD": 0,
+ "usPassiveLossCarryforward": 0,
+ "usPenaltyYTD": 0,
+ "usPersonHousehold": true,
+ "usSavingsAccount": {
+  "allowsEarlyWithdrawal": false,
+  "auFxBasisAud": 578379.10774,
+  "auFxLots": [
+   {
+    "basis": 3714.20919344,
+    "date": "2030-06-30",
+    "units": 2471.55559123
+   },
+   {
+    "basis": 5668.86930631,
+    "date": "2030-06-30",
+    "units": 3772.25
+   },
+   {
+    "basis": 985.721176951,
+    "date": "2030-07-31",
+    "units": 658.36
+   },
+   {
+    "basis": 11295.8921598,
+    "date": "2030-07-31",
+    "units": 7544.49
+   },
+   {
+    "basis": 5647.95356606,
+    "date": "2030-07-31",
+    "units": 3772.25
+   },
+   {
+    "basis": 1009.73686393,
+    "date": "2030-08-31",
+    "units": 674.4
+   },
+   {
+    "basis": 11295.8921598,
+    "date": "2030-08-31",
+    "units": 7544.49
+   },
+   {
+    "basis": 5647.95356606,
+    "date": "2030-08-31",
+    "units": 3772.25
+   },
+   {
+    "basis": 1666.70963754,
+    "date": "2030-09-30",
+    "units": 1113.19
+   },
+   {
+    "basis": 1038.37901429,
+    "date": "2030-09-30",
+    "units": 693.53
+   },
+   {
+    "basis": 11295.8921598,
+    "date": "2030-09-30",
+    "units": 7544.49
+   },
+   {
+    "basis": 5647.95356606,
+    "date": "2030-09-30",
+    "units": 3772.25
+   },
+   {
+    "basis": 1062.54442501,
+    "date": "2030-10-31",
+    "units": 709.67
+   },
+   {
+    "basis": 11295.8921598,
+    "date": "2030-10-31",
+    "units": 7544.49
+   },
+   {
+    "basis": 5647.95356606,
+    "date": "2030-10-31",
+    "units": 3772.25
+   },
+   {
+    "basis": 1086.76972521,
+    "date": "2030-11-30",
+    "units": 725.85
+   },
+   {
+    "basis": 11295.8921598,
+    "date": "2030-11-30",
+    "units": 7544.49
+   },
+   {
+    "basis": 5647.95356606,
+    "date": "2030-11-30",
+    "units": 3772.25
+   },
+   {
+    "basis": 1765.64708115,
+    "date": "2030-12-31",
+    "units": 1179.27
+   },
+   {
+    "basis": 1115.89099153,
+    "date": "2030-12-31",
+    "units": 745.3
+   },
+   {
+    "basis": 11295.8921598,
+    "date": "2030-12-31",
+    "units": 7544.49
+   },
+   {
+    "basis": 5647.95356606,
+    "date": "2030-12-31",
+    "units": 3772.25
+   },
+   {
+    "basis": 1051.9177307,
+    "date": "2031-01-31",
+    "units": 702.56
+   },
+   {
+    "basis": 11326.4870332,
+    "date": "2031-01-31",
+    "units": 7564.79
+   },
+   {
+    "basis": 5663.25100291,
+    "date": "2031-01-31",
+    "units": 3782.4
+   },
+   {
+    "basis": 1075.85898058,
+    "date": "2031-02-28",
+    "units": 718.55
+   },
+   {
+    "basis": 11326.4870332,
+    "date": "2031-02-28",
+    "units": 7564.79
+   },
+   {
+    "basis": 5663.25100291,
+    "date": "2031-02-28",
+    "units": 3782.4
+   },
+   {
+    "basis": 1768.83763479,
+    "date": "2031-03-31",
+    "units": 1181.38
+   },
+   {
+    "basis": 1104.66633816,
+    "date": "2031-03-31",
+    "units": 737.79
+   },
+   {
+    "basis": 11326.4870332,
+    "date": "2031-03-31",
+    "units": 7564.79
+   },
+   {
+    "basis": 5663.25100291,
+    "date": "2031-03-31",
+    "units": 3782.4
+   },
+   {
+    "basis": 1128.77228706,
+    "date": "2031-04-30",
+    "units": 753.89
+   },
+   {
+    "basis": 11326.4870332,
+    "date": "2031-04-30",
+    "units": 7564.79
+   },
+   {
+    "basis": 5663.25100291,
+    "date": "2031-04-30",
+    "units": 3782.4
+   },
+   {
+    "basis": 1152.92315389,
+    "date": "2031-05-31",
+    "units": 770.02
+   },
+   {
+    "basis": 11326.4870332,
+    "date": "2031-05-31",
+    "units": 7564.79
+   },
+   {
+    "basis": 5663.25100291,
+    "date": "2031-05-31",
+    "units": 3782.4
+   },
+   {
+    "basis": 2264.34215226,
+    "date": "2031-06-30",
+    "units": 1512.32
+   },
+   {
+    "basis": 1183.28766593,
+    "date": "2031-06-30",
+    "units": 790.3
+   },
+   {
+    "basis": 11326.4870332,
+    "date": "2031-06-30",
+    "units": 7564.79
+   },
+   {
+    "basis": 5663.25100291,
+    "date": "2031-06-30",
+    "units": 3782.4
+   },
+   {
+    "basis": 1190.80748874,
+    "date": "2031-07-31",
+    "units": 797.95
+   },
+   {
+    "basis": 11289.1892759,
+    "date": "2031-07-31",
+    "units": 7564.79
+   },
+   {
+    "basis": 5644.60209963,
+    "date": "2031-07-31",
+    "units": 3782.4
+   },
+   {
+    "basis": 1239.38294304,
+    "date": "2031-08-31",
+    "units": 830.5
+   },
+   {
+    "basis": 11289.1892759,
+    "date": "2031-08-31",
+    "units": 7564.79
+   },
+   {
+    "basis": 5644.60209963,
+    "date": "2031-08-31",
+    "units": 3782.4
+   },
+   {
+    "basis": 2188.53687372,
+    "date": "2031-09-30",
+    "units": 1466.52
+   },
+   {
+    "basis": 1293.94265453,
+    "date": "2031-09-30",
+    "units": 867.06
+   },
+   {
+    "basis": 11289.1892759,
+    "date": "2031-09-30",
+    "units": 7564.79
+   },
+   {
+    "basis": 5644.60209963,
+    "date": "2031-09-30",
+    "units": 3782.4
+   },
+   {
+    "basis": 1342.78672886,
+    "date": "2031-10-31",
+    "units": 899.79
+   },
+   {
+    "basis": 11289.1892759,
+    "date": "2031-10-31",
+    "units": 7564.79
+   },
+   {
+    "basis": 5644.60209963,
+    "date": "2031-10-31",
+    "units": 3782.4
+   },
+   {
+    "basis": 1391.76511319,
+    "date": "2031-11-30",
+    "units": 932.61
+   },
+   {
+    "basis": 11289.1892759,
+    "date": "2031-11-30",
+    "units": 7564.79
+   },
+   {
+    "basis": 5644.60209963,
+    "date": "2031-11-30",
+    "units": 3782.4
+   },
+   {
+    "basis": 2200.95308815,
+    "date": "2031-12-31",
+    "units": 1474.84
+   },
+   {
+    "basis": 1446.77252473,
+    "date": "2031-12-31",
+    "units": 969.47
+   },
+   {
+    "basis": 11289.1892759,
+    "date": "2031-12-31",
+    "units": 7564.79
+   },
+   {
+    "basis": 5644.60209963,
+    "date": "2031-12-31",
+    "units": 3782.4
+   },
+   {
+    "basis": 1408.082701,
+    "date": "2032-01-31",
+    "units": 943.15
+   },
+   {
+    "basis": 11295.132867,
+    "date": "2032-01-31",
+    "units": 7565.61
+   },
+   {
+    "basis": 5647.57389829,
+    "date": "2032-01-31",
+    "units": 3782.81
+   },
+   {
+    "basis": 1438.37480512,
+    "date": "2032-02-29",
+    "units": 963.44
+   },
+   {
+    "basis": 11295.132867,
+    "date": "2032-02-29",
+    "units": 7565.61
+   },
+   {
+    "basis": 5647.57389829,
+    "date": "2032-02-29",
+    "units": 3782.81
+   },
+   {
+    "basis": 2676.08121621,
+    "date": "2032-03-31",
+    "units": 1792.47
+   },
+   {
+    "basis": 1468.77141626,
+    "date": "2032-03-31",
+    "units": 983.8
+   },
+   {
+    "basis": 11295.132867,
+    "date": "2032-03-31",
+    "units": 7565.61
+   },
+   {
+    "basis": 5647.57389829,
+    "date": "2032-03-31",
+    "units": 3782.81
+   },
+   {
+    "basis": 1492.15112797,
+    "date": "2032-04-30",
+    "units": 999.46
+   },
+   {
+    "basis": 11295.132867,
+    "date": "2032-04-30",
+    "units": 7565.61
+   },
+   {
+    "basis": 5647.57389829,
+    "date": "2032-04-30",
+    "units": 3782.81
+   },
+   {
+    "basis": 1515.5756284,
+    "date": "2032-05-31",
+    "units": 1015.15
+   },
+   {
+    "basis": 11295.132867,
+    "date": "2032-05-31",
+    "units": 7565.61
+   },
+   {
+    "basis": 5647.57389829,
+    "date": "2032-05-31",
+    "units": 3782.81
+   },
+   {
+    "basis": 2639.29474772,
+    "date": "2032-06-30",
+    "units": 1767.83
+   },
+   {
+    "basis": 1546.09167612,
+    "date": "2032-06-30",
+    "units": 1035.59
+   },
+   {
+    "basis": 11295.132867,
+    "date": "2032-06-30",
+    "units": 7565.61
+   },
+   {
+    "basis": 5647.57389829,
+    "date": "2032-06-30",
+    "units": 3782.81
+   },
+   {
+    "basis": 1442.16301021,
+    "date": "2032-07-31",
+    "units": 968.84
+   },
+   {
+    "basis": 11261.7593118,
+    "date": "2032-07-31",
+    "units": 7565.61
+   },
+   {
+    "basis": 5630.88709863,
+    "date": "2032-07-31",
+    "units": 3782.81
+   },
+   {
+    "basis": 1465.11639117,
+    "date": "2032-08-31",
+    "units": 984.26
+   },
+   {
+    "basis": 11261.7593118,
+    "date": "2032-08-31",
+    "units": 7565.61
+   },
+   {
+    "basis": 5630.88709863,
+    "date": "2032-08-31",
+    "units": 3782.81
+   },
+   {
+    "basis": 2194.98031831,
+    "date": "2032-09-30",
+    "units": 1474.58
+   },
+   {
+    "basis": 1493.9346438,
+    "date": "2032-09-30",
+    "units": 1003.62
+   },
+   {
+    "basis": 11261.7593118,
+    "date": "2032-09-30",
+    "units": 7565.61
+   },
+   {
+    "basis": 5630.88709863,
+    "date": "2032-09-30",
+    "units": 3782.81
+   },
+   {
+    "basis": 1517.05176484,
+    "date": "2032-10-31",
+    "units": 1019.15
+   },
+   {
+    "basis": 11261.7593118,
+    "date": "2032-10-31",
+    "units": 7565.61
+   },
+   {
+    "basis": 5630.88709863,
+    "date": "2032-10-31",
+    "units": 3782.81
+   },
+   {
+    "basis": 1540.24331319,
+    "date": "2032-11-30",
+    "units": 1034.73
+   },
+   {
+    "basis": 11261.7593118,
+    "date": "2032-11-30",
+    "units": 7565.61
+   },
+   {
+    "basis": 5630.88709863,
+    "date": "2032-11-30",
+    "units": 3782.81
+   },
+   {
+    "basis": 2614.42284031,
+    "date": "2032-12-31",
+    "units": 1756.36
+   },
+   {
+    "basis": 1570.37148639,
+    "date": "2032-12-31",
+    "units": 1054.97
+   },
+   {
+    "basis": 11261.7593118,
+    "date": "2032-12-31",
+    "units": 7565.61
+   },
+   {
+    "basis": 5630.88709863,
+    "date": "2032-12-31",
+    "units": 3782.81
+   }
+  ],
+  "balance": 387194.085591,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 0,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": null,
+    "acquisitionPriceLevel": null,
+    "allocation": "CASH",
+    "appreciationSchedule": null,
+    "costBaseByCountry": null,
+    "costBasis": 387194.085591,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "hld1",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "",
+    "marketValue": 387194.085591,
+    "maturityDate": null,
+    "purchaseDate": null,
+    "rateKey": "SAVINGS_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "zeroCoupon": false
+   }
+  ],
+  "minimumBalance": 3000,
+  "ownerId": "primary",
+  "ownershipType": "joint",
+  "role": "us-savings",
+  "stateKey": "usSavingsAccount",
+  "type": "savings"
+ },
+ "usSeEarningsYTD": 0,
+ "usSection988DisallowedLossYTD": 0,
+ "usSection988GainYTD": 0,
+ "usShortTermCapitalLossCarryforward": 0,
+ "usSourceCapGainsAudYTD": 0,
+ "usSourceCapGainsUsdYTD": 0,
+ "usSourceDividendsUsdYTD": 0,
+ "usSourceGeneralUsdYTD": 0,
+ "usSourceInterestUsdYTD": 0,
+ "usSourceOrdinaryAudYTD": 0,
+ "usSourceOrdinaryUsdYTD": 0,
+ "usSourcePassiveUsdYTD": 0,
+ "usSourceRealCapGainsAudYTD": 0,
+ "usSsWagesByPersonYTD": {
+  "primary": 0,
+  "spouse": 0
+ },
+ "usSsWagesYTD": 0,
+ "usStockAccount": {
+  "allowsEarlyWithdrawal": false,
+  "balance": 446378.35,
+  "country": "US",
+  "currency": {
+   "code": "USD",
+   "symbol": "$"
+  },
+  "drawdownPriority": 2,
+  "holdings": [
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.49233346543,
+    "costBaseByCountry": {
+     "AU": 138167.31
+    },
+    "costBasis": 65000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "h-us-equity",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "US Equity (Domestic)",
+    "marketValue": 177918.49,
+    "maturityDate": null,
+    "pricePerUnit": 329.47868519,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 540,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.49233346543,
+    "costBaseByCountry": {
+     "AU": 85165.41
+    },
+    "costBasis": 25000,
+    "couponFrequency": 2,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "faceValue": null,
+    "fxBasisRate": null,
+    "id": "h-intl-equity",
+    "inflationLinked": false,
+    "issuingState": null,
+    "label": "International Equity (ex-US)",
+    "marketValue": 91278.33,
+    "maturityDate": null,
+    "pricePerUnit": 253.55091667,
+    "purchaseDate": null,
+    "rateKey": "EQUITY_INTL_EX_US",
+    "rollAtMaturity": false,
+    "rollTermYears": null,
+    "securityId": "sec-auto-EQUITY_INTL_EX_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 360,
+    "zeroCoupon": false
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.49233346543,
+    "costBaseByCountry": {
+     "AU": 90939.81
+    },
+    "costBasis": 36780.39,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "id": "reb-EQUITY-1798761600000",
+    "issuingState": null,
+    "label": "",
+    "marketValue": 117103.5,
+    "pricePerUnit": 329.47890025,
+    "purchaseDate": "2027-01-01T00:00:00.000Z",
+    "rateKey": "EQUITY_US",
+    "securityId": "sec-auto-EQUITY_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 355.42033165
+   },
+   {
+    "acquisitionDateByCountry": {
+     "AU": 1940630400000
+    },
+    "acquisitionPriceLevel": 1.05028620265,
+    "allocation": "EQUITY",
+    "appreciationSchedule": null,
+    "auFxBasisRate": 1.49233346543,
+    "costBaseByCountry": {
+     "AU": 56054.6
+    },
+    "costBasis": 23219.61,
+    "couponRate": null,
+    "dividendYield": null,
+    "duration": null,
+    "id": "reb-EQUITY-1798761600000-2",
+    "issuingState": null,
+    "label": "",
+    "marketValue": 60078.03,
+    "pricePerUnit": 253.55062164,
+    "purchaseDate": "2027-01-01T00:00:00.000Z",
+    "rateKey": "EQUITY_INTL_EX_US",
+    "securityId": "sec-auto-EQUITY_INTL_EX_US",
+    "taxExemption": "none",
+    "taxLossPartner": null,
+    "units": 236.94688505
+   }
+  ],
+  "minimumBalance": 0,
+  "ownerId": "primary",
+  "ownershipType": "sole",
+  "role": "us-stock",
+  "stateKey": "usStockAccount",
+  "targetBand": 0.1,
+  "targetComposition": {
+   "BOND": 0,
+   "CASH": 0,
+   "EQUITY": 1,
+   "GOLD": 0
+  },
+  "type": "brokerage"
+ },
+ "usTaxPaidOnUsSourceAud": 28900.9868861,
+ "usWithheldYTD": 0,
+ "withinTierDraw": "SEQUENTIAL",
+ "yieldCurve": {
+  "AU": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ],
+  "US": [
+   {
+    "spread": -0.01,
+    "tenor": 1
+   },
+   {
+    "spread": 0,
+    "tenor": 5
+   },
+   {
+    "spread": 0.006,
+    "tenor": 10
+   },
+   {
+    "spread": 0.012,
+    "tenor": 30
+   }
+  ]
+ },
+ "yieldCurveLevelDev": {
+  "AU": 0.00732387063157,
+  "US": 0.00732387063157
+ }
+}

@@ -14,7 +14,7 @@ stamps:
   param:bondLadderInflationLinked: 0faa3b
   param:bondLadderCouponRate: 134598
   param:bondLadderTipsCouponMode: 0be755
-  param:bondLadderTipsExpectedInflation: f4594c
+  param:bondLadderTipsExpectedInflation: 5af8b5
   param:bondLadderMinSlotBuy: 01409f
   panel:holdings: 962055
 ---
@@ -55,7 +55,7 @@ once it breaks. Pin a coupon instead to model bonds bought at a known yield and 
 to it.
 
 Which inflation counts matters. A market prices the inflation it expects over the
-bond's life, so in a hot year a one-year rung assumes the heat continues and a
+bond's life, so after a hot year a one-year rung assumes the heat continues and a
 ten-year rung assumes it mostly passes. The default does the same, with the inflation
 path's own persistence. The older rule, last year's rate for every rung, gave a
 windfall at a shock's onset and a deeply negative coupon after any spike.

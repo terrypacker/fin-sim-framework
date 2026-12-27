@@ -439,7 +439,7 @@
   "type": "savings"
  },
  "cpiAccumulator": {
-  "AU": 3.12090241239,
+  "AU": 3.06276382965,
   "US": 2.69179991327
  },
  "cpiRates": {},
@@ -531,7 +531,7 @@
  "ftcPoolPassive": {},
  "ftcPoolResourced": {},
  "inflationAccumulator": {
-  "AU": 3.12090241239,
+  "AU": 3.06276382965,
   "RESIDENCE": 2.69179991327,
   "US": 2.69179991327
  },
@@ -620,7 +620,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.40813612141,
+    "acquisitionPriceLevel": 1.38233400209,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -649,7 +649,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.65735101076,
+    "acquisitionPriceLevel": 1.62647659492,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -678,7 +678,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.87153493049,
+    "acquisitionPriceLevel": 1.83667053102,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -766,7 +766,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.39045148077,
+    "acquisitionPriceLevel": 1.36520484102,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -795,7 +795,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.82120525912,
+    "acquisitionPriceLevel": 1.78727843968,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -916,6 +916,7 @@
   }
  },
  "personBirthDate": "1981-07-01T00:00:00.000Z",
+ "priceStepFrom": null,
  "primeLinks": [
   {
    "primeKey": "PRIME_US",
@@ -1029,7 +1030,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.4485705681,
+    "acquisitionPriceLevel": 1.42199558629,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -1058,7 +1059,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.82120525912,
+    "acquisitionPriceLevel": 1.78727843968,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,

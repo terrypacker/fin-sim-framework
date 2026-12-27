@@ -125,7 +125,7 @@ import { EQUITY_YEAR_OPEN_ORDER, buildEquityYearOpenSeries, EquityYearOpenHandle
 import { HISTORICAL_EQUITY_RETURNS } from './finance/economic-regimes/historical-equity-returns.js';
 import { HISTORICAL_GOLD_RETURNS } from './finance/economic-regimes/historical-gold.js';
 import { HISTORICAL_MACRO } from './finance/economic-regimes/historical-macro.js';
-import { INFLATION_LEDGER_WINDOWS, openInflationLedger, accrueInflationLedger, creditedInflationRate, resetInflationLedgerWindow } from './finance/economic-regimes/inflation-ledger.js';
+import { INFLATION_LEDGER_WINDOWS, openingPriceWindows, priceStepShare, calendarYears, priceLevelAt, openInflationLedger, accrueInflationLedger, creditedInflationRate, advancePathLedger, resetInflationLedgerWindow } from './finance/economic-regimes/inflation-ledger.js';
 import { InflationPathReducer } from './finance/economic-regimes/inflation-path-reducer.js';
 import { InflationStepReducer } from './finance/economic-regimes/inflation-step-reducer.js';
 import { INFLATION_MODEL_IDS, INFLATION_MODEL_LABELS, HISTORICAL_JOINT_WINDOW, jointInflationActive, jointWindowIndex, skewedInflationDeviation, combineInflationLatent, expectedInflationDeviation, inflationProcessConfig, InflationTickHandler } from './finance/economic-regimes/inflation-tick-handler.js';
@@ -1346,9 +1346,14 @@ export const Finance = {
   HISTORICAL_GOLD_RETURNS,
   HISTORICAL_MACRO,
   INFLATION_LEDGER_WINDOWS,
+  openingPriceWindows,
+  priceStepShare,
+  calendarYears,
+  priceLevelAt,
   openInflationLedger,
   accrueInflationLedger,
   creditedInflationRate,
+  advancePathLedger,
   resetInflationLedgerWindow,
   InflationPathReducer,
   InflationStepReducer,

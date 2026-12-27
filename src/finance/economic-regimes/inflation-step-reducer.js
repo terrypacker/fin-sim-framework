@@ -48,7 +48,12 @@ export class InflationStepReducer extends Reducer {
     if (action?.deviation == null) return this.newState(state);
     const next = { inflationDev: { ...action.deviation } };
     // The global and per-country latent factors the next tick walks (design 103 §10).
-    if (action.latent != null) next.inflationLatent = { ...action.latent };
+    // `inflationLatentPrior` is where the path stood at the end of the finished year: all a
+    // forecast may know while the drawn year is still running (design 154 §4 Q4).
+    if (action.latent != null) {
+      next.inflationLatentPrior = { g: 0, US: 0, AU: 0, ...state.inflationLatent };
+      next.inflationLatent      = { ...action.latent };
+    }
     if (typeof action.floor === 'number') next.inflationFloor = action.floor;
     if (action.passThrough) {
       next.equityInflationPassThrough = {

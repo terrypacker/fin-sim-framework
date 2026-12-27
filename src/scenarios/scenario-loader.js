@@ -123,6 +123,7 @@ export const TOOLSET_DERIVED_STATE_KEYS = Object.freeze([
   'drawdownSecurityOrder',                    // only when it names a security
   'failureExcusedFrom',                       // #819: only under AMORTIZED spending
   'equityAnchor',                             // design 141 §4.2: only while the two anchors differ
+  'priceStepFrom',                            // design 154: only for a start part-way through a price window
   'startingRates',                            // design 141 §5: only while a rate starts off its level
   'fxLongRun',                                // design 141 §7: only with a long run apart from the start
   'hedgeOverlay', 'shockArrivals',            // designs 120 and 126 §3.5

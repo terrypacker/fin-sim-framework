@@ -13,8 +13,8 @@
  *
  * PPP-1  equal inflation in both countries: the rate never moves and no fxPppIndex key is
  *        written, so the run is byte-identical to one without the reducer
- * PPP-2  AU 5% / US 3%: after each sampling advance the index is exactly AU ÷ US accumulator
- *        and the rate is the authored rate × that index (NONE process); a plan starting in
+ * PPP-2  AU 5% / US 3%: after each sampling advance the index is the AU ÷ US price level at that
+ *        date and the rate is the authored rate × that index (NONE process); a plan starting in
  *        January samples on the US advance, one starting in July–December on the AU one
  * PPP-3  fxPurchasingPowerParity false: the same gap leaves the rate at the authored level
  * PPP-4  a fresh anchor is (base + regime drift) × index, so regime drift scales with the
@@ -120,7 +120,13 @@ test('PPP-2: a gap moves the rate by exactly the accumulator ratio, sampled once
   // Jan start: sampled after each 1 Jan US advance, applied at the next fresh anchor (1 Jul)
   const febs = path.filter(p => (p.m % 12) === 1 && p.m > 1);
   assert.ok(febs.length >= 4);
-  for (const p of febs) assert.equal(p.idx, p.au / p.us, `month ${p.m}: index is AU ÷ US`);
+  // Both levels are read at 1 January, so n years in the ratio is n whole years of the gap,
+  // though the AU index itself last stepped six months earlier (design 154).
+  for (const p of febs) {
+    const n = (p.m - 1) / 12;
+    assert.ok(Math.abs(p.idx - (1.05 / 1.03) ** n) < 1e-12, `month ${p.m}: ${p.idx}`);
+    assert.ok(Math.abs(p.au - 1.05 ** (n - 0.5)) < 1e-12, `month ${p.m}: the AU index is half a year behind`);
+  }
   for (const p of path.filter(p => (p.m % 12) === 7 && p.m > 12)) {
     const idx = path.find(q => q.m === p.m - 6).idx;
     assert.equal(p.rate, 1.55 * idx, `month ${p.m}: authored × the January index`);
@@ -134,6 +140,15 @@ test('PPP-2: a gap moves the rate by exactly the accumulator ratio, sampled once
 test('PPP-3: the switch off pins the rate', () => {
   const path = walk(loadScenario(makeConfig({ us: 0.03, au: 0.05, ppp: false })));
   for (const p of path) {
+    assert.equal(p.rate, 1.55, `month ${p.m}`);
+    assert.equal(p.idx, undefined);
+  }
+});
+
+test('PPP-3b: with inflation adjustment off, no price level moves and neither does the rate', () => {
+  const cfg = makeConfig({ us: 0.03, au: 0.05 });
+  cfg.parameters.inflationAdjust = false;
+  for (const p of walk(loadScenario(cfg))) {
     assert.equal(p.rate, 1.55, `month ${p.m}`);
     assert.equal(p.idx, undefined);
   }

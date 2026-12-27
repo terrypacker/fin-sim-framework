@@ -72,7 +72,7 @@
    "accumulatedDepreciation": 0,
    "applied": false,
    "capitalizedImprovements": 0,
-   "priceLevel": 1.07628196845,
+   "priceLevel": 1.05623215593,
    "reason": "not-au-resident",
    "value": 1040000
   },
@@ -159,8 +159,8 @@
   "spouse": 0
  },
  "auPersonNrWithholdingInterestYTD": {
-  "primary": 3299.115,
-  "spouse": 3261.075
+  "primary": 3298.775,
+  "spouse": 3260.735
  },
  "auPersonNrWithholdingUnfrankedDividendYTD": {
   "primary": 0,
@@ -197,15 +197,15 @@
  "auRealCapitalGainsYTD": 0,
  "auSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "balance": 211804.19,
+  "balance": 211785.36,
   "country": "AU",
   "currency": {
    "code": "AUD",
    "symbol": "A$"
   },
   "drawdownPriority": 0,
-  "fxBasisRate": 1.50199715041,
-  "fxBasisUsd": 141015.041169,
+  "fxBasisRate": 1.50172570712,
+  "fxBasisUsd": 141027.991328,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -213,7 +213,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 211804.191816,
+    "costBasis": 211785.363981,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -224,7 +224,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 211804.191816,
+    "marketValue": 211785.363981,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_AU",
@@ -269,7 +269,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
-    "fxBasisRate": 1.4232742207,
+    "fxBasisRate": 1.4225548949,
     "id": "fund",
     "inflationLinked": false,
     "issuingState": null,
@@ -286,7 +286,7 @@
     "taxLossPartner": null,
     "units": 319.56488309,
     "usPficStepUp": 9189.71,
-    "usPficUnreversed": 857.28,
+    "usPficUnreversed": 864.09,
     "zeroCoupon": false
    },
    {
@@ -306,7 +306,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
-    "fxBasisRate": 1.4610969846,
+    "fxBasisRate": 1.4606628446,
     "id": "reinvest-auStockAccount-VAS|EQUITY|none||-2025",
     "inflationLinked": false,
     "issuingState": null,
@@ -323,12 +323,12 @@
     "taxLossPartner": null,
     "units": 10.2032551,
     "usPficStepUp": 17.01,
-    "usPficUnreversed": 27.38,
+    "usPficUnreversed": 27.59,
     "zeroCoupon": false
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.03832511462,
+    "acquisitionPriceLevel": 1.01898239171,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "auElected": {
@@ -343,7 +343,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
-    "fxBasisRate": 1.4545375793,
+    "fxBasisRate": 1.4541012176,
     "id": "reinvest-auStockAccount-VAS|EQUITY|none||-2026",
     "inflationLinked": false,
     "issuingState": null,
@@ -360,12 +360,12 @@
     "taxLossPartner": null,
     "units": 10.37665987,
     "usPficStepUp": 2.73,
-    "usPficUnreversed": 27.84,
+    "usPficUnreversed": 28.06,
     "zeroCoupon": false
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.03832511462,
+    "acquisitionPriceLevel": 1.01898239171,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -375,7 +375,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
-    "fxBasisRate": 1.4718653904,
+    "fxBasisRate": 1.4714328261,
     "id": "reinvest-auStockAccount-VAS|EQUITY|none||-2026-2",
     "inflationLinked": false,
     "issuingState": null,
@@ -391,12 +391,12 @@
     "taxExemption": "none",
     "taxLossPartner": null,
     "units": 10.55314628,
-    "usPficUnreversed": 16.12,
+    "usPficUnreversed": 16.34,
     "zeroCoupon": false
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.05623215593,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -406,7 +406,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
-    "fxBasisRate": 1.494726379,
+    "fxBasisRate": 1.4942785672,
     "id": "reinvest-auStockAccount-VAS|EQUITY|none||-2027",
     "inflationLinked": false,
     "issuingState": null,
@@ -622,7 +622,7 @@
   "value": 583200
  },
  "cpiAccumulator": {
-  "AU": 1.07628196845,
+  "AU": 1.05623215593,
   "US": 1.07028670915
  },
  "cpiRates": {},
@@ -665,7 +665,7 @@
  "effectiveAppreciationRates": {},
  "effectiveDividendAdjustments": {},
  "effectiveExchangeRates": {
-  "USD_AUD": 1.49394064418
+  "USD_AUD": 1.49349172248
  },
  "effectiveFxFees": {
   "USD_AUD": 15
@@ -715,8 +715,8 @@
  "equityReturnDriftComp": {},
  "equityReturnMarketDev": 0,
  "expenses": {
-  "discretionary": 1925.35843352,
-  "essential": 4492.50301154
+  "discretionary": 1925.93716802,
+  "essential": 4493.85339204
  },
  "fixedIncomeAccount": {
   "allowsEarlyWithdrawal": false,
@@ -770,7 +770,7 @@
   "type": "brokerage"
  },
  "foreignGeneralIncomeYTD": 94988.9133783,
- "foreignPassiveIncomeYTD": 12142.7971487,
+ "foreignPassiveIncomeYTD": 12143.900071,
  "ftcCurrentForeignTax": 6323.61948007,
  "ftcCurrentGeneral": 0,
  "ftcCurrentPassive": 0,
@@ -779,7 +779,7 @@
  "ftcPoolPassive": {},
  "ftcPoolResourced": {},
  "fxAnchorRates": {
-  "USD_AUD": 1.52364458502
+  "USD_AUD": 1.52318673743
  },
  "fxBasisMethod": "pro-rata",
  "fxDeviation": {
@@ -796,11 +796,11 @@
   "USD_AUD": -0.0196878616792
  },
  "fxPppIndex": {
-  "USD_AUD": 1.00560154513
+  "USD_AUD": 1.00425416634
  },
  "inflationAccumulator": {
-  "AU": 1.07628196845,
-  "RESIDENCE": 1.06964357418,
+  "AU": 1.05623215593,
+  "RESIDENCE": 1.06996509334,
   "US": 1.07028670915
  },
  "inflationRates": {
@@ -955,7 +955,7 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionPriceLevel": 1.01903506442,
+    "acquisitionPriceLevel": 1.00951728623,
     "allocation": "BOND",
     "costBasis": 4859.04,
     "couponFrequency": 2,
@@ -969,7 +969,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.05721970982,
+    "acquisitionPriceLevel": 1.03752500379,
     "allocation": "BOND",
     "costBasis": 5127.94,
     "couponFrequency": 2,
@@ -1026,12 +1026,12 @@
  },
  "marketIndexAsOfMs": 1838073600000,
  "metrics": {
-  "netLiquidity": 1432190.91,
-  "netWorth": 4222987.48,
+  "netLiquidity": 1432229.01,
+  "netWorth": 4223332.15,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
- "monthlyExpenses": 6417.86144505,
+ "monthlyExpenses": 6419.79056005,
  "outOfFundsDate": null,
  "people": {
   "primary": {
@@ -1124,6 +1124,7 @@
   }
  },
  "personBirthDate": "1978-04-15T00:00:00.000Z",
+ "priceStepFrom": null,
  "primeLinks": [
   {
    "primeKey": "PRIME_US",
@@ -1721,7 +1722,7 @@
   "AU": 0
  },
  "usBondInterestYTD": 3610.69,
- "usCapitalGainsYTD": 8064.45694273,
+ "usCapitalGainsYTD": 8064.45715012,
  "usCollectibleGainsYTD": 0,
  "usFeieElected": false,
  "usFilingSingle": false,
@@ -1740,8 +1741,8 @@
    "accumulatedDepreciation": 0,
    "applied": false,
    "capitalizedImprovements": 0,
-   "fxRate": 1.50075038182,
-   "priceLevel": 1.07628196845,
+   "fxRate": 1.50029941383,
+   "priceLevel": 1.05623215593,
    "reason": "not-au-resident",
    "value": 1040000
   },
@@ -1794,8 +1795,8 @@
   "value": 1081600
  },
  "usNegativeIncomeYTD": 0,
- "usNetInvestmentIncomeYTD": 31958.8997242,
- "usOrdinaryIncomeYTD": 252295.56661,
+ "usNetInvestmentIncomeYTD": 31973.4111262,
+ "usOrdinaryIncomeYTD": 252332.826134,
  "usPenaltyYTD": 0,
  "usPersonHousehold": false,
  "usPficArrivals": {
@@ -1807,13 +1808,13 @@
    ]
   ]
  },
- "usPficInclusionYTD": 1878.41257552,
+ "usPficInclusionYTD": 1891.91105517,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "auFxBasisAud": 4481.82193255,
+  "auFxBasisAud": 4480.47516744,
   "auFxLots": [
    {
-    "basis": 4481.82193255,
+    "basis": 4480.47516744,
     "date": "2028-03-31",
     "units": 3000
    }

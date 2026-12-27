@@ -848,6 +848,33 @@ export const GOLDEN_SPECS = [
     },
   },
   {
+    name:        'joint-history-mid-year-start',
+    description:
+      'Design 154 (#898, #901), and the first golden with the random paths on: inflation, '
+      + 'shares and yields replay the same historical years (design 103 §5), prime follows '
+      + 'inflation (104), and a TIPS ladder rolls at the market real yield (121 §8, 125). It '
+      + 'starts on 30 October, so the first price step in each country credits a stub while '
+      + 'brackets and Social Security take the whole year. A price step crediting the coming '
+      + 'year\'s draw, or a TIPS yield that knows it, shows here.',
+    params: {
+      equityReturnStochastic: true, equityReturnModel: 'HISTORICAL_BOOTSTRAP',
+      inflationStochastic:    true, inflationModel:    'HISTORICAL_JOINT',
+      yieldCurveStochastic:   true, primeRateMode:     'INFLATION_LINKED',
+      randomSeed:             7,
+      behavioralStrategies:      ['BOND_LADDER', 'TARGET_ALLOCATION'],
+      allocationStrategy:        'STATIC',
+      allocationSchedule:        'STATIC',
+      rebalanceTargetAllocation: { EQUITY: 0.6, BOND: 0.4, CASH: 0, GOLD: 0 },
+      bondLadderRole:            ['k401', 'ira'],
+      bondLadderRungs:           3,
+      bondLadderSpacingYears:    1,
+      bondLadderRoll:            true,
+      bondLadderInflationLinked: true,
+    },
+    simStart: new Date(Date.UTC(2026, 9, 30)),
+    simEnd:   new Date(Date.UTC(2033, 0, 2)),
+  },
+  {
     name:        'farm-demo',
     cls:         FarmScenario,
     description:

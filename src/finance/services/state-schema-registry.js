@@ -818,7 +818,10 @@ export class StateSchemaRegistry {
     this.registerPattern('inflationDev.*',               ParameterValueType.rate());
     // The standardized global and per-country inflation factors (design 103 §10).
     this.registerPattern('inflationLatent.*',            ParameterValueType.decimal(4));
+    this.registerPattern('inflationLatentPrior.*',       ParameterValueType.decimal(4));
     this.register('inflationFloor',                      ParameterValueType.rate());
+    // Design 154 — where a run's first price window opened, until its first step.
+    this.registerPattern('priceStepFrom.*',              ParameterValueType.date());
     // The inflation ledger (inflation-ledger.js): the regime inflation rate in force, and
     // per advance window its start, opening rate and time integral (rate × ms).
     this.register('inflationLedger.atMs',                ParameterValueType.date());
@@ -826,6 +829,12 @@ export class StateSchemaRegistry {
     this.registerPattern('inflationLedger.windows.*.startMs', ParameterValueType.date());
     this.registerPattern('inflationLedger.windows.*.rate0.*', ParameterValueType.rate());
     this.registerPattern('inflationLedger.windows.*.sum.*',   ParameterValueType.decimal(4));
+    // The random path's ledger, the same shape (design 154 D1).
+    this.register('inflationPathLedger.atMs',                ParameterValueType.date());
+    this.registerPattern('inflationPathLedger.rates.*',      ParameterValueType.rate());
+    this.registerPattern('inflationPathLedger.windows.*.startMs', ParameterValueType.date());
+    this.registerPattern('inflationPathLedger.windows.*.rate0.*', ParameterValueType.rate());
+    this.registerPattern('inflationPathLedger.windows.*.sum.*',   ParameterValueType.decimal(4));
     this.registerPattern('equityInflationPassThrough.*', ParameterValueType.rate());
     // The prime rate's response to inflation (design 104).
     this.registerPattern('primeDev.*',                   ParameterValueType.rate());

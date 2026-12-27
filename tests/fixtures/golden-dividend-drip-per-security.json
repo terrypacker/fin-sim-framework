@@ -20,7 +20,7 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -70,7 +70,7 @@
    "accumulatedDepreciation": 0,
    "applied": false,
    "capitalizedImprovements": 0,
-   "priceLevel": 1.07628196845,
+   "priceLevel": 1.05623215593,
    "reason": "not-au-resident",
    "value": 1040000
   },
@@ -166,8 +166,8 @@
   "spouse": 0
  },
  "auPersonOrdinaryIncomeYTD": {
-  "primary": 101678.673595,
-  "spouse": 42051.7836046
+  "primary": 101253.640908,
+  "spouse": 41804.5595062
  },
  "auPersonRealCapitalGainsYTD": {
   "primary": 0,
@@ -186,8 +186,8 @@
   "spouse": 0
  },
  "auPersonUsSourceOrdinaryAudYTD": {
-  "primary": 99217.6247617,
-  "spouse": 42478.2593973
+  "primary": 98890.8315692,
+  "spouse": 42327.1145049
  },
  "auPersonUsSourceRealCapGainsAudYTD": {
   "primary": 0,
@@ -203,8 +203,8 @@
    "symbol": "A$"
   },
   "drawdownPriority": 0,
-  "fxBasisRate": 1.47291262389,
-  "fxBasisUsd": 2044.7105627,
+  "fxBasisRate": 1.4676717968,
+  "fxBasisUsd": 2052.01190523,
   "holdings": [
    {
     "acquisitionDateByCountry": null,
@@ -212,7 +212,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 3011.6803879,
+    "costBasis": 3011.68132412,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -223,7 +223,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 3011.6803879,
+    "marketValue": 3011.68132412,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_AU",
@@ -255,7 +255,7 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -289,7 +289,7 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -301,7 +301,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
-    "fxBasisRate": 1.4961568615,
+    "fxBasisRate": 1.494792217,
     "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2025",
     "inflationLinked": false,
     "issuingState": null,
@@ -323,7 +323,7 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -335,7 +335,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
-    "fxBasisRate": 1.4777663864,
+    "fxBasisRate": 1.473731396,
     "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2030",
     "inflationLinked": false,
     "issuingState": null,
@@ -355,7 +355,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -365,7 +365,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
-    "fxBasisRate": 1.4738638892,
+    "fxBasisRate": 1.469154809,
     "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2031",
     "inflationLinked": false,
     "issuingState": null,
@@ -385,7 +385,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.26232959298,
+    "acquisitionPriceLevel": 1.23881394148,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -395,7 +395,7 @@
     "dividendYield": null,
     "duration": null,
     "faceValue": null,
-    "fxBasisRate": 1.47291272598,
+    "fxBasisRate": 1.46767185127,
     "id": "reinvest-auStockAccount-sec-auto-EQUITY_AU|EQUITY|none||EQUITY_AU-2032",
     "inflationLinked": false,
     "issuingState": null,
@@ -593,10 +593,10 @@
   "acquisitionDateByCountry": {
    "AU": 1940630400000
   },
-  "acquisitionPriceLevel": 1.22480661785,
+  "acquisitionPriceLevel": 1.20198997334,
   "appreciationRate": 0.03,
   "appreciationSchedule": null,
-  "auFxBasisRate": 1.47602566508,
+  "auFxBasisRate": 1.47130967792,
   "balanceAtResidencyChange": 115927.41,
   "costBaseByCountry": {
    "AU": 115927.41
@@ -620,10 +620,10 @@
   "acquisitionDateByCountry": {
    "AU": 1940630400000
   },
-  "acquisitionPriceLevel": 1.22480661785,
+  "acquisitionPriceLevel": 1.20198997334,
   "appreciationRate": 0.08,
   "appreciationSchedule": null,
-  "auFxBasisRate": 1.47602566508,
+  "auFxBasisRate": 1.47130967792,
   "balanceAtResidencyChange": 734664.04,
   "costBaseByCountry": {
    "AU": 734664.04
@@ -643,7 +643,7 @@
   "value": 856912.13
  },
  "cpiAccumulator": {
-  "AU": 1.26232959298,
+  "AU": 1.23881394148,
   "US": 1.2341245506
  },
  "cpiRates": {},
@@ -653,7 +653,7 @@
  "cumulativeConsumptionUtility": 165.831129326,
  "cumulativeConsumptionUtilityCount": 84,
  "cumulativeDeficit": 0,
- "cumulativeTaxesPaid": 254843.126182,
+ "cumulativeTaxesPaid": 254826.941979,
  "currentPeriods": {
   "AU": {
    "endMs": 2003788800000,
@@ -686,7 +686,7 @@
  "effectiveAppreciationRates": {},
  "effectiveDividendAdjustments": {},
  "effectiveExchangeRates": {
-  "USD_AUD": 1.469130231
+  "USD_AUD": 1.46390281504
  },
  "effectiveFxFees": {
   "USD_AUD": 15
@@ -736,7 +736,7 @@
  "equityReturnDriftComp": {},
  "equityReturnMarketDev": 0,
  "expenseRebaseRates": {
-  "USD_AUD": 1.54393206868
+  "USD_AUD": 1.53899911664
  },
  "expenses": {
   "discretionary": 2235.58665119,
@@ -756,10 +756,10 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 105373.32
     },
@@ -799,14 +799,14 @@
  "ftcCurrentPassive": 0,
  "ftcCurrentResourced": 0,
  "ftcPoolGeneral": {
-  "2032": 28590.0636206
+  "2032": 28456.0045066
  },
  "ftcPoolPassive": {
-  "2032": 4252.11420923
+  "2032": 4233.7914768
  },
  "ftcPoolResourced": {},
  "fxAnchorRates": {
-  "USD_AUD": 1.54928977906
+  "USD_AUD": 1.54377714177
  },
  "fxBasisMethod": "pro-rata",
  "fxDeviation": {
@@ -823,10 +823,10 @@
   "USD_AUD": -0.0531260727811
  },
  "fxPppIndex": {
-  "USD_AUD": 1.02285429162
+  "USD_AUD": 1.01892016873
  },
  "inflationAccumulator": {
-  "AU": 1.26232959298,
+  "AU": 1.23881394148,
   "RESIDENCE": 1.24199258399,
   "US": 1.2341245506
  },
@@ -840,8 +840,8 @@
    "acquisitionDateByCountry": {
     "AU": 1940630400000
    },
-   "acquisitionPriceLevel": 1.22480661785,
-   "auFxBasisRate": 1.47602566508,
+   "acquisitionPriceLevel": 1.20198997334,
+   "auFxBasisRate": 1.47130967792,
    "costBaseByCountry": {
     "AU": 293157.7
    },
@@ -907,8 +907,8 @@
    "acquisitionDateByCountry": {
     "AU": 1940630400000
    },
-   "acquisitionPriceLevel": 1.22480661785,
-   "auFxBasisRate": 1.47602566508,
+   "acquisitionPriceLevel": 1.20198997334,
+   "auFxBasisRate": 1.47130967792,
    "costBaseByCountry": {
     "AU": 417208.73
    },
@@ -986,7 +986,7 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionPriceLevel": 1.01903506442,
+    "acquisitionPriceLevel": 1.00951728623,
     "allocation": "BOND",
     "costBasis": 4859.04,
     "couponFrequency": 2,
@@ -1000,7 +1000,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.05721970982,
+    "acquisitionPriceLevel": 1.03752500379,
     "allocation": "BOND",
     "costBasis": 5127.94,
     "couponFrequency": 2,
@@ -1014,7 +1014,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.09486135819,
+    "acquisitionPriceLevel": 1.07446543443,
     "allocation": "BOND",
     "costBasis": 5404.38,
     "couponFrequency": 2,
@@ -1028,7 +1028,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.13203679643,
+    "acquisitionPriceLevel": 1.11094833987,
     "allocation": "BOND",
     "costBasis": 5679.6,
     "couponFrequency": 2,
@@ -1042,7 +1042,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.16905111386,
+    "acquisitionPriceLevel": 1.14727312598,
     "allocation": "BOND",
     "costBasis": 5956.27,
     "couponFrequency": 2,
@@ -1056,7 +1056,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.20614123667,
+    "acquisitionPriceLevel": 1.18367230531,
     "allocation": "BOND",
     "costBasis": 6236.74,
     "couponFrequency": 2,
@@ -1070,7 +1070,7 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.24349319491,
+    "acquisitionPriceLevel": 1.2203284424,
     "allocation": "BOND",
     "costBasis": 6522.93,
     "couponFrequency": 2,
@@ -1127,8 +1127,8 @@
  },
  "marketIndexAsOfMs": 1988064000000,
  "metrics": {
-  "netLiquidity": 2203684.85,
-  "netWorth": 5821156,
+  "netLiquidity": 2204059.26,
+  "netWorth": 5826249.83,
   "offsetAppliedCapacity": 0,
   "offsetIdleCapacity": 0
  },
@@ -1225,6 +1225,7 @@
   }
  },
  "personBirthDate": "1978-04-15T00:00:00.000Z",
+ "priceStepFrom": null,
  "primeLinks": [
   {
    "primeKey": "PRIME_US",
@@ -1297,8 +1298,8 @@
    "acquisitionDateByCountry": {
     "AU": 1940630400000
    },
-   "acquisitionPriceLevel": 1.22480661785,
-   "auFxBasisRate": 1.47602566508,
+   "acquisitionPriceLevel": 1.20198997334,
+   "auFxBasisRate": 1.47130967792,
    "costBaseByCountry": {
     "AU": 117263.12
    },
@@ -1439,8 +1440,8 @@
    "acquisitionDateByCountry": {
     "AU": 1940630400000
    },
-   "acquisitionPriceLevel": 1.22480661785,
-   "auFxBasisRate": 1.47602566508,
+   "acquisitionPriceLevel": 1.20198997334,
+   "auFxBasisRate": 1.47130967792,
    "costBaseByCountry": {
     "AU": 146578.81
    },
@@ -1506,8 +1507,8 @@
    "acquisitionDateByCountry": {
     "AU": 1940630400000
    },
-   "acquisitionPriceLevel": 1.22480661785,
-   "auFxBasisRate": 1.47602566508,
+   "acquisitionPriceLevel": 1.20198997334,
+   "auFxBasisRate": 1.47130967792,
    "costBaseByCountry": {
     "AU": 219868.28
    },
@@ -1573,8 +1574,8 @@
    "acquisitionDateByCountry": {
     "AU": 1940630400000
    },
-   "acquisitionPriceLevel": 1.22480661785,
-   "auFxBasisRate": 1.47602566508,
+   "acquisitionPriceLevel": 1.20198997334,
+   "auFxBasisRate": 1.47130967792,
    "costBaseByCountry": {
     "AU": 58631.56
    },
@@ -1834,17 +1835,17 @@
  "taxBasis": {
   "AU": {
    "primary": {
-    "instalmentBase": 200438.64,
+    "instalmentBase": 199789.06,
     "year": 2031
    },
    "spouse": {
-    "instalmentBase": 83788.94,
+    "instalmentBase": 83457.9,
     "year": 2031
    }
   },
   "US": {
-   "agi": 198773.18,
-   "tax": 36085.05,
+   "agi": 198783,
+   "tax": 36087.22,
    "year": 2032
   }
  },
@@ -1865,12 +1866,12 @@
   "acquisitionDateByCountry": {
    "AU": 1940630400000
   },
-  "acquisitionPriceLevel": 1.22480661785,
+  "acquisitionPriceLevel": 1.20198997334,
   "annualDepreciationOverride": null,
   "annualRunningCost": 0,
   "appreciationRate": 0.04,
   "appreciationSchedule": null,
-  "auFxBasisRate": 1.47602566508,
+  "auFxBasisRate": 1.47130967792,
   "balanceAtResidencyChange": 1216652.9,
   "capitalizeRepairs": 0,
   "capitalizedImprovements": 0,
@@ -1926,520 +1927,520 @@
  "usPersonHousehold": true,
  "usSavingsAccount": {
   "allowsEarlyWithdrawal": false,
-  "auFxBasisAud": 639545.416806,
+  "auFxBasisAud": 637777.895136,
   "auFxLots": [
    {
-    "basis": 4147.49424206,
+    "basis": 4333.69421468,
     "date": "2030-06-30",
-    "units": 2801.9481296
+    "units": 2933.98709276
    },
    {
-    "basis": 6215.184023,
+    "basis": 6201.95137338,
     "date": "2030-06-30",
     "units": 4198.83
    },
    {
-    "basis": 1120.46383483,
+    "basis": 1117.40444677,
     "date": "2030-07-31",
     "units": 756.97
    },
    {
-    "basis": 12430.1960868,
+    "basis": 12396.2558629,
     "date": "2030-07-31",
     "units": 8397.67
    },
    {
-    "basis": 6215.09064243,
+    "basis": 6198.12055067,
     "date": "2030-07-31",
     "units": 4198.83
    },
    {
-    "basis": 1146.4708755,
+    "basis": 1143.34047611,
     "date": "2030-08-31",
     "units": 774.54
    },
    {
-    "basis": 12430.1960868,
+    "basis": 12396.2558629,
     "date": "2030-08-31",
     "units": 8397.67
    },
    {
-    "basis": 6215.09064243,
+    "basis": 6198.12055067,
     "date": "2030-08-31",
     "units": 4198.83
    },
    {
-    "basis": 909.521127587,
+    "basis": 907.037711355,
     "date": "2030-09-30",
     "units": 614.46
    },
    {
-    "basis": 1174.99424908,
+    "basis": 1171.7859676,
     "date": "2030-09-30",
     "units": 793.81
    },
    {
-    "basis": 12430.1960868,
+    "basis": 12396.2558629,
     "date": "2030-09-30",
     "units": 8397.67
    },
    {
-    "basis": 6215.09064243,
+    "basis": 6198.12055067,
     "date": "2030-09-30",
     "units": 4198.83
    },
    {
-    "basis": 1201.14930934,
+    "basis": 1197.86961236,
     "date": "2030-10-31",
     "units": 811.48
    },
    {
-    "basis": 12430.1960868,
+    "basis": 12396.2558629,
     "date": "2030-10-31",
     "units": 8397.67
    },
    {
-    "basis": 6215.09064243,
+    "basis": 6198.12055067,
     "date": "2030-10-31",
     "units": 4198.83
    },
    {
-    "basis": 1227.37837938,
+    "basis": 1224.01230329,
     "date": "2030-11-30",
-    "units": 829.2
+    "units": 829.19
    },
    {
-    "basis": 12430.1960868,
+    "basis": 12396.2558629,
     "date": "2030-11-30",
     "units": 8397.67
    },
    {
-    "basis": 6215.09064243,
+    "basis": 6198.12055067,
     "date": "2030-11-30",
     "units": 4198.83
    },
    {
-    "basis": 916.448444056,
+    "basis": 913.946113023,
     "date": "2030-12-31",
     "units": 619.14
    },
    {
-    "basis": 1256.13858429,
+    "basis": 1252.69397945,
     "date": "2030-12-31",
-    "units": 848.63
+    "units": 848.62
    },
    {
-    "basis": 12430.1960868,
+    "basis": 12396.2558629,
     "date": "2030-12-31",
     "units": 8397.67
    },
    {
-    "basis": 6215.09064243,
+    "basis": 6198.12055067,
     "date": "2030-12-31",
     "units": 4198.83
    },
    {
-    "basis": 1183.77535289,
+    "basis": 1180.52838097,
     "date": "2031-01-31",
-    "units": 802.33
+    "units": 802.32
    },
    {
-    "basis": 12744.9757775,
+    "basis": 12710.1760584,
     "date": "2031-01-31",
     "units": 8638.19
    },
    {
-    "basis": 6372.48051165,
+    "basis": 6355.08067226,
     "date": "2031-01-31",
     "units": 4319.09
    },
    {
-    "basis": 1210.27393245,
+    "basis": 1206.95460707,
     "date": "2031-02-28",
-    "units": 820.29
+    "units": 820.28
    },
    {
-    "basis": 12744.9757775,
+    "basis": 12710.1760584,
     "date": "2031-02-28",
     "units": 8638.19
    },
    {
-    "basis": 6372.48051165,
+    "basis": 6355.08067226,
     "date": "2031-02-28",
     "units": 4319.09
    },
    {
-    "basis": 920.442029963,
+    "basis": 917.928794581,
     "date": "2031-03-31",
     "units": 623.85
    },
    {
-    "basis": 1239.29548367,
+    "basis": 1235.89691594,
     "date": "2031-03-31",
-    "units": 839.96
+    "units": 839.95
    },
    {
-    "basis": 12744.9757775,
+    "basis": 12710.1760584,
     "date": "2031-03-31",
     "units": 8638.19
    },
    {
-    "basis": 6372.48051165,
+    "basis": 6355.08067226,
     "date": "2031-03-31",
     "units": 4319.09
    },
    {
-    "basis": 1265.94160543,
+    "basis": 1262.47028138,
     "date": "2031-04-30",
-    "units": 858.02
+    "units": 858.01
    },
    {
-    "basis": 12744.9757775,
+    "basis": 12710.1760584,
     "date": "2031-04-30",
     "units": 8638.19
    },
    {
-    "basis": 6372.48051165,
+    "basis": 6355.08067226,
     "date": "2031-04-30",
     "units": 4319.09
    },
    {
-    "basis": 1292.64674407,
+    "basis": 1289.10250256,
     "date": "2031-05-31",
-    "units": 876.12
+    "units": 876.11
    },
    {
-    "basis": 12744.9757775,
+    "basis": 12710.1760584,
     "date": "2031-05-31",
     "units": 8638.19
    },
    {
-    "basis": 6372.48051165,
+    "basis": 6355.08067226,
     "date": "2031-05-31",
     "units": 4319.09
    },
    {
-    "basis": 927.435530359,
+    "basis": 924.903199464,
     "date": "2031-06-30",
     "units": 628.59
    },
    {
-    "basis": 1321.90436282,
+    "basis": 1318.28023438,
     "date": "2031-06-30",
-    "units": 895.95
+    "units": 895.94
    },
    {
-    "basis": 12744.9757775,
+    "basis": 12710.1760584,
     "date": "2031-06-30",
     "units": 8638.19
    },
    {
-    "basis": 6372.48051165,
+    "basis": 6355.08067226,
     "date": "2031-06-30",
     "units": 4319.09
    },
    {
-    "basis": 1337.92870386,
+    "basis": 1333.63923136,
     "date": "2031-07-31",
-    "units": 906.44
+    "units": 906.43
    },
    {
-    "basis": 12750.1901399,
+    "basis": 12709.4525467,
     "date": "2031-07-31",
     "units": 8638.19
    },
    {
-    "basis": 6375.0876898,
+    "basis": 6354.71891683,
     "date": "2031-07-31",
     "units": 4319.09
    },
    {
-    "basis": 1391.96600346,
+    "basis": 1387.50387867,
     "date": "2031-08-31",
-    "units": 943.05
+    "units": 943.04
    },
    {
-    "basis": 12750.1901399,
+    "basis": 12709.4525467,
     "date": "2031-08-31",
     "units": 8638.19
    },
    {
-    "basis": 6375.0876898,
+    "basis": 6354.71891683,
     "date": "2031-08-31",
     "units": 4319.09
    },
    {
-    "basis": 934.870375494,
+    "basis": 931.883410707,
     "date": "2031-09-30",
     "units": 633.37
    },
    {
-    "basis": 1448.60110823,
+    "basis": 1443.95803101,
     "date": "2031-09-30",
-    "units": 981.42
+    "units": 981.41
    },
    {
-    "basis": 12750.1901399,
+    "basis": 12709.4525467,
     "date": "2031-09-30",
     "units": 8638.19
    },
    {
-    "basis": 6375.0876898,
+    "basis": 6354.71891683,
     "date": "2031-09-30",
     "units": 4319.09
    },
    {
-    "basis": 1502.9188527,
+    "basis": 1498.10222716,
     "date": "2031-10-31",
-    "units": 1018.22
+    "units": 1018.21
    },
    {
-    "basis": 12750.1901399,
+    "basis": 12709.4525467,
     "date": "2031-10-31",
     "units": 8638.19
    },
    {
-    "basis": 6375.0876898,
+    "basis": 6354.71891683,
     "date": "2031-10-31",
     "units": 4319.09
    },
    {
-    "basis": 1557.38419974,
+    "basis": 1552.39355427,
     "date": "2031-11-30",
-    "units": 1055.12
+    "units": 1055.11
    },
    {
-    "basis": 12750.1901399,
+    "basis": 12709.4525467,
     "date": "2031-11-30",
     "units": 8638.19
    },
    {
-    "basis": 6375.0876898,
+    "basis": 6354.71891683,
     "date": "2031-11-30",
     "units": 4319.09
    },
    {
-    "basis": 941.984819199,
+    "basis": 938.975123354,
     "date": "2031-12-31",
     "units": 638.19
    },
    {
-    "basis": 1614.47687247,
+    "basis": 1609.30381262,
     "date": "2031-12-31",
-    "units": 1093.8
+    "units": 1093.79
    },
    {
-    "basis": 12750.1901399,
+    "basis": 12709.4525467,
     "date": "2031-12-31",
     "units": 8638.19
    },
    {
-    "basis": 6375.0876898,
+    "basis": 6354.71891683,
     "date": "2031-12-31",
     "units": 4319.09
    },
    {
-    "basis": 1560.2309382,
+    "basis": 1555.23123959,
     "date": "2032-01-31",
-    "units": 1060.1
+    "units": 1060.09
    },
    {
-    "basis": 13066.1430272,
+    "basis": 13024.3959464,
     "date": "2032-01-31",
     "units": 8877.8
    },
    {
-    "basis": 6533.07151361,
+    "basis": 6512.1979732,
     "date": "2032-01-31",
     "units": 4438.9
    },
    {
-    "basis": 1586.38441784,
+    "basis": 1581.3158281,
     "date": "2032-02-29",
     "units": 1077.87
    },
    {
-    "basis": 13066.1430272,
+    "basis": 13024.3959464,
     "date": "2032-02-29",
     "units": 8877.8
    },
    {
-    "basis": 6533.07151361,
+    "basis": 6512.1979732,
     "date": "2032-02-29",
     "units": 4438.9
    },
    {
-    "basis": 946.411567305,
+    "basis": 943.387727744,
     "date": "2032-03-31",
     "units": 643.04
    },
    {
-    "basis": 1615.0987897,
+    "basis": 1609.92378514,
     "date": "2032-03-31",
-    "units": 1097.38
+    "units": 1097.37
    },
    {
-    "basis": 13066.1430272,
+    "basis": 13024.3959464,
     "date": "2032-03-31",
     "units": 8877.8
    },
    {
-    "basis": 6533.07151361,
+    "basis": 6512.1979732,
     "date": "2032-03-31",
     "units": 4438.9
    },
    {
-    "basis": 1641.39944706,
+    "basis": 1636.15508113,
     "date": "2032-04-30",
     "units": 1115.25
    },
    {
-    "basis": 13066.1430272,
+    "basis": 13024.3959464,
     "date": "2032-04-30",
     "units": 8877.8
    },
    {
-    "basis": 6533.07151361,
+    "basis": 6512.1979732,
     "date": "2032-04-30",
     "units": 4438.9
    },
    {
-    "basis": 1667.77369327,
+    "basis": 1662.4450601,
     "date": "2032-05-31",
     "units": 1133.17
    },
    {
-    "basis": 13066.1430272,
+    "basis": 13024.3959464,
     "date": "2032-05-31",
     "units": 8877.8
    },
    {
-    "basis": 6533.07151361,
+    "basis": 6512.1979732,
     "date": "2032-05-31",
     "units": 4438.9
    },
    {
-    "basis": 953.608557483,
+    "basis": 950.561723124,
     "date": "2032-06-30",
     "units": 647.93
    },
    {
-    "basis": 1696.72354947,
+    "basis": 1691.28774909,
     "date": "2032-06-30",
-    "units": 1152.84
+    "units": 1152.83
    },
    {
-    "basis": 13066.1430272,
+    "basis": 13024.3959464,
     "date": "2032-06-30",
     "units": 8877.8
    },
    {
-    "basis": 6533.07151361,
+    "basis": 6512.1979732,
     "date": "2032-06-30",
     "units": 4438.9
    },
    {
-    "basis": 1587.56425257,
+    "basis": 1582.48782019,
     "date": "2032-07-31",
-    "units": 1077.84
+    "units": 1078.23
    },
    {
-    "basis": 13076.2245987,
+    "basis": 13029.6971612,
     "date": "2032-07-31",
     "units": 8877.8
    },
    {
-    "basis": 6538.11229935,
+    "basis": 6514.84858059,
     "date": "2032-07-31",
     "units": 4438.9
    },
    {
-    "basis": 1613.63480782,
+    "basis": 1608.46561196,
     "date": "2032-08-31",
-    "units": 1095.54
+    "units": 1095.93
    },
    {
-    "basis": 13076.2245987,
+    "basis": 13029.6971612,
     "date": "2032-08-31",
     "units": 8877.8
    },
    {
-    "basis": 6538.11229935,
+    "basis": 6514.84858059,
     "date": "2032-08-31",
     "units": 4438.9
    },
    {
-    "basis": 961.605802283,
+    "basis": 958.184244818,
     "date": "2032-09-30",
     "units": 652.86
    },
    {
-    "basis": 1642.3124186,
+    "basis": 1637.02650618,
     "date": "2032-09-30",
-    "units": 1115.01
+    "units": 1115.39
    },
    {
-    "basis": 13076.2245987,
+    "basis": 13029.6971612,
     "date": "2032-09-30",
     "units": 8877.8
    },
    {
-    "basis": 6538.11229935,
+    "basis": 6514.84858059,
     "date": "2032-09-30",
     "units": 4438.9
    },
    {
-    "basis": 1668.55972337,
+    "basis": 1663.16574186,
     "date": "2032-10-31",
-    "units": 1132.83
+    "units": 1133.2
    },
    {
-    "basis": 13076.2245987,
+    "basis": 13029.6971612,
     "date": "2032-10-31",
     "units": 8877.8
    },
    {
-    "basis": 6538.11229935,
+    "basis": 6514.84858059,
     "date": "2032-10-31",
     "units": 4438.9
    },
    {
-    "basis": 1694.88067379,
+    "basis": 1689.37836112,
     "date": "2032-11-30",
-    "units": 1150.7
+    "units": 1151.06
    },
    {
-    "basis": 13076.2245987,
+    "basis": 13029.6971612,
     "date": "2032-11-30",
     "units": 8877.8
    },
    {
-    "basis": 6538.11229935,
+    "basis": 6514.84858059,
     "date": "2032-11-30",
     "units": 4438.9
    },
    {
-    "basis": 968.926178531,
+    "basis": 965.478573919,
     "date": "2032-12-31",
     "units": 657.83
    },
    {
-    "basis": 1723.77922147,
+    "basis": 1718.17408284,
     "date": "2032-12-31",
-    "units": 1170.32
+    "units": 1170.68
    },
    {
-    "basis": 13076.2245987,
+    "basis": 13029.6971612,
     "date": "2032-12-31",
     "units": 8877.8
    },
    {
-    "basis": 6538.11229935,
+    "basis": 6514.84858059,
     "date": "2032-12-31",
     "units": 4438.9
    }
   ],
-  "balance": 433510.99813,
+  "balance": 433645.117093,
   "country": "US",
   "currency": {
    "code": "USD",
@@ -2453,7 +2454,7 @@
     "allocation": "CASH",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
-    "costBasis": 433510.99813,
+    "costBasis": 433645.117093,
     "couponFrequency": 2,
     "couponRate": null,
     "dividendYield": null,
@@ -2464,7 +2465,7 @@
     "inflationLinked": false,
     "issuingState": null,
     "label": "",
-    "marketValue": 433510.99813,
+    "marketValue": 433645.117093,
     "maturityDate": null,
     "purchaseDate": null,
     "rateKey": "SAVINGS_US",
@@ -2485,6 +2486,7 @@
  "usSeEarningsYTD": 0,
  "usSection988DisallowedLossYTD": 0,
  "usSection988GainYTD": 0,
+ "usShortTermCapitalGainsYTD": 0,
  "usShortTermCapitalLossCarryforward": 0,
  "usSourceCapGainsAudYTD": 0,
  "usSourceCapGainsUsdYTD": 0,
@@ -2514,10 +2516,10 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 63794.29
     },
@@ -2549,10 +2551,10 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 51060.51
     },
@@ -2584,10 +2586,10 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 24298.47
     },
@@ -2619,10 +2621,10 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 21511.56
     },
@@ -2651,10 +2653,10 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 15365.4
     },
@@ -2683,10 +2685,10 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 1550.3
     },
@@ -2717,9 +2719,9 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 4269.94
     },
@@ -2740,9 +2742,9 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 3741.84
     },
@@ -2763,9 +2765,9 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 2672.78
     },
@@ -2786,9 +2788,9 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 1187.93
     },
@@ -2807,9 +2809,9 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 1045.65
     },
@@ -2828,9 +2830,9 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 746.91
     },
@@ -2849,10 +2851,10 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 319.49
     },
@@ -2883,9 +2885,9 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 1236.89
     },
@@ -2904,9 +2906,9 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 1092.03
     },
@@ -2925,9 +2927,9 @@
     "acquisitionDateByCountry": {
      "AU": 1940630400000
     },
-    "acquisitionPriceLevel": 1.22480661785,
+    "acquisitionPriceLevel": 1.20198997334,
     "allocation": "BOND",
-    "auFxBasisRate": 1.47602566508,
+    "auFxBasisRate": 1.47130967792,
     "costBaseByCountry": {
      "AU": 780.03
     },
@@ -2944,10 +2946,10 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.2436111849,
+    "acquisitionPriceLevel": 1.22044423438,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
-    "auFxBasisRate": 1.472354799,
+    "auFxBasisRate": 1.4673784752,
     "costBaseByCountry": null,
     "costBasis": 341.15,
     "couponFrequency": 2,
@@ -2973,9 +2975,9 @@
     "zeroCoupon": false
    },
    {
-    "acquisitionPriceLevel": 1.24347708564,
+    "acquisitionPriceLevel": 1.22031263322,
     "allocation": "BOND",
-    "auFxBasisRate": 1.4723507413,
+    "auFxBasisRate": 1.4673763416,
     "costBasis": 1288.57,
     "couponFrequency": 2,
     "couponRate": 0.043107,
@@ -2988,9 +2990,9 @@
     "taxExemption": "state"
    },
    {
-    "acquisitionPriceLevel": 1.24349295296,
+    "acquisitionPriceLevel": 1.22032820496,
     "allocation": "BOND",
-    "auFxBasisRate": 1.4723512215,
+    "auFxBasisRate": 1.4673765941,
     "costBasis": 1141.51,
     "couponFrequency": 2,
     "couponRate": 0.043107,
@@ -3003,9 +3005,9 @@
     "taxExemption": "none"
    },
    {
-    "acquisitionPriceLevel": 1.24349305268,
+    "acquisitionPriceLevel": 1.22032830282,
     "allocation": "BOND",
-    "auFxBasisRate": 1.4723512245,
+    "auFxBasisRate": 1.4673765957,
     "costBasis": 815.36,
     "couponFrequency": 2,
     "couponRate": 0.043107,
@@ -3029,7 +3031,7 @@
   "stateKey": "usStockAccount",
   "type": "brokerage"
  },
- "usTaxPaidOnUsSourceAud": 33652.6144164,
+ "usTaxPaidOnUsSourceAud": 33536.044573,
  "usWithheldYTD": 0,
  "withinTierDraw": "SEQUENTIAL",
  "yieldCurve": {

@@ -262,7 +262,7 @@
   "type": "savings"
  },
  "cpiAccumulator": {
-  "AU": 1.15062863893,
+  "AU": 1.12919383915,
   "US": 1.13666332788
  },
  "cpiRates": {},
@@ -354,7 +354,7 @@
  "ftcPoolPassive": {},
  "ftcPoolResourced": {},
  "inflationAccumulator": {
-  "AU": 1.15062863893,
+  "AU": 1.12919383915,
   "RESIDENCE": 1.13666332788,
   "US": 1.13666332788
  },
@@ -443,7 +443,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.0558890701,
+    "acquisitionPriceLevel": 1.03962738312,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -472,7 +472,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.13181248409,
+    "acquisitionPriceLevel": 1.11072820619,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -556,7 +556,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.05674762477,
+    "acquisitionPriceLevel": 1.04035848668,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -585,7 +585,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.13181248409,
+    "acquisitionPriceLevel": 1.11072820619,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -706,6 +706,7 @@
   }
  },
  "personBirthDate": "1981-07-01T00:00:00.000Z",
+ "priceStepFrom": null,
  "primeLinks": [
   {
    "primeKey": "PRIME_US",
@@ -819,7 +820,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.0558890701,
+    "acquisitionPriceLevel": 1.03962738312,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -848,7 +849,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.13181248409,
+    "acquisitionPriceLevel": 1.11072820619,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,

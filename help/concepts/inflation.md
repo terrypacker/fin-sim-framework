@@ -4,7 +4,7 @@ kind: concept
 title: Inflation
 panels: [chart, mc-config]
 params: [inflationRate, auInflationRate, auCpiRate, inflationStochastic, inflationModel, inflationPathVolUs, inflationPathVolAu, inflationReversionSpeedUs, inflationReversionSpeedAu, inflationPathCorrelation, inflationPathFloor, inflationLowerBoundUs, inflationLowerBoundAu, inflationGlobalShare, inflationGlobalReversionSpeed, inflationGlobalShareJoint, mcInflationPath, mcInflationModel]
-design: [103-stochastic-inflation-and-joint-history.md, 125-tips-expected-inflation.md, 141-starting-conditions.md]
+design: [103-stochastic-inflation-and-joint-history.md, 125-tips-expected-inflation.md, 141-starting-conditions.md, 154-price-step-credits-time-elapsed.md]
 stamps:
   param:inflationRate: 5ec06a
   param:auInflationRate: a5b483
@@ -57,6 +57,11 @@ Three things about the shape are worth knowing before reading a result:
 - **The clamp is a backstop**, not the shape. The path approaches its lower bound and
   rarely reaches the hard floor; the floor exists so that shocks and regimes applied
   afterwards cannot drive it somewhere absurd.
+
+**Prices step once a year**, on 1 January in the US and 1 July in Australia. Each step
+credits the time since the last one, at the inflation that ran over it. So a plan that
+starts in October moves prices by about two months in January, not a year. Brackets,
+contribution limits and Social Security still take a whole year's rise.
 
 The AU capital-gains indexation rate tracks AU inflation unless you set it, since it
 is a tax rule rather than a separate forecast.

@@ -19,7 +19,7 @@
    "accumulatedDepreciation": 0,
    "applied": true,
    "capitalizedImprovements": 0,
-   "priceLevel": 1.07628196845,
+   "priceLevel": 1.05623215593,
    "value": 517500
   },
   "capitalizeRepairs": 0,
@@ -223,7 +223,7 @@
   "holdings": [
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.05623215593,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -256,7 +256,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.05623215593,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -289,7 +289,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.05623215593,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -321,7 +321,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.05623215593,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -353,7 +353,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.05623215593,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -385,7 +385,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.07628196845,
+    "acquisitionPriceLevel": 1.05623215593,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": {
@@ -417,7 +417,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.15300659359,
+    "acquisitionPriceLevel": 1.13152749544,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -446,7 +446,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.13208633033,
+    "acquisitionPriceLevel": 1.11099695102,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -475,7 +475,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.26232959298,
+    "acquisitionPriceLevel": 1.23881394148,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -504,7 +504,7 @@
    },
    {
     "acquisitionDateByCountry": null,
-    "acquisitionPriceLevel": 1.26232959298,
+    "acquisitionPriceLevel": 1.23881394148,
     "allocation": "EQUITY",
     "appreciationSchedule": null,
     "costBaseByCountry": null,
@@ -550,7 +550,7 @@
    "qualifyingEarningsYTD": 91523.76,
    "sgYTD": 10982.88,
    "superKey": "superAccount",
-   "tsbAtFyStart": 1164930.7,
+   "tsbAtFyStart": 1161781.19,
    "unusedByFy": {}
   }
  },
@@ -682,7 +682,7 @@
  },
  "carCollectible": {
   "acquisitionDateByCountry": null,
-  "acquisitionPriceLevel": 1.07628196845,
+  "acquisitionPriceLevel": 1.05623215593,
   "appreciationRate": 0.04,
   "appreciationSchedule": null,
   "auCgtExemption": "CAR",
@@ -753,7 +753,7 @@
   "type": "savings"
  },
  "cpiAccumulator": {
-  "AU": 1.26232959298,
+  "AU": 1.23881394148,
   "US": 1.2341245506
  },
  "cpiRates": {},
@@ -844,7 +844,7 @@
   "fxMarkDist": {}
  },
  "inflationAccumulator": {
-  "AU": 1.26232959298,
+  "AU": 1.23881394148,
   "RESIDENCE": 1.25735744938,
   "US": 1.2341245506
  },
@@ -920,7 +920,7 @@
  },
  "marketIndexAsOfMs": 1988064000000,
  "metrics": {
-  "msbsUnfundedBenefit": 176742.85,
+  "msbsUnfundedBenefit": 173507.67,
   "netLiquidity": 169257.31,
   "netWorth": 1691371.31,
   "offsetAppliedCapacity": 0,
@@ -943,10 +943,10 @@
   "drawdownPriority": 3,
   "earningsBasis": 40116.69,
   "employerBenefit": {
-   "cpiPeak": 1.26232959298,
+   "cpiPeak": 1.23881394148,
    "funded": 37994.59,
    "fundedAllocation": null,
-   "unfunded": 176742.85
+   "unfunded": 173507.67
   },
   "holdings": [
    {
@@ -1087,6 +1087,7 @@
    "wageSplits": null
   }
  },
+ "priceStepFrom": null,
  "primeLinks": [
   {
    "primeKey": "PRIME_AU",
